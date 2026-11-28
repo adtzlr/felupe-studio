@@ -12,7 +12,7 @@ felupe-contact, an extension package of FElupe, has `SolidBodyContact`:
 - 3D, plane strain and axisymmetric fields;
 - the boundary regions of linear and quadratic hexahedrons and quads.
 
-It also has a Nitsche contact (`SolidBodyContactNitsche`), which v0.12 leaves out. felupe-contact 0.1.0 is on PyPI and a dependency of felupe-studio (#461). The app loads its wheel only for a model with a contact between bodies.
+It also has a Nitsche contact (`SolidBodyContactNitsche`), which v0.12 leaves out. felupe-contact 0.1.0 is on PyPI and a dependency of felupe-studio (#461). The app loads its wheel only for a model with a contact between bodies, like tensortrax (ADR 0017).
 
 A spike (#460) ran `SolidBodyContact` in a script like the generated one. The contact takes the solid bodies of the sections after `fem.field.merge`, also with mixed fields and the vertices of control points, and the point sets of the script limit its faces.
 

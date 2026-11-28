@@ -35,6 +35,11 @@ Of the 0.43 s of `import felupe` with bytecode, 0.29 s are SciPy modules that FE
   - It never delays the ready message.
 - **Optional:** without IndexedDB (private windows, a full quota) or with any error of the cache, the worker starts as today, without a cache. The status bar is unchanged. The spike page lists the parts of the FElupe step (wheels, NumPy and SciPy, FElupe, meshio) and whether the cache was hit, empty or off.
 - **Local runtime (ADR 0014):** no change, CPython writes its bytecode as usual.
+- **Wheels loaded when they are needed** (#451, #461), e.g. tensortrax for its models and the materials of a file (ADR 0025), and felupe-contact for a contact between bodies (ADR 0026):
+  - A wheel of `config.wheels` in `app/package.json` with `"lazy": true` is not loaded at the start. The app passes it to the worker by the name of its package (`lazyWheels` of `init`).
+  - `runner.LAZY_WHEELS` of `felupe_studio` has a test per lazy wheel, whether a command list needs it (`uses_tensortrax()`, `uses_contact()`). Before a run, the worker asks `runner.lazy_wheels()` and loads those that it needs; the run of a material of a file takes tensortrax. A wheel that is loaded stays loaded.
+  - The key of the cache has the URLs of the lazy wheels too, so it does not change when one is loaded. After a load, the worker fixes the modification times of the new sources (`REFIX_SOURCE`), so their bytecode goes into the cache like that of the others.
+  - A lazy wheel is still a dependency of the package (`pyproject.toml`), so the local runtime and the MCP server have it installed, and `tests/test_versions.py` checks that the lazy wheels of the app are those of `runner.LAZY_WHEELS`.
 
 ## Consequences
 
@@ -42,6 +47,7 @@ Of the 0.43 s of `import felupe` with bytecode, 0.29 s are SciPy modules that FE
 - The first start of a version is not faster, and it writes about 15 MB to IndexedDB in the background (measured: 742 files, 15 MB for the imports of the start).
 - *Clear site data* of the browser removes the cache with the other site data, as before.
 - Tests: the key (versions, sources), the fixed modification times, the fallback without IndexedDB (Vitest with a fake FS); a Playwright check with a local Pyodide that the second load hits the cache.
+- A model without a material of tensortrax and without a contact between bodies starts and runs without them. The first job that needs one waits for its load, once per tab; the status bar names its version after that job. A new lazy wheel needs its entry in `config.wheels` and a test of its use in `runner.LAZY_WHEELS`.
 
 ## Alternatives
 
@@ -49,4 +55,6 @@ Of the 0.43 s of `import felupe` with bytecode, 0.29 s are SciPy modules that FE
 - **Serving NumPy, SciPy and rich with bytecode from the app:** 17 MB more in the deployment, and a departure from the CDN of Pyodide (#40). No.
 - **Hash-based `.pyc` files** (`compileall` with `UNCHECKED_HASH`): no fixed modification times, but every module would be compiled twice on the first start, and the imports write timestamp-based files anyway.
 - **A memory snapshot of Pyodide** (`makeMemorySnapshot`): it would restore the whole heap after the imports. It is experimental in Pyodide, more than 100 MB, and tied to the exact build.
+- **Every wheel at the start**, also tensortrax and felupe-contact: simpler, but every start loads and imports them, also for the models that need neither.
+- **A lazy wheel known only to the app** (a list in TypeScript): the app would have to know which commands and models need it. Python knows the models of the registry and the commands of the script, so it decides.
 - **Lazy imports of SciPy in FElupe:** another 0.29 s in Node, upstream (adtzlr/felupe#1297), independent of this cache.
