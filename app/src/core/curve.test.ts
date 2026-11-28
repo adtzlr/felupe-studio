@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Command } from "./resolved";
 import {
   axisTicks,
+  curveChoices,
   curveCsv,
   curveQuantities,
   curveOf,
@@ -20,6 +21,7 @@ import {
   plottedPoints,
   saveCurve,
   scale,
+  selectCurve,
   seriesLabel,
   seriesName,
   seriesOf,
@@ -437,5 +439,110 @@ describe("axes of the curve (#197)", () => {
     expect(loadCurve(fake)).toEqual(DEFAULT_CURVE);
     storage.set("felupe-studio.curve", "not json");
     expect(loadCurve(fake)).toEqual(DEFAULT_CURVE);
+  });
+});
+
+describe("the curves of the control points (#472)", () => {
+  const plate = {
+    x: [
+      [0, 0, 0],
+      [0.5, 0, 0],
+    ],
+    y: [
+      [0, 0, 0],
+      [8, 0, 0],
+    ],
+  };
+  const turn = {
+    x: [
+      [0, 0, 0],
+      [0, 0, 0.2],
+    ],
+    y: [
+      [0, 0, 0],
+      [0, 0, 3],
+    ],
+    rotation: true,
+  };
+  const load = {
+    x: [
+      [0, 0, 0],
+      [0, 0, -0.4],
+    ],
+    y: [
+      [0, 0, 0],
+      [0, 0, 0],
+    ],
+  };
+  const commands = [
+    { command: "job.add", name: "job_1", steps: ["s"], curve: "move" },
+  ] as Command[];
+  const points = { substeps: 2, time: 1, points: { plate, turn, load } };
+  const both = { ...result, points: points.points };
+
+  it("takes the curve boundary by default, else the first control point", () => {
+    expect(selectCurve(both)?.point).toBeUndefined();
+    expect(selectCurve(both)?.result).toBe(both);
+    expect(selectCurve(points)?.point).toBe("plate");
+    expect(selectCurve(points)?.result.x).toEqual(plate.x);
+    expect(selectCurve(both, "turn")?.point).toBe("turn");
+    // an unknown control point is the default
+    expect(selectCurve(both, "nothing")?.point).toBeUndefined();
+    expect(selectCurve({ substeps: 1, time: 0 })).toBeUndefined();
+    expect(selectCurve(undefined)).toBeUndefined();
+  });
+
+  it("has a curve with control points only", () => {
+    expect(hasCurve(points)).toBe(true);
+    expect(hasCurve({ substeps: 1, time: 0, points: {} })).toBe(false);
+  });
+
+  it("lists the curves to choose from", () => {
+    expect(curveChoices(commands, "job_1", both)).toEqual([
+      { value: "", label: "move" },
+      { value: "plate", label: "plate" },
+      { value: "turn", label: "turn" },
+      { value: "load", label: "load (displacement only)" },
+    ]);
+    // a job without a curve boundary has the control points only
+    expect(curveChoices(commands, "job_1", points).map((c) => c.value)).toEqual(
+      ["plate", "turn", "load"],
+    );
+  });
+
+  it("shows the force, the moment or the displacement of a point", () => {
+    const force = curveQuantities(commands, "job_1", selectCurve(points));
+    expect(force.title).toBe("Force–displacement");
+    const moment = curveQuantities(
+      commands,
+      "job_1",
+      selectCurve(points, "turn"),
+    );
+    expect(moment.title).toBe("Moment–rotation");
+    const selected = selectCurve(points, "load");
+    const free = curveQuantities(commands, "job_1", selected);
+    expect(defaultSeries(selected!.result, free)).toEqual(["substep", "uz"]);
+    expect(defaultSeries(selectCurve(points)!.result, force)).toEqual([
+      "ux",
+      "Fx",
+    ]);
+  });
+
+  it("exports the chosen curve as CSV", () => {
+    const run: Finished = {
+      state: "finished",
+      commands,
+      progress: { ...startProgress(), plan: { job_1: [2] } },
+      results: { job_1: both },
+    };
+    expect(curveCsv(run, "job_1", "turn").split("\n")[0]).toBe(
+      "substep,step,phi_x [rad],phi_y [rad],phi_z [rad],M_x,M_y,M_z",
+    );
+    expect(curveCsv(run, "job_1", "plate").split("\n")[2]).toMatch(
+      /^2,.*,0\.5,0,0,8,0,0$/,
+    );
+    expect(curveCsv(run, "job_1").split("\n")[0]).toBe(
+      "substep,step,u_x,u_y,u_z,F_x,F_y,F_z",
+    );
   });
 });

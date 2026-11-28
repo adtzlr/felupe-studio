@@ -54,13 +54,14 @@ export function liveResults(
       : (running ?? jobs[jobs.length - 1]);
   const results = Object.fromEntries(
     jobs.map((name) => {
-      const { x, y } = live.jobs[name];
+      const { x, y, points } = live.jobs[name];
       return [
         name,
         {
           substeps: sum(progress.plan[name] ?? []),
           time: progress.times[name] ?? 0,
           ...(x.length ? { x, y } : {}),
+          ...(Object.keys(points).length ? { points } : {}),
         },
       ];
     }),

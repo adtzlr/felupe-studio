@@ -127,6 +127,11 @@ export interface ResultView {
   curveX?: Series;
   curveY?: Series;
   /**
+   * The control point whose curve the curve shows (#472); by default the curve
+   * boundary of the job, else its first control point.
+   */
+  curveOf?: string;
+  /**
    * The sections whose values give the automatic range of the contour (#377); none
    * or empty for all sections. A part of the view, not of the stored settings of
    * the contour: the names belong to a project.

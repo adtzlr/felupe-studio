@@ -172,3 +172,75 @@ describe("the axes of the curve card (#197)", () => {
     expect(tooltip.textContent).not.toContain("uz");
   });
 });
+
+describe("the curve of a control point (#472)", () => {
+  const points = {
+    plate: {
+      x: [
+        [0, 0, 0],
+        [0.5, 0, 0],
+      ],
+      y: [
+        [0, 0, 0],
+        [8, 0, 0],
+      ],
+    },
+  };
+  const shown: ResultView = {
+    job: "job_1",
+    substep: 2,
+    quantity: "displacement",
+    scale: 1,
+    undeformed: true,
+    curve: true,
+  };
+  const withPoints: Finished = {
+    ...run,
+    results: { job_1: { ...run.results.job_1, points } },
+  };
+
+  function Choice({ saved }: { saved: (name: string, text: string) => void }) {
+    const [view, setView] = useState<ResultView>(shown);
+    return (
+      <CurveCard
+        run={withPoints}
+        view={view}
+        onChange={setView}
+        saveFile={saved}
+      />
+    );
+  }
+
+  it("is chosen in the curve card, also for the CSV", () => {
+    const saved = vi.fn();
+    render(<Choice saved={saved} />);
+    const choice = within(card()).getByLabelText("Curve of");
+    expect(
+      [...(choice as HTMLSelectElement).options].map((o) => o.text),
+    ).toEqual(["move", "plate"]);
+    fireEvent.click(within(card()).getByRole("button", { name: "CSV" }));
+    expect(saved.mock.calls[0][0]).toBe("job_1.csv");
+    fireEvent.change(choice, { target: { value: "plate" } });
+    expect(within(card()).getByRole("heading").textContent).toContain("plate");
+    fireEvent.click(within(card()).getByRole("button", { name: "CSV" }));
+    expect(saved.mock.calls[1][0]).toBe("job_1_plate.csv");
+    expect(saved.mock.calls[1][1]).toContain("\n2,");
+  });
+
+  it("is the only curve of a job without a curve boundary: no choice", () => {
+    const only: Finished = {
+      ...run,
+      results: { job_1: { substeps: 2, time: 1, points } },
+    };
+    render(
+      <CurveCard
+        run={only}
+        view={shown}
+        onChange={vi.fn()}
+        saveFile={vi.fn()}
+      />,
+    );
+    expect(within(card()).queryByLabelText("Curve of")).toBeNull();
+    expect(within(card()).getByRole("heading").textContent).toContain("plate");
+  });
+});

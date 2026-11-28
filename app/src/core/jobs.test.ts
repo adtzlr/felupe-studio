@@ -8,6 +8,7 @@ import type {
 import type { Command } from "./resolved";
 import {
   advance,
+  advanceLive,
   exceptionOf,
   fraction,
   type JobClient,
@@ -300,6 +301,7 @@ describe("solve", () => {
         [0, 0, 0],
         [1, 0, 0],
       ],
+      points: {},
       scene,
       sceneSubstep: 2,
     });
@@ -314,5 +316,36 @@ describe("solve", () => {
     await solved;
     expect(runner.run).toMatchObject({ state: "cancelled", commands, live });
     settle();
+  });
+});
+
+describe("the live curves of the control points (#472)", () => {
+  it("grow with the points of the live events", () => {
+    const point = (u: number, rotation?: boolean) => ({
+      event: "live" as const,
+      job: "job_1",
+      substep: 1,
+      points: {
+        plate: { x: [u, 0, 0], y: [2 * u, 0, 0] },
+        turn: { x: [0, 0, u], y: [0, 0, u], ...(rotation ? { rotation } : {}) },
+      },
+    });
+    let live = { jobs: {} } as Parameters<typeof advanceLive>[0];
+    live = advanceLive(live, point(0.1, true));
+    live = advanceLive(live, { ...point(0.2, true), substep: 2 });
+    expect(live.jobs.job_1.substep).toBe(2);
+    expect(live.jobs.job_1.points.plate).toEqual({
+      x: [
+        [0.1, 0, 0],
+        [0.2, 0, 0],
+      ],
+      y: [
+        [0.2, 0, 0],
+        [0.4, 0, 0],
+      ],
+    });
+    expect(live.jobs.job_1.points.turn.rotation).toBe(true);
+    // without a curve boundary, there are no points of a curve
+    expect(live.jobs.job_1.x).toEqual([]);
   });
 });

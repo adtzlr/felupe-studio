@@ -75,16 +75,106 @@ function localSeries(
 }
 
 /**
+ * The curve that the curve card shows (#472): the curve boundary of a job or the
+ * curve of one of its control points.
+ */
+export interface SelectedCurve {
+  /** The displacements and forces of the curve, as those of a curve boundary. */
+  result: JobResult;
+  /** The name of the control point; none for the curve boundary. */
+  point?: string;
+  /** The moment over the rotation of a rotation point (#98). */
+  rotation: boolean;
+  /** A control point without a force, e.g. of a load: its displacement only. */
+  forceless: boolean;
+}
+
+/** The control points of a job result that have a curve, by their names. */
+const pointNames = (result: JobResult | undefined): string[] =>
+  Object.entries(result?.points ?? {})
+    .filter(([, curve]) => curve.x.length > 0)
+    .map(([name]) => name);
+
+/** Whether the force of a control point is zero, or missing, at every substep. */
+const withoutForce = (rows: readonly (number | null)[][]): boolean =>
+  rows.every((row) => row.every((value) => !value));
+
+/**
+ * The curve of a job to show (#472): the control point `of`, or by default the
+ * curve boundary of the job, else its first control point. A name that is not a
+ * control point of the job is the default.
+ */
+export function selectCurve(
+  result: JobResult | undefined,
+  of?: string,
+): SelectedCurve | undefined {
+  if (!result) return undefined;
+  const names = pointNames(result);
+  const point = of !== undefined && names.includes(of) ? of : undefined;
+  const hasBoundary = !!result.x?.length && !!result.y?.length;
+  const name = point ?? (hasBoundary ? undefined : names[0]);
+  const curve = name === undefined ? undefined : result.points?.[name];
+  if (name === undefined || !curve) {
+    return hasBoundary
+      ? { result, rotation: false, forceless: false }
+      : undefined;
+  }
+  return {
+    result: { substeps: result.substeps, time: result.time, ...curve },
+    point: name,
+    rotation: curve.rotation === true,
+    forceless: withoutForce(curve.y),
+  };
+}
+
+/** A curve to choose in the curve card: the value of the choice and its label. */
+export interface CurveChoice {
+  /** The name of the control point; empty for the curve boundary. */
+  value: string;
+  label: string;
+}
+
+/**
+ * The curves of a job to choose from (#472): its curve boundary, if it has one,
+ * and every control point by its name. A control point without a force, e.g. one of
+ * a load, has its displacement over the substeps only, and the label says so.
+ */
+export function curveChoices(
+  commands: readonly Command[],
+  job: string,
+  result: JobResult | undefined,
+): CurveChoice[] {
+  const boundary = commands.find(
+    (c) => c.command === "job.add" && c.name === job,
+  );
+  const curve = boundary?.command === "job.add" ? boundary.curve : undefined;
+  const choices: CurveChoice[] =
+    result?.x?.length && curve ? [{ value: "", label: curve }] : [];
+  for (const name of pointNames(result)) {
+    const forceless = withoutForce(result?.points?.[name]?.y ?? []);
+    choices.push({
+      value: name,
+      label: forceless ? `${name} (displacement only)` : name,
+    });
+  }
+  return choices;
+}
+
+/**
  * What the curve of a job shows: the force over the displacement, or the moment
  * over the rotation for a boundary of a rotation point of a constraint (#98), with
  * the units of the model (#132); of a Cartesian constraint in the directions 1, 2
  * and 3 of its coordinate system (#421), of a cylindrical constraint in r, θ and z
- * (#422).
+ * (#422). Of a control point (#472) the force over the displacement of the point,
+ * the moment over its rotation if it is a rotation point, or its displacement over
+ * the substep if no force acts at it.
  */
 export function curveQuantities(
   commands: readonly Command[],
   job: string,
+  selected?: SelectedCurve,
 ): CurveQuantities {
+  if (selected?.point !== undefined) return pointQuantities(commands, selected);
   const curve = commands.find((c) => c.command === "job.add" && c.name === job);
   const name = curve?.command === "job.add" ? curve.curve : undefined;
   const target = commands.find((c) => c.name === name);
@@ -113,9 +203,39 @@ export function curveQuantities(
     : { ...force, components: AXES };
 }
 
-/** The curve of a job, if it has one. */
+/**
+ * What the curve of a control point shows (#472): the components are x, y and z, as
+ * the control points are in global coordinates.
+ */
+function pointQuantities(
+  commands: readonly Command[],
+  selected: SelectedCurve,
+): CurveQuantities {
+  const units = unitsOf(commands);
+  const base = selected.rotation
+    ? {
+        ...MOMENT,
+        uUnit: unitOf("rotation", units),
+        fUnit: unitOf("moment", units),
+      }
+    : {
+        ...FORCE,
+        uUnit: unitOf("displacement", units),
+        fUnit: unitOf("force", units),
+      };
+  const axis = AXES[largestAxis(selected.result)] ?? "x";
+  return {
+    ...base,
+    components: AXES,
+    ...(selected.forceless
+      ? { preferred: ["substep", `u${axis}`] as [Series, Series] }
+      : {}),
+  };
+}
+
+/** The curve of a job, if it has one: of its curve boundary or a control point. */
 export const hasCurve = (result: JobResult | undefined): boolean =>
-  !!result?.x?.length && !!result.y?.length;
+  (!!result?.x?.length && !!result.y?.length) || pointNames(result).length > 0;
 
 /**
  * A quantity of an axis of the curve (#197): a component of the displacement (or of
@@ -482,9 +602,10 @@ export function nearest(
  * The curve of a job as CSV: substep, step and all components (empty if non-finite),
  * with the units of the model in the header (#132).
  */
-export function curveCsv(run: Finished, job: string): string {
-  const result = run.results[job];
-  const q = curveQuantities(run.commands, job);
+export function curveCsv(run: Finished, job: string, of?: string): string {
+  const selected = selectCurve(run.results[job], of);
+  const result = selected?.result;
+  const q = curveQuantities(run.commands, job, selected);
   const [u, f] = q.moment ? ["phi", "M"] : ["u", "F"];
   // two components in a 2D model (#175), of a constraint in local coordinates its
   // directions (#421, #422), in ASCII like phi

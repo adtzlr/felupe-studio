@@ -290,6 +290,15 @@ export type JobEvent =
       substep: number;
       x?: (number | null)[];
       y?: (number | null)[];
+      /** The point of every control point of the substep (#472), by its name. */
+      points?: Record<
+        string,
+        {
+          x: (number | null)[];
+          y: (number | null)[];
+          rotation?: boolean;
+        }
+      >;
       scene?: ResultScene;
     }
   | { event: "finished"; job: string; time: number };
@@ -309,12 +318,27 @@ export interface LiveSettings {
   budget?: number;
 }
 
-/** Results of a job: for a characteristic curve, the displacements and forces. */
+/**
+ * The curve of a control point (#472): its displacements and the forces of the
+ * constraints at it per substep, of a rotation point the rotations and the moments.
+ */
+export interface PointCurve {
+  x: (number | null)[][];
+  y: (number | null)[][];
+  /** A rotation point: the moment over the rotation (#98). */
+  rotation?: boolean;
+}
+
+/**
+ * Results of a job: for a characteristic curve, the displacements and forces, and
+ * the curves of the control points by their names (#472).
+ */
 export interface JobResult {
   substeps: number;
   time: number;
   x?: (number | null)[][];
   y?: (number | null)[][];
+  points?: Record<string, PointCurve>;
   /**
    * Of a model in single precision (#297): the estimate of the round-off of the
    * forces relative to the reaction forces, null without reaction forces.

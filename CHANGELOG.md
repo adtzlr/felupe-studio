@@ -2,6 +2,12 @@
 
 All notable changes of FElupe Studio (the web app and the Python package `felupe_studio`, released together with the same version).
 
+## [Unreleased]
+
+### Added
+
+- Curves of the control points (#472): *Curve of* in the curve card chooses the curve boundary of the job or a control point by its name, also in a job without a curve boundary (its first control point is shown then). A control point has the force over its displacement, a rotation point the moment over its rotation, and one without a force, e.g. of a load, its displacement over the substep only. The job result has the series of the control points (`JobResult.points`, from the records of every substep, so there is no new request), the live results grow with them, the CSV of the curve is that of the chosen curve (`<job>_<point>.csv`), and the tool `solve` of the MCP server and of the agent bridge returns them as `points`. The schema version stays 3.
+
 ## [0.12.0] - 2026-11-27
 
 The contact between deformable bodies, with `SolidBodyContact` of [felupe-contact](https://github.com/adtzlr/felupe-contact):

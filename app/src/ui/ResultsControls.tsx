@@ -6,6 +6,7 @@ import {
   curveQuantities,
   defaultSeries,
   hasCurve,
+  selectCurve,
   seriesValues,
 } from "../core/curve";
 import {
@@ -345,10 +346,13 @@ function ResultsInfo({ run, view }: Shown) {
   if (run.imported) return null;
   const step = stepOf(run, view.job, view.substep);
   const result = run.results[view.job];
-  const q = curveQuantities(run.commands, view.job);
-  const [defaultX, defaultY] = result ? defaultSeries(result, q) : [];
+  const selected = selectCurve(result, view.curveOf);
+  const q = curveQuantities(run.commands, view.job, selected);
+  const [defaultX, defaultY] = selected
+    ? defaultSeries(selected.result, q)
+    : [];
   const values = seriesValues(
-    result,
+    selected?.result,
     view.substep,
     [view.curveX ?? defaultX, view.curveY ?? defaultY].filter((s) => !!s),
     q,

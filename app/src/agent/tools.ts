@@ -158,6 +158,7 @@ export function agentTools(host: AgentHost): Handler {
             substeps: result.substeps,
             time: result.time,
             ...(result.x ? { curve: { x: result.x, y: result.y } } : {}),
+            ...(result.points ? { points: result.points } : {}),
           },
         ];
       }),
