@@ -4,6 +4,19 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-29
+
+Curves of the control points and a better reading of the results:
+- **Curve of** (#472): the curve card chooses the curve of the job or of a control point by its name, also in a job without a curve boundary; the CSV, the MCP server and the agent bridge have the series of the control points.
+- **An eye for the groups of the browser** (#473), **a ribbon of the same height in every tab** (#474), **the outline of the cell under the pointer** (#475) and **the value under a finger on a touch screen** (#476), a long press.
+- **Documentation** (#477): the guide, the README and the pictures of this version.
+
+**The schema version stays 3:** projects of v0.12 open unchanged, and no command is new, so projects of v0.13 open in v0.12 too.
+
+**Brands:** `brand.json` is unchanged, so a brand of v0.12 builds with `FELUPE_STUDIO_VERSION: "0.13.0"`.
+
+FElupe 12.1.2 (`felupe>=12.1.2`), felupe-contact 0.1.0 (`felupe-contact>=0.1,<0.2`), Pyodide 314.0.7: unchanged.
+
 ### Added
 
 - Curves of the control points (#472): *Curve of* in the curve card chooses the curve boundary of the job or a control point by its name, also in a job without a curve boundary (its first control point is shown then). A control point has the force over its displacement, a rotation point the moment over its rotation, and one without a force, e.g. of a load, its displacement over the substep only. The job result has the series of the control points (`JobResult.points`, from the records of every substep, so there is no new request), the live results grow with them, the CSV of the curve is that of the chosen curve (`<job>_<point>.csv`), and the tool `solve` of the MCP server and of the agent bridge returns them as `points`. The schema version stays 3.
