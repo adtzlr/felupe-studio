@@ -223,6 +223,29 @@ describe("Viewer", () => {
     expect(viewer.probeAt(50, 50, 100, 100)?.surface).toBe(0);
   });
 
+  it("draws the outline of the cell under the pointer once, in the color of the highlight (#475)", async () => {
+    const { handle, create } = fake();
+    const viewer = new Viewer(document.createElement("div"), create);
+    viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+    await tick();
+    const lines = () =>
+      handle.update.mock.calls
+        .at(-1)![0]
+        .objects.filter((o) => o.type === "lines");
+    expect(lines()).toHaveLength(0);
+    viewer.setHoverOutline(Float32Array.from([0, 0, 0, 1, 0, 0]));
+    await tick();
+    expect(lines()).toHaveLength(1);
+    // no outline, no new scene
+    viewer.setHoverOutline(undefined);
+    await tick();
+    expect(lines()).toHaveLength(0);
+    const drawn = handle.update.mock.calls.length;
+    viewer.setHoverOutline(undefined);
+    await tick();
+    expect(handle.update).toHaveBeenCalledTimes(drawn);
+  });
+
   it("picks on a click, not after a drag", () => {
     const { handle, create } = fake();
     const viewer = new Viewer(document.createElement("div"), create);

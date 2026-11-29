@@ -27,34 +27,28 @@ const deformed = (
     (k) => positions[3 * point + k] + scale * displacement[3 * point + k],
   ) as Vec3;
 
+/** The outer surface of a section, as far as the outline of a cell needs it. */
+type CellSurface = Pick<
+  ResultScene["surfaces"][number],
+  "positions" | "displacement" | "triangles" | "owners" | "faces" | "outer"
+>;
+
 /**
- * The drawn shape of an extreme of a scene, displaced by the scale; none in the
- * hidden half of a cut of the scene (#395): of a node there, or of a cell with no
- * drawn faces and its center there.
+ * The outlines of the outer faces of a cell of a surface, displaced by the scale
+ * (segments of two points each), and the center of each face. A cell with no
+ * face on the surface has none. Of the cut face of a cut (#395), the outline of
+ * the cut.
  */
-export function extremeShape(
-  scene: ResultScene,
-  extreme: ResultExtreme,
+export function cellOutline(
+  surface: CellSurface,
+  cell: number,
   scale: number,
-  plane?: Plane,
-): ExtremeShape | undefined {
-  const center = extreme.position.map(
-    (x, k) => x + scale * extreme.displacement[k],
-  ) as Vec3;
-  const dot = () =>
-    plane && !isVisible(plane, extreme.position)
-      ? undefined
-      : { anchors: [center], dot: center };
-  const surface = scene.surfaces.find((s) => s.name === extreme.section);
-  // a cell inside may be on the cut face
-  if (extreme.at === "point" || !surface || (!extreme.surface && !plane)) {
-    return dot();
-  }
+): { anchors: Vec3[]; segments: number[] } {
   // the triangles of the cell, grouped by their faces (of linear cells), those of
   // the cut face of a curved cell together
   const groups = new Map<number | "cut", number[]>();
   surface.owners.forEach((owner, t) => {
-    if (owner !== extreme.index) return;
+    if (owner !== cell) return;
     const face = surface.faces
       ? surface.faces[t]
       : surface.outer !== undefined && t >= surface.outer
@@ -62,8 +56,6 @@ export function extremeShape(
         : t;
     groups.set(face, [...(groups.get(face) ?? []), t]);
   });
-  if (!groups.size) return dot();
-
   const anchors: Vec3[] = [];
   const segments: number[] = [];
   for (const triangles of groups.values()) {
@@ -99,5 +91,33 @@ export function extremeShape(
       ) as Vec3,
     );
   }
+  return { anchors, segments };
+}
+
+/**
+ * The drawn shape of an extreme of a scene, displaced by the scale; none in the
+ * hidden half of a cut of the scene (#395): of a node there, or of a cell with no
+ * drawn faces and its center there.
+ */
+export function extremeShape(
+  scene: ResultScene,
+  extreme: ResultExtreme,
+  scale: number,
+  plane?: Plane,
+): ExtremeShape | undefined {
+  const center = extreme.position.map(
+    (x, k) => x + scale * extreme.displacement[k],
+  ) as Vec3;
+  const dot = () =>
+    plane && !isVisible(plane, extreme.position)
+      ? undefined
+      : { anchors: [center], dot: center };
+  const surface = scene.surfaces.find((s) => s.name === extreme.section);
+  // a cell inside may be on the cut face
+  if (extreme.at === "point" || !surface || (!extreme.surface && !plane)) {
+    return dot();
+  }
+  const { anchors, segments } = cellOutline(surface, extreme.index, scale);
+  if (!anchors.length) return dot();
   return { anchors, outline: Float32Array.from(segments) };
 }
