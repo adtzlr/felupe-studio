@@ -31,6 +31,11 @@ of version 0.12: the contact between bodies of the rubber buffer on a plate, sel
 with its two surfaces, its form and the menu *Contact*, and its results, the plate
 bent under the buffer.
 
+Two of version 0.13: the curve card of the bushing with steel sleeves with its choice
+*Curve of* at a control point (``point-curve.png``), and on a phone the value under a
+finger after a long press (``touch.png``, needs Pillow). ``--only v0.13`` makes only
+these, e.g. to leave the other pictures as they are.
+
 A second browser context of a phone in portrait (390 × 844) makes the picture of the
 compact layout of version 0.9: the model and the results with the curve, side by
 side (``phone.png``, needs Pillow).
@@ -610,6 +615,92 @@ def set_pressed(button, pressed):
         button.click()
 
 
+def open_sample(page, title, file):
+    """Open a sample from File ▸ Samples…, replacing the current model."""
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    heading = page.get_by_role("heading", name=title, exact=True)
+    card = page.get_by_role("dialog").locator("li").filter(has=heading)
+    card.get_by_role("button", name="Open").click()
+    confirm = page.get_by_role("dialog", name="Open project")
+    parameters = page.get_by_role("dialog", name=re.compile("^Parameters"))
+    confirm.or_(parameters).first.wait_for()
+    if confirm.is_visible():
+        confirm.get_by_role("button", name="Open", exact=True).click()
+        parameters.wait_for()
+    parameters.get_by_role("button", name="Open", exact=True).click()
+    page.wait_for_selector(f"text={file}")
+
+
+def capture_point_curve(context, url, out, theme="dark"):
+    """The curve of a control point (v0.13, #472): the force of the control point
+    ``turn`` of the bushing with steel sleeves over its displacement, with the
+    choice *Curve of* in the curve card (``point-curve.png``)."""
+    out.mkdir(parents=True, exist_ok=True)
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_sample(page, "Bushing with steel sleeves (FElupe ex05)", "bushing.felupe.zip")
+    page.get_by_role("button", name="Solve").first.click()
+    page.get_by_role("button", name="Show results").click(timeout=300_000)
+    page.wait_for_timeout(1500)
+    page.locator(".results-controls select").first.select_option("stress_mises")
+    page.get_by_label("Curve", exact=True).set_checked(True)
+    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    page.get_by_label("Curve of").select_option("turn")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("1")
+    page.mouse.move(500, 20)
+    page.wait_for_timeout(1500)
+    path = out / "point-curve.png"
+    page.screenshot(path=str(path))
+    shrink(path)
+    report(path)
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+
+def capture_touch(context, url, out, theme="dark"):
+    """The value under a finger on a phone (v0.13, #476): the von Mises stress of
+    the first sample after a long press (``touch.png``)."""
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_welcome(page)
+    page.get_by_text("0 issues", exact=True).wait_for()
+    page.get_by_role("button", name="Solve").first.click()
+    page.get_by_role("button", name="Show results").click(timeout=300_000)
+    page.wait_for_timeout(1500)
+    page.locator(".results-controls select").first.select_option("stress_mises")
+    page.get_by_role("toolbar", name="View").get_by_role("button", name="Fit").click()
+    page.wait_for_timeout(1500)
+    box = page.locator("main[aria-label=Results] canvas").first.bounding_box()
+    at = {
+        "x": box["x"] + box["width"] * 0.55,
+        "y": box["y"] + box["height"] * 0.6,
+    }
+    touch = context.new_cdp_session(page)
+    touch.send(
+        "Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [at]}
+    )
+    page.wait_for_selector("[role=tooltip]", timeout=10_000)
+    page.wait_for_timeout(800)
+    path = out / "touch.png"
+    page.screenshot(path=str(path))
+    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    shrink(path)
+    report(path)
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+
 def open_welcome(page, title=SAMPLE):
     """Open a sample from the list of the welcome panel."""
     welcome = page.get_by_role("region", name="Welcome to FElupe Studio")
@@ -783,6 +874,9 @@ def main():
         "--pyodide", type=Path, help="a folder with the files of Pyodide of the CDN"
     )
     parser.add_argument(
+        "--only", choices=["v0.13"], help="make only the pictures of this version"
+    )
+    parser.add_argument(
         "--theme", choices=THEMES, default="dark", help="the theme of the app (#375)"
     )
     args = parser.parse_args()
@@ -813,12 +907,16 @@ def main():
                     route_pyodide(new, args.pyodide)
                 return new
 
-            capture(context(viewport=SIZE), url, args.out, args.theme)
-            phone = context(
-                viewport=PHONE, device_scale_factor=2, is_mobile=True, has_touch=True
-            )
-            capture_phone(phone, url, args.out, args.theme)
-            capture_agent(browser, args.dist, args.out, args.port + 1, args.theme)
+            def phone():
+                options = dict(device_scale_factor=2, is_mobile=True, has_touch=True)
+                return context(viewport=PHONE, **options)
+
+            if args.only != "v0.13":
+                capture(context(viewport=SIZE), url, args.out, args.theme)
+                capture_phone(phone(), url, args.out, args.theme)
+                capture_agent(browser, args.dist, args.out, args.port + 1, args.theme)
+            capture_point_curve(context(viewport=SIZE), url, args.out, args.theme)
+            capture_touch(phone(), url, args.out, args.theme)
             browser.close()
     finally:
         server.shutdown()
