@@ -473,22 +473,60 @@ function axisOf(value: unknown): CurveAxis {
   return axis;
 }
 
+/**
+ * The options of the axes kept in the browser (#197, #472): those of every curve by
+ * its name, the name of its control point or of its curve boundary, and the
+ * defaults of the curves that have none yet.
+ */
+export interface CurveStore {
+  defaults: CurveSettings;
+  curves: Record<string, CurveSettings>;
+}
+
+/** The settings of both axes kept in the browser, checked. */
+function settingsOf(value: unknown): CurveSettings {
+  const v = (value ?? {}) as Partial<CurveSettings>;
+  return { x: axisOf(v.x), y: axisOf(v.y) };
+}
+
 /** The options of the axes kept in the browser, or the defaults. */
-export function loadCurve(storage?: Storage): CurveSettings {
+export function loadCurves(storage?: Storage): CurveStore {
   try {
     const text = (storage ?? localStorage).getItem(KEY);
-    if (!text) return DEFAULT_CURVE;
-    const value = JSON.parse(text) as Partial<CurveSettings>;
-    return { x: axisOf(value.x), y: axisOf(value.y) };
+    if (!text) return { defaults: DEFAULT_CURVE, curves: {} };
+    const value = JSON.parse(text) as Partial<CurveSettings> & {
+      curves?: Record<string, unknown>;
+    };
+    const curves = Object.entries(value.curves ?? {}).map(
+      ([name, v]) => [name, settingsOf(v)] as const,
+    );
+    return { defaults: settingsOf(value), curves: Object.fromEntries(curves) };
   } catch {
-    return DEFAULT_CURVE;
+    return { defaults: DEFAULT_CURVE, curves: {} };
   }
 }
 
+/** The options of the axes of a curve by its name, else the defaults. */
+export const curveSettings = (
+  store: CurveStore,
+  name: string,
+): CurveSettings =>
+  Object.hasOwn(store.curves, name) ? store.curves[name] : store.defaults;
+
+/** The store with the options of the axes of a curve by its name. */
+export const withCurveSettings = (
+  store: CurveStore,
+  name: string,
+  settings: CurveSettings,
+): CurveStore => ({ ...store, curves: { ...store.curves, [name]: settings } });
+
 /** Keep the options of the axes in the browser (where it can). */
-export function saveCurve(settings: CurveSettings, storage?: Storage) {
+export function saveCurves(store: CurveStore, storage?: Storage) {
   try {
-    (storage ?? localStorage).setItem(KEY, JSON.stringify(settings));
+    (storage ?? localStorage).setItem(
+      KEY,
+      JSON.stringify({ ...store.defaults, curves: store.curves }),
+    );
   } catch {
     // e.g. storage disabled: the settings last for the session
   }

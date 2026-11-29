@@ -12,14 +12,16 @@ import {
   fixedRange,
   hasCurve,
   linePath,
-  loadCurve,
+  loadCurves,
+  curveSettings,
+  withCurveSettings,
   logTicks,
   monotonic,
   nearest,
   niceTicks,
   plotted,
   plottedPoints,
-  saveCurve,
+  saveCurves,
   scale,
   selectCurve,
   seriesLabel,
@@ -428,17 +430,38 @@ describe("axes of the curve (#197)", () => {
       getItem: (k: string) => storage.get(k) ?? null,
       setItem: (k: string, v: string) => storage.set(k, v),
     } as unknown as Storage;
-    expect(loadCurve(fake)).toEqual(DEFAULT_CURVE);
+    expect(loadCurves(fake).defaults).toEqual(DEFAULT_CURVE);
     const settings = {
       x: { scale: "log", negate: false, min: 0.1, max: 10 },
       y: { scale: "linear", negate: true },
     } as const;
-    saveCurve(settings, fake);
-    expect(loadCurve(fake)).toEqual(settings);
+    saveCurves({ defaults: settings, curves: {} }, fake);
+    expect(loadCurves(fake).defaults).toEqual(settings);
     storage.set("felupe-studio.curve", '{"x": {"scale": "cubic", "min": 1}}');
-    expect(loadCurve(fake)).toEqual(DEFAULT_CURVE);
+    expect(loadCurves(fake).defaults).toEqual(DEFAULT_CURVE);
     storage.set("felupe-studio.curve", "not json");
-    expect(loadCurve(fake)).toEqual(DEFAULT_CURVE);
+    expect(loadCurves(fake)).toEqual({ defaults: DEFAULT_CURVE, curves: {} });
+  });
+
+  it("keeps the options per curve by its name (#472)", () => {
+    const storage = new Map<string, string>();
+    const fake = {
+      getItem: (k: string) => storage.get(k) ?? null,
+      setItem: (k: string, v: string) => storage.set(k, v),
+    } as unknown as Storage;
+    const log = {
+      ...DEFAULT_CURVE,
+      y: { scale: "log", negate: true },
+    } as const;
+    // the options of before are the defaults of the curves without their own
+    storage.set("felupe-studio.curve", JSON.stringify(DEFAULT_CURVE));
+    let store = loadCurves(fake);
+    store = withCurveSettings(store, "plate", log);
+    saveCurves(store, fake);
+    store = loadCurves(fake);
+    expect(curveSettings(store, "plate")).toEqual(log);
+    expect(curveSettings(store, "move")).toEqual(DEFAULT_CURVE);
+    expect(curveSettings(store, "constructor")).toEqual(DEFAULT_CURVE);
   });
 });
 
