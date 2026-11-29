@@ -5,6 +5,8 @@ import { useMemo, useState } from "preact/hooks";
 import { duplicateBlocker } from "../core/duplicate";
 import { isMeshObject } from "../core/meshfiles";
 import { hiddenObjects } from "../core/meshtools";
+import { groupIdOf } from "../core/tree";
+import { hiddenInViewport } from "../core/visibility";
 import { ariaKeys, hint, type ShortcutId } from "../core/shortcuts";
 import type { ModelStore } from "../core/store";
 import { KINDS } from "../core/validate";
@@ -28,18 +30,53 @@ export function useSelection(
   // the objects whose visibility the user changed: hidden, or a mesh that another
   // tool uses (hidden by default, ADR 0019) shown
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set());
-  const hidden: ReadonlySet<string> = useMemo(
+  const eyes: ReadonlySet<string> = useMemo(
     () => hiddenObjects(store.commands, toggled),
     [store.commands, toggled],
   );
+  // the hidden groups of the tree (#473): `group:<kind>`
+  const [hiddenGroups, setHiddenGroups] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   // a selection that was removed (or renamed) is gone
   const selected = selection && store.get(selection) ? selection : undefined;
+  // what the viewport does not draw: the selected object is always drawn
+  const hidden: ReadonlySet<string> = useMemo(
+    () => hiddenInViewport(store.commands, eyes, hiddenGroups, selected),
+    [store.commands, eyes, hiddenGroups, selected],
+  );
   const toggleVisible = (id: string) =>
     setToggled((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
       return next;
     });
+
+  const toggleGroup = (id: string) =>
+    setHiddenGroups((current) => {
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+
+  /** Show or hide a group and all its objects (*Show all*, *Hide all*). */
+  const setGroup = (id: string, shown: boolean) => {
+    setHiddenGroups((current) => {
+      const next = new Set(current);
+      if (shown) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+    if (!shown) return;
+    const own = store.commands.filter(
+      (c) => groupIdOf(c) === id && eyes.has(c.name),
+    );
+    setToggled((current) => {
+      const next = new Set(current);
+      for (const { name } of own) if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  };
 
   /** Whether an object can be shown or hidden in the viewport. */
   const visible = (name: string) => {
@@ -89,7 +126,13 @@ export function useSelection(
     showInspector:
       inspecting && selected !== undefined && workspace === "model",
     closeInspector: () => setInspecting(false),
+    /** The objects that the viewport does not draw. */
     hidden,
+    /** The objects hidden by their own eye, also in a hidden group. */
+    eyes,
+    hiddenGroups,
+    toggleGroup,
+    setGroup,
     toggleVisible,
     visible,
     remove,
@@ -99,6 +142,7 @@ export function useSelection(
     reset: () => {
       setSelection(undefined);
       setToggled(new Set());
+      setHiddenGroups(new Set());
     },
   };
 }
@@ -160,7 +204,7 @@ export function objectMenu(
       ? [
           {
             id: "visibility",
-            label: selection.hidden.has(name) ? "Show" : "Hide",
+            label: selection.eyes.has(name) ? "Show" : "Hide",
             shortcut: keys("visibility"),
             onSelect: () => selection.toggleVisible(name),
           },
@@ -174,6 +218,23 @@ export function objectMenu(
         ? { blocker: `Used by ${dependents.join(", ")}: delete these first.` }
         : {}),
       onSelect: () => selection.remove(name),
+    },
+  ];
+}
+
+/** The items of the context menu of a group of the tree (#473). */
+export function groupMenu(selection: Selection, id: string): MenuItem[] {
+  if (!VISIBLE_KINDS.has(id.replace("group:", ""))) return [];
+  return [
+    {
+      id: "show-all",
+      label: "Show all",
+      onSelect: () => selection.setGroup(id, true),
+    },
+    {
+      id: "hide-all",
+      label: "Hide all",
+      onSelect: () => selection.setGroup(id, false),
     },
   ];
 }

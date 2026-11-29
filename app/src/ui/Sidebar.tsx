@@ -9,6 +9,9 @@ interface Props {
   notes: Map<string, string[]>;
   selected?: string;
   hidden: ReadonlySet<string>;
+  /** The hidden groups of the tree (#473). */
+  hiddenGroups: ReadonlySet<string>;
+  onToggleGroup: (id: string) => void;
   onSelect: (id: string | undefined) => void;
   onToggleVisible: (id: string) => void;
   /** The items of the context menu of an object (#138). */
@@ -38,6 +41,8 @@ export function Sidebar({
   notes,
   selected,
   hidden,
+  hiddenGroups,
+  onToggleGroup,
   onSelect,
   onToggleVisible,
   menuItems,
@@ -71,6 +76,8 @@ export function Sidebar({
             nodes={withNotes(store.tree, notes)}
             selected={selected}
             hidden={hidden}
+            hiddenGroups={hiddenGroups}
+            onToggleGroup={onToggleGroup}
             onSelect={onSelect}
             onToggleVisible={onToggleVisible}
             menuItems={menuItems}

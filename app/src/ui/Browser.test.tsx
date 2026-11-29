@@ -223,6 +223,34 @@ describe("context menu of an object (#138)", () => {
     expect(store.get("umat_soft_2")).toBeUndefined();
   });
 
+  it("hides a group with its eye, dims its objects, and shows all from its menu (#473)", () => {
+    const { item } = setup();
+    const group = item("Point Sets");
+    fireEvent.click(
+      within(group).getByRole("button", { name: "Hide Point Sets" }),
+    );
+    expect(group.className).toContain("hidden-object");
+    expect(item("left").className).toContain("hidden-object");
+    // an object keeps its own eye
+    expect(
+      within(item("left")).getByRole("button", { name: "Hide left" }),
+    ).toBeTruthy();
+    // a group of what is not drawn has no eye
+    expect(
+      within(item("Materials")).queryByRole("button", { name: /Hide/ }),
+    ).toBeNull();
+
+    fireEvent.contextMenu(group);
+    expect(entries()).toEqual(["Show all", "Hide all"]);
+    fireEvent.click(within(menu()).getByRole("menuitem", { name: "Show all" }));
+    expect(item("left").className).not.toContain("hidden-object");
+    expect(group.className).not.toContain("hidden-object");
+
+    // Shift+F10 opens the menu of a group
+    fireEvent.keyDown(group, { key: "F10", shiftKey: true });
+    expect(entries()).toEqual(["Show all", "Hide all"]);
+  });
+
   it("hides, renames and deletes from the ⋯ button, closes with Esc", () => {
     const { store, item } = setup();
     const more = within(item("job_1")).getByRole("button", {
