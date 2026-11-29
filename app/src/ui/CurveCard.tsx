@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import {
   axisTicks,
   type CurveAxis,
+  type CurveStore,
   curveChoices,
   curveCsv,
   curveQuantities,
@@ -11,10 +12,12 @@ import {
   defaultSeries,
   finitePoints,
   linePath,
-  loadCurve,
+  loadCurves,
+  curveSettings,
   nearest,
   plottedPoints,
-  saveCurve,
+  saveCurves,
+  withCurveSettings,
   scale,
   selectCurve,
   type Series,
@@ -108,14 +111,24 @@ const spoken = (label: SeriesLabel) =>
 export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const [hover, setHover] = useState<number>();
   const [table, setTable] = useState(false);
-  const [settings, setSettings] = useState<Settings>(loadCurve);
+  const [store, setStore] = useState<CurveStore>(loadCurves);
   const selected = selectCurve(run.results[view.job], view.curveOf);
   if (!selected) return null;
   const result = selected.result;
   const choices = curveChoices(run.commands, view.job, run.results[view.job]);
+  const boundary = run.commands.find(
+    (c) => c.command === "job.add" && c.name === view.job,
+  );
+  const curve =
+    selected.point ??
+    (boundary?.command === "job.add" ? boundary.curve : undefined);
+  // the options of the axes belong to the curve by its name (#472)
+  const key = curve ?? "";
+  const settings = curveSettings(store, key);
   const changeSettings = (next: Settings) => {
-    setSettings(next);
-    saveCurve(next);
+    const changed = withCurveSettings(store, key, next);
+    setStore(changed);
+    saveCurves(changed);
   };
   // the moment over the rotation of a rotation point (#98), the directions of a
   // Cartesian or cylindrical constraint (#421, #422)
@@ -129,12 +142,6 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   // the points as plotted: negated, logarithms on a log scale
   const plot = plottedPoints(points, settings);
   const shown = finitePoints(plot);
-  const boundary = run.commands.find(
-    (c) => c.command === "job.add" && c.name === view.job,
-  );
-  const curve =
-    selected.point ??
-    (boundary?.command === "job.add" ? boundary.curve : undefined);
   const title =
     xSeries === defaultX && ySeries === defaultY
       ? q.title
@@ -254,11 +261,17 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
         </button>
       </div>
       <div class="curve-axes">
-        {choices.length > 1 && (
+        {choices.length > 0 && (
           <label class="curve-axis">
             <span>Curve of</span>
             <select
               aria-label="Curve of"
+              disabled={choices.length < 2}
+              title={
+                choices.length < 2
+                  ? "Add a control point to the model to show its curve"
+                  : undefined
+              }
               value={selected.point ?? ""}
               onChange={(event) =>
                 set({

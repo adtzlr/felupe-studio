@@ -227,7 +227,7 @@ describe("the curve of a control point (#472)", () => {
     expect(saved.mock.calls[1][1]).toContain("\n2,");
   });
 
-  it("is the only curve of a job without a curve boundary: no choice", () => {
+  it("is the only curve of a job without a curve boundary: no other choice", () => {
     const only: Finished = {
       ...run,
       results: { job_1: { substeps: 2, time: 1, points } },
@@ -240,7 +240,42 @@ describe("the curve of a control point (#472)", () => {
         saveFile={vi.fn()}
       />,
     );
-    expect(within(card()).queryByLabelText("Curve of")).toBeNull();
+    const choice = within(card()).getByLabelText("Curve of");
+    expect((choice as HTMLSelectElement).disabled).toBe(true);
     expect(within(card()).getByRole("heading").textContent).toContain("plate");
+  });
+
+  it("keeps the options of the axes per curve", () => {
+    render(<Choice saved={vi.fn()} />);
+    const negate = () => {
+      fireEvent.click(
+        within(card()).getByRole("button", { name: "Curve settings" }),
+      );
+      const [horizontal] = within(
+        screen.getByRole("dialog", { name: "Curve settings" }),
+      ).getAllByRole("group");
+      fireEvent.click(within(horizontal).getByLabelText("Negate"));
+      fireEvent.keyDown(document, { key: "Escape" });
+    };
+    // negated for the curve boundary 'move' only
+    negate();
+    expect(labels()[0]).toBe("Displacement −uz");
+    fireEvent.change(within(card()).getByLabelText("Curve of"), {
+      target: { value: "plate" },
+    });
+    expect(labels()[0]).toBe("Displacement ux");
+    fireEvent.change(within(card()).getByLabelText("Curve of"), {
+      target: { value: "" },
+    });
+    expect(labels()[0]).toBe("Displacement −uz");
+  });
+
+  it("shows the choice without a control point, disabled", () => {
+    render(<Card />);
+    const choice = within(card()).getByLabelText(
+      "Curve of",
+    ) as HTMLSelectElement;
+    expect(choice.disabled).toBe(true);
+    expect([...choice.options].map((o) => o.text)).toEqual(["move"]);
   });
 });
