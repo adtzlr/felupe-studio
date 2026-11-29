@@ -913,3 +913,63 @@ def test_no_history_of_elastic_materials(two_materials):
     # no state variables of their own: nothing is recorded per substep (#346)
     assert not results._history("hard_body")
     assert not results._history("soft_body")
+
+
+def test_curves_of_the_control_points_of_a_job_without_a_curve_boundary(monkeypatch):
+    # the series of a control point are in the result of the job and in its live
+    # events, also if the job has no curve boundary (#472)
+    monkeypatch.chdir(GOLDEN / "bar_two_materials")
+    document = copy.deepcopy(load("bar_two_materials"))
+    commands = document["commands"]
+    move = next(c for c in commands if c["name"] == "move")
+    first = next(i for i, c in enumerate(commands) if c["command"] == "boundary.add")
+    commands[first:first] = [
+        {"command": "point.add", "name": "plate", "coordinates": [4, 0.5, 0.5]},
+    ]
+    face = move["pointset"]
+    move["pointset"] = "plate"
+    step = next(i for i, c in enumerate(commands) if c["command"] == "step.add")
+    commands[step:step] = [
+        {
+            "command": "boundary.add",
+            "name": "hold",
+            "pointset": "plate",
+            "constrained": ["y", "z"],
+        },
+        {
+            "command": "mpc.add",
+            "name": "glue",
+            "points": face,
+            "center": "plate",
+            "constrained": ["x", "y", "z"],
+        },
+    ]
+    job = next(c for c in commands if c["command"] == "job.add")
+    del job["curve"]
+    events = []
+    result = run(document, events.append)["job_1"]
+    n = result["substeps"]
+    assert "x" not in result
+    plate = result["points"]["plate"]
+    assert len(plate["x"]) == len(plate["y"]) == n
+    assert "rotation" not in plate
+    meta, _ = results.scene("job_1", n, "displacement")
+    [point] = json.loads(meta)["points"]
+    assert plate["x"][-1] == point["displacement"]
+    assert plate["y"][-1] == point["force"]
+    assert plate["x"][-1][0] > 0
+    live = [e for e in events if e["event"] == "live"]
+    assert [e["points"]["plate"]["x"] for e in live] == plate["x"]
+    assert [e["points"]["plate"]["y"] for e in live] == plate["y"]
+
+
+def test_the_bushing_has_curves_of_its_control_points(monkeypatch):
+    # a point of rotation has the rotation and the moment (#472, #98)
+    folder = samples.folder_of(Path(__file__).parents[1] / "app" / "samples", "bushing")
+    document = json.loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    monkeypatch.chdir(folder)
+    result = run(document)["job"]
+    assert set(result["points"]) == {"center", "turn"}
+    assert result["points"]["turn"].get("rotation") is True
+    assert "rotation" not in result["points"]["center"]
+    assert len(result["points"]["center"]["x"]) == result["substeps"]

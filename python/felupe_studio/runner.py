@@ -284,6 +284,9 @@ class Live(fem.Plugin):
         if self.curve is not None and self.curve.x:
             event["x"] = curve_row(self.curve.x[-1], self.rotation, self.frame)
             event["y"] = curve_row(self.curve.y[-1], self.rotation, self.frame)
+        points = point_curves(self.job, last=True)
+        if points:
+            event["points"] = points
         now = self.clock()
         if self.due(now, state):
             event["scene"] = results_.current_scene(
@@ -291,8 +294,29 @@ class Live(fem.Plugin):
             )
             self.last = self.clock()
             self.spent += self.last - now
-        if "x" in event or "scene" in event:
+        if "x" in event or "points" in event or "scene" in event:
             self.report(event)
+
+
+def point_curves(job, last=False):
+    """Return the curves of the control points of a job by their names (#472): the
+    displacements ``x`` and the forces ``y`` per substep as floats for JSON; with
+    ``last`` (a live event) only the point of the last substep. Empty without
+    control points."""
+    curves = results_.control_series(job, last)
+    rows = {
+        name: {key: [[_number(v) for v in row] for row in curve[key]] for key in "xy"}
+        for name, curve in curves.items()
+    }
+    return {
+        name: {
+            # a live event has the point of the last substep, like ``x`` and ``y``
+            **({k: r[-1] for k, r in rows[name].items()} if last else rows[name]),
+            **({"rotation": True} if curve.get("rotation") else {}),
+        }
+        for name, curve in curves.items()
+        if not last or rows[name]["x"]
+    }
 
 
 def curve_row(values, rotation=False, frame=None):
@@ -499,6 +523,9 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
         if isinstance(job, fem.CharacteristicCurve):
             result["x"] = [curve_row(x, rotation, frame) for x in job.x]
             result["y"] = [curve_row(y, rotation, frame) for y in job.y]
+        points = point_curves(name)
+        if points:
+            result["points"] = points
         if roundoff:
             result["roundoff"] = _number(roundoff.estimate())
         results[name] = result
