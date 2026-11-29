@@ -122,7 +122,10 @@ DESCRIPTIONS = {
         "Solve the jobs (up to and including `job`) with FElupe. Returns per job the "
         "substeps, the time and the curve: displacements x and forces y (x, y, z each, "
         "of a Cartesian constraint its directions 1, 2, 3, of a cylindrical constraint "
-        "r, theta, z) per substep. A failure returns the message and the traceback."
+        "r, theta, z) per substep, and `points`: the same for every control point by "
+        "its name (of a rotation point the rotations and the moments about z), also "
+        "of a job without a curve boundary. A failure returns the message and the "
+        "traceback."
     ),
     "results": (
         "The result of a quantity at a substep (the last one by default): its range, "
@@ -537,6 +540,7 @@ class Session:
                 "substeps": r["substeps"],
                 "time": round(r["time"], 3),
                 **({"curve": _curve(r)} if "x" in r else {}),
+                **({"points": r["points"]} if "points" in r else {}),
             }
             for name, r in results.items()
         }

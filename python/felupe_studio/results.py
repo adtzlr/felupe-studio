@@ -844,6 +844,25 @@ def _control_points(job, substep):
     return result
 
 
+def control_series(job, last=False):
+    """Return the series of the control points of a job by their names (#472): the
+    displacements ``x`` and the forces ``y`` of every substep, as lists of three
+    components (of a rotation point the rotations and the moments, ``rotation`` is
+    true). Only the last substep with ``last`` (the live results of a run, #207)."""
+    values = _state.get("controls", {}).get(job, [])
+    values = values[-1:] if last else values
+    rotations = _rotation_points()
+    result = {}
+    for index, name in enumerate(_state.get("points", [])):
+        rows = [v[index] for v in values if index < len(v)]
+        result[name] = {
+            "x": [row["displacement"] for row in rows],
+            "y": [row["force"] for row in rows],
+            **({"rotation": True} if name in rotations else {}),
+        }
+    return result
+
+
 def control_csv(job):
     """Return the displacements and forces of the control points of all substeps of
     a job as CSV text (of a rotation point: the rotations and the moments)."""
