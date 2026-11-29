@@ -575,9 +575,17 @@ button {
   display: none;
 }
 
+/* the buttons stay in one row, however wide their labels are (the font differs
+   between systems): the ribbon scrolls sideways instead of getting a second row
+   (#474) */
+.ribbon-panel:has(.ribbon-commands) {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .ribbon-commands {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-4);
 }
 
@@ -599,6 +607,7 @@ button {
   align-items: center;
   gap: var(--space-4);
   box-sizing: border-box;
+  flex-shrink: 0;
   min-width: 72px;
   max-width: 144px;
   min-height: var(--ribbon-button-height);
@@ -1699,12 +1708,7 @@ button {
     overflow-x: auto;
   }
 
-  .ribbon-commands {
-    flex-wrap: nowrap;
-  }
-
   .ribbon-button {
-    flex-shrink: 0;
     min-width: 60px;
     padding: var(--space-4) var(--space-6);
   }

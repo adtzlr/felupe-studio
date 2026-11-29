@@ -14,7 +14,7 @@ pytest.importorskip("uvicorn")
 TOKEN = "e2e-token"
 
 TABS = ["Mesh", "Materials", "Sections", "Loads & BCs", "Steps & Job"]
-SIZES = {"desktop": (1280, 800), "phone": (390, 780)}
+SIZES = {"desktop": (1280, 800), "narrow": (1100, 700), "phone": (390, 780)}
 
 
 @pytest.fixture(scope="module")
