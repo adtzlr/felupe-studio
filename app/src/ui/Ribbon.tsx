@@ -122,7 +122,7 @@ function Commands({
                 class="ribbon-button"
                 aria-disabled={reason ? true : undefined}
                 aria-describedby={describedBy}
-                title={reason}
+                title={reason ?? item.label}
                 onClick={() => !reason && onCreate(item)}
               >
                 <Icon name={KINDS[item.type] as IconName} size={22} />
