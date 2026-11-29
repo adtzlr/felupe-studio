@@ -168,6 +168,20 @@ export function PickTip({
   );
 }
 
+/** The tip about reading values on a touch screen, until the first one or dismissed (#476). */
+export function ProbeTip({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <div class="pick-panel tip" role="note" aria-label="Tip">
+      <span class="muted">
+        Long-press the model to read the value under your finger; move the
+        finger to follow it. A tap on a marker of the minimum or the maximum
+        selects it.
+      </span>
+      {close("Dismiss the tip", onDismiss)}
+    </div>
+  );
+}
+
 interface PickedProps {
   picking: Picking;
   model: Model;

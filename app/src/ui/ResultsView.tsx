@@ -20,9 +20,10 @@ import {
 } from "../viewer/viewer";
 import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
-import { useViewKeys } from "./hooks";
+import { useMedia, useViewKeys } from "./hooks";
 import { NodesButton, useShowNodes } from "./NodesButton";
 import { type Extreme, PointsCard, ProbeTooltip } from "./ResultsCards";
+import { ProbeTip } from "./ViewportPanels";
 import { drawResults } from "./resultsDrawing";
 import {
   type Loaded,
@@ -31,7 +32,7 @@ import {
   type Wanted,
 } from "./useResultScene";
 import { useContourLook } from "./useContourLook";
-import { useHover, usePinnedPick } from "./useResultsPointer";
+import { useHover, usePinnedPick, useProbeTip } from "./useResultsPointer";
 
 export type { ResultSource } from "./useResultScene";
 
@@ -246,7 +247,7 @@ function ResultsToolbar({
         <button
           type="button"
           aria-pressed={extremes[0]}
-          title="Show the minimum and the maximum of the contour"
+          title="Show the minimum and the maximum of the contour; a click or a tap on a marker selects it"
           onClick={extremes[1]}
         >
           Min/Max
@@ -504,6 +505,9 @@ export function ResultsView({
   );
 
   const hover = useHover(host, viewer, scene, view?.scale);
+  // a touch screen has no hover: a long press reads the value (#476)
+  const coarse = useMedia("(pointer: coarse)");
+  const [probeTip, hideProbeTip] = useProbeTip(coarse, !!hover?.touch);
   const message = messageOf({ live, running, view, error, loading, scene });
   const shown = !!scene && !message;
   const points = shown && scene.points?.length ? scene.points : undefined;
@@ -547,6 +551,7 @@ export function ResultsView({
         <ProbeTooltip hover={hover} units={units} unit={unit} />
       )}
       <div class="overlay-bottom above-bars">
+        {shown && probeTip && !live && <ProbeTip onDismiss={hideProbeTip} />}
         {live && <LiveStatus live={live} cut={shownCutOf} />}
         {!live && shown && loading && (
           <p class="viewport-status muted" role="status">

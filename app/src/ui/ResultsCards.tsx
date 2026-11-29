@@ -19,6 +19,8 @@ export interface Hover {
   /** The value of a surface, or a control point (#101). */
   info?: ProbeInfo;
   point?: ResultPoint;
+  /** The value is under a finger (#476): the card is above it, not under it. */
+  touch?: boolean;
   /** The position of the point of a value at the points, in the view. */
   ring?: [number, number];
 }
@@ -76,7 +78,7 @@ export function ProbeTooltip({
   /** The unit of the quantity of the contour. */
   unit?: string;
 }) {
-  const { x, y, width, info, point, ring } = hover;
+  const { x, y, width, info, point, ring, touch } = hover;
   const left = x + 14 + 240 > width ? Math.max(x - 254, 0) : x + 14;
   return (
     <>
@@ -87,9 +89,9 @@ export function ProbeTooltip({
         />
       )}
       <div
-        class="probe-tooltip"
+        class={touch ? "probe-tooltip touch" : "probe-tooltip"}
         role="tooltip"
-        style={{ left: `${left}px`, top: `${y + 14}px` }}
+        style={{ left: `${left}px`, top: `${touch ? y : y + 14}px` }}
       >
         {point ? (
           <>

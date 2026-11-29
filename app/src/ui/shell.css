@@ -3430,6 +3430,11 @@ kbd {
   pointer-events: none;
 }
 
+/* above a finger, which would hide it (#476) */
+.probe-tooltip.touch {
+  transform: translateY(calc(-100% - var(--space-12) - 28px));
+}
+
 .probe-ring {
   position: absolute;
   z-index: var(--z-tooltip);
