@@ -687,9 +687,7 @@ def capture_touch(context, url, out, theme="dark"):
         "y": box["y"] + box["height"] * 0.6,
     }
     touch = context.new_cdp_session(page)
-    touch.send(
-        "Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [at]}
-    )
+    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [at]})
     page.wait_for_selector("[role=tooltip]", timeout=10_000)
     page.wait_for_timeout(800)
     path = out / "touch.png"
