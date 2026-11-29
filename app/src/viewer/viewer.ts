@@ -218,6 +218,11 @@ export class Viewer {
   /** The timer of a long press (#273), and whether one picked (its click is dropped). */
   private press: ReturnType<typeof setTimeout> | undefined;
   private pressed = false;
+  /** The pointer of the press is a finger (#476). */
+  private touch = false;
+  /** A finger that stays down after a long press reads values, it does not turn the view. */
+  private probing = false;
+  private probeListener?: (at: { x: number; y: number }) => void;
   private pickListeners = new Set<
     (pick: Pick | undefined, click: Click) => void
   >();
@@ -252,6 +257,8 @@ export class Viewer {
         this.down = { x: event.clientX, y: event.clientY };
         this.pressed = false;
         this.cancelPress();
+        this.touch = event.pointerType === "touch";
+        this.probing = false;
         // a long press of the primary pointer (#273); a second finger (a pinch)
         // cancels it
         if (event.button === 0 && event.isPrimary !== false) {
@@ -264,6 +271,12 @@ export class Viewer {
     root.addEventListener(
       "pointermove",
       (event) => {
+        // the finger of a long press reads the values under it, the view stays
+        if (this.probing) {
+          event.stopPropagation();
+          this.probeListener?.({ x: event.clientX, y: event.clientY });
+          return;
+        }
         const down = this.down;
         if (
           this.press &&
@@ -275,7 +288,14 @@ export class Viewer {
       true,
     );
     for (const type of ["pointerup", "pointercancel"])
-      root.addEventListener(type, () => this.cancelPress(), true);
+      root.addEventListener(
+        type,
+        () => {
+          this.cancelPress();
+          this.probing = false;
+        },
+        true,
+      );
     root.addEventListener("click", (event) => {
       // the click after a long press, which picked already (#273)
       if (this.pressed) {
@@ -465,6 +485,19 @@ export class Viewer {
   }
 
   /**
+   * Read values under a finger (#476): a long press of a finger shows the point
+   * under it to the listener instead of picking, and while the finger stays down
+   * and moves, the listener gets its points and the view does not turn. Only one
+   * listener; it is removed by the returned function.
+   */
+  onProbe(listener: (at: { x: number; y: number }) => void): () => void {
+    this.probeListener = listener;
+    return () => {
+      if (this.probeListener === listener) this.probeListener = undefined;
+    };
+  }
+
+  /**
    * Listen to picks: a face, or undefined for a click beside the model, and a node
    * near the click if the nodes are shown.
    */
@@ -636,6 +669,11 @@ export class Viewer {
     ring.style.top = `${at.y - box.top}px`;
     root.append(ring);
     setTimeout(() => ring.remove(), 400);
+    if (this.touch && this.probeListener) {
+      this.probing = true;
+      this.probeListener(at);
+      return;
+    }
     this.pick(at.x, at.y, { shift: true });
   }
 

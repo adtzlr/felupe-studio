@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
+import { storageKey } from "../brand";
 import type { Vec3 } from "../viewer/picking";
 import { cellOutline } from "../viewer/extremes";
 import { type Probe, probeInfo } from "../viewer/probe";
@@ -52,6 +53,38 @@ export function usePinnedPick(
       window.removeEventListener("keydown", escape, true);
     };
   }, [extremesShown, scene]);
+}
+
+const PROBE_TIP = storageKey("tip.probe");
+
+/**
+ * The tip about reading values on a touch screen (#476): shown until it is
+ * dismissed or the first value was read, once per browser.
+ */
+export function useProbeTip(
+  coarse: boolean,
+  read: boolean,
+): [boolean, () => void] {
+  const [seen, setSeen] = useState(() => {
+    try {
+      return localStorage.getItem(PROBE_TIP) === "seen";
+    } catch {
+      return false;
+    }
+  });
+  const dismiss = () => {
+    setSeen(true);
+    try {
+      localStorage.setItem(PROBE_TIP, "seen");
+    } catch {
+      // storage may be unavailable, e.g. in a private window
+    }
+  };
+  // the first value read under a finger
+  useEffect(() => {
+    if (read && !seen) dismiss();
+  }, [read]);
+  return [coarse && !seen, dismiss];
 }
 
 /** A position of the pointer in a view of a size. */
@@ -110,6 +143,7 @@ function hoverAt(
   scene: ResultScene,
   scale: number,
   { x, y, width, height }: At,
+  touch = false,
 ): Hover | undefined {
   const target = viewer.targetAt(x, y, width, height);
   const extreme =
@@ -131,6 +165,7 @@ function hoverAt(
       x,
       y,
       width,
+      ...(touch ? { touch } : {}),
       info: extremeInfo(scene, extreme),
       ...(ring ? { ring } : {}),
     };
@@ -140,7 +175,7 @@ function hoverAt(
     outlineCell(viewer, scene, scale);
     const position = displaced(point.position, point.displacement, scale);
     const ring = viewer.project(position, width, height);
-    return { x, y, width, point, ring };
+    return { x, y, width, ...(touch ? { touch } : {}), point, ring };
   }
   const probe = viewer.probeAt(x, y, width, height);
   const info = probe && probeInfo(scene, probe);
@@ -150,7 +185,7 @@ function hoverAt(
   const ring = info.atPoint
     ? viewer.project(probe.position, width, height)
     : undefined;
-  return { x, y, width, info, ring };
+  return { x, y, width, ...(touch ? { touch } : {}), info, ring };
 }
 
 /** The value under the pointer, once per frame; none while the view is moved. */
@@ -167,16 +202,18 @@ export function useHover(
     if (!element || !scene) return;
     let frame = 0;
     let last: { x: number; y: number } | undefined;
+    let touched = false;
     const update = () => {
       frame = 0;
       const canvas = element.querySelector("canvas");
       if (!last || !canvas || !viewer.current) return;
       const { width, height } = canvas.getBoundingClientRect();
       const at = { ...last, width, height };
-      setHover(hoverAt(viewer.current, scene, scale ?? 1, at));
+      setHover(hoverAt(viewer.current, scene, scale ?? 1, at, touched));
     };
     const clear = () => {
       last = undefined;
+      touched = false;
       clearOutline(viewer.current);
       setHover(undefined);
     };
@@ -186,15 +223,28 @@ export function useHover(
       last = { x: event.clientX - rect.left, y: event.clientY - rect.top };
       frame ||= requestAnimationFrame(update);
     };
+    // the value under a finger after a long press, which stays after the finger
+    // is lifted, until the next tap into the view (#476)
+    const off = viewer.current?.onProbe((point) => {
+      const rect = element.getBoundingClientRect();
+      last = { x: point.x - rect.left, y: point.y - rect.top };
+      touched = true;
+      frame ||= requestAnimationFrame(update);
+    });
     element.addEventListener("pointermove", move);
-    element.addEventListener("pointerleave", clear);
+    // a finger leaves the view when it is lifted: the value stays then (#476)
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") clear();
+    };
+    element.addEventListener("pointerleave", leave);
     element.addEventListener("pointerdown", clear);
     element.addEventListener("wheel", clear, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      off?.();
       clearOutline(viewer.current);
       element.removeEventListener("pointermove", move);
-      element.removeEventListener("pointerleave", clear);
+      element.removeEventListener("pointerleave", leave);
       element.removeEventListener("pointerdown", clear);
       element.removeEventListener("wheel", clear);
     };

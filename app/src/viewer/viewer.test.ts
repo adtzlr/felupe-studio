@@ -371,6 +371,61 @@ describe("Viewer", () => {
     }
   });
 
+  it("reads values under a finger after a long press, without turning the view (#476)", () => {
+    vi.useFakeTimers();
+    try {
+      const { handle, create } = fake();
+      const viewer = new Viewer(document.createElement("div"), create);
+      viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+      const picks = vi.fn();
+      const probes = vi.fn();
+      viewer.onPick(picks);
+      const canvas = handle.root.querySelector("canvas")!;
+      const reachedViewer = vi.fn();
+      canvas.addEventListener("pointermove", reachedViewer);
+      const pointer = (type: string, x: number, y: number, kind = "touch") =>
+        canvas.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            pointerType: kind,
+            isPrimary: true,
+          }),
+        );
+      // without a listener, a long press of a finger picks (#273)
+      pointer("pointerdown", 60, 70);
+      vi.advanceTimersByTime(LONG_PRESS);
+      expect(picks).toHaveBeenCalledTimes(1);
+      pointer("pointerup", 60, 70);
+
+      const off = viewer.onProbe(probes);
+      pointer("pointerdown", 60, 70);
+      vi.advanceTimersByTime(LONG_PRESS);
+      expect(probes).toHaveBeenLastCalledWith({ x: 60, y: 70 });
+      expect(picks).toHaveBeenCalledTimes(1);
+      // the finger moves: the listener follows, the view does not turn
+      pointer("pointermove", 80, 75);
+      expect(probes).toHaveBeenLastCalledWith({ x: 80, y: 75 });
+      expect(reachedViewer).not.toHaveBeenCalled();
+      // lifted: the view turns again
+      pointer("pointerup", 80, 75);
+      pointer("pointermove", 90, 75);
+      expect(reachedViewer).toHaveBeenCalledTimes(1);
+      expect(probes).toHaveBeenCalledTimes(2);
+
+      // a mouse picks, also with a listener
+      pointer("pointerdown", 60, 70, "mouse");
+      vi.advanceTimersByTime(LONG_PRESS);
+      expect(picks).toHaveBeenCalledTimes(2);
+      pointer("pointerup", 60, 70, "mouse");
+      off();
+      viewer.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("picks a node near a click if the nodes are shown (#93)", () => {
     const { handle, create } = fake();
     const viewer = new Viewer(document.createElement("div"), create);
