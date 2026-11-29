@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planeOf } from "./cut";
-import { extremeShape } from "./extremes";
+import { cellOutline, extremeShape } from "./extremes";
 import type { ResultExtreme, ResultScene } from "../worker/protocol";
 
 // a unit cube cell 0 with its top face (z = 1) at the surface, two triangles, and
@@ -108,5 +108,18 @@ describe("an extreme of a cut scene (#395)", () => {
     ]);
     const on = extreme({ at: "point", position: [0.25, 0, 0] });
     expect(extremeShape(cut, on, 1, plane)!.dot).toEqual([0.25, 0, 0.5]);
+  });
+});
+
+describe("the outline of a cell (#475)", () => {
+  it("is that of its outer faces on the drawn surface, none for a cell without", () => {
+    const { segments, anchors } = cellOutline(surface, 1, 1);
+    // the bottom face of the cell 1 (z = 0), displaced by 0
+    expect(segments).toHaveLength(4 * 6);
+    expect(segments.filter((_, i) => i % 3 === 2).every((z) => z === 0)).toBe(
+      true,
+    );
+    expect(anchors).toEqual([[0.5, 0.5, 0]]);
+    expect(cellOutline(surface, 7, 1)).toEqual({ anchors: [], segments: [] });
   });
 });

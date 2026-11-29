@@ -196,6 +196,8 @@ export class Viewer {
   private markers: readonly Markers[] = [];
   private arrows: readonly Arrows[] = [];
   private lines: readonly Lines[] = [];
+  /** The outline of the cell under the pointer in the results (#475). */
+  private hoverOutline?: Float32Array;
   private legend: readonly LegendEntry[] | undefined;
   private result: ResultContent | undefined;
   /**
@@ -414,6 +416,16 @@ export class Viewer {
   /** Line segments, e.g. the symbols of the boundaries. */
   setLines(lines: readonly Lines[]): void {
     this.lines = lines;
+    this.schedule();
+  }
+
+  /**
+   * The outline of the cell under the pointer (#475), in the color of the highlight,
+   * or none. The same outline is not drawn again.
+   */
+  setHoverOutline(outline: Float32Array | undefined): void {
+    if (!outline && !this.hoverOutline) return;
+    this.hoverOutline = outline;
     this.schedule();
   }
 
@@ -707,7 +719,16 @@ export class Viewer {
         : [],
       markers: this.markers,
       arrows: this.arrows,
-      lines: this.lines,
+      lines: this.hoverOutline
+        ? [
+            ...this.lines,
+            {
+              positions: this.hoverOutline,
+              color: this.colors.highlight,
+              width: 3,
+            },
+          ]
+        : this.lines,
       legend: this.legend,
       colors: this.colors,
     });

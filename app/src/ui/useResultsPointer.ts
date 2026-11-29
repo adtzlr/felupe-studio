@@ -8,7 +8,8 @@ import {
   useState,
 } from "preact/hooks";
 import type { Vec3 } from "../viewer/picking";
-import { probeInfo } from "../viewer/probe";
+import { cellOutline } from "../viewer/extremes";
+import { type Probe, probeInfo } from "../viewer/probe";
 import type { Viewer } from "../viewer/viewer";
 import type { ResultScene } from "../worker/protocol";
 import { type Extreme, extremeInfo, type Hover } from "./ResultsCards";
@@ -68,6 +69,38 @@ const displaced = (
   scale: number,
 ) => position.map((x, k) => x + scale * displacement[k]) as Vec3;
 
+/** Remove the outline of the cell under the pointer. */
+function clearOutline(viewer: Viewer | null) {
+  if (!viewer) return;
+  outlined.delete(viewer);
+  viewer.setHoverOutline(undefined);
+}
+
+/** The cell that is outlined in a viewer, to draw the same outline only once. */
+const outlined = new WeakMap<Viewer, string>();
+
+/** Outline the cell of the hit triangle on the drawn surface, or none (#475). */
+function outlineCell(
+  viewer: Viewer,
+  scene: ResultScene,
+  scale: number,
+  probe?: Probe,
+) {
+  const surface = probe && scene.surfaces[probe.surface];
+  const cell = probe && surface ? surface.owners[probe.triangle] : undefined;
+  const key = cell === undefined ? undefined : `${probe?.surface}:${cell}`;
+  if (outlined.get(viewer) === key) return;
+  if (key === undefined || !surface || cell === undefined) {
+    outlined.delete(viewer);
+    return viewer.setHoverOutline(undefined);
+  }
+  outlined.set(viewer, key);
+  const { segments } = cellOutline(surface, cell, scale);
+  viewer.setHoverOutline(
+    segments.length ? Float32Array.from(segments) : undefined,
+  );
+}
+
 /**
  * The value under the pointer: of the minimum or the maximum (#140), of a control
  * point (#101) or of the surface, with the ring of its point.
@@ -84,6 +117,7 @@ function hoverAt(
       ? scene.extremes?.[target.slice(1) as Extreme]
       : undefined;
   if (extreme) {
+    outlineCell(viewer, scene, scale);
     // a ring at a node, the outlines of a cell are drawn already
     const ring =
       extreme.at === "point"
@@ -103,13 +137,16 @@ function hoverAt(
   }
   const point = scene.points?.find((p) => p.name === target);
   if (point) {
+    outlineCell(viewer, scene, scale);
     const position = displaced(point.position, point.displacement, scale);
     const ring = viewer.project(position, width, height);
     return { x, y, width, point, ring };
   }
   const probe = viewer.probeAt(x, y, width, height);
-  if (!probe) return undefined;
-  const info = probeInfo(scene, probe);
+  const info = probe && probeInfo(scene, probe);
+  // the cell of a value of a cell is outlined, a value at a point has its ring
+  outlineCell(viewer, scene, scale, info?.atPoint ? undefined : probe);
+  if (!probe || !info) return undefined;
   const ring = info.atPoint
     ? viewer.project(probe.position, width, height)
     : undefined;
@@ -140,6 +177,7 @@ export function useHover(
     };
     const clear = () => {
       last = undefined;
+      clearOutline(viewer.current);
       setHover(undefined);
     };
     const move = (event: PointerEvent) => {
@@ -154,6 +192,7 @@ export function useHover(
     element.addEventListener("wheel", clear, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
+      clearOutline(viewer.current);
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerleave", clear);
       element.removeEventListener("pointerdown", clear);
