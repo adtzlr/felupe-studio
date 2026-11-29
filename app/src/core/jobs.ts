@@ -5,6 +5,7 @@
 import type {
   JobEvent,
   JobResult,
+  PointCurve,
   LiveSettings,
   Quantity,
   ResultFile,
@@ -117,6 +118,8 @@ export interface LiveJob {
   /** The points of the curve of a characteristic curve, one per substep. */
   x: (number | null)[][];
   y: (number | null)[][];
+  /** The curves of the control points so far (#472), by their names. */
+  points: Record<string, PointCurve>;
   /** The last scene of the current fields, and its substep. */
   scene?: ResultScene;
   sceneSubstep?: number;
@@ -129,10 +132,30 @@ export interface Live {
   jobs: Record<string, LiveJob>;
 }
 
+/** The curves of the control points with the points of a live event (#472). */
+function advancePoints(
+  curves: Record<string, PointCurve>,
+  points: NonNullable<Extract<JobEvent, { event: "live" }>["points"]>,
+): Record<string, PointCurve> {
+  return Object.fromEntries(
+    Object.entries(points).map(([name, point]) => {
+      const before = curves[name] ?? { x: [], y: [] };
+      return [
+        name,
+        {
+          x: [...before.x, point.x],
+          y: [...before.y, point.y],
+          ...(point.rotation ? { rotation: true } : {}),
+        },
+      ];
+    }),
+  );
+}
+
 /** The live results after an event of the runner. */
 export function advanceLive(live: Live, event: JobEvent): Live {
   if (event.event !== "live") return live;
-  const job = live.jobs[event.job] ?? { substep: 0, x: [], y: [] };
+  const job = live.jobs[event.job] ?? { substep: 0, x: [], y: [], points: {} };
   return {
     ...live,
     jobs: {
@@ -142,6 +165,9 @@ export function advanceLive(live: Live, event: JobEvent): Live {
         substep: event.substep,
         ...(event.x && event.y
           ? { x: [...job.x, event.x], y: [...job.y, event.y] }
+          : {}),
+        ...(event.points
+          ? { points: advancePoints(job.points, event.points) }
           : {}),
         ...(event.scene
           ? { scene: event.scene, sceneSubstep: event.substep }

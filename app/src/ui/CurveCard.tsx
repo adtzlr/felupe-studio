@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import {
   axisTicks,
   type CurveAxis,
+  curveChoices,
   curveCsv,
   curveQuantities,
   type CurvePoint,
@@ -15,6 +16,7 @@ import {
   plottedPoints,
   saveCurve,
   scale,
+  selectCurve,
   type Series,
   seriesOf,
   type SeriesLabel,
@@ -107,15 +109,17 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const [hover, setHover] = useState<number>();
   const [table, setTable] = useState(false);
   const [settings, setSettings] = useState<Settings>(loadCurve);
-  const result = run.results[view.job];
-  if (!result?.x || !result.y) return null;
+  const selected = selectCurve(run.results[view.job], view.curveOf);
+  if (!selected) return null;
+  const result = selected.result;
+  const choices = curveChoices(run.commands, view.job, run.results[view.job]);
   const changeSettings = (next: Settings) => {
     setSettings(next);
     saveCurve(next);
   };
   // the moment over the rotation of a rotation point (#98), the directions of a
   // Cartesian or cylindrical constraint (#421, #422)
-  const q = curveQuantities(run.commands, view.job);
+  const q = curveQuantities(run.commands, view.job, selected);
   const [defaultX, defaultY] = defaultSeries(result, q);
   const xSeries = view.curveX ?? defaultX;
   const ySeries = view.curveY ?? defaultY;
@@ -128,7 +132,9 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const boundary = run.commands.find(
     (c) => c.command === "job.add" && c.name === view.job,
   );
-  const curve = boundary?.command === "job.add" ? boundary.curve : undefined;
+  const curve =
+    selected.point ??
+    (boundary?.command === "job.add" ? boundary.curve : undefined);
   const title =
     xSeries === defaultX && ySeries === defaultY
       ? q.title
@@ -227,7 +233,14 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
           type="button"
           class="link-button"
           title="Save the curve (all components) as CSV"
-          onClick={() => saveFile(`${view.job}.csv`, curveCsv(run, view.job))}
+          onClick={() =>
+            saveFile(
+              selected.point === undefined
+                ? `${view.job}.csv`
+                : `${view.job}_${selected.point}.csv`,
+              curveCsv(run, view.job, selected.point),
+            )
+          }
         >
           CSV
         </button>
@@ -241,6 +254,28 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
         </button>
       </div>
       <div class="curve-axes">
+        {choices.length > 1 && (
+          <label class="curve-axis">
+            <span>Curve of</span>
+            <select
+              aria-label="Curve of"
+              value={selected.point ?? ""}
+              onChange={(event) =>
+                set({
+                  curveOf: event.currentTarget.value || undefined,
+                  curveX: undefined,
+                  curveY: undefined,
+                })
+              }
+            >
+              {choices.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {select("x", xSeries)}
         {select("y", ySeries)}
         <CurveSettings

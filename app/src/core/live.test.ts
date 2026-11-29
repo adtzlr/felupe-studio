@@ -20,6 +20,7 @@ const live: Live = {
   jobs: {
     job_1: {
       substep: 3,
+      points: {},
       x: [
         [0, 0, 0],
         [0.1, 0, 0],
@@ -69,7 +70,7 @@ describe("live results (#207)", () => {
       progress: { ...progress, job: "job_2", times: { job_1: 0.5 } },
       live: {
         ...live,
-        jobs: { ...live.jobs, job_2: { substep: 1, x: [], y: [] } },
+        jobs: { ...live.jobs, job_2: { substep: 1, x: [], y: [], points: {} } },
       },
     };
     const results = liveResults(next, undefined, undefined)!;

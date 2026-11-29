@@ -348,7 +348,13 @@ describe("the tools of the agent bridge in the app (#258)", () => {
         state: "finished",
         progress: { ...progress, done: 2 },
         results: {
-          job_1: { substeps: 2, time: 0.5, x: [[0], [1]], y: [[0], [2]] },
+          job_1: {
+            substeps: 2,
+            time: 0.5,
+            x: [[0], [1]],
+            y: [[0], [2]],
+            points: { plate: { x: [[0], [0.5]], y: [[0], [3]] } },
+          },
         },
       };
     };
@@ -362,6 +368,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
         substeps: 2,
         time: 0.5,
         curve: { x: [[0], [1]], y: [[0], [2]] },
+        points: { plate: { x: [[0], [0.5]], y: [[0], [3]] } },
       },
     });
     expect(reported).toEqual([
