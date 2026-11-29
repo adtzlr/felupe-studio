@@ -353,7 +353,10 @@ function messagesOf(issues: readonly Issue[], report?: CheckReport) {
 }
 
 /** The group of an object: its kind, unless it has a group of its own. */
-function groupOf(cmd: Command, kind: Kind): Kind | "point" | "contact" {
+function groupOf(
+  cmd: { command: string },
+  kind: Kind,
+): Kind | "point" | "contact" {
   if (cmd.command === "point.add") return "point";
   if (cmd.command === "contact.add" || cmd.command === "bodycontact.add")
     return "contact";
@@ -362,6 +365,11 @@ function groupOf(cmd: Command, kind: Kind): Kind | "point" | "contact" {
   // symmetry planes are boundaries of all steps (#186)
   if (kind === "symmetry") return "boundary";
   return kind;
+}
+
+/** The id of the group of the tree that holds an object (`group:<kind>`). */
+export function groupIdOf(cmd: { command: string }): string {
+  return `group:${groupOf(cmd, KINDS[cmd.command as Command["command"]])}`;
 }
 
 /**

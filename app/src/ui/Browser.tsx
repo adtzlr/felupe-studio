@@ -23,7 +23,11 @@ export const VISIBLE_KINDS = new Set([
 interface Props {
   nodes: TreeNode[];
   selected?: string;
+  /** The objects hidden by their own eye. */
   hidden: ReadonlySet<string>;
+  /** The hidden groups (`group:<kind>`), whose objects are dimmed (#473). */
+  hiddenGroups?: ReadonlySet<string>;
+  onToggleGroup?: (id: string) => void;
   onSelect: (id: string) => void;
   onToggleVisible: (id: string) => void;
   /** The items of the context menu of an object, if it has one (#138). */
@@ -34,6 +38,8 @@ interface Row {
   node: TreeNode;
   level: number;
   parent?: string;
+  /** The group of the tree that holds the row. */
+  group?: string;
 }
 
 const domId = (id: string) => `tree-${id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
@@ -49,6 +55,8 @@ export function Browser({
   nodes,
   selected,
   hidden,
+  hiddenGroups,
+  onToggleGroup,
   onSelect,
   onToggleVisible,
   menuItems,
@@ -80,11 +88,21 @@ export function Browser({
 
   // visible rows in order, for rendering and keyboard navigation
   const rows: Row[] = [];
-  const walk = (list: TreeNode[], level: number, parent?: string) => {
+  const walk = (
+    list: TreeNode[],
+    level: number,
+    parent?: string,
+    group?: string,
+  ) => {
     for (const node of list) {
-      rows.push({ node, level, parent });
+      rows.push({ node, level, parent, group });
       if (node.children.length && !collapsed.has(node.id))
-        walk(node.children, level + 1, node.id);
+        walk(
+          node.children,
+          level + 1,
+          node.id,
+          node.kind === "group" ? node.id : group,
+        );
     }
   };
   walk(nodes, 1);
@@ -144,7 +162,7 @@ export function Browser({
       case "ContextMenu":
       case "F10":
         if (event.key === "F10" && !event.shiftKey) return;
-        if (node.kind === "group") return;
+        if (node.kind === "group" && !menuItems?.(node.id).length) return;
         openMenu(node.id, below(event.currentTarget as Element));
         break;
       default:
@@ -169,7 +187,12 @@ export function Browser({
           const expanded = expandable && !collapsed.has(node.id);
           const issues = issueCount(node);
           const isGroup = node.kind === "group";
-          const isHidden = hidden.has(node.id);
+          // a group has its own eye; its objects are dimmed while it is hidden
+          const own = isGroup
+            ? hiddenGroups?.has(node.id)
+            : hidden.has(node.id);
+          const isHidden =
+            own || (!!row.group && !!hiddenGroups?.has(row.group));
           return (
             <li
               key={node.id}
@@ -194,7 +217,8 @@ export function Browser({
               }}
               onKeyDown={(event) => onKeyDown(event, row, index)}
               onContextMenu={(event) => {
-                if (isGroup || !menuItems) return;
+                if (!menuItems || (isGroup && !menuItems(node.id).length))
+                  return;
                 event.preventDefault();
                 event.stopPropagation();
                 openMenu(node.id, { top: event.clientY, left: event.clientX });
@@ -216,19 +240,24 @@ export function Browser({
                   />
                 )}
               </span>
-              {VISIBLE_KINDS.has(node.kind) ? (
+              {(
+                isGroup
+                  ? VISIBLE_KINDS.has(node.id.slice(6))
+                  : VISIBLE_KINDS.has(node.kind)
+              ) ? (
                 <button
                   type="button"
                   class="tree-eye"
                   tabIndex={-1}
-                  aria-label={`${isHidden ? "Show" : "Hide"} ${node.label}`}
-                  aria-pressed={!isHidden}
+                  aria-label={`${own ? "Show" : "Hide"} ${node.label}`}
+                  aria-pressed={!own}
                   onClick={(event) => {
                     event.stopPropagation();
-                    onToggleVisible(node.id);
+                    if (isGroup) onToggleGroup?.(node.id);
+                    else onToggleVisible(node.id);
                   }}
                 >
-                  <Icon name={isHidden ? "eyeOff" : "eye"} size={14} />
+                  <Icon name={own ? "eyeOff" : "eye"} size={14} />
                 </button>
               ) : (
                 <span class="tree-eye" aria-hidden="true" />

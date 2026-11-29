@@ -43,7 +43,7 @@ import { REFUSED, useSaver } from "./useSaver";
 import { useResults } from "./useResults";
 import { useResultsFile } from "./useResultsFile";
 import { useSamples } from "./useSamples";
-import { objectMenu, useSelection } from "./useSelection";
+import { groupMenu, objectMenu, useSelection } from "./useSelection";
 import { useShortcuts } from "./useShortcuts";
 import { useTheme } from "./useTheme";
 import { Viewport } from "./Viewport";
@@ -431,7 +431,9 @@ export function App({
           store={store}
           notes={notes}
           selected={selected}
-          hidden={selection.hidden}
+          hidden={selection.eyes}
+          hiddenGroups={selection.hiddenGroups}
+          onToggleGroup={selection.toggleGroup}
           onSelect={(id) => {
             selectInBrowser(id);
             // the properties replace the browser drawer
@@ -440,12 +442,17 @@ export function App({
           onClose={narrow ? () => setBrowserOpen(false) : undefined}
           onToggleVisible={selection.toggleVisible}
           menuItems={(name) =>
-            objectMenu(store, selection, name, {
-              exportBlocker: exports.meshBlocker,
-              onExportMesh: dialogs.setExportingMesh,
-              onParameters: () =>
-                dialogs.setParameters({ project: fileName, opening: false }),
-            })
+            name.startsWith("group:")
+              ? groupMenu(selection, name)
+              : objectMenu(store, selection, name, {
+                  exportBlocker: exports.meshBlocker,
+                  onExportMesh: dialogs.setExportingMesh,
+                  onParameters: () =>
+                    dialogs.setParameters({
+                      project: fileName,
+                      opening: false,
+                    }),
+                })
           }
         />
         <div class="views">
