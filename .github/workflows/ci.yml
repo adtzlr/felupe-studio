@@ -13,7 +13,7 @@ env:
   # FElupe version the golden tests and the browser runtime are pinned to
   FELUPE_VERSION: "12.1.2"
   # the pinned wheel of felupe-contact in app/package.json (#461)
-  FELUPE_CONTACT_VERSION: "0.1.0"
+  FELUPE_CONTACT_VERSION: "0.1.1"
 
 jobs:
   # a job that hangs fails after its timeout, not after the 6 hours of GitHub;
