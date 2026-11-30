@@ -17,8 +17,6 @@ Version 0.13 adds **curves of the control points** and a better reading of the r
 
 ![The sample "Bushing with steel sleeves": the von Mises stress of the rubber and the moment over the rotation of its control point `turn`, chosen with Curve of in the curve card](docs/images/point-curve.png)
 
-![The app on a phone after a long press: the von Mises stress of the cell under the finger, above the finger, with the outline of the cell](docs/images/touch.png)
-
 Version 0.12 added **the contact between deformable bodies**, with `SolidBodyContact` of [felupe-contact](https://github.com/adtzlr/felupe-contact): two sections pressed onto each other, e.g. a rubber buffer on a plate that bends, the bodies of one section or a body with itself, with friction, and the sample *Rubber buffer on a plate*.
 
 ![The sample "Rubber buffer on a plate": the von Mises stress of the steel plate bent under the rubber buffer, a quarter with two symmetry planes, and the force-displacement curve of the buffer pressed down](docs/images/buffer.png)
