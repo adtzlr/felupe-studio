@@ -108,6 +108,25 @@ describe("force-displacement curve", () => {
       "4,hold,0.3,1.5,0,3,0.3,0",
       "",
     ]);
+    // the clipboard (#500): the same data with tabs, a spreadsheet pastes it into cells
+    expect(curveCsv(run, "job_1", undefined, "\t").split("\n")).toEqual([
+      "substep\tstep\tu_x\tu_y\tu_z\tF_x\tF_y\tF_z",
+      "1\tload\t0\t0\t0\t0\t0\t0",
+      "2\tload\t0.1\t0.5\t0\t1\t0.1\t0",
+      "3\tload\t0.2\t1\t0\t\t0.2\t0",
+      "4\thold\t0.3\t1.5\t0\t3\t0.3\t0",
+      "",
+    ]);
+    // a tab or a line break in the name of a step does not split the cells
+    const named: typeof run = {
+      ...run,
+      commands: [
+        { command: "job.add", name: "job_1", steps: ["a\tb", "c\nd"] },
+      ] as unknown as Command[],
+    };
+    expect(curveCsv(named, "job_1", undefined, "\t").split("\n")[1]).toBe(
+      "1\ta b\t0\t0\t0\t0\t0\t0",
+    );
     // a 2D model has two components (#175)
     const planar = {
       ...result,

@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/preact";
 import { useState } from "preact/hooks";
@@ -11,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Command } from "../core/resolved";
 import { startProgress } from "../core/jobs";
 import type { Finished, ResultView } from "../core/results";
+import { curveCsv } from "../core/curve";
 import { CurveCard } from "./CurveCard";
 
 // a compression test: negative displacements and forces in z
@@ -279,3 +281,108 @@ describe("the curve of a control point (#472)", () => {
     expect([...choice.options].map((o) => o.text)).toEqual(["move"]);
   });
 });
+
+describe("the copy of the curve to the clipboard (#500)", () => {
+  const clipboard = (writeText: (text: string) => Promise<void>) =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+  it("copies the data of the CSV with tabs", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    clipboard(writeText);
+    const saved = vi.fn();
+    render(
+      <CurveCard
+        run={run}
+        view={shown()}
+        onChange={vi.fn()}
+        saveFile={saved}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy the curve" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    const text = writeText.mock.calls[0][0];
+    expect(text).toBe(curveCsv(run, "job_1", undefined, "\t"));
+    expect(text.split("\n")[0]).toBe(
+      "substep\tstep\tu_x\tu_y\tu_z\tF_x\tF_y\tF_z",
+    );
+    // the same data as the file, with another separator
+    fireEvent.click(screen.getByRole("button", { name: "CSV" }));
+    expect(saved.mock.calls[0][1].replaceAll(",", "\t")).toBe(text);
+    // the symbol shows that it was copied
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe("Copied the curve"),
+    );
+  });
+
+  it("copies the curve of the chosen control point", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+    clipboard(writeText);
+    const points = {
+      plate: {
+        x: [
+          [0, 0, 0],
+          [0.5, 0, 0],
+        ],
+        y: [
+          [0, 0, 0],
+          [8, 0, 0],
+        ],
+      },
+    };
+    const withPoints: Finished = {
+      ...run,
+      results: { job_1: { ...run.results.job_1, points } },
+    };
+    render(
+      <CurveCard
+        run={withPoints}
+        view={{ ...shown(), curveOf: "plate" }}
+        onChange={vi.fn()}
+        saveFile={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy the curve" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    expect(writeText.mock.calls[0][0]).toBe(
+      curveCsv(withPoints, "job_1", "plate", "\t"),
+    );
+  });
+
+  it("says that the clipboard is not available", async () => {
+    clipboard(async () => {
+      throw new Error("denied");
+    });
+    render(
+      <CurveCard
+        run={run}
+        view={shown()}
+        onChange={vi.fn()}
+        saveFile={vi.fn()}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Copy the curve" });
+    fireEvent.click(button);
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "The clipboard is not available here",
+      ),
+    );
+    expect(button.getAttribute("title")).toBe(
+      "The clipboard is not available here",
+    );
+  });
+});
+
+function shown(): ResultView {
+  return {
+    job: "job_1",
+    substep: 4,
+    quantity: "displacement",
+    scale: 1,
+    undeformed: true,
+    curve: true,
+  };
+}

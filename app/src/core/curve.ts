@@ -638,9 +638,16 @@ export function nearest(
 
 /**
  * The curve of a job as CSV: substep, step and all components (empty if non-finite),
- * with the units of the model in the header (#132).
+ * with the units of the model in the header (#132). The columns are separated by
+ * `separator`, a tab for the clipboard (#500), which a spreadsheet pastes into cells:
+ * then a tab or a line break in the name of a step is a space.
  */
-export function curveCsv(run: Finished, job: string, of?: string): string {
+export function curveCsv(
+  run: Finished,
+  job: string,
+  of?: string,
+  separator = ",",
+): string {
   const selected = selectCurve(run.results[job], of);
   const result = selected?.result;
   const q = curveQuantities(run.commands, job, selected);
@@ -650,22 +657,24 @@ export function curveCsv(run: Finished, job: string, of?: string): string {
   const axes = q.components
     .slice(0, result?.x?.[0]?.length ?? 3)
     .map((a) => (a === "θ" ? "theta" : a));
+  const text = (value: string) =>
+    separator === "\t" ? value.replace(/[\t\r\n]+/g, " ") : value;
   const header = [
     "substep",
     "step",
     ...axes.map((a) => withUnit(`${u}_${a}`, q.uUnit)),
     ...axes.map((a) => withUnit(`${f}_${a}`, q.fUnit)),
-  ];
+  ].map(text);
   const rows = (result?.x ?? []).map((x, i) => {
     const y = result?.y?.[i] ?? [];
     const cell = (value: number | null | undefined) =>
       value === null || value === undefined ? "" : String(value);
     return [
       String(i + 1),
-      stepOf(run, job, i + 1).name,
+      text(stepOf(run, job, i + 1).name),
       ...axes.map((_, a) => cell(x[a])),
       ...axes.map((_, a) => cell(y[a])),
-    ].join(",");
+    ].join(separator);
   });
-  return [header.join(","), ...rows].join("\n") + "\n";
+  return [header.join(separator), ...rows].join("\n") + "\n";
 }

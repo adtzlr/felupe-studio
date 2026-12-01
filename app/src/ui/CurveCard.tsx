@@ -34,6 +34,7 @@ import {
 } from "../core/results";
 import { valueWithUnit } from "../core/units";
 import { CurveSettings } from "./CurveSettings";
+import { Icon } from "./icons";
 
 interface Props {
   run: Finished;
@@ -111,8 +112,22 @@ const spoken = (label: SeriesLabel) =>
 export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const [hover, setHover] = useState<number>();
   const [table, setTable] = useState(false);
+  // the copy of the curve to the clipboard (#500): done for a moment, or not possible
+  const [copied, setCopied] = useState<"copied" | "failed">();
   const [store, setStore] = useState<CurveStore>(loadCurves);
   const selected = selectCurve(run.results[view.job], view.curveOf);
+  const copyCurve = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        curveCsv(run, view.job, selected?.point, "\t"),
+      );
+      setCopied("copied");
+      setTimeout(() => setCopied(undefined), 1500);
+    } catch {
+      // the clipboard may be unavailable, e.g. without a secure context
+      setCopied("failed");
+    }
+  };
   if (!selected) return null;
   const result = selected.result;
   const choices = curveChoices(run.commands, view.job, run.results[view.job]);
@@ -251,6 +266,26 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
         >
           CSV
         </button>
+        <button
+          type="button"
+          class="icon-button"
+          title={
+            copied === "failed"
+              ? "The clipboard is not available here"
+              : "Copy the curve (all components) as CSV with tabs to the clipboard"
+          }
+          aria-label="Copy the curve"
+          onClick={() => void copyCurve()}
+        >
+          <Icon name={copied === "copied" ? "check" : "copy"} size={14} />
+        </button>
+        {copied && (
+          <span class="visually-hidden" role="status">
+            {copied === "copied"
+              ? "Copied the curve"
+              : "The clipboard is not available here"}
+          </span>
+        )}
         <button
           type="button"
           class="icon-button"
