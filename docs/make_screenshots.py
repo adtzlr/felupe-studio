@@ -31,6 +31,11 @@ of version 0.12: the contact between bodies of the rubber buffer on a plate, sel
 with its two surfaces, its form and the menu *Contact*, and its results, the plate
 bent under the buffer.
 
+Two of version 0.14: the curve card of the rubber buffer on a plate with the curve of
+the plate, a body of its contact (``body-curve.png``), and on a phone the toolbar of
+the view of the results, scrolled, with its faded edges (``toolbar-phone.png``);
+``--only v0.14`` makes only these.
+
 Two of version 0.13: the curve card of the bushing with steel sleeves with its choice
 *Curve of* at a control point (``point-curve.png``), and on a phone the value under a
 finger after a long press (``touch.png``, needs Pillow). ``--only v0.13`` makes only
@@ -625,12 +630,15 @@ def open_sample(page, title, file):
     card.get_by_role("button", name="Open").click()
     confirm = page.get_by_role("dialog", name="Open project")
     parameters = page.get_by_role("dialog", name=re.compile("^Parameters"))
-    confirm.or_(parameters).first.wait_for()
+    opened = page.locator(f"text={file}")
+    # a sample without parameters opens at once
+    confirm.or_(parameters).or_(opened).first.wait_for()
     if confirm.is_visible():
         confirm.get_by_role("button", name="Open", exact=True).click()
-        parameters.wait_for()
-    parameters.get_by_role("button", name="Open", exact=True).click()
-    page.wait_for_selector(f"text={file}")
+        parameters.or_(opened).first.wait_for()
+    if parameters.is_visible():
+        parameters.get_by_role("button", name="Open", exact=True).click()
+    opened.first.wait_for()
 
 
 def capture_point_curve(context, url, out, theme="dark"):
@@ -657,6 +665,73 @@ def capture_point_curve(context, url, out, theme="dark"):
     page.mouse.move(500, 20)
     page.wait_for_timeout(1500)
     path = out / "point-curve.png"
+    page.screenshot(path=str(path))
+    shrink(path)
+    report(path)
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+
+def capture_body_curve(context, url, out, theme="dark"):
+    """The curve of a body of a contact between bodies (v0.14, #494): the resultant
+    contact force on the plate of the rubber buffer over its mean displacement, with
+    its choice *Curve of* in the curve card (``body-curve.png``)."""
+    out.mkdir(parents=True, exist_ok=True)
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_sample(page, "Rubber buffer on a plate", "buffer-on-plate.felupe.zip")
+    page.get_by_role("button", name="Solve").first.click()
+    page.get_by_role("button", name="Show results").click(timeout=300_000)
+    page.wait_for_timeout(1500)
+    page.locator(".results-controls select").first.select_option("stress_mises")
+    page.get_by_label("Curve", exact=True).set_checked(True)
+    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    choice = page.get_by_label("Curve of")
+    body = choice.locator("option", has_text="(body)").first
+    choice.select_option(body.get_attribute("value"))
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("1")
+    page.mouse.move(500, 20)
+    page.wait_for_timeout(1500)
+    path = out / "body-curve.png"
+    page.screenshot(path=str(path))
+    shrink(path)
+    report(path)
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+
+def capture_toolbar(context, url, out, theme="dark"):
+    """The toolbar of the view on a phone in portrait (v0.14, #502): one row that a
+    finger pans, with its edges faded while there are more buttons behind them, panned
+    to the middle (``toolbar-phone.png``)."""
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_welcome(page)
+    page.get_by_text("0 issues", exact=True).wait_for()
+    page.get_by_role("button", name="Solve").first.click()
+    page.get_by_role("button", name="Show results").click(timeout=300_000)
+    page.wait_for_timeout(1500)
+    page.locator(".results-controls select").first.select_option("stress_mises")
+    # the tip of the long press is not the subject of the picture
+    tip = page.get_by_role("note", name="Tip")
+    if tip.count():
+        tip.get_by_role("button").click()
+    toolbar = page.get_by_role("toolbar", name="View")
+    toolbar.get_by_role("button", name="Fit", exact=True).click()
+    toolbar.evaluate(
+        "e => e.scrollTo(Math.round((e.scrollWidth - e.clientWidth) / 2), 0)"
+    )
+    page.wait_for_timeout(1500)
+    path = out / "toolbar-phone.png"
     page.screenshot(path=str(path))
     shrink(path)
     report(path)
@@ -872,7 +947,9 @@ def main():
         "--pyodide", type=Path, help="a folder with the files of Pyodide of the CDN"
     )
     parser.add_argument(
-        "--only", choices=["v0.13"], help="make only the pictures of this version"
+        "--only",
+        choices=["v0.13", "v0.14"],
+        help="make only the pictures of this version",
     )
     parser.add_argument(
         "--theme", choices=THEMES, default="dark", help="the theme of the app (#375)"
@@ -909,12 +986,16 @@ def main():
                 options = dict(device_scale_factor=2, is_mobile=True, has_touch=True)
                 return context(viewport=PHONE, **options)
 
-            if args.only != "v0.13":
+            if args.only is None:
                 capture(context(viewport=SIZE), url, args.out, args.theme)
                 capture_phone(phone(), url, args.out, args.theme)
                 capture_agent(browser, args.dist, args.out, args.port + 1, args.theme)
-            capture_point_curve(context(viewport=SIZE), url, args.out, args.theme)
-            capture_touch(phone(), url, args.out, args.theme)
+            if args.only in (None, "v0.13"):
+                capture_point_curve(context(viewport=SIZE), url, args.out, args.theme)
+                capture_touch(phone(), url, args.out, args.theme)
+            if args.only in (None, "v0.14"):
+                capture_body_curve(context(viewport=SIZE), url, args.out, args.theme)
+                capture_toolbar(phone(), url, args.out, args.theme)
             browser.close()
     finally:
         server.shutdown()
