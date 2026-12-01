@@ -4,6 +4,20 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-01
+
+The curves of the bodies of a contact between bodies, and small improvements of the views and of mesh scripts:
+- **Curve of** lists the bodies of a contact between bodies (#494): the mean displacement and the resultant contact force of every body, equal and opposite for the two bodies of a contact; **a button copies the curve to the clipboard** (#500), with tabs between the columns for a spreadsheet.
+- **The views:** *Perspective* off draws a parallel projection (#497), *Fit while playing* off keeps the camera while a result plays (#495), and the toolbar of the view on a phone in portrait fades at its edge, so a swipe reaches all its buttons (#502).
+- **Mesh scripts and files:** a script runs once for all its items, and *Solve* uses the mesh that is shown instead of running the scripts again (#492); *Replace file…* says under which name the chosen file is stored (#493).
+- **Documentation** (#507): the guide, the README and the pictures of this version.
+
+**The schema version stays 3:** projects of v0.13 open unchanged, and no command is new, so projects of v0.14 open in v0.13 too. The names `run_script` and `SCRIPT_RUNS` are reserved now (#492), like the other names that the script uses.
+
+**Brands:** `brand.json` is unchanged, so a brand of v0.13 builds with `FELUPE_STUDIO_VERSION: "0.14.0"`.
+
+FElupe 12.1.2 (`felupe>=12.1.2`), Pyodide 314.0.7: unchanged. felupe-contact 0.1.1 (`felupe-contact>=0.1,<0.2`): raised from 0.1.0, which assembles the contact in the precision of the field, so a steel body in contact with rubber converges in single precision (#490).
+
 ### Added
 - The documentation of v0.14 (#507): the pictures of the curve of a body of a contact between bodies (`docs/images/body-curve.png`) and of the toolbar of the view on a phone (`docs/images/toolbar-phone.png`, `make_screenshots.py --only v0.14`), the README, the guide and the smoke tests of `docs/release.md`.
 - The curves of the bodies of a contact between bodies (#494): *Curve of* of the curve card lists every body of a contact (*rubber_block (body)*) next to the control points: its **mean displacement** and the **resultant contact force** on it (summed over its contacts, equal and opposite for the two bodies of a contact), per substep, also in the live results of a running job, as CSV and in the `solve` tool of the MCP server (`points`, with `body: true`). A section that only touches itself has no curve. The recording is part of every job of a model with a contact between bodies; the exported script records no curves.
