@@ -30,6 +30,7 @@ import type { Cut } from "../worker/protocol";
 import { boundsOf, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useMeshFiles, useViewKeys } from "./hooks";
 import { useShowNodes } from "./NodesButton";
+import { usePerspective } from "./PerspectiveButton";
 import { useOverlays } from "./useOverlays";
 import { usePicking } from "./usePicking";
 import {
@@ -115,6 +116,8 @@ export function Viewport({
 }: Props) {
   const colors = viewColors(theme);
   const [nodesShown, toggleNodes] = useShowNodes(showNodes, onShowNodes);
+  const [perspective] = usePerspective();
+  useEffect(() => viewer.current?.setPerspective(perspective), [perspective]);
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   useViewKeys(active, viewer, toggleNodes);
@@ -201,6 +204,7 @@ export function Viewport({
     if (!viewer.current) {
       if (drawn.length + content.vertices.length === 0 || !host.current) return;
       viewer.current = new Viewer(host.current, createViewer);
+      viewer.current.setPerspective(perspective);
       viewer.current.onPick((pick, click) =>
         latest.current.onPick(uncutPick(pick, latest.current.meshes), click),
       );

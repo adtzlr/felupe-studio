@@ -14,6 +14,7 @@ import { FEATURE_ANGLES, nodesSelect, type Surface } from "../viewer/surfaces";
 import { VIEWS, type Viewer } from "../viewer/viewer";
 import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
+import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import type { Node3, Picking } from "./usePicking";
 import type { Warnings } from "./useOverlays";
 
@@ -70,6 +71,7 @@ export function ViewToolbar({
   onColorBy,
   cut,
 }: ToolbarProps) {
+  const [perspective, togglePerspective] = usePerspective();
   return (
     <div class="view-toolbar" role="toolbar" aria-label="View">
       <button
@@ -92,6 +94,7 @@ export function ViewToolbar({
       ))}
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodesShown} onToggle={onToggleNodes} />
+      <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
       <span class="toolbar-separator" aria-hidden="true" />
       <select
         aria-label="Color by"

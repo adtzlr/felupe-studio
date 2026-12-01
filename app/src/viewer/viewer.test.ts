@@ -97,6 +97,47 @@ describe("Viewer", () => {
     expect(handle.dispose).toHaveBeenCalled();
   });
 
+  it("draws a parallel projection if the perspective is off (#497)", async () => {
+    const { handle, create } = fake();
+    // like the vendored viewer: every scene and every view resets the projection,
+    // parallel for a flat model
+    let flat = false;
+    const reset = () => void (handle.camera.parallel = flat);
+    handle.update.mockImplementation(reset);
+    handle.setView.mockImplementation(reset);
+    const viewer = new Viewer(document.createElement("div"), create);
+    viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+    await tick();
+    expect(handle.camera.parallel).toBe(false);
+
+    // the direction, the target and the zoom stay
+    handle.camera.zoom = 2.5;
+    handle.camera.target = [1, 2, 3];
+    viewer.setPerspective(false);
+    expect(handle.camera.parallel).toBe(true);
+    expect(handle.camera.zoom).toBe(2.5);
+    expect(handle.camera.target).toEqual([1, 2, 3]);
+
+    // a new scene and a new view keep the choice
+    viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+    await tick();
+    expect(handle.camera.parallel).toBe(true);
+    viewer.fit();
+    viewer.setView("xz");
+    expect(handle.camera.parallel).toBe(true);
+
+    viewer.setPerspective(true);
+    expect(handle.camera.parallel).toBe(false);
+
+    // a flat model is parallel either way
+    flat = true;
+    viewer.fit();
+    expect(handle.camera.parallel).toBe(true);
+    viewer.setPerspective(false);
+    viewer.setPerspective(true);
+    expect(handle.camera.parallel).toBe(true);
+  });
+
   it("fits the model also into the width of a view higher than wide (#378)", async () => {
     const { handle, create } = fake();
     // like the viewer: a fit or a new scene fits the model into the height (zoom 1)
