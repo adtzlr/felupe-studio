@@ -234,6 +234,10 @@ export class Viewer {
   private labels: LabelLayer;
   /** The colors of the view in its theme (#375). */
   private colors: ViewColors = VIEW_COLORS.dark;
+  /** A perspective camera; off is the parallel projection (#497). */
+  private perspective = true;
+  /** The viewer draws a flat model parallel, whatever the choice (#175). */
+  private planar = false;
 
   constructor(element: HTMLElement, create: CreateViewer = createViewer) {
     this.handle = create(element, buildScene({ meshes: [] }), {
@@ -615,6 +619,7 @@ export class Viewer {
     // "iso" is the default view of the scene, in which the viewer opens (onto the
     // xy-plane for a 2D model), not the isometric view of the vendored viewer
     this.handle.setView?.(view === "iso" ? this.view : view);
+    this.projection(true);
     this.fitWidth();
   }
 
@@ -622,7 +627,35 @@ export class Viewer {
   fit(): void {
     this.flush();
     this.handle.setView?.(null);
+    this.projection(true);
     this.fitWidth();
+  }
+
+  /**
+   * A perspective camera (the default), or off, the parallel projection (#497). A
+   * flat model is drawn parallel either way. The direction, the target and the zoom
+   * of the camera stay.
+   */
+  setPerspective(on: boolean): void {
+    if (on === this.perspective) return;
+    this.perspective = on;
+    this.flush();
+    this.projection(false);
+  }
+
+  /**
+   * Apply the projection to the camera. The viewer resets it with every scene and
+   * every view: then it sets the projection of the model (`reset`), parallel for a
+   * flat model, which is remembered.
+   */
+  private projection(reset: boolean): void {
+    const camera = this.handle.camera;
+    if (!camera) return;
+    if (reset) this.planar = camera.parallel;
+    const parallel = this.planar || !this.perspective;
+    if (camera.parallel === parallel && reset) return;
+    camera.parallel = parallel;
+    this.handle.redraw?.();
   }
 
   /**
@@ -772,6 +805,7 @@ export class Viewer {
     });
     this.view = scene.view === "xy" ? "xy" : "default";
     this.handle.update(scene, { keepView: !this.fitNext });
+    this.projection(true);
     if (this.fitNext) this.fitWidth();
     // the scalar bar of a contour with settings (#139), drawn by the app
     const look = this.result?.look;

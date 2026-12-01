@@ -21,6 +21,7 @@ import {
 import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
+import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import { NodesButton, useShowNodes } from "./NodesButton";
 import { type Extreme, PointsCard, ProbeTooltip } from "./ResultsCards";
 import { ProbeTip } from "./ViewportPanels";
@@ -200,6 +201,7 @@ function ResultsToolbar({
   /** The cut of the view (#395), if the app offers it. */
   cut?: ComponentProps<typeof CutControls>;
 }) {
+  const [perspective, togglePerspective] = usePerspective();
   return (
     <div class="view-toolbar" role="toolbar" aria-label="View">
       <button
@@ -222,6 +224,7 @@ function ResultsToolbar({
       ))}
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodes[0]} onToggle={nodes[1]} />
+      <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
       <button
         type="button"
         aria-pressed={edges[0]}
@@ -389,6 +392,8 @@ export function ResultsView({
   // the live results replace the view of the loaded results (#207)
   const view = live ? live.view : loadedView;
   const [nodesShown, toggleNodes] = useShowNodes(showNodes, onShowNodes);
+  const [perspective] = usePerspective();
+  useEffect(() => viewer.current?.setPerspective(perspective), [perspective]);
   // the table of the control points of the substep (#101)
   const [pointsShown, setPointsShown] = useState(!compact);
   // the edges of the cells on the deformed shape (#233), kept for the next run
@@ -452,6 +457,7 @@ export function ResultsView({
     if (!viewer.current) {
       if (!scene || !view || !host.current) return;
       viewer.current = new Viewer(host.current, createViewer);
+      viewer.current.setPerspective(perspective);
       setAvailable(viewer.current.available);
     }
     drawResults(viewer.current, {
