@@ -29,6 +29,7 @@ rubber_mesh = run_mesh_script(
 - The viewer, point sets, face sets, the checks and the jobs use a made mesh like an imported one; only reading the file differs (`meshStatus` in the app).
 - A project runs Python code of its own in the worker (Pyodide, no access to local files or the network beyond what the worker has). The open dialog of parametric projects (#183) says so before a project is opened.
 - A script named like the FElupe script of a project archive (`<name>.py`) stays a script of a mesh when the archive is read.
+- **One run per script (#492):** one command per mesh object stays, but the script runs once for all its items: `run_script()` keeps the `mesh` variable of a run by the script, the files of its folder and the values of the parameters, and the item is picked from it (a copy). The runner passes the runs of the view to the script of the model, so *Solve* takes the mesh that is shown, and the exported script has runs of its own and stays standalone. It was a consequence of keying the kept meshes by item that the script ran once per item, and again for *Solve*.
 
 ## Alternatives
 

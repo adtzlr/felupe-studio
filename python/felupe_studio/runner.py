@@ -26,6 +26,7 @@ import felupe as fem
 import numpy as np
 
 from . import results as results_
+from ._helpers import SCRIPT_RUNS
 from .capabilities import capability_errors
 from .cartesian import base_vectors
 from .codegen import (
@@ -446,7 +447,9 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
     unavailable = capability_errors(document["commands"])
     if unavailable:
         raise ValidationError(unavailable)
-    namespace = {"__name__": "felupe_studio_model"}
+    # the runs of the scripts of meshes that the view made are the meshes of the model
+    # (#492); the exported script has a run of its own
+    namespace = {"__name__": "felupe_studio_model", "SCRIPT_RUNS": SCRIPT_RUNS}
     # the contacts between bodies warn when they are made (#462)
     with contact_warnings(report):
         exec(compile(script, "model.py", "exec"), namespace)

@@ -22,7 +22,14 @@ from pathlib import Path
 import meshio
 import numpy as np
 
-from ._helpers import REGIONS, cell_volumes, script_mesh, solid_types, volume_cells
+from ._helpers import (
+    REGIONS,
+    SCRIPT_RUNS,
+    cell_volumes,
+    script_mesh,
+    solid_types,
+    volume_cells,
+)
 from .scene import surface
 from .scripts import error_of
 
@@ -197,8 +204,10 @@ def _summary(mesh, result):
 
 def forget():
     """Forget the kept solid cells of the meshes, e.g. for a new file of the
-    project."""
+    project. The runs of the scripts, which may read the file, are forgotten too
+    (#492)."""
     _kept.clear()
+    SCRIPT_RUNS.clear()
 
 
 def _mesh(key, read, cut):
