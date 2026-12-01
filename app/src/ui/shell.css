@@ -1921,31 +1921,22 @@ button {
 .shell.compact .view-toolbar {
   touch-action: pan-x;
   overflow-y: hidden;
-  --fade: 28px;
 }
 
 .shell.compact .view-toolbar[data-more-end="true"] {
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(100% - var(--fade)),
-    transparent
-  );
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
 .shell.compact .view-toolbar[data-more-start="true"] {
-  mask-image: linear-gradient(
-    to left,
-    #000 calc(100% - var(--fade)),
-    transparent
-  );
+  mask-image: linear-gradient(to left, black calc(100% - 28px), transparent);
 }
 
 .shell.compact .view-toolbar[data-more-start="true"][data-more-end="true"] {
   mask-image: linear-gradient(
     to right,
     transparent,
-    #000 var(--fade),
-    #000 calc(100% - var(--fade)),
+    black 28px,
+    black calc(100% - 28px),
     transparent
   );
 }
