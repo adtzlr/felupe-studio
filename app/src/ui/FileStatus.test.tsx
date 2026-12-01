@@ -181,3 +181,50 @@ describe("the script of a material in its properties (#423)", () => {
     ).toBeNull();
   });
 });
+
+describe("the name of a chosen file (#493)", () => {
+  /** Chooses a file of a name in the file input of the properties. */
+  const choose = (name: string) => {
+    const input = screen.getByTestId("mesh-file") as HTMLInputElement;
+    const file = new File([new Uint8Array([1])], name);
+    Object.defineProperty(input, "files", {
+      value: [file],
+      configurable: true,
+    });
+    fireEvent.change(input);
+  };
+
+  it("names the stored name in the tooltip of the button", async () => {
+    const { files } = setup({ file: "soft.py", type: "NeoHooke" });
+    const button = () => screen.getByRole("button", { name: /file…$/ });
+    expect(button().getAttribute("title")).toBe(
+      "Choose soft.py: the chosen file is stored under this name, whatever its own name",
+    );
+    await files.add("soft.py", new Uint8Array([1]));
+    await waitFor(() =>
+      expect(button().getAttribute("title")).toContain("Replace soft.py:"),
+    );
+  });
+
+  it("says that a file of another name is stored under the referenced name", async () => {
+    const { files } = setup({ file: "soft.py", type: "NeoHooke" });
+    expect(screen.queryByRole("status")).toBeNull();
+    choose("soft_v2.py");
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toBe(
+        "soft_v2.py is stored as soft.py",
+      ),
+    );
+    expect(files.get("soft.py")).toBeTruthy();
+    expect(files.get("soft_v2.py")).toBeUndefined();
+  });
+
+  it("says nothing for a file of the referenced name", async () => {
+    const { files } = setup({ file: "soft.py", type: "NeoHooke" });
+    choose("soft_v2.py");
+    await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
+    choose("soft.py");
+    await waitFor(() => expect(files.get("soft.py")).toBeTruthy());
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

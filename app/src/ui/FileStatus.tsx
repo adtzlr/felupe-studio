@@ -41,7 +41,14 @@ export function FileStatus({
   useMeshFiles(files);
   const input = useRef<HTMLInputElement>(null);
   const [saveError, setSaveError] = useState<string>();
+  // the name of the chosen file, if it differs from the name it is stored under (#493)
+  const [chosenName, setChosenName] = useState<{
+    file: string;
+    name: string;
+  }>();
   const file = files.get(command.file);
+  const renamed =
+    chosenName?.file === command.file ? chosenName.name : undefined;
   const script = command.command !== "mesh.import";
   const material = command.command === "material.script";
   // the mesh of a file or a script, or the run of the script of a material
@@ -98,6 +105,7 @@ export function FileStatus({
         <button
           type="button"
           class="button"
+          title={`${file ? "Replace" : "Choose"} ${command.file}: the chosen file is stored under this name, whatever its own name`}
           onClick={() => input.current?.click()}
         >
           <Icon name="open" size={14} />
@@ -115,6 +123,11 @@ export function FileStatus({
           </button>
         )}
       </div>
+      {renamed && (
+        <span class="muted file-renamed" role="status">
+          {renamed} is stored as {command.file}
+        </span>
+      )}
       {saveError && <span class="field-error">{saveError}</span>}
       <input
         ref={input}
@@ -125,12 +138,19 @@ export function FileStatus({
         onChange={async (event) => {
           const chosen = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
-          // the file is stored under the name the mesh references
-          if (chosen)
+          // the file is stored under the name the mesh references; a note says so
+          // when the chosen file has another name (#493)
+          if (chosen) {
+            setChosenName(
+              chosen.name === command.file
+                ? undefined
+                : { file: command.file, name: chosen.name },
+            );
             await files.add(
               command.file,
               new Uint8Array(await chosen.arrayBuffer()),
             );
+          }
         }}
       />
     </div>

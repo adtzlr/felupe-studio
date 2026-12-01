@@ -5,6 +5,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ## [Unreleased]
 
 ### Changed
+- *Choose file…* / *Replace file…* of a mesh or of a script says under which name the chosen file is stored (#493): the tooltip of the button names the name the command references, and a note says *soft_v2.py is stored as soft.py* when the chosen file has another name. The name of the file in the project does not change.
 - Raised the pinned wheel of felupe-contact from 0.1.0 to 0.1.1 (`config.wheels` in `app/package.json`, `FELUPE_CONTACT_VERSION` of the CI). It assembles the force vector and the stiffness matrix of the contact between bodies in the precision of the field (adtzlr/felupe-contact#16). A model with a steel body in contact with rubber, and the friction on a stiff base, now converges in single precision: its estimate of the round-off is above 1e-2 (1.3e-2 to 4.9e-2 for the golden cases), the curves deviate by 7e-5 to 2.7e-3 from double precision. The four golden cases move from the cases which do not converge to the cases of large round-off. The range `felupe-contact>=0.1,<0.2` of the Python package is unchanged.
 
 ## [0.13.0] - 2026-11-29
