@@ -348,4 +348,18 @@ describe("the live curves of the control points (#472)", () => {
     // without a curve boundary, there are no points of a curve
     expect(live.jobs.job_1.x).toEqual([]);
   });
+
+  it("keep the mark of a body of a contact between bodies (#494)", () => {
+    let live = { jobs: {} } as Parameters<typeof advanceLive>[0];
+    for (const substep of [1, 2]) {
+      live = advanceLive(live, {
+        event: "live",
+        job: "job_1",
+        substep,
+        points: { block: { x: [-0.1, 0, 0], y: [-1, 0, 0], body: true } },
+      });
+    }
+    expect(live.jobs.job_1.points.block.body).toBe(true);
+    expect(live.jobs.job_1.points.block.x).toHaveLength(2);
+  });
 });

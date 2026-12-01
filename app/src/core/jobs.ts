@@ -146,6 +146,7 @@ function advancePoints(
           x: [...before.x, point.x],
           y: [...before.y, point.y],
           ...(point.rotation ? { rotation: true } : {}),
+          ...(point.body ? { body: true } : {}),
         },
       ];
     }),

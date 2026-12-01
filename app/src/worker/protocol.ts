@@ -297,6 +297,7 @@ export type JobEvent =
           x: (number | null)[];
           y: (number | null)[];
           rotation?: boolean;
+          body?: boolean;
         }
       >;
       scene?: ResultScene;
@@ -320,13 +321,17 @@ export interface LiveSettings {
 
 /**
  * The curve of a control point (#472): its displacements and the forces of the
- * constraints at it per substep, of a rotation point the rotations and the moments.
+ * constraints at it per substep, of a rotation point the rotations and the moments;
+ * or of a body of a contact between bodies (#494): its mean displacement and the
+ * resultant contact force on it.
  */
 export interface PointCurve {
   x: (number | null)[][];
   y: (number | null)[][];
   /** A rotation point: the moment over the rotation (#98). */
   rotation?: boolean;
+  /** A body of a contact between bodies, not a control point (#494). */
+  body?: boolean;
 }
 
 /**

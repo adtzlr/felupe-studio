@@ -152,9 +152,14 @@ export function curveChoices(
     result?.x?.length && curve ? [{ value: "", label: curve }] : [];
   for (const name of pointNames(result)) {
     const forceless = withoutForce(result?.points?.[name]?.y ?? []);
+    // a body of a contact between bodies (#494) has its mean displacement and the
+    // resultant contact force
+    const kind = result?.points?.[name]?.body ? " (body)" : "";
     choices.push({
       value: name,
-      label: forceless ? `${name} (displacement only)` : name,
+      label: forceless
+        ? `${name}${kind} (displacement only)`
+        : `${name}${kind}`,
     });
   }
   return choices;

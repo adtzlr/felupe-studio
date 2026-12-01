@@ -314,6 +314,7 @@ def point_curves(job, last=False):
             # a live event has the point of the last substep, like ``x`` and ``y``
             **({k: r[-1] for k, r in rows[name].items()} if last else rows[name]),
             **({"rotation": True} if curve.get("rotation") else {}),
+            **({"body": True} if curve.get("body") else {}),
         }
         for name, curve in curves.items()
         if not last or rows[name]["x"]
@@ -479,7 +480,13 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
     settings = [c for c in document["commands"] if c["command"] == "model.settings"]
     units = settings[0].get("units") if settings else None
     single = bool(settings) and settings[0].get("precision") == "single"
-    results_.reset(namespace, sections, points, units, mullins)
+    # the contacts between bodies, whose bodies have curves (#494)
+    contacts = [
+        (c["name"], c["section"], c.get("primary", c["section"]))
+        for c in document["commands"]
+        if c["command"] == "bodycontact.add"
+    ]
+    results_.reset(namespace, sections, points, units, mullins, contacts)
 
     commands = {c["name"]: c for c in document["commands"] if c["command"] == "job.add"}
     jobs = list(commands)
