@@ -14,6 +14,7 @@ import { FEATURE_ANGLES, nodesSelect, type Surface } from "../viewer/surfaces";
 import { VIEWS, type Viewer } from "../viewer/viewer";
 import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
+import { useScrollEdges } from "./useScrollEdges";
 import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import type { Node3, Picking } from "./usePicking";
 import type { Warnings } from "./useOverlays";
@@ -72,8 +73,9 @@ export function ViewToolbar({
   cut,
 }: ToolbarProps) {
   const [perspective, togglePerspective] = usePerspective();
+  const row = useScrollEdges<HTMLDivElement>();
   return (
-    <div class="view-toolbar" role="toolbar" aria-label="View">
+    <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
       <button
         type="button"
         title={withHint("Fit the model into the view", "fit")}
