@@ -1303,6 +1303,10 @@ button {
   flex-wrap: wrap;
   gap: var(--space-2);
   max-width: calc(100% - 2 * var(--overlay-inset));
+  /* a toolbar that wraps into many rows scrolls in itself instead of being cut off
+     at the bottom of the view (#502) */
+  max-height: calc(100% - 2 * var(--overlay-inset));
+  overflow-y: auto;
   box-sizing: border-box;
   padding: var(--space-2);
   border: 1px solid var(--color-border-strong);
@@ -1910,6 +1914,31 @@ button {
 
 .shell.compact .view-toolbar > * {
   flex: none;
+}
+
+/* the row can be panned sideways by a finger, whatever is behind it, and its edge
+   fades while there is more behind it (#502, useScrollEdges) */
+.shell.compact .view-toolbar {
+  touch-action: pan-x;
+  overflow-y: hidden;
+}
+
+.shell.compact .view-toolbar[data-more-end="true"] {
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+
+.shell.compact .view-toolbar[data-more-start="true"] {
+  mask-image: linear-gradient(to left, black calc(100% - 28px), transparent);
+}
+
+.shell.compact .view-toolbar[data-more-start="true"][data-more-end="true"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 28px,
+    black calc(100% - 28px),
+    transparent
+  );
 }
 
 /* the cards of the results (the curve, the control points) as a sheet below the

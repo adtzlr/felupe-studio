@@ -24,6 +24,7 @@ import { useMedia, useViewKeys } from "./hooks";
 import { FitFramesButton, useFitFrames } from "./FitFramesButton";
 import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import { NodesButton, useShowNodes } from "./NodesButton";
+import { useScrollEdges } from "./useScrollEdges";
 import { type Extreme, PointsCard, ProbeTooltip } from "./ResultsCards";
 import { ProbeTip } from "./ViewportPanels";
 import { drawResults } from "./resultsDrawing";
@@ -204,8 +205,9 @@ function ResultsToolbar({
 }) {
   const [perspective, togglePerspective] = usePerspective();
   const [fitFrames, toggleFitFrames] = useFitFrames();
+  const row = useScrollEdges<HTMLDivElement>();
   return (
-    <div class="view-toolbar" role="toolbar" aria-label="View">
+    <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
       <button
         type="button"
         title={withHint("Fit the model into the view", "fit")}
