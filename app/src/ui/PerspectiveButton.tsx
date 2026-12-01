@@ -1,50 +1,15 @@
 // The toggle **Perspective** of the view toolbars (#497): a perspective camera, or off,
 // the parallel projection. A setting of the view, shared by the Model and the Results
 // workspace and kept in the browser, not a part of the project.
-import { useEffect, useState } from "preact/hooks";
-import { storageKey } from "../brand";
+import { createSetting } from "./useSetting";
 
-const KEY = "perspective";
-
-/** The stored choice: a perspective camera unless it was switched off. */
-function load(): boolean {
-  try {
-    return localStorage.getItem(storageKey(KEY)) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-let current: boolean | undefined;
-const listeners = new Set<(on: boolean) => void>();
-
-/** Switch the perspective (where it can, kept in the browser). */
-export function setPerspective(on: boolean): void {
-  current = on;
-  try {
-    localStorage.setItem(storageKey(KEY), on ? "on" : "off");
-  } catch {
-    // e.g. storage disabled: the choice lasts for the session
-  }
-  listeners.forEach((listener) => listener(on));
-}
+const setting = createSetting("perspective", true);
 
 /** Whether the views have a perspective camera, and its switch. */
-export function usePerspective(): [boolean, () => void] {
-  const [on, setOn] = useState(() => (current ??= load()));
-  useEffect(() => {
-    listeners.add(setOn);
-    // a change between the first render and this effect
-    setOn(current ?? true);
-    return () => void listeners.delete(setOn);
-  }, []);
-  return [on, () => setPerspective(!on)];
-}
+export const usePerspective = setting.use;
 
 /** Forget the choice of the page, e.g. in tests. */
-export function resetPerspective(): void {
-  current = undefined;
-}
+export const resetPerspective = setting.reset;
 
 export function PerspectiveButton({
   pressed,

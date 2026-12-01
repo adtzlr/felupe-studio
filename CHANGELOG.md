@@ -5,6 +5,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ## [Unreleased]
 
 ### Added
+- *Fit while playing* in the toolbar of the results (#495): the viewer sets the size of its camera from the bounds of every scene, so a deforming model was fitted again with every substep, also while playing. On (the default) is as before; off keeps the camera (rotation, pan, zoom and size) while the substeps change. *Fit* and the views fit by hand. The choice is kept in the browser, not in the project.
 - *Perspective* in the toolbar of the view, in the Model and in the Results (#497): off draws a parallel projection instead of a perspective camera, which the vendored viewer has for flat models already. The direction, the target and the zoom of the camera stay. The choice is kept in the browser and shared by both workspaces; it is not a part of the project.
 
 ### Changed
