@@ -207,18 +207,52 @@ def hold_dual_fields(field, *containers):
     return boundaries
 
 
+# the runs of the scripts by file and parameter values (#492): a script runs once for
+# all its items. The app passes its own runs: the mesh that is shown is the mesh that
+# is solved.
+SCRIPT_RUNS = globals().get("SCRIPT_RUNS", {})
+
+
+def run_script(file, parameters):
+    """Run a Python script with the parameters as variables, and return its variable
+    ``mesh``. The run is kept by the script, the files of its folder and the values of
+    the parameters, so another item of the same run, and the solved model of a mesh
+    that is shown, take it instead of running the script again."""
+    import hashlib
+    import runpy
+    from pathlib import Path
+
+    path = Path(file).resolve()
+    stats = [p.stat() for p in sorted(path.parent.iterdir()) if p.is_file()]
+    key = (
+        str(path),
+        hashlib.sha256(path.read_bytes()).hexdigest(),
+        tuple((s.st_size, s.st_mtime_ns) for s in stats),
+        tuple(
+            (name, float(value) if isinstance(value, (int, float)) else value)
+            for name, value in sorted(parameters.items())
+        ),
+    )
+    if key not in SCRIPT_RUNS:
+        namespace = runpy.run_path(str(file), init_globals=dict(parameters))
+        if "mesh" not in namespace:
+            raise ValueError(f"The script '{file}' makes no variable 'mesh'.")
+        SCRIPT_RUNS[key] = namespace["mesh"]
+        while len(SCRIPT_RUNS) > 8:
+            del SCRIPT_RUNS[next(iter(SCRIPT_RUNS))]
+    return SCRIPT_RUNS[key]
+
+
 def script_mesh(file, parameters, item=None):
     """Run a Python script that makes a mesh, with the parameters as variables, and
     return its variable ``mesh`` as a meshio mesh. The mesh is a ``fem.Mesh``, a
     ``fem.MeshContainer``, a ``meshio.Mesh`` or a dict of names and meshes, of which
     ``item`` is taken. A mesh without cells raises a ``ValueError`` that shows how to
-    make an empty part instead."""
-    import runpy
+    make an empty part instead. The script runs once for its items, see
+    :func:`run_script`."""
+    import copy
 
-    namespace = runpy.run_path(str(file), init_globals=dict(parameters))
-    if "mesh" not in namespace:
-        raise ValueError(f"The script '{file}' makes no variable 'mesh'.")
-    mesh = namespace["mesh"]
+    mesh = run_script(file, parameters)
     if isinstance(mesh, dict):
         if item not in mesh:
             raise ValueError(
@@ -228,6 +262,8 @@ def script_mesh(file, parameters, item=None):
         mesh = mesh[item]
     elif item is not None:
         raise ValueError(f"The mesh of '{file}' is not a dict with an item {item!r}.")
+    # a copy: the items of a run, and the view and the solve, never share a mesh
+    mesh = copy.deepcopy(mesh)
     if isinstance(mesh, (fem.Mesh, fem.MeshContainer)):
         mesh = mesh.as_meshio()
     if not isinstance(mesh, meshio.Mesh):
