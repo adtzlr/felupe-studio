@@ -138,6 +138,52 @@ describe("Viewer", () => {
     expect(handle.camera.parallel).toBe(true);
   });
 
+  it("keeps the camera while the scenes change if it is not fitted (#495)", async () => {
+    const { handle, create } = fake();
+    // like the vendored viewer: every scene sets the size of the camera from its
+    // bounds (the model grows), and the kept view restores its rotation and zoom
+    let size = 1;
+    handle.update.mockImplementation((_, options) => {
+      const { basis, zoom } = handle.camera;
+      handle.camera.radius = size;
+      handle.camera.target = [size / 2, 0, 0];
+      handle.camera.basis = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ];
+      handle.camera.zoom = 1;
+      if (options?.keepView) Object.assign(handle.camera, { basis, zoom });
+    });
+    const viewer = new Viewer(document.createElement("div"), create);
+    const draw = async (grow: number) => {
+      size = grow;
+      viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+      await tick();
+    };
+    await draw(1);
+    handle.camera.zoom = 2;
+
+    // fitted with every scene, as before
+    await draw(3);
+    expect(handle.camera.radius).toBe(3);
+    expect(handle.camera.zoom).toBe(2);
+
+    // not fitted: the camera of the scene before stays, with its rotation and zoom
+    viewer.setFitFrames(false);
+    await draw(5);
+    expect(handle.camera.radius).toBe(3);
+    expect(handle.camera.target).toEqual([1.5, 0, 0]);
+    expect(handle.camera.zoom).toBe(2);
+
+    // a fit by hand uses the scene
+    viewer.fit();
+    expect(handle.setView).toHaveBeenLastCalledWith(null);
+    viewer.setFitFrames(true);
+    await draw(7);
+    expect(handle.camera.radius).toBe(7);
+  });
+
   it("fits the model also into the width of a view higher than wide (#378)", async () => {
     const { handle, create } = fake();
     // like the viewer: a fit or a new scene fits the model into the height (zoom 1)

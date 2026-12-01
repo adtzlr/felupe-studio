@@ -236,6 +236,11 @@ export class Viewer {
   private colors: ViewColors = VIEW_COLORS.dark;
   /** A perspective camera; off is the parallel projection (#497). */
   private perspective = true;
+  /**
+   * The camera follows the size of every new scene, e.g. of every substep of the
+   * results (the default); off keeps the camera as it is (#495).
+   */
+  private fitFrames = true;
   /** The viewer draws a flat model parallel, whatever the choice (#175). */
   private planar = false;
 
@@ -632,6 +637,16 @@ export class Viewer {
   }
 
   /**
+   * Fit the model into the view with every new scene, e.g. every substep of the
+   * results (the default). Off keeps the camera (rotation, pan, zoom and size) while
+   * the substeps change, so the motion of the model is seen against a fixed view; a
+   * fit by hand (*Fit*, the views) works either way (#495).
+   */
+  setFitFrames(on: boolean): void {
+    this.fitFrames = on;
+  }
+
+  /**
    * A perspective camera (the default), or off, the parallel projection (#497). A
    * flat model is drawn parallel either way. The direction, the target and the zoom
    * of the camera stay.
@@ -804,7 +819,20 @@ export class Viewer {
       colors: this.colors,
     });
     this.view = scene.view === "xy" ? "xy" : "default";
+    // the vendored viewer sets the size of the camera (its radius) from the bounds of
+    // every scene, so a deforming model is fitted again with every substep (#495)
+    const camera = this.handle.camera;
+    const frozen =
+      !this.fitFrames && !this.fitNext && camera
+        ? {
+            basis: camera.basis.map((axis) => [...axis]),
+            target: [...camera.target],
+            radius: camera.radius,
+            zoom: camera.zoom,
+          }
+        : undefined;
     this.handle.update(scene, { keepView: !this.fitNext });
+    if (frozen && this.handle.camera) Object.assign(this.handle.camera, frozen);
     this.projection(true);
     if (this.fitNext) this.fitWidth();
     // the scalar bar of a contour with settings (#139), drawn by the app

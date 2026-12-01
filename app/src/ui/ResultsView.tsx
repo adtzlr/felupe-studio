@@ -21,6 +21,7 @@ import {
 import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
+import { FitFramesButton, useFitFrames } from "./FitFramesButton";
 import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import { NodesButton, useShowNodes } from "./NodesButton";
 import { type Extreme, PointsCard, ProbeTooltip } from "./ResultsCards";
@@ -202,6 +203,7 @@ function ResultsToolbar({
   cut?: ComponentProps<typeof CutControls>;
 }) {
   const [perspective, togglePerspective] = usePerspective();
+  const [fitFrames, toggleFitFrames] = useFitFrames();
   return (
     <div class="view-toolbar" role="toolbar" aria-label="View">
       <button
@@ -225,6 +227,7 @@ function ResultsToolbar({
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodes[0]} onToggle={nodes[1]} />
       <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
+      <FitFramesButton pressed={fitFrames} onToggle={toggleFitFrames} />
       <button
         type="button"
         aria-pressed={edges[0]}
@@ -394,6 +397,8 @@ export function ResultsView({
   const [nodesShown, toggleNodes] = useShowNodes(showNodes, onShowNodes);
   const [perspective] = usePerspective();
   useEffect(() => viewer.current?.setPerspective(perspective), [perspective]);
+  const [fitFrames] = useFitFrames();
+  useEffect(() => viewer.current?.setFitFrames(fitFrames), [fitFrames]);
   // the table of the control points of the substep (#101)
   const [pointsShown, setPointsShown] = useState(!compact);
   // the edges of the cells on the deformed shape (#233), kept for the next run
@@ -458,6 +463,7 @@ export function ResultsView({
       if (!scene || !view || !host.current) return;
       viewer.current = new Viewer(host.current, createViewer);
       viewer.current.setPerspective(perspective);
+      viewer.current.setFitFrames(fitFrames);
       setAvailable(viewer.current.available);
     }
     drawResults(viewer.current, {
