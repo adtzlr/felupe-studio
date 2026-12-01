@@ -124,7 +124,9 @@ DESCRIPTIONS = {
         "of a Cartesian constraint its directions 1, 2, 3, of a cylindrical constraint "
         "r, theta, z) per substep, and `points`: the same for every control point by "
         "its name (of a rotation point the rotations and the moments about z), also "
-        "of a job without a curve boundary. A failure returns the message and the "
+        "of a job without a curve boundary, and of every body of a contact between "
+        "bodies (`body`: true): its mean displacement and the resultant contact "
+        "force on it. A failure returns the message and the "
         "traceback."
     ),
     "results": (

@@ -102,21 +102,26 @@ LINEAR = {
 _state = {"namespace": None, "sections": [], "records": {}, "surfaces": {}}
 
 
-def reset(namespace, sections, points=(), units=None, mullins=()):
+def reset(namespace, sections, points=(), units=None, mullins=(), contacts=()):
     """Start the results of a run: the namespace of its script, the names of the
     sections and the names of the control points, the units of the model (the
-    ``units`` of its settings, #132) for the headers of the exports and the names of
-    the sections whose material has the Mullins effect (#346)."""
+    ``units`` of its settings, #132) for the headers of the exports, the names of
+    the sections whose material has the Mullins effect (#346) and the contacts
+    between bodies as pairs of the names of their section and their primary section
+    (#494): their bodies, the sections that touch another body, have curves."""
     _state.update(
         source=_RUN,
         namespace=namespace,
         sections=list(sections),
         points=list(points),
+        bodycontacts=[name for name, *_ in contacts],
+        bodies=_bodies(contacts),
         units=units,
         mullins=set(mullins),
         records={},
         statevars={},
         controls={},
+        bodyvalues={},
         ranges={},
         regions={},
         cuts={},
@@ -150,6 +155,7 @@ class Recorder(fem.Plugin):
         _state["records"][job] = []
         _state.setdefault("statevars", {})[job] = []
         _state.setdefault("controls", {})[job] = []
+        _state.setdefault("bodyvalues", {})[job] = []
 
     def after_substep(self, context, state):
         values = [f.values.copy() for f in self.field.fields]
@@ -160,6 +166,7 @@ class Recorder(fem.Plugin):
             {s: namespace[f"solid_{s}"].results.statevars.copy() for s in solids}
         )
         _state["controls"][self.job].append(_control_values(self.field))
+        _state["bodyvalues"][self.job].append(_body_values(self.field))
 
 
 # the materials of the mixed fields of a solid body, which wrap the material of a
@@ -265,6 +272,51 @@ def _control_values(field):
             {
                 "displacement": _in_3d(displacement, name in rotations).tolist(),
                 "force": _in_3d(force, name in rotations).tolist(),
+            }
+        )
+    return result
+
+
+def _bodies(contacts):
+    """Return the names of the bodies of the contacts between bodies (#494), in the
+    order of their contacts: the sections that touch another section. A section that
+    touches itself only has no resultant contact force."""
+    names = []
+    for _, section, primary in contacts:
+        for name in (section, primary) if section != primary else ():
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def _body_values(field):
+    """Return the mean displacement and the resultant contact force of every body of
+    the contacts between bodies (#494): the mean of the displacements of the points
+    of the body, and the sum of the contact forces at them, from all its contacts. It
+    is the force of the contact like those of the control points: of the sign of the
+    displacement of a body that is pressed. The forces of the two bodies of a contact
+    are equal and opposite, and their sum is zero."""
+    namespace = _state["namespace"]
+    names = _state.get("bodies", [])
+    if not names:
+        return []
+    dim = field[0].dim
+    forces = np.zeros((len(field[0].values), dim))
+    for name in _state.get("bodycontacts", []):
+        vector = getattr(getattr(namespace.get(name), "results", None), "force", None)
+        if vector is None:
+            continue
+        vector = vector.toarray().ravel() if hasattr(vector, "toarray") else vector
+        first = np.split(np.asarray(vector).ravel(), field.offsets)[0]
+        forces += first.reshape(-1, dim)
+    result = []
+    for name in names:
+        # the cells of the section index the merged points of the model
+        points = np.unique(namespace[f"solid_{name}"].field[0].region.mesh.cells)
+        result.append(
+            {
+                "displacement": _in_3d(field[0].values[points].mean(axis=0)).tolist(),
+                "force": _in_3d(forces[points].sum(axis=0)).tolist(),
             }
         )
     return result
@@ -859,6 +911,16 @@ def control_series(job, last=False):
             "x": [row["displacement"] for row in rows],
             "y": [row["force"] for row in rows],
             **({"rotation": True} if name in rotations else {}),
+        }
+    # the bodies of the contacts between bodies (#494), after the control points
+    values = _state.get("bodyvalues", {}).get(job, [])
+    values = values[-1:] if last else values
+    for index, name in enumerate(_state.get("bodies", [])):
+        rows = [v[index] for v in values if index < len(v)]
+        result[name] = {
+            "x": [row["displacement"] for row in rows],
+            "y": [row["force"] for row in rows],
+            "body": True,
         }
     return result
 

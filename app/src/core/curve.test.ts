@@ -552,6 +552,19 @@ describe("the curves of the control points (#472)", () => {
     );
   });
 
+  it("lists the bodies of a contact between bodies (#494)", () => {
+    const body = { ...plate, body: true };
+    const bodies = { ...both, points: { plate, rubber: body } };
+    expect(curveChoices(commands, "job_1", bodies)).toEqual([
+      { value: "", label: "move" },
+      { value: "plate", label: "plate" },
+      { value: "rubber", label: "rubber (body)" },
+    ]);
+    expect(selectCurve(bodies, "rubber")?.point).toBe("rubber");
+    expect(selectCurve(bodies, "rubber")?.result.x).toEqual(plate.x);
+    expect(selectCurve(bodies, "rubber")?.rotation).toBe(false);
+  });
+
   it("shows the force, the moment or the displacement of a point", () => {
     const force = curveQuantities(commands, "job_1", selectCurve(points));
     expect(force.title).toBe("Force–displacement");
