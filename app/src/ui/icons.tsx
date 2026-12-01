@@ -58,6 +58,8 @@ const PATHS = {
   chevronRight: "M9 6 L15 12 L9 18",
   chevronDown: "M6 9 L12 15 L18 9",
   trash: "M4 7 H20 M9 7 V4 H15 V7 M6 7 L7 20 H17 L18 7",
+  // copy to the clipboard (#500): a sheet in front of another one
+  copy: "M9 9 H20 V20 H9 Z M5 15 V4 H16",
   // the chosen item of a choice in a menu, e.g. of the theme (#375)
   check: "M5 12.5 L10 17.5 L19 7",
   // the themes (#375): a moon, a sun and a screen of the system
