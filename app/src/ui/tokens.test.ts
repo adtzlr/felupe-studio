@@ -273,3 +273,27 @@ describe("design tokens", () => {
     expect([...defined].filter((name) => !used.has(name))).toEqual([]);
   });
 });
+
+/** The declarations of the rule of a selector of its own. */
+function rule(selector: string): string {
+  const start = css.indexOf(`\n${selector} {`);
+  return start < 0 ? "" : css.slice(start, css.indexOf("}", start));
+}
+
+describe("tabular figures (#522)", () => {
+  // numbers in columns, or numbers that change in place, keep their width
+  it.each([
+    ".tree-detail",
+    ".tree-issue",
+    ".status",
+    ".substep",
+    ".live-status",
+    ".probe-tooltip",
+    ".points-card table",
+    ".curve-table table",
+    ".derived-value",
+    ".job-panel .job-line",
+  ])("sets digits of equal width in %s", (selector) => {
+    expect(rule(selector)).toMatch(/font-variant-numeric:\s*tabular-nums;/);
+  });
+});
