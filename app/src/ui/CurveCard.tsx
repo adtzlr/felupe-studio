@@ -102,6 +102,14 @@ function AxisLabel({ label, axis }: { label: SeriesLabel; axis: CurveAxis }) {
 const spoken = (label: SeriesLabel) =>
   `${label.quantity.toLowerCase()}${label.symbol ? ` ${label.symbol}${label.component}` : ""}`;
 
+/** The full name of the chosen curve, for the title of its select (#511). */
+function labelOf(
+  choices: readonly { value: string; label: string }[],
+  point: string | undefined,
+): string | undefined {
+  return choices.find((c) => c.value === (point ?? ""))?.label;
+}
+
 /**
  * The curve of the job of the results view (#29): by default the reaction force
  * over the displacement of the curve boundary, per substep; the quantities of both
@@ -239,7 +247,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
       aria-label={`${q.title.replace("–", "-")} curve`}
     >
       <div class="curve-head">
-        <h2>
+        <h2 title={[title, curve].filter(Boolean).join(" · ")}>
           {title}
           {curve && <span class="muted"> · {curve}</span>}
         </h2>
@@ -305,7 +313,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
               title={
                 choices.length < 2
                   ? "Add a control point to the model to show its curve"
-                  : undefined
+                  : labelOf(choices, selected.point)
               }
               value={selected.point ?? ""}
               onChange={(event) =>

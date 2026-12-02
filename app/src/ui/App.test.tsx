@@ -1382,6 +1382,8 @@ describe("solve", () => {
     expect(scenes).toHaveLength(3);
     // the control points of the substep, without round-off noise (#101)
     const points = screen.getByRole("region", { name: "Control points" });
+    // a wide force scrolls inside the card (#511)
+    expect(points.querySelector(".points-scroll table")).not.toBeNull();
     const cells = within(points)
       .getAllByRole("row")
       .slice(1)

@@ -229,6 +229,17 @@ describe("the curve of a control point (#472)", () => {
     expect(saved.mock.calls[1][1]).toContain("\n2,");
   });
 
+  it("has the full name of the curve in the title of the select and of the heading (#511)", () => {
+    render(<Choice saved={vi.fn()} />);
+    const choice = within(card()).getByLabelText("Curve of");
+    expect(choice.getAttribute("title")).toBe("move");
+    fireEvent.change(choice, { target: { value: "plate" } });
+    expect(choice.getAttribute("title")).toBe("plate");
+    expect(within(card()).getByRole("heading").getAttribute("title")).toContain(
+      "plate",
+    );
+  });
+
   it("is the only curve of a job without a curve boundary: no other choice", () => {
     const only: Finished = {
       ...run,
