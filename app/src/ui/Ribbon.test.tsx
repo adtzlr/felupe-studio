@@ -86,8 +86,8 @@ describe("ribbon commands", () => {
     expect(names()).toEqual([
       "Import mesh",
       // the mesh tools in a menu (ADR 0019)
-      "Primitives ▾",
-      "Operations ▾",
+      "Primitives",
+      "Operations",
       "Mesh script",
       "Merge points",
       "Cell set from tag",
@@ -100,11 +100,11 @@ describe("ribbon commands", () => {
     tab("Materials");
     // the models in menus of their kind, so the ribbon stays one row (#136, #259)
     expect(names()).toEqual([
-      "Linear elasticity ▾",
-      "Hyperelasticity ▾",
-      "Strain-based elasticity ▾",
+      "Linear elasticity",
+      "Hyperelasticity",
+      "Strain-based elasticity",
       // a material of a Python file (ADR 0025): of its kinds (#424)
-      "User-defined ▾",
+      "User-defined",
     ]);
     const hyperelasticity = command("Hyperelasticity");
     expect(hyperelasticity.getAttribute("aria-haspopup")).toBe("menu");
@@ -131,6 +131,23 @@ describe("ribbon commands", () => {
     ).toBeTruthy();
   });
 
+  it("separate the groups of purpose only, with a chevron at a menu (#523)", () => {
+    const { tab, panel, command } = setup();
+    const separators = () =>
+      panel().querySelectorAll(".ribbon-separator").length;
+    // the meshes | the sets | the model
+    expect(separators()).toBe(2);
+    // the name of a menu is its label, the chevron is an icon
+    const primitives = command("Primitives");
+    expect(primitives.textContent).toBe("Primitives");
+    expect(primitives.querySelector(".ribbon-caret svg")).toBeTruthy();
+    // the boundaries | the constraints and contacts | the loads
+    tab("Loads & BCs");
+    expect(separators()).toBe(2);
+    tab("Steps & Job");
+    expect(separators()).toBe(0);
+  });
+
   it("have the load cases and the constraints in menus (#454)", () => {
     const { tab, panel, command } = setup();
     tab("Loads & BCs");
@@ -140,13 +157,13 @@ describe("ribbon commands", () => {
         .map((b) => b.textContent),
     ).toEqual([
       "Boundary",
-      "Load case ▾",
+      "Load case",
       "Symmetry",
       "Control point",
       "Rigid surface",
-      "Constraints ▾",
+      "Constraints",
       // the contacts with rigid surfaces and between bodies (#462)
-      "Contact ▾",
+      "Contact",
       "Point load",
       "Pressure",
     ]);

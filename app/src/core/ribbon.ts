@@ -51,26 +51,54 @@ export function ribbonEntries(items: readonly RibbonItem[]): RibbonEntry[] {
   );
 }
 
-const TYPES = Object.keys(REGISTRY) as CommandType[];
+/**
+ * The groups of purpose of the ribbon (#523), in the order of the registry: the
+ * ribbon draws a separator between them only, not between every two commands.
+ */
+export const RIBBON_GROUPS: Record<Tab, readonly (readonly CommandType[])[]> = {
+  mesh: [
+    // the meshes
+    ["mesh.import", "mesh.generate", "mesh.script", "mesh.merge"],
+    // the sets of cells, points and faces
+    ["cellset.from_tag", "cellset.from_file", "pointset.add", "faceset.add"],
+    // the model
+    ["model.settings", "parameter.add"],
+  ],
+  materials: [["material.add", "material.script"]],
+  sections: [["section.add"]],
+  loads: [
+    // the boundaries
+    ["boundary.add", "loadcase.add", "symmetry.add"],
+    // the constraints and the contacts
+    [
+      "point.add",
+      "rigid.add",
+      "mpc.add",
+      "cartesian.add",
+      "cylindrical.add",
+      "contact.add",
+      "bodycontact.add",
+    ],
+    // the loads
+    ["load.add", "pressure.add"],
+  ],
+  steps: [["step.add", "job.add"]],
+};
 
 /**
- * Buttons of a ribbon tab, grouped by command; consecutive commands of the same menu
- * of the registry are one group of the items of that menu, e.g. the constraints
- * (#454).
+ * Buttons of a ribbon tab, by the groups of purpose (#523); the commands of a menu
+ * of the registry carry its name as their group, e.g. the constraints (#454), so
+ * that they form one menu.
  */
 export function ribbonGroups(tab: Tab): RibbonItem[][] {
-  const groups: RibbonItem[][] = [];
-  for (const type of TYPES.filter((t) => REGISTRY[t].tab === tab)) {
-    const { menu } = REGISTRY[type];
-    const items = commandItems(type).map((item) =>
-      menu ? { ...item, group: menu } : item,
-    );
-    const last = groups.at(-1);
-    if (menu && last && REGISTRY[last[0].type].menu === menu)
-      last.push(...items);
-    else groups.push(items);
-  }
-  return groups;
+  return RIBBON_GROUPS[tab].map((types) =>
+    types.flatMap((type) => {
+      const { menu } = REGISTRY[type];
+      return commandItems(type).map((item) =>
+        menu ? { ...item, group: menu } : item,
+      );
+    }),
+  );
 }
 
 /** The items of a command: one, or one per variant of its schema definition. */

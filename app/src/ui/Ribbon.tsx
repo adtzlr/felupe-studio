@@ -71,8 +71,9 @@ function Commands({
   const context = { commands: store.commands };
   return (
     <div class="ribbon-commands">
+      {/* a separator between the groups of purpose only (#523) */}
       {ribbonGroups(tab).map((group, index) => (
-        <div key={group[0].type} class="ribbon-group">
+        <div key={group[0].id} class="ribbon-group">
           {index > 0 && <span class="ribbon-separator" aria-hidden="true" />}
           {ribbonEntries(group).map((entry) => {
             if (entry.kind === "menu") {
@@ -89,8 +90,9 @@ function Commands({
                       <Icon name={KINDS[first.type] as IconName} size={22} />
                       <span>
                         {entry.group}
+                        {/* a chevron, not a character: the name is the label (#523) */}
                         <span class="ribbon-caret" aria-hidden="true">
-                          {" ▾"}
+                          <Icon name="chevronDown" size={12} />
                         </span>
                       </span>
                     </>
