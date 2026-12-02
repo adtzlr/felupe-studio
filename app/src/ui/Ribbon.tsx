@@ -11,6 +11,7 @@ import type { ModelStore } from "../core/store";
 import { KINDS } from "../core/validate";
 import { Icon, type IconName } from "./icons";
 import { Menu } from "./Menu";
+import { useScrollEdges } from "./useScrollEdges";
 
 export type Workspace = "model" | "results";
 
@@ -162,6 +163,15 @@ export function Ribbon({
     if (active.id !== tab) onTab(active.id);
   }, [active.id, tab, onTab]);
 
+  // the tabs scroll sideways in a narrow window, with faded edges, and the active
+  // tab is scrolled into view, e.g. after the switch of the workspace (#521)
+  const tablist = useScrollEdges<HTMLDivElement>();
+  useEffect(() => {
+    tablist.current
+      ?.querySelector(".tab.active")
+      ?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [active.id, workspace, tablist]);
+
   const onKeyDown = (event: KeyboardEvent) => {
     const index = tabs.indexOf(active);
     const step =
@@ -205,7 +215,13 @@ export function Ribbon({
         ))}
       </div>
       <div class="ribbon-tabs">
-        <div role="tablist" aria-label="Ribbon" onKeyDown={onKeyDown}>
+        <div
+          ref={tablist}
+          role="tablist"
+          aria-label="Ribbon"
+          class="ribbon-tablist"
+          onKeyDown={onKeyDown}
+        >
           {tabs.map((t) => (
             <button
               key={t.id}

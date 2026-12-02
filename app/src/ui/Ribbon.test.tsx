@@ -50,6 +50,32 @@ function setup(store = new ModelStore()) {
   return { store, tab, panel, command, dialog, field, create };
 }
 
+describe("ribbon tabs", () => {
+  it("mark the edges of their row that have more tabs behind them (#521)", () => {
+    setup();
+    const tablist = screen.getByRole("tablist", { name: "Ribbon" });
+    expect(tablist.classList.contains("ribbon-tablist")).toBe(true);
+    // the row of the test has no width, so nothing is behind its edges
+    expect(tablist.dataset.moreStart).toBe("false");
+    expect(tablist.dataset.moreEnd).toBe("false");
+  });
+
+  it("scroll the active tab into view (#521)", () => {
+    const scrolled: string[] = [];
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.textContent ?? "");
+    };
+    try {
+      const { tab } = setup();
+      tab("Loads & BCs");
+      expect(scrolled.at(-1)).toBe("Loads & BCs");
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+});
+
 describe("ribbon commands", () => {
   it("show the commands of the active tab", () => {
     const { tab, panel, command } = setup();
