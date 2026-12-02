@@ -4,6 +4,7 @@ import type { Command, CommandList } from "./commands";
 import { REGISTRY, type Tab } from "./registry";
 import {
   dialogTitle,
+  RIBBON_GROUPS,
   ribbonEntries,
   ribbonGroups,
   unavailable,
@@ -16,11 +17,12 @@ const labels = (tab: Tab) =>
 
 describe("ribbonGroups", () => {
   it("has the commands of every tab", () => {
+    // the groups of purpose (#523): the meshes, the sets, the model
     expect(labels("mesh")).toEqual([
-      ["Import mesh"],
-      // the mesh tools of the registry of the schema (ADR 0019)
-      // in one group with the menus Primitives and Operations
       [
+        "Import mesh",
+        // the mesh tools of the registry of the schema (ADR 0019), in the menus
+        // Primitives and Operations
         "Point",
         "Line",
         "Rectangle",
@@ -39,15 +41,11 @@ describe("ribbonGroups", () => {
         "Subdivide",
         "Add runouts",
         "Stack",
+        "Mesh script",
+        "Merge points",
       ],
-      ["Mesh script"],
-      ["Merge points"],
-      ["Cell set from tag"],
-      ["Cell set of a mesh"],
-      ["Point set"],
-      ["Face set"],
-      ["Model settings"],
-      ["Parameter"],
+      ["Cell set from tag", "Cell set of a mesh", "Point set", "Face set"],
+      ["Model settings", "Parameter"],
     ]);
     // one button per formulation of the registry (ADR 0024), with its menu
     expect(
@@ -96,38 +94,47 @@ describe("ribbonGroups", () => {
         "Isochoric part only (third medium)",
       ],
     ]);
+    // the boundaries, the constraints and contacts, the loads (#523)
     expect(labels("loads")).toEqual([
-      ["Boundary"],
-      ["Uniaxial", "Biaxial", "Planar", "Shear"],
-      ["Symmetry"],
-      ["Control point"],
-      ["Rigid surface"],
-      // three commands in the menu Constraints (#454)
+      ["Boundary", "Uniaxial", "Biaxial", "Planar", "Shear", "Symmetry"],
       [
+        "Control point",
+        "Rigid surface",
+        // three commands in the menu Constraints (#454)
         "Multi-point constraint",
         "Cartesian constraint",
         "Cylindrical constraint",
+        // the contacts with rigid surfaces and between bodies (#462)
+        "Rigid surface contact",
+        "Contact between bodies",
       ],
-      // the contacts with rigid surfaces and between bodies (#462)
-      ["Rigid surface contact", "Contact between bodies"],
-      ["Point load"],
-      ["Pressure"],
+      ["Point load", "Pressure"],
     ]);
     // the menus Load case of the variants of x-group, and Constraints of the
     // commands of a menu of the registry (#454)
     const loads = ribbonGroups("loads");
-    expect(loads[1].map((i) => [i.id, i.group])).toEqual([
+    const of = (...types: CommandType[]) =>
+      loads.flat().filter((i) => types.includes(i.type));
+    expect(of("loadcase.add").map((i) => [i.id, i.group])).toEqual([
       ["loadcase.add:uniaxial", "Load case"],
       ["loadcase.add:biaxial", "Load case"],
       ["loadcase.add:planar", "Load case"],
       ["loadcase.add:shear", "Load case"],
     ]);
-    expect(loads[5].map((i) => [i.id, i.preset, i.group])).toEqual([
+    expect(
+      of("mpc.add", "cartesian.add", "cylindrical.add").map((i) => [
+        i.id,
+        i.preset,
+        i.group,
+      ]),
+    ).toEqual([
       ["mpc.add", {}, "Constraints"],
       ["cartesian.add", {}, "Constraints"],
       ["cylindrical.add", {}, "Constraints"],
     ]);
-    expect(loads[6].map((i) => [i.id, i.group])).toEqual([
+    expect(
+      of("contact.add", "bodycontact.add").map((i) => [i.id, i.group]),
+    ).toEqual([
       ["contact.add", "Contact"],
       ["bodycontact.add", "Contact"],
     ]);
@@ -148,11 +155,29 @@ describe("ribbonGroups", () => {
       "Point load",
       "Pressure",
     ]);
-    expect(labels("steps")).toEqual([["Step"], ["Job"]]);
+    expect(labels("steps")).toEqual([["Step", "Job"]]);
+  });
+
+  it("has the commands of a tab in groups of purpose (#523)", () => {
+    const tabs: Tab[] = ["mesh", "materials", "sections", "loads", "steps"];
+    for (const tab of tabs) {
+      // the commands of the tab, in the order of the registry
+      expect(RIBBON_GROUPS[tab].flat()).toEqual(
+        (Object.keys(REGISTRY) as CommandType[]).filter(
+          (type) => REGISTRY[type].tab === tab,
+        ),
+      );
+    }
+    // a separator between groups only: three on the tabs with the most commands
+    expect(tabs.map((tab) => ribbonGroups(tab).length)).toEqual([
+      3, 1, 1, 3, 1,
+    ]);
   });
 
   it("has one button per material model, from the schema", () => {
-    const [materials] = ribbonGroups("materials");
+    const materials = ribbonGroups("materials")[0].filter(
+      (item) => item.type === "material.add",
+    );
     expect(
       materials.map((item) => [item.label, item.preset, item.group]),
     ).toEqual([
@@ -193,7 +218,9 @@ describe("ribbonGroups", () => {
   });
 
   it("puts the items of a group into a menu (#136)", () => {
-    const [materials] = ribbonGroups("materials");
+    const materials = ribbonGroups("materials")[0].filter(
+      (item) => item.type === "material.add",
+    );
     expect(
       ribbonEntries(materials).map((e) =>
         e.kind === "menu"

@@ -594,13 +594,17 @@ button {
   gap: var(--space-4);
 }
 
+/* a group keeps the width of its buttons, so that a narrow ribbon scrolls instead
+   of laying the labels over the next group (#523) */
 .ribbon-group {
   display: flex;
+  flex-shrink: 0;
   align-items: stretch;
   gap: var(--space-2);
 }
 
 .ribbon-separator {
+  flex-shrink: 0;
   width: 1px;
   margin: var(--space-6) var(--space-6);
   background: var(--color-border-strong);
@@ -3159,8 +3163,16 @@ button {
   position: fixed;
 }
 
+/* the chevron of a menu of the ribbon (#523), after its label */
 .ribbon-caret {
+  display: inline-flex;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.ribbon-button .ribbon-caret .icon {
   color: var(--color-text-muted);
+  stroke-width: 2.2;
 }
 
 /* the label of a menu stays on one line with its caret */
