@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Fixed
+
+- **Long names in the cards of the results** (#511): the row of the axes of the curve card wraps, so that *Curve settings* stays in the card with a long name of a boundary, the selects cut the name with an ellipsis (the full name is their tooltip), and the table of the control points scrolls inside its card, with the names of the points kept, so that the whole force is reached.
+
 ## [0.14.0] - 2026-12-01
 
 The curves of the bodies of a contact between bodies, and small improvements of the views and of mesh scripts:

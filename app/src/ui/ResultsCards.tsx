@@ -162,30 +162,35 @@ export function PointsCard({
           ×
         </button>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Point</th>
-            <th scope="col">Displacement</th>
-            <th scope="col">Force</th>
-          </tr>
-        </thead>
-        <tbody>
-          {points.map((p) => (
-            <tr key={p.name}>
-              <th scope="row">{p.name}</th>
-              <td>
-                {symbols(p)[0]} ={" "}
-                {valueWithUnit(vector(p.displacement), pointUnits(p, units)[0])}
-              </td>
-              <td>
-                {symbols(p)[1]} ={" "}
-                {valueWithUnit(vector(p.force), pointUnits(p, units)[1])}
-              </td>
+      <div class="points-scroll" tabIndex={0} aria-label="Control points table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Point</th>
+              <th scope="col">Displacement</th>
+              <th scope="col">Force</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {points.map((p) => (
+              <tr key={p.name}>
+                <th scope="row">{p.name}</th>
+                <td>
+                  {symbols(p)[0]} ={" "}
+                  {valueWithUnit(
+                    vector(p.displacement),
+                    pointUnits(p, units)[0],
+                  )}
+                </td>
+                <td>
+                  {symbols(p)[1]} ={" "}
+                  {valueWithUnit(vector(p.force), pointUnits(p, units)[1])}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p class="muted">
         Of a rotation point: the rotation φ in rad and the moment M. All
         substeps: Export ▸ Control points (CSV).

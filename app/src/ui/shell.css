@@ -2736,6 +2736,17 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* a wide force scrolls inside the card, the names of the points stay (#511) */
+.points-scroll {
+  overflow-x: auto;
+}
+
+.points-card tbody th {
+  position: sticky;
+  left: 0;
+  background: var(--color-overlay);
+}
+
 .points-card th,
 .points-card td {
   padding: var(--space-2) var(--space-10) var(--space-2) 0;
@@ -2784,8 +2795,9 @@ button {
 /* the quantities of the axes and their options (#197) */
 .curve-axes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4) var(--space-8);
   margin-top: var(--space-4);
   font-size: var(--text-sm);
 }
@@ -2794,7 +2806,17 @@ button {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  min-width: 0;
+  max-width: 100%;
   color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+/* a long name is cut by the select, not by the card (#511) */
+.curve-axis select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 
 .curve-axes .link-button {
