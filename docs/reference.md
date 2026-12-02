@@ -104,7 +104,7 @@ A mesh made by a Python script next to the project, e.g. with the mesh tools of 
 
 ### `mesh.generate`
 
-A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell.
+A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, and subdivide per layer of cells like expand.
 
 Every variant has a `name`, the name of the object.
 
@@ -256,6 +256,14 @@ No parameters.
 #### Triangulate (`tool: "triangulate"`)
 
 Triangulate a mesh (mesh.triangulate): quads to triangles, hexahedrons to tetrahedrons. The cells fit to each other (the conforming mode of FElupe), so the mesh stays connected.
+
+Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
+
+No parameters.
+
+#### Subdivide (`tool: "subdivide"`)
+
+Subdivide a mesh (mesh.subdivide): every cell into 4 (quads and triangles) or 8 (hexahedrons and tetrahedrons) of the same cell type, by adding points at the middle of the edges, the faces and the volumes. The mesh is refined, its shape is the same.
 
 Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
 

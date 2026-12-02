@@ -70,6 +70,16 @@ def tools():
     return result
 
 
+def _made(rule, cell_type):
+    """The dimension of the cells of the mesh of an operation (``x-dimension`` of its
+    tool) of a cell type, and the dimensions that its points gain."""
+    added = rule["points"]
+    return (
+        CELLS[rule["cell_type"][cell_type]],
+        added if isinstance(added, int) else added[cell_type],
+    )
+
+
 def output(rule, dimension):
     """The dimensions of the mesh of an operation (``x-dimension`` of its tool) from
     those of its input, or None if the input does not fit. An input of an unknown
@@ -80,6 +90,12 @@ def output(rule, dimension):
     types = rule["cell_type"]
     if cell_type is None and types != "same":
         fitting = [t for t in types if CELLS[t] == dimension["cells"]]
+        if len(fitting) > 1 and len({_made(rule, t) for t in fitting}) == 1:
+            # several cell types fit, but the dimensions of the mesh are the same for
+            # all of them, e.g. of a subdivision of quads or triangles (#516)
+            cell_type = fitting[0]
+            made = output(rule, {**dimension, "cell_type": cell_type})
+            return {**made, "cell_type": None}
         cell_type = fitting[0] if len(fitting) == 1 else None
     if types != "same" and cell_type not in types:
         return None

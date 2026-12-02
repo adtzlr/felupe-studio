@@ -36,6 +36,7 @@ describe("ribbonGroups", () => {
         "Fill between",
         "Extrude",
         "Triangulate",
+        "Subdivide",
         "Add runouts",
         "Stack",
       ],
