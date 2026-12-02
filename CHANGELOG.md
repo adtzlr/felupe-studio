@@ -14,6 +14,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Changed
 
 - **The accent color marks a state only** (#520): the icons of the ribbon, of the tree of the model, of the head of the properties and of the history are neutral, so that the accent stands for the selected object, the active workspace, the selected command of the history, a toggled button, a link and *Solve*. The icon of the selected object and of the selected command stays in the accent.
+- **Tabs and titles in sentence case** (#521): the tabs of the ribbon (*Mesh*, *Materials*, *Loads & BCs*, …) and the titles of the panels, of the menus, of the shortcuts and of the welcome panel are written as they are, without uppercase letters and letter spacing, in one style of a small heading. In a narrow window, e.g. on a phone, the tabs scroll sideways without a scrollbar, an edge fades while more tabs are behind it, and the active tab is scrolled into view.
 
 ### Fixed
 
