@@ -11,6 +11,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Subdivide in the mesh tools** (#516): a new operation *Subdivide* (`mesh.subdivide()`) refines a mesh of quads, triangles, hexahedrons or tetrahedrons: every cell becomes 4 or 8 cells of the same cell type, with points at the middle of the edges, the faces and the volumes. It has no parameters, and the new cells keep the cell tag of the cell they were made of. Together with *Extrude* and *Triangulate* it completes the tools of #516.
 - **Inertia of the views** (#513): after a quick drag, the rotation, the pan and the zoom (pinch) of the camera go on and slow down, instead of stopping with the pointer, with the mouse and with a finger, in the Model and in the Results. A new toggle *Inertia* in the toolbar (on by default, a setting of the browser like *Perspective*) turns it off, and the system setting for reduced motion does as well. A touch, the wheel, a double click and the buttons of the views stop the movement at once.
 
+### Changed
+
+- **The accent color marks a state only** (#520): the icons of the ribbon, of the tree of the model, of the head of the properties and of the history are neutral, so that the accent stands for the selected object, the active workspace, the selected command of the history, a toggled button, a link and *Solve*. The icon of the selected object and of the selected command stays in the accent.
+
 ### Fixed
 
 - **Long names in the cards of the results** (#511): the row of the axes of the curve card wraps, so that *Curve settings* stays in the card with a long name of a boundary, the selects cut the name with an ellipsis (the full name is their tooltip), and the table of the control points scrolls inside its card, with the names of the points kept, so that the whole force is reached.

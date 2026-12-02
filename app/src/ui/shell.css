@@ -522,7 +522,8 @@ button {
   background: var(--color-active);
 }
 
-.segment .icon {
+/* the accent marks a state only (#520): the icon of the active workspace */
+.segment.active .icon {
   color: var(--color-accent);
 }
 
@@ -622,8 +623,9 @@ button {
   cursor: pointer;
 }
 
+/* neutral icons, the accent is for states (#520) */
 .ribbon-button .icon {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 /* a label takes two lines at most; its full text is the title of the button */
@@ -862,6 +864,11 @@ button {
 
 .tree-icon {
   display: inline-flex;
+  color: var(--color-text-secondary);
+}
+
+/* the accent marks a state only (#520): the icon of the selected object */
+.tree-row.selected .tree-icon {
   color: var(--color-accent);
 }
 
@@ -941,7 +948,7 @@ button {
 }
 
 .properties-head .icon {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .properties-head code {
@@ -1647,7 +1654,7 @@ button {
 }
 
 .history-item .icon {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .history-item:hover {
@@ -1658,6 +1665,11 @@ button {
 .history-item[aria-pressed="true"] {
   border-color: var(--color-accent);
   background: var(--color-active);
+}
+
+/* the accent marks a state only (#520): the icon of the selected command */
+.history-item[aria-pressed="true"] .icon {
+  color: var(--color-accent);
 }
 
 .history-issue {
