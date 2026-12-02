@@ -47,7 +47,7 @@
         {
           "command": "mesh.generate",
           "name": "block",
-          "tool": "triangulate",
+          "tool": "loft",
           "parameters": {
             "mode": 3
           }
@@ -55,9 +55,9 @@
       ]
     },
     "features": [
-      "the tool `triangulate` of `mesh.generate`"
+      "the tool `loft` of `mesh.generate`"
     ],
-    "message": "This project uses the tool `triangulate` of `mesh.generate`, which FElupe Studio {version} does not know. It may have been saved with a newer version: please update FElupe Studio."
+    "message": "This project uses the tool `loft` of `mesh.generate`, which FElupe Studio {version} does not know. It may have been saved with a newer version: please update FElupe Studio."
   },
   {
     "name": "a material model",

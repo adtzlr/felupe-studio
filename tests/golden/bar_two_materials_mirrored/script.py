@@ -166,18 +166,21 @@ def nearly_incompressible(umat, field, bulk, volumetric="volume-ratio"):
     return fem.SolidBody(umat, field)
 
 
-def tags_of(mesh, *inputs):
+def tags_of(mesh, *inputs, per_cell=False):
     """Return the cell tags of a mesh made by a tool of meshes with cell tags (#438):
     the tags of the inputs, concatenated like the cells of a stack, repeated per layer
-    of the cells of the mesh, e.g. of an expand or a revolve. A tool that moves the
-    points keeps the cells, and so their tags."""
+    of the cells of the mesh, e.g. of an expand or a revolve, or, with ``per_cell``,
+    repeated once per cell for the cells that the tool makes of it one after another,
+    e.g. the triangles of a triangulation (#516). A tool that moves the points keeps
+    the cells, and so their tags."""
     tags = np.concatenate([np.ravel(m.tags) for m in inputs])
     if len(tags) == 0 or len(mesh.cells) % len(tags):
         raise ValueError(
             f"The {len(mesh.cells)} cells of the mesh are no layers of the "
             f"{len(tags)} cells of its inputs, whose tags it would take."
         )
-    return np.tile(tags, len(mesh.cells) // len(tags))
+    repeats = len(mesh.cells) // len(tags)
+    return np.repeat(tags, repeats) if per_cell else np.tile(tags, repeats)
 
 
 # meshes

@@ -337,7 +337,7 @@
       }
     },
     "MeshGenerate": {
-      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells.",
+      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell.",
       "oneOf": [
         {
           "$ref": "#/$defs/MeshPoint"
@@ -380,6 +380,9 @@
         },
         {
           "$ref": "#/$defs/MeshExtrude"
+        },
+        {
+          "$ref": "#/$defs/MeshTriangulate"
         },
         {
           "$ref": "#/$defs/MeshAddRunouts"
@@ -1241,6 +1244,61 @@
           "type": "array",
           "minItems": 2,
           "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Name"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        }
+      }
+    },
+    "MeshTriangulate": {
+      "description": "Triangulate a mesh (mesh.triangulate): quads to triangles, hexahedrons to tetrahedrons. The cells fit to each other (the conforming mode of FElupe), so the mesh stays connected.",
+      "x-label": "Triangulate",
+      "x-group": "Operations",
+      "x-felupe": ".triangulate",
+      "x-arguments": {
+        "mode": 3
+      },
+      "x-dimension": {
+        "inputs": 1,
+        "cell_type": {
+          "quad": "triangle",
+          "hexahedron": "tetra"
+        },
+        "points": 0,
+        "tags": "cells"
+      },
+      "type": "object",
+      "required": [
+        "command",
+        "name",
+        "tool",
+        "inputs",
+        "parameters"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "mesh.generate"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "tool": {
+          "const": "triangulate"
+        },
+        "inputs": {
+          "description": "The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
           "items": {
             "$ref": "#/$defs/Name"
           }

@@ -30,6 +30,7 @@ __all__ = [
     "problems",
     "tag_inputs",
     "tag_names",
+    "tags_per_cell",
     "tags_call",
     "tools",
 ]
@@ -233,6 +234,19 @@ def tag_inputs(command):
     return inputs if rule["inputs"] == "list" else inputs[:1]
 
 
+def tags_per_cell(command):
+    """Whether the tags of a mesh made by an operation are repeated once per cell of
+    its input, for the cells that the operation makes of it, e.g. the triangles of a
+    quad (#516), and not per layer of cells like those of an expand.
+
+    Examples
+    --------
+    >>> tags_per_cell({"tool": "triangulate"}), tags_per_cell({"tool": "expand"})
+    (True, False)
+    """
+    return tools()[command["tool"]]["x-dimension"].get("tags") == "cells"
+
+
 def tag_names(commands, known=None):
     """Return the name of the cell tag of every mesh with cell tags, by the name of
     the mesh (#438): of a mesh of a file or a script imported with a tag, also of one
@@ -272,9 +286,14 @@ def tags_call(command):
     --------
     >>> tags_call({"name": "body", "tool": "revolve", "inputs": ["profile"]})
     ('body.tags', 'tags_of', ['body', 'profile'])
+    >>> tags_call({"name": "body", "tool": "triangulate", "inputs": ["block"]})
+    ('body.tags', 'tags_of', ['body', 'block', 'per_cell=True'])
     """
     name = command["name"]
-    return f"{name}.tags", "tags_of", [name, *tag_inputs(command)]
+    args = [name, *tag_inputs(command)]
+    if tags_per_cell(command):
+        args.append("per_cell=True")
+    return f"{name}.tags", "tags_of", args
 
 
 def model_mesh(dimension, dim):
@@ -537,6 +556,9 @@ def call(command, known=None):
     if definition["x-dimension"].get("inputs") == "sweep":
         # the section extruded along the path, to the end section if there is one
         args = [inputs[1], *(f"other_mesh={name}" for name in inputs[2:])]
+    # the arguments that a tool always has (``x-arguments``), e.g. the mode of a
+    # triangulation
+    parameters = {**definition.get("x-arguments", {}), **parameters}
     for key, value in parameters.items():
         text = vector(value) if isinstance(value, list) else repr(value)
         args.append(f"{key}={text}")
