@@ -22,6 +22,7 @@ import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
 import { FitFramesButton, useFitFrames } from "./FitFramesButton";
+import { InertiaButton, useInertia } from "./InertiaButton";
 import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import { NodesButton, useShowNodes } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
@@ -205,6 +206,7 @@ function ResultsToolbar({
 }) {
   const [perspective, togglePerspective] = usePerspective();
   const [fitFrames, toggleFitFrames] = useFitFrames();
+  const [inertia, toggleInertia] = useInertia();
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
@@ -230,6 +232,7 @@ function ResultsToolbar({
       <NodesButton pressed={nodes[0]} onToggle={nodes[1]} />
       <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
       <FitFramesButton pressed={fitFrames} onToggle={toggleFitFrames} />
+      <InertiaButton pressed={inertia} onToggle={toggleInertia} />
       <button
         type="button"
         aria-pressed={edges[0]}
@@ -401,6 +404,8 @@ export function ResultsView({
   useEffect(() => viewer.current?.setPerspective(perspective), [perspective]);
   const [fitFrames] = useFitFrames();
   useEffect(() => viewer.current?.setFitFrames(fitFrames), [fitFrames]);
+  const [inertia] = useInertia();
+  useEffect(() => viewer.current?.setInertia(inertia), [inertia]);
   // the table of the control points of the substep (#101)
   const [pointsShown, setPointsShown] = useState(!compact);
   // the edges of the cells on the deformed shape (#233), kept for the next run
@@ -466,6 +471,7 @@ export function ResultsView({
       viewer.current = new Viewer(host.current, createViewer);
       viewer.current.setPerspective(perspective);
       viewer.current.setFitFrames(fitFrames);
+      viewer.current.setInertia(inertia);
       setAvailable(viewer.current.available);
     }
     drawResults(viewer.current, {

@@ -184,6 +184,49 @@ describe("Viewer", () => {
     expect(handle.camera.radius).toBe(7);
   });
 
+  it("lets the camera go on after a drag, until the inertia is off or a view is set (#513)", () => {
+    const { handle, create } = fake();
+    const frames: number[] = [];
+    vi.stubGlobal("requestAnimationFrame", () => frames.push(1));
+    const cancel = vi.fn();
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const viewer = new Viewer(document.createElement("div"), create);
+    const canvas = handle.root.querySelector("canvas") as HTMLCanvasElement;
+    const event = (type: string, time: number) => {
+      const e = new Event(type, { bubbles: true });
+      Object.defineProperty(e, "pointerId", { value: 1 });
+      Object.defineProperty(e, "timeStamp", { value: time });
+      return e;
+    };
+    // the viewer turns the camera while the pointer moves
+    const drag = () => {
+      canvas.dispatchEvent(event("pointerdown", 0));
+      for (let i = 1; i <= 5; i++) {
+        const a = 0.03 * i;
+        handle.camera.basis = [
+          [Math.cos(a), 0, -Math.sin(a)],
+          [0, 1, 0],
+          [Math.sin(a), 0, Math.cos(a)],
+        ];
+        canvas.dispatchEvent(event("pointermove", i * 16));
+      }
+      canvas.dispatchEvent(event("pointerup", 82));
+    };
+    drag();
+    expect(frames).toHaveLength(1);
+    // a view stops it
+    viewer.setView("xy");
+    expect(cancel).toHaveBeenCalled();
+    // off: it stops with the pointer
+    viewer.setInertia(false);
+    drag();
+    expect(frames).toHaveLength(1);
+    viewer.setInertia(true);
+    viewer.dispose();
+    vi.unstubAllGlobals();
+  });
+
   it("fits the model also into the width of a view higher than wide (#378)", async () => {
     const { handle, create } = fake();
     // like the viewer: a fit or a new scene fits the model into the height (zoom 1)
