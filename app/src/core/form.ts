@@ -86,6 +86,8 @@ export type Input =
       minItems: number;
       /** At most this many, e.g. the one mesh of an operation (ADR 0019). */
       maxItems?: number;
+      /** The labels of the items in order, e.g. the section and the path (#516). */
+      labels?: readonly string[];
       /**
        * A list in order that may repeat an object, e.g. the steps of a job (#331):
        * of the schema without `uniqueItems` and without a fixed number of items.
@@ -190,6 +192,8 @@ interface Node {
   default?: unknown;
   /** Short label of a definition or a property, e.g. `Mooney-Rivlin` or `μ`. */
   "x-label"?: string;
+  /** The labels of the items of a list in order, e.g. the section and the path. */
+  "x-labels"?: string[];
   /** A number of the schema that may be an expression (types with "string"). */
   "x-expressions"?: boolean;
   /** The physical quantity of a value, e.g. `stress` (#132). */
@@ -510,6 +514,7 @@ function arrayLeaf(type: CommandType, key: string, property: Node): Leaf {
         multiple: true,
         minItems,
         ...(maxItems !== undefined ? { maxItems } : {}),
+        ...(property["x-labels"] ? { labels: property["x-labels"] } : {}),
         ...(repeats ? { repeats } : {}),
       },
     };
@@ -821,7 +826,10 @@ function defaultOf(
     // the top of the browser (ADR 0019), the latest as many as the tool takes
     const names =
       type === "mesh.generate" && key === "inputs" ? unused(all, context) : all;
-    const latest = names.slice(-(property.maxItems ?? names.length));
+    // the items that the tool needs, without the optional ones (the end section of
+    // an extrusion, #516)
+    const count = property.minItems ?? property.maxItems;
+    const latest = names.slice(-(property.maxItems ? count! : names.length));
     return latest.length ? latest : undefined;
   }
   if (property.oneOf || property.type === "object") return {};

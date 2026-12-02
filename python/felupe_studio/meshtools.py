@@ -121,6 +121,32 @@ def same(inputs):
     return {**first, "cell_type": next(iter(types), None)}
 
 
+def swept(rule, inputs):
+    """The dimensions of the mesh of an extrusion (``x-dimension`` of its tool,
+    ``"inputs": "sweep"``) from those of its section, its path and, optionally, its
+    end section, or None if they do not fit: a section of line or quad cells, a path
+    of line cells, and an end section of the cells and points of the section. The
+    points are 2D for a line in a plane (a section and a path of 2D points), else 3D
+    (#516).
+
+    Examples
+    --------
+    >>> line = {"points": 2, "cells": 1, "cell_type": "line"}
+    >>> swept(tools()["extrude"]["x-dimension"], [line, line])
+    {'points': 2, 'cells': 2, 'cell_type': 'quad'}
+    """
+    section, path, *end = inputs
+    if path["cell_type"] != "line" and (path["cell_type"] or path["cells"] != 1):
+        return None
+    if end and same([section, end[0]]) is None:
+        return None
+    made = output(rule, section)
+    if made is None:
+        return None
+    plane = made["cells"] == 2 and section["points"] == 2 and path["points"] == 2
+    return {**made, "points": 2 if plane else 3}
+
+
 def measured(meshes):
     """The dimensions of meshes (``fem.Mesh``) by their names, e.g. of the meshes of
     files and scripts that the tools take (#438)."""
@@ -169,9 +195,16 @@ def dimensions(commands, known=None):
             result[c["name"]] = dict(rule)
             continue
         inputs = [result.get(name) for name in c.get("inputs", [])]
+        if not inputs or not all(inputs):
+            continue
+        if rule["inputs"] == "sweep":
+            made = swept(rule, inputs) if len(inputs) >= 2 else None
+            if made is not None:
+                result[c["name"]] = made
+            continue
         # inputs of the same cells and points, and an output of up to 3D points
         # with at least the dimension of its cells
-        if not inputs or not all(inputs) or (input := same(inputs)) is None:
+        if (input := same(inputs)) is None:
             continue
         made = output(rule, input)
         if made is not None and made["cells"] <= made["points"] <= 3:
@@ -331,6 +364,8 @@ def input_problems(command, known):
     rule = tools()[command["tool"]]["x-dimension"]
     if "inputs" not in rule:
         return []
+    if rule["inputs"] == "sweep":
+        return _sweep_problems(command, known)
     label = command["tool"]
     problems = _same_inputs(command, known)
     for name in command.get("inputs", []):
@@ -357,6 +392,54 @@ def input_problems(command, known):
             )
         else:
             problems.extend(_axis_problems(command, name, dimension, made))
+    return problems
+
+
+def _sweep_problems(command, known):
+    """The inputs of an extrusion (#516): a section of line or quad cells, a path of
+    line cells, and an end section of the cells and points of the section. A section
+    and a path need as many dimensions of the points as the cells they make: the path
+    of a quad section would lie in its plane otherwise.
+
+    Examples
+    --------
+    >>> quad = {"points": 2, "cells": 2, "cell_type": "quad"}
+    >>> line = {"points": 2, "cells": 1, "cell_type": "line"}
+    >>> command = {"tool": "extrude", "inputs": ["face", "path"]}
+    >>> _sweep_problems(command, {"face": quad, "path": line})[0][:37]
+    "extrude of 'face' needs 3D points: it"
+    """
+    rule = tools()["extrude"]["x-dimension"]
+    names = command.get("inputs", [])
+    section, path = (known.get(name) for name in (names + [None, None])[:2])
+    problems = []
+    if section is not None and output(rule, section) is None:
+        problems.append(
+            f"extrude needs a section of line or quad cells; '{names[0]}' has "
+            f"{cells_of(section)} cells."
+        )
+    if path is not None and path["cell_type"] != "line":
+        if path["cell_type"] or path["cells"] != 1:
+            problems.append(
+                f"extrude needs a path of line cells; '{names[1]}' has "
+                f"{cells_of(path)} cells."
+            )
+    if len(names) > 2 and section is not None and names[2] in known:
+        if same([section, known[names[2]]]) is None:
+            problems.append(
+                f"extrude needs an end section of the cells and points of the "
+                f"section: '{names[0]}' {cells_of(section)} cells with "
+                f"{section['points']}D points, '{names[2]}' "
+                f"{cells_of(known[names[2]])} cells with "
+                f"{known[names[2]]['points']}D points."
+            )
+    made = swept(rule, [section, path]) if section and path else None
+    most = max(section["points"], path["points"]) if made else 0
+    if made is not None and most < made["cells"]:
+        problems.append(
+            f"extrude of '{names[0]}' needs {made['cells']}D points: its points and "
+            f"those of the path '{names[1]}' are {most}D; embed one of them first."
+        )
     return problems
 
 
@@ -451,6 +534,9 @@ def call(command, known=None):
     end = ""
     if definition["x-dimension"].get("inputs") == "list":
         args, end = [List(inputs), "merge=True"], ".stack()"
+    if definition["x-dimension"].get("inputs") == "sweep":
+        # the section extruded along the path, to the end section if there is one
+        args = [inputs[1], *(f"other_mesh={name}" for name in inputs[2:])]
     for key, value in parameters.items():
         text = vector(value) if isinstance(value, list) else repr(value)
         args.append(f"{key}={text}")

@@ -39,25 +39,35 @@ const options = {
   unreachableDefinitions: true,
   style: { singleQuote: false },
 };
+/**
+ * An object without properties, e.g. the parameters of an extrusion (#516), is
+ * `Record<string, never>`, not `{}`, which allows every value.
+ */
+const emptyObjects = (text) =>
+  text.replace(/: \{\};/g, ": Record<string, never>;");
 const banner = (what) =>
   "/* Generated from python/felupe_studio/commands.schema.json by\n" +
   ` * \`npm run schema:types\`. Do not edit by hand. ${what} */`;
 
 await writeFile(
   new URL("../src/core/commands.ts", import.meta.url),
-  await compile(schema, "CommandList", {
-    ...options,
-    bannerComment: banner(
-      "The commands as written:\n * a number may be an expression of the parameters (#242).",
-    ),
-  }),
+  emptyObjects(
+    await compile(schema, "CommandList", {
+      ...options,
+      bannerComment: banner(
+        "The commands as written:\n * a number may be an expression of the parameters (#242).",
+      ),
+    }),
+  ),
 );
 await writeFile(
   new URL("../src/core/resolved.ts", import.meta.url),
-  await compile(withoutExpressions(schema), "CommandList", {
-    ...options,
-    bannerComment: banner(
-      "The commands with the values of\n * their expressions (#242): numbers only.",
-    ),
-  }),
+  emptyObjects(
+    await compile(withoutExpressions(schema), "CommandList", {
+      ...options,
+      bannerComment: banner(
+        "The commands with the values of\n * their expressions (#242): numbers only.",
+      ),
+    }),
+  ),
 );

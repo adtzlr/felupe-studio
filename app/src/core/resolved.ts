@@ -49,7 +49,7 @@ export type Name = string;
  */
 export type Color = string;
 /**
- * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve and fill_between repeat those of their first mesh per layer of cells.
+ * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "MeshGenerate".
@@ -68,6 +68,7 @@ export type MeshGenerate =
   | MeshRotate
   | MeshMirror
   | MeshFillBetween
+  | MeshExtrude
   | MeshAddRunouts
   | MeshStack;
 /**
@@ -774,6 +775,26 @@ export interface MeshFillBetween {
      */
     n: number;
   };
+  color?: Color;
+}
+/**
+ * Extrude a mesh along a path (mesh.extrude): a line to quads, quads to hexahedrons. The section is moved along the path by rotation-minimizing frames, so it does not twist; with an end section, it is interpolated linearly along the arc length of the path.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MeshExtrude".
+ */
+export interface MeshExtrude {
+  command: "mesh.generate";
+  name: Name;
+  tool: "extrude";
+  /**
+   * The meshes of the model before, in this order: the section (a line or a quad mesh at the start of the path), the path (a line mesh, its cells in order along the path) and, optionally, an end section of the same cells and points as the section.
+   *
+   * @minItems 2
+   * @maxItems 3
+   */
+  inputs: [Name, Name] | [Name, Name, Name];
+  parameters: Record<string, never>;
   color?: Color;
 }
 /**

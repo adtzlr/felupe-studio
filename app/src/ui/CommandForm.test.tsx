@@ -1010,3 +1010,53 @@ describe("the friction of a contact between bodies (#463)", () => {
     expect(field("Elastic slip").value).toBe("0.01");
   });
 });
+
+describe("an extrusion of meshes (#516)", () => {
+  const mesh = (
+    name: string,
+    tool: string,
+    parameters: object,
+    inputs?: string[],
+  ) => ({
+    command: "mesh.generate" as const,
+    name,
+    tool,
+    ...(inputs ? { inputs } : {}),
+    parameters,
+  });
+  const document = {
+    schema_version: 3,
+    commands: [
+      mesh("flat", "Rectangle", { a: [1.5, 0.5], b: [2.5, 1.5], n: [3, 3] }),
+      mesh("section", "embed", { value: 0 }, ["flat"]),
+      mesh("point", "Point", { a: 2 }),
+      mesh("point_2d", "embed", { value: 1 }, ["point"]),
+      mesh("arc", "revolve", { n: 7, phi: 90, axis: "x" }, ["point_2d"]),
+      mesh("small", "Rectangle", {
+        a: [1.75, 0.75],
+        b: [2.25, 1.25],
+        n: [3, 3],
+      }),
+      mesh("end", "embed", { value: 0 }, ["small"]),
+      mesh("bar", "extrude", {}, ["section", "arc"]),
+    ],
+  } as unknown as CommandList;
+
+  it("has a select for the section, the path and the optional end section", () => {
+    const { store, field, button, choose } = edit("bar", document);
+    expect(field<HTMLSelectElement>("Section").value).toBe("section");
+    expect(field<HTMLSelectElement>("Path").value).toBe("arc");
+    const end = field<HTMLSelectElement>("End section (optional)");
+    expect(end.value).toBe("");
+    expect([...end.options].map((o) => o.value)).toContain("end");
+    // the end section: a list of three, and none again: a list of two
+    choose("End section (optional)", "end");
+    fireEvent.click(button("Apply"));
+    expect(store.get("bar")).toMatchObject({
+      inputs: ["section", "arc", "end"],
+    });
+    choose("End section (optional)", "");
+    fireEvent.click(button("Apply"));
+    expect(store.get("bar")).toMatchObject({ inputs: ["section", "arc"] });
+  });
+});

@@ -20941,6 +20941,1188 @@
     "notes": []
   },
   {
+    "name": "a rectangle extruded along a path",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "flat",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.5,
+              0.5
+            ],
+            "b": [
+              2.5,
+              1.5
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "section",
+          "tool": "embed",
+          "inputs": [
+            "flat"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point",
+          "tool": "Point",
+          "parameters": {
+            "a": 2
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point_2d",
+          "tool": "embed",
+          "inputs": [
+            "point"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "arc",
+          "tool": "revolve",
+          "inputs": [
+            "point_2d"
+          ],
+          "parameters": {
+            "n": 7,
+            "phi": 90,
+            "axis": "x"
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "section",
+            "arc"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "a rectangle extruded along a path to an end section",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "flat",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.5,
+              0.5
+            ],
+            "b": [
+              2.5,
+              1.5
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "section",
+          "tool": "embed",
+          "inputs": [
+            "flat"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point",
+          "tool": "Point",
+          "parameters": {
+            "a": 2
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point_2d",
+          "tool": "embed",
+          "inputs": [
+            "point"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "arc",
+          "tool": "revolve",
+          "inputs": [
+            "point_2d"
+          ],
+          "parameters": {
+            "n": 7,
+            "phi": 90,
+            "axis": "x"
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "small",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.75,
+              0.75
+            ],
+            "b": [
+              2.25,
+              1.25
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "end",
+          "tool": "embed",
+          "inputs": [
+            "small"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "section",
+            "arc",
+            "end"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "an extrusion of a cube",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "block",
+          "tool": "Cube",
+          "parameters": {
+            "a": [
+              0,
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1,
+              1
+            ],
+            "n": [
+              4,
+              2,
+              2
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "flat",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.5,
+              0.5
+            ],
+            "b": [
+              2.5,
+              1.5
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "section",
+          "tool": "embed",
+          "inputs": [
+            "flat"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point",
+          "tool": "Point",
+          "parameters": {
+            "a": 2
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point_2d",
+          "tool": "embed",
+          "inputs": [
+            "point"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "arc",
+          "tool": "revolve",
+          "inputs": [
+            "point_2d"
+          ],
+          "parameters": {
+            "n": 7,
+            "phi": 90,
+            "axis": "x"
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "block",
+            "arc"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [
+      "commands/6: mesh 'specimen': extrude needs a section of line or quad cells; 'block' has hexahedron cells."
+    ],
+    "notes": []
+  },
+  {
+    "name": "an extrusion along a rectangle",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "face",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "flat",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.5,
+              0.5
+            ],
+            "b": [
+              2.5,
+              1.5
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "section",
+          "tool": "embed",
+          "inputs": [
+            "flat"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point",
+          "tool": "Point",
+          "parameters": {
+            "a": 2
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point_2d",
+          "tool": "embed",
+          "inputs": [
+            "point"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "arc",
+          "tool": "revolve",
+          "inputs": [
+            "point_2d"
+          ],
+          "parameters": {
+            "n": 7,
+            "phi": 90,
+            "axis": "x"
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "section",
+            "face"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [
+      "commands/6: mesh 'specimen': extrude needs a path of line cells; 'face' has quad cells."
+    ],
+    "notes": []
+  },
+  {
+    "name": "an extrusion to an end section of a cube",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "block",
+          "tool": "Cube",
+          "parameters": {
+            "a": [
+              0,
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1,
+              1
+            ],
+            "n": [
+              4,
+              2,
+              2
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "flat",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              1.5,
+              0.5
+            ],
+            "b": [
+              2.5,
+              1.5
+            ],
+            "n": [
+              3,
+              3
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "section",
+          "tool": "embed",
+          "inputs": [
+            "flat"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point",
+          "tool": "Point",
+          "parameters": {
+            "a": 2
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "point_2d",
+          "tool": "embed",
+          "inputs": [
+            "point"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "arc",
+          "tool": "revolve",
+          "inputs": [
+            "point_2d"
+          ],
+          "parameters": {
+            "n": 7,
+            "phi": 90,
+            "axis": "x"
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "section",
+            "arc",
+            "block"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [
+      "commands/6: mesh 'specimen': extrude needs an end section of the cells and points of the section: 'section' quad cells with 3D points, 'block' hexahedron cells with 3D points."
+    ],
+    "notes": []
+  },
+  {
+    "name": "an extrusion of a rectangle in the plane of its path",
+    "document": {
+      "schema_version": 3,
+      "commands": [
+        {
+          "command": "mesh.generate",
+          "name": "face",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "bottom",
+          "tool": "Line",
+          "parameters": {
+            "a": 0,
+            "b": 3,
+            "n": 4
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "bottom_2d",
+          "tool": "embed",
+          "inputs": [
+            "bottom"
+          ],
+          "parameters": {
+            "value": 0
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "top",
+          "tool": "Line",
+          "parameters": {
+            "a": 0,
+            "b": 3,
+            "n": 4
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "top_2d",
+          "tool": "embed",
+          "inputs": [
+            "top"
+          ],
+          "parameters": {
+            "value": 1
+          }
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "extrude",
+          "parameters": {},
+          "inputs": [
+            "face",
+            "bottom_2d"
+          ]
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        }
+      ]
+    },
+    "errors": [
+      "commands/5: mesh 'specimen': extrude of 'face' needs 3D points: its points and those of the path 'bottom_2d' are 2D; embed one of them first."
+    ],
+    "notes": []
+  },
+  {
     "name": "runouts of a rectangle",
     "document": {
       "schema_version": 3,

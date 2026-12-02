@@ -34,6 +34,7 @@ describe("ribbonGroups", () => {
         "Rotate",
         "Mirror",
         "Fill between",
+        "Extrude",
         "Add runouts",
         "Stack",
       ],

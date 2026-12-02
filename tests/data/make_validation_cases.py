@@ -106,6 +106,21 @@ LINES = [
 ]
 
 
+# a square section and a quarter of a circle as its path, and a smaller end section
+# (#516)
+EXTRUDE = [
+    made("flat", "Rectangle", a=[1.5, 0.5], b=[2.5, 1.5], n=[3, 3]),
+    made("section", "embed", ["flat"], value=0),
+    made("point", "Point", a=2),
+    made("point_2d", "embed", ["point"], value=1),
+    made("arc", "revolve", ["point_2d"], n=7, phi=90, axis="x"),
+]
+END = [
+    made("small", "Rectangle", a=[1.75, 0.75], b=[2.25, 1.25], n=[3, 3]),
+    made("end", "embed", ["small"], value=0),
+]
+
+
 def planar(document):
     """A plane strain model whose boundaries have no z."""
     document["commands"].insert(
@@ -1548,6 +1563,24 @@ CHANGES = {
     "a face filled between lines of other points": lambda d: (
         operation(d, "fill_between", ["bottom", "top_2d"], LINES, n=3),
         planar(d),
+    ),
+    "a rectangle extruded along a path": lambda d: operation(
+        d, "extrude", ["section", "arc"], EXTRUDE
+    ),
+    "a rectangle extruded along a path to an end section": lambda d: operation(
+        d, "extrude", ["section", "arc", "end"], [*EXTRUDE, *END]
+    ),
+    "an extrusion of a cube": lambda d: operation(
+        d, "extrude", ["block", "arc"], [CUBE, *EXTRUDE]
+    ),
+    "an extrusion along a rectangle": lambda d: operation(
+        d, "extrude", ["section", "face"], [RECTANGLE, *EXTRUDE]
+    ),
+    "an extrusion to an end section of a cube": lambda d: operation(
+        d, "extrude", ["section", "arc", "block"], [CUBE, *EXTRUDE]
+    ),
+    "an extrusion of a rectangle in the plane of its path": lambda d: operation(
+        d, "extrude", ["face", "bottom_2d"], [RECTANGLE, *LINES]
     ),
     "runouts of a rectangle": lambda d: (
         operation(

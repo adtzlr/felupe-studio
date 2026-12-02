@@ -27,7 +27,7 @@ def test_the_registry_of_the_tools():
     assert list(meshtools.tools()) == [
         *("Point", "Line", "Rectangle", "Cube", "Circle", "Triangle"),
         *("expand", "revolve", "embed", "translate", "rotate", "mirror"),
-        *("fill_between", "add_runouts", "stack"),
+        *("fill_between", "extrude", "add_runouts", "stack"),
     ]
     for name, definition in meshtools.tools().items():
         rule = definition["x-dimension"]
@@ -720,3 +720,159 @@ def test_a_mirrored_half_with_tags_in_the_worker(tmp_path, monkeypatch):
     source.pop("tag")
     [solid] = json.loads(meshes.generate(tools, "whole", sources=[source])[0])["solids"]
     assert solid["tags"] == []
+
+
+# an extrusion (#516): a square section in the xy-plane, a quarter of a circle in the
+# yz-plane around the x-axis as its path
+SECTION = [
+    made("Rectangle", "flat", a=[1.5, 0.5], b=[2.5, 1.5], n=[3, 3]),
+    step("section", "embed", ["flat"], value=0),
+]
+ARC = [
+    made("Point", "point", a=2),
+    step("point_2d", "embed", ["point"], value=1),
+    step("arc", "revolve", ["point_2d"], n=7, phi=90, axis="x"),
+]
+END = [
+    made("Rectangle", "small", a=[1.75, 0.75], b=[2.25, 1.25], n=[3, 3]),
+    step("end", "embed", ["small"], value=0),
+]
+BAR = step("bar", "extrude", ["section", "arc"])
+TAPER = step("bar", "extrude", ["section", "arc", "end"])
+
+
+@pytest.mark.parametrize(
+    ("chain", "cells", "points"),
+    [
+        ([*SECTION, *ARC, BAR], "hexahedron", 3),
+        ([*SECTION, *ARC, *END, TAPER], "hexahedron", 3),
+        # a line along a path: quads in a plane, 2D points of the line and the path
+        (
+            [
+                made("Line", "bottom", a=0, b=1, n=3),
+                step("line_2d", "embed", ["bottom"], value=0),
+                step("upright", "rotate", ["line_2d"], angle_deg=90, axis="z"),
+                made("Line", "ahead", a=0, b=3, n=5),
+                step("path_2d", "embed", ["ahead"], value=0),
+                step("sheet", "extrude", ["upright", "path_2d"]),
+            ],
+            "quad",
+            2,
+        ),
+        # a section of 3D points with a path of 1D points: a straight bar
+        (
+            [
+                made("Rectangle", "flat", a=[0, 0], b=[1, 1], n=[3, 3]),
+                step("face", "embed", ["flat"], value=0),
+                step("turned", "rotate", ["face"], angle_deg=90, axis="y"),
+                made("Line", "path", a=0, b=3, n=5),
+                step("bar", "extrude", ["turned", "path"]),
+            ],
+            "hexahedron",
+            3,
+        ),
+    ],
+    ids=["arc", "taper", "plane", "straight"],
+)
+def test_the_dimensions_of_an_extrusion_are_those_of_felupe(chain, cells, points):
+    assert errors({"schema_version": 3, "commands": chain}) == []
+    last = chain[-1]["name"]
+    known = meshtools.dimensions(chain)
+    assert (known[last]["cell_type"], known[last]["points"]) == (cells, points)
+    assert meshtools.input_problems(chain[-1], known) == []
+    mesh = meshtools.generate(chain)[last]
+    assert mesh.cell_type == cells
+    assert mesh.points.shape[1] == points
+
+
+def test_an_extrusion_is_that_of_felupe():
+    chain = [*SECTION, *ARC, *END, TAPER]
+    made_by_tool = meshtools.generate(chain)["bar"]
+    sections = meshtools.generate(chain)
+    felupe = sections["section"].extrude(sections["arc"], sections["end"])
+    assert np.array_equal(made_by_tool.cells, felupe.cells)
+    assert np.allclose(made_by_tool.points, felupe.points)
+    # the section is interpolated to the end section: a smaller square at the end
+    last = made_by_tool.points[-9:]
+    assert np.ptp(last[:, 0]) == pytest.approx(0.5)
+    assert np.ptp(made_by_tool.points[:9, 0]) == pytest.approx(1.0)
+    # the cells of the section repeat per layer, 4 cells of the section 6 times
+    assert made_by_tool.ncells == 4 * 6
+
+
+def test_the_lines_of_an_extrusion():
+    script = codegen({"schema_version": 3, "commands": [*SECTION, *ARC, BAR]})
+    assert "bar = section.extrude(arc)" in script
+    script = codegen({"schema_version": 3, "commands": [*SECTION, *ARC, *END, TAPER]})
+    assert "bar = section.extrude(arc, other_mesh=end)" in script
+
+
+def test_the_inputs_of_an_extrusion():
+    known = meshtools.dimensions([*SECTION, *ARC, *END])
+    # a section and a path of the wrong cells
+    block = {"points": 3, "cells": 3, "cell_type": "hexahedron"}
+    face = known["section"]
+    line = known["arc"]
+    extrude = step("bar", "extrude", ["block", "face"])
+    assert meshtools.input_problems(extrude, {"block": block, "face": face}) == [
+        "extrude needs a section of line or quad cells; 'block' has hexahedron cells.",
+        "extrude needs a path of line cells; 'face' has quad cells.",
+    ]
+    # an end section of other cells
+    taper = step("bar", "extrude", ["face", "line", "block"])
+    problems = meshtools.input_problems(
+        taper, {"face": face, "line": line, "block": block}
+    )
+    assert problems == [
+        "extrude needs an end section of the cells and points of the section: "
+        "'face' quad cells with 3D points, 'block' hexahedron cells with 3D points."
+    ]
+    # a quad section and a path in the plane of 2D points
+    flat = {"points": 2, "cells": 2, "cell_type": "quad"}
+    way = {"points": 2, "cells": 1, "cell_type": "line"}
+    problems = meshtools.input_problems(
+        step("bar", "extrude", ["flat", "way"]), {"flat": flat, "way": way}
+    )
+    assert len(problems) == 1
+    assert problems[0].startswith("extrude of 'flat' needs 3D points")
+    # the dimensions are those of a mesh that does not fit: none
+    assert "bar" not in meshtools.dimensions(
+        [*SECTION, *ARC, step("bar", "extrude", ["arc", "section"])]
+    )
+    # a path of unknown cells of a file is a path of lines, unless it has 3D cells
+    path = {"command": "mesh.import", "name": "path", "file": "path.vtu"}
+    unknown = meshtools.dimensions(
+        [*SECTION, path, step("bar", "extrude", ["section", "path"])]
+    )
+    assert "bar" not in unknown
+    typed = {**path, "cell_type": "line"}
+    known = meshtools.dimensions(
+        [*SECTION, typed, step("bar", "extrude", ["section", "path"])]
+    )
+    assert known["bar"]["cell_type"] == "hexahedron"
+
+
+def test_the_cell_tags_of_an_extrusion_are_those_of_its_section():
+    command = step("bar", "extrude", ["section", "arc", "end"])
+    assert meshtools.tag_inputs(command) == ["section"]
+    # repeated per layer, like the cells of the section: the cells of a layer are
+    # those of the section (4 of them, in 6 layers)
+    section = fem.Rectangle(a=(1.5, 0.5), b=(2.5, 1.5), n=(3, 3))
+    section.tags = np.arange(section.ncells)
+    chain = [*SECTION, *ARC, BAR]
+    sections = meshtools.generate(chain)
+    bar = sections["bar"]
+    bar.tags = tags_of(bar, section)
+    assert np.array_equal(bar.tags, np.tile(section.tags, 6))
+
+
+def test_the_worker_makes_an_extrusion_and_reports_a_tangent_section():
+    info, surfaces = meshes.generate([*SECTION, *ARC, BAR], "bar")
+    info = json.loads(info)
+    assert info["dimension"]["cell_type"] == "hexahedron" and "error" not in info
+    assert list(surfaces) == ["hexahedron"]
+    # a section in the plane of its path: the error of FElupe is the state of the mesh
+    along = made("Line", "along", a=0, b=3, n=5)
+    tangent = step("bar", "extrude", ["section", "along"])
+    info, surfaces = meshes.generate([*SECTION, along, tangent], "bar")
+    assert "must not be tangent" in json.loads(info)["error"] and surfaces == {}

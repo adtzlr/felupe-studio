@@ -21,11 +21,12 @@ export interface MeshDimension {
 
 /**
  * The rule of the dimensions of an operation (`x-dimension`): the number of its
- * inputs (`list` for two or more, stacked into one), the cell type of its mesh by
- * the cell type of its input (or the same), and the dimensions that its points gain.
+ * inputs (`list` for two or more, stacked into one, `sweep` for a section, a path and
+ * an optional end section, extruded #516), the cell type of its mesh by the cell type
+ * of its input (or the same), and the dimensions that its points gain.
  */
 export interface OperationRule {
-  inputs: number | "list";
+  inputs: number | "list" | "sweep";
   cell_type: Record<string, string> | "same";
   points: number | Record<string, number>;
 }
@@ -173,6 +174,27 @@ function same(inputs: readonly MeshDimension[]): MeshDimension | undefined {
 }
 
 /**
+ * The dimensions of the mesh of an extrusion from those of its section, its path
+ * and, optionally, its end section, or undefined if they do not fit (like `swept()`
+ * in Python): a section of line or quad cells, a path of line cells, and an end
+ * section of the cells and points of the section. The points are 2D for a line in a
+ * plane (a section and a path of 2D points), else 3D (#516).
+ */
+function swept(
+  rule: OperationRule,
+  inputs: readonly MeshDimension[],
+): MeshDimension | undefined {
+  const [section, path, ...end] = inputs;
+  const line =
+    path.cell_type === "line" || (!path.cell_type && path.cells === 1);
+  if (!line || (end.length && !same([section, end[0]]))) return undefined;
+  const made = output(rule, section);
+  if (!made) return undefined;
+  const plane = made.cells === 2 && section.points === 2 && path.points === 2;
+  return { ...made, points: plane ? 2 : 3 };
+}
+
+/**
  * The cells of a mesh in a message: its cell type, or the dimension of its cells if
  * the cell type is unknown before the read (#438).
  */
@@ -212,9 +234,14 @@ export function dimensions(
       continue;
     }
     const inputs = (c.inputs ?? []).map((name) => result.get(name));
+    if (!inputs.length || inputs.some((d) => !d)) continue;
+    if (rule.inputs === "sweep") {
+      const made = inputs.length >= 2 && swept(rule, inputs as MeshDimension[]);
+      if (made) result.set(c.name, made);
+      continue;
+    }
     // inputs of the same cells and points, and an output of up to 3D points with
     // at least the dimension of its cells
-    if (!inputs.length || inputs.some((d) => !d)) continue;
     const input = same(inputs as MeshDimension[]);
     const made = input && output(rule, input);
     if (made && made.cells <= made.points && made.points <= 3)
@@ -234,6 +261,7 @@ export function inputProblems(
   const rule = TOOLS.get(command.tool)?.dimension;
   if (!rule || !isOperation(rule)) return [];
   const inputs = (command as { inputs?: string[] }).inputs ?? [];
+  if (rule.inputs === "sweep") return sweepProblems(rule, inputs, known);
   const problems = sameInputs(command.tool, inputs, known);
   return problems.concat(
     inputs.flatMap((name) => {
@@ -258,6 +286,44 @@ export function inputProblems(
       return axisProblems(command, name, dimension, made);
     }),
   );
+}
+
+/**
+ * The inputs of an extrusion (#516, like `_sweep_problems()` in Python): a section of
+ * line or quad cells, a path of line cells, and an end section of the cells and
+ * points of the section. A section and a path need as many dimensions of the points
+ * as the cells they make: the path of a quad section would lie in its plane
+ * otherwise.
+ */
+function sweepProblems(
+  rule: OperationRule,
+  names: readonly string[],
+  known: ReadonlyMap<string, MeshDimension>,
+): string[] {
+  const [sectionName, pathName, endName] = names;
+  const section = known.get(sectionName);
+  const path = pathName === undefined ? undefined : known.get(pathName);
+  const problems: string[] = [];
+  if (section && !output(rule, section))
+    problems.push(
+      `extrude needs a section of line or quad cells; '${sectionName}' has ${cellsOf(section)} cells.`,
+    );
+  if (path && path.cell_type !== "line" && (path.cell_type || path.cells !== 1))
+    problems.push(
+      `extrude needs a path of line cells; '${pathName}' has ${cellsOf(path)} cells.`,
+    );
+  const end = endName === undefined ? undefined : known.get(endName);
+  if (section && end && !same([section, end]))
+    problems.push(
+      `extrude needs an end section of the cells and points of the section: '${sectionName}' ${cellsOf(section)} cells with ${section.points}D points, '${endName}' ${cellsOf(end)} cells with ${end.points}D points.`,
+    );
+  const made = section && path && swept(rule, [section, path]);
+  const most = section && path ? Math.max(section.points, path.points) : 0;
+  if (made && most < made.cells)
+    problems.push(
+      `extrude of '${sectionName}' needs ${made.cells}D points: its points and those of the path '${pathName}' are ${most}D; embed one of them first.`,
+    );
+  return problems;
 }
 
 /**
