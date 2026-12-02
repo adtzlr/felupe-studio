@@ -15,6 +15,7 @@ import { VIEWS, type Viewer } from "../viewer/viewer";
 import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
+import { InertiaButton, useInertia } from "./InertiaButton";
 import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
 import type { Node3, Picking } from "./usePicking";
 import type { Warnings } from "./useOverlays";
@@ -73,6 +74,7 @@ export function ViewToolbar({
   cut,
 }: ToolbarProps) {
   const [perspective, togglePerspective] = usePerspective();
+  const [inertia, toggleInertia] = useInertia();
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
@@ -97,6 +99,7 @@ export function ViewToolbar({
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodesShown} onToggle={onToggleNodes} />
       <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
+      <InertiaButton pressed={inertia} onToggle={toggleInertia} />
       <span class="toolbar-separator" aria-hidden="true" />
       <select
         aria-label="Color by"

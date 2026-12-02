@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **Inertia of the views** (#513): after a quick drag, the rotation, the pan and the zoom (pinch) of the camera go on and slow down, instead of stopping with the pointer, with the mouse and with a finger, in the Model and in the Results. A new toggle *Inertia* in the toolbar (on by default, a setting of the browser like *Perspective*) turns it off, and the system setting for reduced motion does as well. A touch, the wheel, a double click and the buttons of the views stop the movement at once.
+
 ### Fixed
 
 - **Long names in the cards of the results** (#511): the row of the axes of the curve card wraps, so that *Curve settings* stays in the card with a long name of a boundary, the selects cut the name with an ellipsis (the full name is their tooltip), and the table of the control points scrolls inside its card, with the names of the points kept, so that the whole force is reached.

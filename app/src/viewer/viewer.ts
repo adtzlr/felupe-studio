@@ -40,6 +40,7 @@ import { snapshot } from "./snapshot";
 import { LabelLayer, type ViewLabel } from "./labels";
 import { VIEW_COLORS, type ViewColors } from "./palette";
 import { renderScalarBar } from "./scalarbar";
+import { Inertia } from "./inertia";
 
 export type CreateViewer = typeof createViewer;
 
@@ -243,12 +244,15 @@ export class Viewer {
   private fitFrames = true;
   /** The viewer draws a flat model parallel, whatever the choice (#175). */
   private planar = false;
+  /** The camera goes on after a drag and slows down (#513). */
+  private inertia: Inertia;
 
   constructor(element: HTMLElement, create: CreateViewer = createViewer) {
     this.handle = create(element, buildScene({ meshes: [] }), {
       wheelOnFocus: false,
     });
     const root = this.handle.root;
+    this.inertia = new Inertia(this.handle, root);
     this.labels = new LabelLayer(
       root,
       (point, width, height) => this.project(point, width, height),
@@ -343,6 +347,8 @@ export class Viewer {
   async snapshot(): Promise<Blob | undefined> {
     const redraw = this.handle.redraw;
     if (!this.available || !redraw) return undefined;
+    // the picture and the view do not differ by a camera that moves on (#513)
+    this.inertia.stop();
     return snapshot(this.handle.root, () => redraw());
   }
 
@@ -620,6 +626,7 @@ export class Viewer {
 
   /** Look at the model from a preset direction, fitted into the view. */
   setView(view: CameraView): void {
+    this.inertia.stop();
     this.flush();
     // "iso" is the default view of the scene, in which the viewer opens (onto the
     // xy-plane for a 2D model), not the isometric view of the vendored viewer
@@ -630,6 +637,7 @@ export class Viewer {
 
   /** Fit the model into the view and keep the direction. */
   fit(): void {
+    this.inertia.stop();
     this.flush();
     this.handle.setView?.(null);
     this.projection(true);
@@ -644,6 +652,14 @@ export class Viewer {
    */
   setFitFrames(on: boolean): void {
     this.fitFrames = on;
+  }
+
+  /**
+   * The rotation, the pan and the zoom of a drag go on after the release and slow
+   * down (the default), or stop with the pointer (#513).
+   */
+  setInertia(on: boolean): void {
+    this.inertia.setEnabled(on);
   }
 
   /**
@@ -695,6 +711,7 @@ export class Viewer {
   }
 
   dispose(): void {
+    this.inertia.dispose();
     this.cancelPress();
     this.labels.dispose();
     this.handle.dispose();
