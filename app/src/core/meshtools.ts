@@ -113,6 +113,17 @@ const isOperation = (
 ): rule is OperationRule => "inputs" in rule;
 
 /**
+ * The dimension of the cells of the mesh of an operation of a cell type and the
+ * dimensions its points gain (like `_made()` in Python).
+ */
+function madeOf(rule: OperationRule, type: string): [number, number] {
+  const types = rule.cell_type as Record<string, string>;
+  const added =
+    typeof rule.points === "number" ? rule.points : rule.points[type];
+  return [CELLS[types[type]], added];
+}
+
+/**
  * The dimensions of the mesh of an operation from those of its input, or
  * undefined if the input does not fit (like `output()` in Python). An input of an
  * unknown cell type (of a file before its read, #438) is taken as the cell type of
@@ -129,6 +140,15 @@ function output(
     const fitting = Object.keys(types).filter(
       (t) => CELLS[t] === dimension.cells,
     );
+    // several cell types fit, but the dimensions of the mesh are the same for all of
+    // them, e.g. of a subdivision of quads or triangles (#516)
+    if (
+      fitting.length > 1 &&
+      new Set(fitting.map((t) => madeOf(rule, t).join(" "))).size === 1
+    ) {
+      const alike = output(rule, { ...dimension, cell_type: fitting[0] })!;
+      return { points: alike.points, cells: alike.cells };
+    }
     type = fitting.length === 1 ? fitting[0] : undefined;
   }
   if (types !== "same" && (type === undefined || !(type in types)))

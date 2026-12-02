@@ -48,6 +48,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["fill_between", "Operations", "fem.mesh.fill_between"],
       ["extrude", "Operations", ".extrude"],
       ["triangulate", "Operations", ".triangulate"],
+      ["subdivide", "Operations", ".subdivide"],
       ["add_runouts", "Operations", ".add_runouts"],
       ["stack", "Operations", "fem.MeshContainer"],
     ]);
@@ -778,5 +779,55 @@ describe("a triangulation (#516)", () => {
     expect(tagInputs(step("triangles", "triangulate", ["face"]))).toEqual([
       "face",
     ]);
+  });
+});
+
+describe("a subdivision (#516)", () => {
+  const step = (name: string, tool: string, inputs: string[]) =>
+    ({ ...made(tool, {}, name), inputs }) as MeshGenerate;
+  const chain: MeshGenerate[] = [
+    made("Rectangle", { a: [0, 0], b: [3, 2], n: [4, 3] }, "face"),
+    step("triangles", "triangulate", ["face"]),
+    made("Cube", { a: [0, 0, 0], b: [2, 1, 1], n: [3, 2, 2] }, "block"),
+    step("tetras", "triangulate", ["block"]),
+    made("Line", { a: 0, b: 1, n: 3 }, "bottom"),
+  ];
+
+  it("keeps the cell type of its mesh, like Python", () => {
+    for (const [input, output] of [
+      ["face", { points: 2, cells: 2, cell_type: "quad" }],
+      ["triangles", { points: 2, cells: 2, cell_type: "triangle" }],
+      ["block", { points: 3, cells: 3, cell_type: "hexahedron" }],
+      ["tetras", { points: 3, cells: 3, cell_type: "tetra" }],
+    ] as const) {
+      const meshes = dimensions([...chain, step("fine", "subdivide", [input])]);
+      expect(meshes.get("fine")).toEqual(output);
+    }
+  });
+
+  it("needs quads, triangles, hexahedrons or tetrahedrons, like Python", () => {
+    const fine = step("fine", "subdivide", ["bottom"]);
+    expect(inputProblems(fine, dimensions([...chain, fine]))).toEqual([
+      "subdivide needs a mesh of quad, triangle, hexahedron or tetra cells; 'bottom' has line cells.",
+    ]);
+  });
+
+  it("has the dimensions of a mesh of a file before its read, like Python", () => {
+    // the cell type is unknown, and quads and triangles make the same dimensions
+    const part = { command: "mesh.import", name: "part", file: "part.vtu" };
+    const fine = step("fine", "subdivide", ["part"]);
+    const meshes = dimensions([part, fine] as never);
+    expect(meshes.get("fine")).toEqual({ points: 3, cells: 3 });
+    expect(inputProblems(fine, meshes)).toEqual([]);
+    // a tool that does not take the cells of the file: no dimensions
+    const bad = dimensions([
+      part,
+      { ...made("expand", { n: 3, z: 1 }, "up"), inputs: ["part"] },
+    ] as never);
+    expect(bad.has("up")).toBe(false);
+  });
+
+  it("takes the cell tags of its mesh", () => {
+    expect(tagInputs(step("fine", "subdivide", ["face"]))).toEqual(["face"]);
   });
 });

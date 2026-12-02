@@ -27,7 +27,8 @@ def test_the_registry_of_the_tools():
     assert list(meshtools.tools()) == [
         *("Point", "Line", "Rectangle", "Cube", "Circle", "Triangle"),
         *("expand", "revolve", "embed", "translate", "rotate", "mirror"),
-        *("fill_between", "extrude", "triangulate", "add_runouts", "stack"),
+        *("fill_between", "extrude", "triangulate", "subdivide"),
+        *("add_runouts", "stack"),
     ]
     for name, definition in meshtools.tools().items():
         rule = definition["x-dimension"]
@@ -984,3 +985,114 @@ def test_the_worker_makes_a_triangulation():
     info = json.loads(info)
     assert info["dimension"]["cell_type"] == "tetra" and "error" not in info
     assert list(surfaces) == ["tetra"]
+
+
+# --- subdivide (#516) ---
+FINE = step("fine", "subdivide", ["face"])
+
+
+@pytest.mark.parametrize(
+    ("chain", "dimension"),
+    [
+        ([FACE, FINE], (2, 2, "quad")),
+        (
+            [FACE, TRIANGLES, step("fine", "subdivide", ["triangles"])],
+            (2, 2, "triangle"),
+        ),
+        ([BLOCK, step("fine", "subdivide", ["block"])], (3, 3, "hexahedron")),
+        ([BLOCK, TETRAS, step("fine", "subdivide", ["tetras"])], (3, 3, "tetra")),
+    ],
+    ids=["quads", "triangles", "hexahedrons", "tetras"],
+)
+def test_the_dimensions_of_a_subdivision(chain, dimension):
+    # the cell type and the dimensions are those of the mesh, as FElupe makes it
+    points, cells, cell_type = dimension
+    assert meshtools.dimensions(chain)["fine"] == {
+        "points": points,
+        "cells": cells,
+        "cell_type": cell_type,
+    }
+    mesh = meshtools.generate(chain)["fine"]
+    assert (mesh.dim, mesh.cell_type) == (points, cell_type)
+
+
+def test_a_subdivision_is_that_of_felupe():
+    made_meshes = meshtools.generate(
+        [FACE, FINE, BLOCK, step("fine3", "subdivide", ["block"])]
+    )
+    for name, source in (
+        ("fine", fem.Rectangle(a=(0, 0), b=(3, 2), n=(4, 3))),
+        ("fine3", fem.Cube(a=(0, 0, 0), b=(2, 1, 1), n=(3, 2, 2))),
+    ):
+        felupe = source.subdivide()
+        np.testing.assert_array_equal(made_meshes[name].cells, felupe.cells)
+        np.testing.assert_allclose(made_meshes[name].points, felupe.points)
+    # 4 quads per quad (6 quads), 8 hexahedrons per hexahedron (2 hexahedrons)
+    assert len(made_meshes["fine"].cells) == 4 * 6
+    assert len(made_meshes["fine3"].cells) == 8 * 2
+
+
+def test_the_line_of_a_subdivision():
+    script = codegen({"schema_version": 3, "commands": [FACE, FINE]}, evaluate=False)
+    assert "fine = face.subdivide()" in script
+
+
+def test_the_inputs_of_a_subdivision():
+    line = made("Line", "line", a=0, b=1, n=3)
+    known = meshtools.dimensions([line])
+    assert meshtools.input_problems(step("x", "subdivide", ["line"]), known) == [
+        "subdivide needs a mesh of quad, triangle, hexahedron or tetra cells; 'line' "
+        "has line cells."
+    ]
+    # a mesh of a file of cells that are not known before the read: its dimension
+    # is that of its cells, whichever cell type it has
+    source = {"command": "mesh.import", "name": "part", "file": "part.vtu"}
+    fine = step("fine", "subdivide", ["part"])
+    known = meshtools.dimensions([source, fine])
+    assert known["fine"] == {"points": 3, "cells": 3, "cell_type": None}
+    assert meshtools.input_problems(fine, known) == []
+
+
+def _parents(mesh, fine):
+    """The cell of a mesh that every cell of its subdivision lies in, by the center
+    of the cell: the nearest center of a grid, else the cell whose barycentric
+    coordinates of the point are not negative (tetras)."""
+    centers = fine.points[fine.cells].mean(axis=1)
+    if mesh.cell_type != "tetra":
+        parents = mesh.points[mesh.cells].mean(axis=1)
+        distance = np.abs(centers[:, None] - parents[None]).max(axis=2)
+        return distance.argmin(axis=1)
+    found = []
+    for x in centers:
+        for i, cell in enumerate(mesh.points[mesh.cells]):
+            b = np.linalg.solve((cell[1:] - cell[0]).T, x - cell[0])
+            if (np.r_[1 - b.sum(), b] > -1e-9).all():
+                found.append(i)
+                break
+    return np.array(found)
+
+
+@pytest.mark.parametrize(
+    "mesh",
+    [
+        fem.Rectangle(n=(4, 3)),
+        fem.Cube(n=(3, 3, 2)),
+        fem.Cube(n=(3, 2, 2)).triangulate(mode=3),
+    ],
+    ids=["quad", "hexahedron", "tetra"],
+)
+def test_the_cell_tags_of_a_subdivision_are_per_layer(mesh):
+    command = step("fine", "subdivide", ["face"])
+    assert meshtools.tag_inputs(command) == ["face"]
+    assert not meshtools.tags_per_cell(command)
+    mesh.tags = np.arange(mesh.ncells) * 10
+    fine = mesh.subdivide()
+    fine.tags = tags_of(fine, mesh)
+    # every cell has the tag of the cell it was made of
+    np.testing.assert_array_equal(fine.tags, mesh.tags[_parents(mesh, fine)])
+
+
+def test_the_worker_makes_a_subdivision():
+    info, surfaces = meshes.generate([FACE, FINE], "fine")
+    info = json.loads(info)
+    assert info["dimension"]["cell_type"] == "quad" and "error" not in info

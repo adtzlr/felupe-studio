@@ -1600,6 +1600,18 @@ CHANGES = {
         ["triangles"],
         [RECTANGLE, made("triangles", "triangulate", ["face"])],
     ),
+    "a rectangle subdivided in a 2D model": lambda d: (
+        operation(d, "subdivide", ["face"], [RECTANGLE]),
+        planar(d),
+    ),
+    "a cube subdivided": lambda d: operation(d, "subdivide", ["block"], [CUBE]),
+    "a cube of tetrahedrons subdivided": lambda d: operation(
+        d,
+        "subdivide",
+        ["tetras"],
+        [CUBE, made("tetras", "triangulate", ["block"])],
+    ),
+    "a line subdivided": lambda d: operation(d, "subdivide", ["bottom_2d"], LINES),
     "runouts of a rectangle": lambda d: (
         operation(
             d,
