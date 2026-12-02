@@ -104,7 +104,7 @@ A mesh made by a Python script next to the project, e.g. with the mesh tools of 
 
 ### `mesh.generate`
 
-A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells.
+A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell.
 
 Every variant has a `name`, the name of the object.
 
@@ -250,6 +250,14 @@ Inputs (`inputs`): 2 meshes. The two meshes of the model before, from the first 
 Extrude a mesh along a path (mesh.extrude): a line to quads, quads to hexahedrons. The section is moved along the path by rotation-minimizing frames, so it does not twist; with an end section, it is interpolated linearly along the arc length of the path.
 
 Inputs (`inputs`): 2 or 3 meshes. The meshes of the model before, in this order: the section (a line or a quad mesh at the start of the path), the path (a line mesh, its cells in order along the path) and, optionally, an end section of the same cells and points as the section.
+
+No parameters.
+
+#### Triangulate (`tool: "triangulate"`)
+
+Triangulate a mesh (mesh.triangulate): quads to triangles, hexahedrons to tetrahedrons. The cells fit to each other (the conforming mode of FElupe), so the mesh stays connected.
+
+Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
 
 No parameters.
 

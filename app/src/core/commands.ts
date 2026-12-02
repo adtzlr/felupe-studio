@@ -49,7 +49,7 @@ export type Name = string;
  */
 export type Color = string;
 /**
- * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells.
+ * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "MeshGenerate".
@@ -69,6 +69,7 @@ export type MeshGenerate =
   | MeshMirror
   | MeshFillBetween
   | MeshExtrude
+  | MeshTriangulate
   | MeshAddRunouts
   | MeshStack;
 /**
@@ -796,6 +797,26 @@ export interface MeshExtrude {
    * @maxItems 3
    */
   inputs: [Name, Name] | [Name, Name, Name];
+  parameters: Record<string, never>;
+  color?: Color;
+}
+/**
+ * Triangulate a mesh (mesh.triangulate): quads to triangles, hexahedrons to tetrahedrons. The cells fit to each other (the conforming mode of FElupe), so the mesh stays connected.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MeshTriangulate".
+ */
+export interface MeshTriangulate {
+  command: "mesh.generate";
+  name: Name;
+  tool: "triangulate";
+  /**
+   * The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
+   *
+   * @minItems 1
+   * @maxItems 1
+   */
+  inputs: [Name];
   parameters: Record<string, never>;
   color?: Color;
 }

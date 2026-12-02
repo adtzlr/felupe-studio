@@ -47,6 +47,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["mirror", "Operations", ".mirror"],
       ["fill_between", "Operations", "fem.mesh.fill_between"],
       ["extrude", "Operations", ".extrude"],
+      ["triangulate", "Operations", ".triangulate"],
       ["add_runouts", "Operations", ".add_runouts"],
       ["stack", "Operations", "fem.MeshContainer"],
     ]);
@@ -714,5 +715,68 @@ describe("an extrusion along a path (#516)", () => {
     expect(errors(["section", "arc", "end", "flat"])).toBe(
       "Select at most three.",
     );
+  });
+});
+
+describe("a triangulation (#516)", () => {
+  const step = (name: string, tool: string, inputs: string[]) =>
+    ({ ...made(tool, {}, name), inputs }) as MeshGenerate;
+  const chain: MeshGenerate[] = [
+    made("Rectangle", { a: [0, 0], b: [3, 2], n: [4, 3] }, "face"),
+    made("Cube", { a: [0, 0, 0], b: [2, 1, 1], n: [3, 2, 2] }, "block"),
+    made("Line", { a: 0, b: 1, n: 3 }, "bottom"),
+  ];
+
+  it("makes triangles of quads and tetras of hexahedrons, like Python", () => {
+    const meshes = dimensions([
+      ...chain,
+      step("triangles", "triangulate", ["face"]),
+      step("tetras", "triangulate", ["block"]),
+      step("plane", "embed", ["face"]),
+      step("in_space", "triangulate", ["plane"]),
+    ]);
+    expect(meshes.get("triangles")).toEqual({
+      points: 2,
+      cells: 2,
+      cell_type: "triangle",
+    });
+    expect(meshes.get("tetras")).toEqual({
+      points: 3,
+      cells: 3,
+      cell_type: "tetra",
+    });
+    expect(meshes.get("in_space")).toEqual({
+      points: 3,
+      cells: 2,
+      cell_type: "triangle",
+    });
+  });
+
+  it("needs a mesh of quads or hexahedrons, like Python", () => {
+    const commands = [
+      ...chain,
+      step("triangles", "triangulate", ["face"]),
+      step("again", "triangulate", ["triangles"]),
+      step("lines", "triangulate", ["bottom"]),
+    ];
+    const meshes = dimensions(commands);
+    const problems = (name: string) =>
+      inputProblems(
+        commands.find((c) => c.name === name) as MeshGenerate,
+        meshes,
+      );
+    expect(problems("triangles")).toEqual([]);
+    expect(problems("again")).toEqual([
+      "triangulate needs a mesh of quad or hexahedron cells; 'triangles' has triangle cells.",
+    ]);
+    expect(problems("lines")).toEqual([
+      "triangulate needs a mesh of quad or hexahedron cells; 'bottom' has line cells.",
+    ]);
+  });
+
+  it("takes the cell tags of its mesh", () => {
+    expect(tagInputs(step("triangles", "triangulate", ["face"]))).toEqual([
+      "face",
+    ]);
   });
 });

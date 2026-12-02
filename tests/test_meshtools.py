@@ -27,14 +27,14 @@ def test_the_registry_of_the_tools():
     assert list(meshtools.tools()) == [
         *("Point", "Line", "Rectangle", "Cube", "Circle", "Triangle"),
         *("expand", "revolve", "embed", "translate", "rotate", "mirror"),
-        *("fill_between", "extrude", "add_runouts", "stack"),
+        *("fill_between", "extrude", "triangulate", "add_runouts", "stack"),
     ]
     for name, definition in meshtools.tools().items():
         rule = definition["x-dimension"]
         if "inputs" in rule:
             # an operation: a method of its input, or a function of its inputs
             assert definition["x-group"] == "Operations"
-            assert set(rule) == {"inputs", "cell_type", "points"}
+            assert set(rule) - {"tags"} == {"inputs", "cell_type", "points"}
         else:
             assert definition["x-label"] == name
             assert definition["x-felupe"].startswith("fem.")
@@ -664,7 +664,7 @@ def test_the_tags_of_a_made_mesh_are_of_its_inputs():
 def test_the_tags_of_a_made_mesh_in_the_script():
     document = {"schema_version": 3, "commands": [TAGGED, *PLANES, BODY]}
     script = codegen(document, evaluate=False)
-    assert "def tags_of(mesh, *inputs):" in script
+    assert "def tags_of(mesh, *inputs, per_cell=False):" in script
     assert "body = profile.expand(n=3, z=1)\nbody.tags = tags_of(body, profile)\n" in (
         script
     )
@@ -876,3 +876,111 @@ def test_the_worker_makes_an_extrusion_and_reports_a_tangent_section():
     tangent = step("bar", "extrude", ["section", "along"])
     info, surfaces = meshes.generate([*SECTION, along, tangent], "bar")
     assert "must not be tangent" in json.loads(info)["error"] and surfaces == {}
+
+
+# --- triangulate (#516) ---
+FACE = made("Rectangle", "face", a=[0, 0], b=[3, 2], n=[4, 3])
+BLOCK = made("Cube", "block", a=[0, 0, 0], b=[2, 1, 1], n=[3, 2, 2])
+TRIANGLES = step("triangles", "triangulate", ["face"])
+TETRAS = step("tetras", "triangulate", ["block"])
+
+
+@pytest.mark.parametrize(
+    ("chain", "dimension"),
+    [
+        ([FACE, TRIANGLES], (2, 2, "triangle")),
+        ([BLOCK, TETRAS], (3, 3, "tetra")),
+        # a quad in space, e.g. embedded
+        (
+            [FACE, step("plane", "embed", ["face"], value=1)]
+            + [step("triangles", "triangulate", ["plane"])],
+            (3, 2, "triangle"),
+        ),
+    ],
+    ids=["quads", "hexahedrons", "quads-in-space"],
+)
+def test_the_dimensions_of_a_triangulation(chain, dimension):
+    known = meshtools.dimensions(chain)
+    last = chain[-1]["name"]
+    points, cells, cell_type = dimension
+    assert known[last] == {"points": points, "cells": cells, "cell_type": cell_type}
+    # the same as of the mesh that the script makes
+    mesh = meshtools.generate(chain)[last]
+    assert (mesh.dim, mesh.cell_type) == (points, cell_type)
+
+
+def test_a_triangulation_is_that_of_felupe():
+    # the conforming mode of FElupe: the cells of a structured grid fit to each other
+    made_meshes = meshtools.generate([FACE, TRIANGLES, BLOCK, TETRAS])
+    for name, source in (("triangles", fem.Rectangle), ("tetras", fem.Cube)):
+        args = (
+            dict(a=(0, 0), b=(3, 2), n=(4, 3))
+            if source is fem.Rectangle
+            else dict(a=(0, 0, 0), b=(2, 1, 1), n=(3, 2, 2))
+        )
+        felupe = source(**args).triangulate(mode=3)
+        assert made_meshes[name].cell_type == felupe.cell_type
+        np.testing.assert_array_equal(made_meshes[name].cells, felupe.cells)
+        np.testing.assert_allclose(made_meshes[name].points, felupe.points)
+    # 2 triangles per quad (6 quads), 6 tetras per hexahedron (2 hexahedrons)
+    assert len(made_meshes["triangles"].cells) == 2 * 6
+    assert len(made_meshes["tetras"].cells) == 6 * 2
+
+
+def test_the_line_of_a_triangulation():
+    document = {"schema_version": 3, "commands": [FACE, TRIANGLES]}
+    script = codegen(document, evaluate=False)
+    assert "triangles = face.triangulate(mode=3)" in script
+
+
+def test_the_inputs_of_a_triangulation():
+    known = meshtools.dimensions([FACE, TRIANGLES, BLOCK, TETRAS])
+    # triangles and tetras are no input, and a line is no cell to triangulate
+    again = step("again", "triangulate", ["triangles"])
+    assert meshtools.input_problems(again, known) == [
+        "triangulate needs a mesh of quad or hexahedron cells; 'triangles' has "
+        "triangle cells."
+    ]
+    line = made("Line", "line", a=0, b=1, n=3)
+    known = meshtools.dimensions([line])
+    assert meshtools.input_problems(step("x", "triangulate", ["line"]), known) == [
+        "triangulate needs a mesh of quad or hexahedron cells; 'line' has line cells."
+    ]
+
+
+def test_the_cell_tags_of_a_triangulation_are_per_cell():
+    command = TRIANGLES
+    assert meshtools.tag_inputs(command) == ["face"]
+    assert meshtools.tags_per_cell(command) and not meshtools.tags_per_cell(BODY)
+    assert meshtools.tags_call({**command, "name": "triangles"}) == (
+        "triangles.tags",
+        "tags_of",
+        ["triangles", "face", "per_cell=True"],
+    )
+    assert meshtools.tags_call(BODY)[2] == ["body", "profile"]
+    # every triangle of a quad has the tag of the quad: the nearest cell center of the
+    # grid of the quads is that of the cell it was made of
+    for source in (
+        fem.Rectangle(a=(0, 0), b=(3, 2), n=(4, 3)),
+        fem.Cube(a=(0, 0, 0), b=(2, 1, 1), n=(3, 2, 2)),
+    ):
+        source.tags = np.arange(source.ncells)
+        triangulated = source.triangulate(mode=3)
+        triangulated.tags = tags_of(triangulated, source, per_cell=True)
+        centers = source.points[source.cells].mean(axis=1)
+        parts = triangulated.points[triangulated.cells].mean(axis=1)
+        nearest = np.abs(parts[:, None] - centers[None]).max(axis=2).argmin(axis=1)
+        np.testing.assert_array_equal(triangulated.tags, nearest)
+    # a triangulation of a mesh with tags has the tag of it
+    tagged = {k: v for k, v in TAGGED.items() if k != "cell_type"}
+    assert meshtools.tag_names([tagged, step("t", "triangulate", ["profile"])]) == {
+        "profile": "material",
+        "t": "material",
+    }
+
+
+def test_the_worker_makes_a_triangulation():
+    info, surfaces = meshes.generate([BLOCK, TETRAS], "tetras")
+    info = json.loads(info)
+    assert info["dimension"]["cell_type"] == "tetra" and "error" not in info
+    assert list(surfaces) == ["tetra"]

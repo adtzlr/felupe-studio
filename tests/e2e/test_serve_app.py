@@ -845,6 +845,31 @@ def test_a_bar_extruded_along_an_arc(url, page):
     assert page.errors == []
 
 
+def test_a_cube_triangulated_with_the_ribbon(url, page):
+    """A cube made into tetrahedrons with the ribbon (#516): its mesh is the input of
+    the tool, which the worker makes without issues."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    fields = {"name": "block", "tool": "Cube", "parameters": {"n": [3, 3, 3]}}
+    line = page.get_by_label("Command", exact=True)
+    line.fill(f"mesh.generate {json.dumps(fields)}")
+    line.press("Enter")
+    page.get_by_text("Created block.").first.wait_for(timeout=60_000)
+
+    page.get_by_role("button", name="Operations").click()
+    page.get_by_role("menuitem", name="Triangulate", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Name", exact=True).fill("tets")
+    assert dialog.locator("select[id$='-inputs']").input_value() == "block"
+    dialog.get_by_role("button", name="Create").click()
+    tree = page.get_by_role("navigation", name="Model browser")
+    tree.get_by_text("triangulate block").wait_for()
+    tree.get_by_text("tets", exact=True).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.locator(".viewport:visible canvas").first.wait_for()
+    assert page.errors == []
+
+
 def test_an_imported_half_mirrored_stacked_and_solved(url, page):
     """The half of a bar of a file, mirrored and stacked into the whole with the
     ribbon, and solved (#438): the mesh tools take a mesh of a file like a mesh made

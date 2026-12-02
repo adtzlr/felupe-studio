@@ -1582,6 +1582,24 @@ CHANGES = {
     "an extrusion of a rectangle in the plane of its path": lambda d: operation(
         d, "extrude", ["face", "bottom_2d"], [RECTANGLE, *LINES]
     ),
+    "a rectangle triangulated in a 2D model": lambda d: (
+        operation(d, "triangulate", ["face"], [RECTANGLE]),
+        planar(d),
+    ),
+    "a cube triangulated": lambda d: operation(d, "triangulate", ["block"], [CUBE]),
+    "a rectangle in space triangulated": lambda d: operation(
+        d,
+        "triangulate",
+        ["plane"],
+        [RECTANGLE, made("plane", "embed", ["face"], value=1)],
+    ),
+    "a line triangulated": lambda d: operation(d, "triangulate", ["bottom_2d"], LINES),
+    "a triangulation of triangles": lambda d: operation(
+        d,
+        "triangulate",
+        ["triangles"],
+        [RECTANGLE, made("triangles", "triangulate", ["face"])],
+    ),
     "runouts of a rectangle": lambda d: (
         operation(
             d,

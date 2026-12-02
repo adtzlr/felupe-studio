@@ -23,12 +23,15 @@ export interface MeshDimension {
  * The rule of the dimensions of an operation (`x-dimension`): the number of its
  * inputs (`list` for two or more, stacked into one, `sweep` for a section, a path and
  * an optional end section, extruded #516), the cell type of its mesh by the cell type
- * of its input (or the same), and the dimensions that its points gain.
+ * of its input (or the same), and the dimensions that its points gain. The cell tags
+ * of its mesh are repeated per layer of cells, or, with `tags: "cells"`, once per cell
+ * for the cells it makes of it (the triangles of a quad, #516).
  */
 export interface OperationRule {
   inputs: number | "list" | "sweep";
   cell_type: Record<string, string> | "same";
   points: number | Record<string, number>;
+  tags?: "cells";
 }
 
 interface ToolNode {
