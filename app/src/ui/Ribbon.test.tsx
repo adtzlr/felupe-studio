@@ -90,8 +90,8 @@ describe("ribbon commands", () => {
       "Operations",
       "Mesh script",
       "Merge points",
-      "Cell set from tag",
-      "Cell set of a mesh",
+      // the ways to a cell set in a menu (#544)
+      "Cell set",
       "Point set",
       "Face set",
       "Model settings",
@@ -217,7 +217,9 @@ describe("ribbon commands", () => {
 
   it("explain why a command is not available yet", () => {
     const { tab, command } = setup();
-    const cells = command("Cell set of a mesh");
+    // an item of a menu (#544)
+    fireEvent.click(command("Cell set"));
+    const cells = screen.getByRole("menuitem", { name: /^Cell set of a mesh/ });
     expect(cells.getAttribute("aria-disabled")).toBe("true");
     expect(cells.getAttribute("title")).toBe("Create a mesh first.");
     fireEvent.click(cells);

@@ -381,6 +381,8 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
   "cellset.from_tag": {
     label: "Cell set from tag",
     tab: "mesh",
+    // the menu Cell set of the ribbon, of the ways to a cell set (#544)
+    menu: "Cell set",
     prefix: "cells",
     fields: {
       mesh: { label: "Mesh" },
@@ -396,6 +398,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
   "cellset.from_file": {
     label: "Cell set of a mesh",
     tab: "mesh",
+    menu: "Cell set",
     prefix: "cells",
     fields: {
       mesh: { label: "Mesh" },

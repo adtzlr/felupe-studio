@@ -156,6 +156,19 @@ describe("ribbonGroups", () => {
       "Pressure",
     ]);
     expect(labels("steps")).toEqual([["Step", "Job"]]);
+    // the ways to a cell set in a menu, beside the point and face sets (#544)
+    const sets = ribbonGroups("mesh")[1];
+    expect(sets.map((i) => [i.id, i.group])).toEqual([
+      ["cellset.from_tag", "Cell set"],
+      ["cellset.from_file", "Cell set"],
+      ["pointset.add", undefined],
+      ["faceset.add", undefined],
+    ]);
+    expect(
+      ribbonEntries(sets).map((e) =>
+        e.kind === "menu" ? `${e.group} ▾` : e.item.label,
+      ),
+    ).toEqual(["Cell set ▾", "Point set", "Face set"]);
   });
 
   it("has the commands of a tab in groups of purpose (#523)", () => {
