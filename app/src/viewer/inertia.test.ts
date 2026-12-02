@@ -142,8 +142,9 @@ describe("the movement after the release", () => {
       pan: [0, 0, 0] as Vec3,
       zoom: 0,
     };
-    // in steps of 50 ms, the longest step of a frame
-    for (let t = 0; t < HALF_LIFE; t += 50) v = coast(c, v, 50);
+    // in steps of a fifth of it, shorter than the longest step of a frame
+    const step = HALF_LIFE / 5;
+    for (let i = 0; i < 5; i++) v = coast(c, v, step);
     expect(v.rotation[1]).toBeCloseTo(0.002, 10);
   });
 

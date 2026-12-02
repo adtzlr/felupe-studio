@@ -10,8 +10,8 @@ import type { ViewerHandle } from "../vendor/felupe-viewer/viewer.js";
 type Vec3 = [number, number, number];
 type Basis = [Vec3, Vec3, Vec3];
 
-/** The half-life of the velocity (ms): it halves every quarter of a second. */
-export const HALF_LIFE = 250;
+/** The half-life of the velocity (ms): it halves every 80 ms, a half second to rest. */
+export const HALF_LIFE = 80;
 /** The time constant of the exponential decay (ms). */
 const TAU = HALF_LIFE / Math.LN2;
 /** The moments before the release that give the velocity (ms). */
