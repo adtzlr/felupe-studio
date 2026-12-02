@@ -337,7 +337,7 @@
       }
     },
     "MeshGenerate": {
-      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve and fill_between repeat those of their first mesh per layer of cells.",
+      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells.",
       "oneOf": [
         {
           "$ref": "#/$defs/MeshPoint"
@@ -377,6 +377,9 @@
         },
         {
           "$ref": "#/$defs/MeshFillBetween"
+        },
+        {
+          "$ref": "#/$defs/MeshExtrude"
         },
         {
           "$ref": "#/$defs/MeshAddRunouts"
@@ -1200,6 +1203,52 @@
               "default": 11
             }
           }
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        }
+      }
+    },
+    "MeshExtrude": {
+      "description": "Extrude a mesh along a path (mesh.extrude): a line to quads, quads to hexahedrons. The section is moved along the path by rotation-minimizing frames, so it does not twist; with an end section, it is interpolated linearly along the arc length of the path.",
+      "x-label": "Extrude",
+      "x-group": "Operations",
+      "x-felupe": ".extrude",
+      "x-dimension": {
+        "inputs": "sweep",
+        "cell_type": {
+          "line": "quad",
+          "quad": "hexahedron"
+        },
+        "points": 0
+      },
+      "type": "object",
+      "required": ["command", "name", "tool", "inputs", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "mesh.generate"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "tool": {
+          "const": "extrude"
+        },
+        "inputs": {
+          "description": "The meshes of the model before, in this order: the section (a line or a quad mesh at the start of the path), the path (a line mesh, its cells in order along the path) and, optionally, an end section of the same cells and points as the section.",
+          "x-labels": ["Section", "Path", "End section"],
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/Name"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {}
         },
         "color": {
           "$ref": "#/$defs/Color"

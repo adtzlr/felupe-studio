@@ -46,6 +46,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["rotate", "Operations", ".rotate"],
       ["mirror", "Operations", ".mirror"],
       ["fill_between", "Operations", "fem.mesh.fill_between"],
+      ["extrude", "Operations", ".extrude"],
       ["add_runouts", "Operations", ".add_runouts"],
       ["stack", "Operations", "fem.MeshContainer"],
     ]);
@@ -589,5 +590,129 @@ describe("a stack of meshes (#394)", () => {
       "middle",
       "right",
     ]);
+  });
+});
+
+describe("an extrusion along a path (#516)", () => {
+  const step = (
+    name: string,
+    tool: string,
+    inputs: string[],
+    parameters: Record<string, unknown> = {},
+  ) => ({ ...made(tool, parameters, name), inputs }) as MeshGenerate;
+  // a square section in the xy-plane, a quarter of a circle as its path, and a
+  // smaller end section
+  const chain: MeshGenerate[] = [
+    made("Rectangle", { a: [1.5, 0.5], b: [2.5, 1.5], n: [3, 3] }, "flat"),
+    step("section", "embed", ["flat"], { value: 0 }),
+    made("Point", { a: 2 }, "point"),
+    step("point_2d", "embed", ["point"], { value: 1 }),
+    step("arc", "revolve", ["point_2d"], { n: 7, phi: 90, axis: "x" }),
+    made("Rectangle", { a: [1.75, 0.75], b: [2.25, 1.25], n: [3, 3] }, "small"),
+    step("end", "embed", ["small"], { value: 0 }),
+  ];
+  const cells = (command: MeshGenerate) => {
+    const meshes = dimensions([...chain, command]);
+    return { meshes, mesh: meshes.get(command.name) };
+  };
+
+  it("has the dimensions of its mesh from its inputs, like Python", () => {
+    const bar = step("bar", "extrude", ["section", "arc"]);
+    const { meshes, mesh } = cells(bar);
+    expect(mesh).toEqual({ points: 3, cells: 3, cell_type: "hexahedron" });
+    expect(inputProblems(bar, meshes)).toEqual([]);
+    const taper = step("bar", "extrude", ["section", "arc", "end"]);
+    expect(cells(taper).mesh).toEqual(mesh);
+    // a line along a path in a plane: quads in the plane, 2D points
+    const plane = [
+      made("Line", { a: 0, b: 1, n: 3 }, "bottom"),
+      step("line_2d", "embed", ["bottom"], { value: 0 }),
+      made("Line", { a: 0, b: 3, n: 5 }, "ahead"),
+      step("path_2d", "embed", ["ahead"], { value: 0 }),
+      step("sheet", "extrude", ["line_2d", "path_2d"]),
+    ];
+    expect(dimensions(plane).get("sheet")).toEqual({
+      points: 2,
+      cells: 2,
+      cell_type: "quad",
+    });
+    // none for a mesh that does not fit
+    expect(cells(step("bar", "extrude", ["arc", "section"])).mesh).toBe(
+      undefined,
+    );
+  });
+
+  it("needs a section, a path and an end section that fit, like Python", () => {
+    const block = { points: 3, cells: 3, cell_type: "hexahedron" };
+    const quad = { points: 3, cells: 2, cell_type: "quad" };
+    const flat = { points: 2, cells: 2, cell_type: "quad" };
+    const way = { points: 2, cells: 1, cell_type: "line" };
+    const known = new Map([
+      ["block", block],
+      ["face", quad],
+      ["flat", flat],
+      ["way", way],
+    ]);
+    const problems = (...names: string[]) =>
+      inputProblems(step("bar", "extrude", names), known);
+    expect(problems("block", "face")).toEqual([
+      "extrude needs a section of line or quad cells; 'block' has hexahedron cells.",
+      "extrude needs a path of line cells; 'face' has quad cells.",
+    ]);
+    expect(problems("face", "way", "block")).toEqual([
+      "extrude needs an end section of the cells and points of the section: 'face' quad cells with 3D points, 'block' hexahedron cells with 3D points.",
+    ]);
+    expect(problems("flat", "way")).toEqual([
+      "extrude of 'flat' needs 3D points: its points and those of the path 'way' are 2D; embed one of them first.",
+    ]);
+    // a path of a file of unknown cells is a path of lines unless it has 3D cells
+    const path = { command: "mesh.import", name: "path", file: "path.vtu" };
+    const bar = step("bar", "extrude", ["section", "path"]);
+    const commands = [...chain, path, bar];
+    expect(dimensions(commands as never).has("bar")).toBe(false);
+    const typed = [...chain, { ...path, cell_type: "line" }, bar];
+    expect(dimensions(typed as never).get("bar")?.cell_type).toBe("hexahedron");
+  });
+
+  it("takes the cell tags of its section", () => {
+    expect(
+      tagInputs(step("bar", "extrude", ["section", "arc", "end"])),
+    ).toEqual(["section"]);
+  });
+
+  it("has a form of three meshes in order, the end section optional", () => {
+    const context = { commands: chain as Command[] };
+    const draft = initialDraft("mesh.generate", context);
+    const form = setValue("mesh.generate", draft, ["tool"], "extrude", context);
+    // the latest two meshes that no tool takes, not the optional one
+    expect(form.inputs).toEqual(["arc", "end"]);
+    expect(form.parameters).toEqual({});
+    const specs = fieldSpecs("mesh.generate", form);
+    expect(specs.map((s) => s.key)).toEqual([
+      "name",
+      "tool",
+      "inputs",
+      "color",
+    ]);
+    expect(specs.find((s) => s.key === "inputs")!.input).toEqual({
+      type: "reference",
+      kind: "mesh",
+      multiple: true,
+      minItems: 2,
+      maxItems: 3,
+      labels: ["Section", "Path", "End section"],
+    });
+    const errors = (meshes: string[]) =>
+      draftErrors(
+        "mesh.generate",
+        { ...form, name: "bar", inputs: meshes },
+        context,
+      ).inputs;
+    expect(errors(["section", "arc"])).toBeUndefined();
+    expect(errors(["section", "arc", "end"])).toBeUndefined();
+    expect(errors(["section"])).toBe("Select at least two.");
+    expect(errors(["section", "arc", "end", "flat"])).toBe(
+      "Select at most three.",
+    );
   });
 });

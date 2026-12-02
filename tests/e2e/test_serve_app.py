@@ -808,6 +808,43 @@ def test_a_stacked_profile_revolved_and_solved(url, page):
     assert page.errors == []
 
 
+def test_a_bar_extruded_along_an_arc(url, page):
+    """A square section extruded along a quarter of a circle with the mesh tools
+    (#516): the section, a point revolved into the arc, and the extrusion with its
+    three inputs, in the app and in the browser."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+
+    def command(text, done):
+        line = page.get_by_label("Command", exact=True)
+        line.fill(text)
+        line.press("Enter")
+        page.get_by_text(done).first.wait_for(timeout=60_000)
+
+    def tool(name, kind, parameters, inputs=None):
+        fields = {"name": name, "tool": kind, "parameters": parameters}
+        if inputs:
+            fields["inputs"] = inputs
+        command(f"mesh.generate {json.dumps(fields)}", f"Created {name}.")
+
+    tool("flat", "Rectangle", {"a": [1.5, 0.5], "b": [2.5, 1.5], "n": [3, 3]})
+    tool("section", "embed", {"value": 0}, ["flat"])
+    tool("point", "Point", {"a": 2})
+    tool("point_2d", "embed", {"value": 1}, ["point"])
+    tool("arc", "revolve", {"n": 7, "phi": 90, "axis": "x"}, ["point_2d"])
+    tool("bar", "extrude", {}, ["section", "arc"])
+
+    tree = page.get_by_role("navigation", name="Model browser")
+    tree.get_by_text("bar", exact=True).click()
+    properties = page.get_by_role("region", name="Properties")
+    assert properties.get_by_label("Section", exact=True).input_value() == "section"
+    assert properties.get_by_label("Path", exact=True).input_value() == "arc"
+    assert properties.get_by_label("End section (optional)").input_value() == ""
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.locator(".viewport:visible canvas").first.wait_for()
+    assert page.errors == []
+
+
 def test_an_imported_half_mirrored_stacked_and_solved(url, page):
     """The half of a bar of a file, mirrored and stacked into the whole with the
     ribbon, and solved (#438): the mesh tools take a mesh of a file like a mesh made

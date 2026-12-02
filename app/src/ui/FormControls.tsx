@@ -342,9 +342,11 @@ function ReferenceControl(args: Args<"reference">) {
   // a list of at most one, e.g. the mesh of an operation (ADR 0019): one select
   const one = args.input.maxItems === 1;
   const { minItems, maxItems } = args.input;
-  // a list of a fixed number, in order, e.g. the two meshes of fill_between
+  // a list of a fixed number, in order, e.g. the two meshes of fill_between, or of a
+  // number up to a maximum, e.g. the section, the path and the optional end section
+  // of an extrusion (#516)
   if (args.input.multiple && maxItems !== undefined && maxItems > 1)
-    if (minItems === maxItems) return <OrderedReferences {...args} />;
+    if (minItems <= maxItems) return <OrderedReferences {...args} />;
   // a list in order that may repeat an object, e.g. the steps of a job (#331)
   if (args.input.multiple && args.input.repeats)
     return <SequenceReferences {...args} />;
@@ -379,7 +381,11 @@ function ReferenceControl(args: Args<"reference">) {
   );
 }
 
-/** A fixed number of references in order: one select per item (ADR 0019). */
+/**
+ * A number of references in order: one select per item (ADR 0019), with the labels of
+ * the items if the schema has them. The items after the least number are optional
+ * (#516): they can be left empty, and the list ends with the last one chosen.
+ */
 function OrderedReferences({
   form,
   spec,
@@ -391,6 +397,7 @@ function OrderedReferences({
   const kind = kindLabel(input.kind);
   const items = Array.isArray(value) ? (value as string[]) : [];
   const count = input.maxItems ?? items.length;
+  const least = input.minItems;
   return (
     <div
       {...common}
@@ -401,10 +408,12 @@ function OrderedReferences({
       {Array.from({ length: count }, (_, i) => {
         const current = items[i] ?? "";
         const missing = current !== "" && !names.includes(current);
+        const label = input.labels?.[i] ?? `${spec.label} ${i + 1}`;
+        const optional = i >= least;
         return (
           <select
             key={i}
-            aria-label={`${spec.label} ${i + 1}`}
+            aria-label={optional ? `${label} (optional)` : label}
             value={current}
             onChange={(event) => {
               const next = Array.from(
@@ -412,10 +421,14 @@ function OrderedReferences({
                 (_, k) => items[k] ?? "",
               );
               next[i] = event.currentTarget.value;
+              // no empty items after the last one chosen, if they are optional
+              while (next.length > least && next.at(-1) === "") next.pop();
               form.change(spec, next.some(Boolean) ? next : undefined);
             }}
           >
-            {current === "" && <option value="">{`Select a ${kind}`}</option>}
+            {(current === "" || optional) && (
+              <option value="">{optional ? "none" : `Select a ${kind}`}</option>
+            )}
             {missing && <option value={current}>{current} (missing)</option>}
             {names.map((name) => (
               <option key={name} value={name}>

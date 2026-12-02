@@ -311,11 +311,20 @@ def _variants(name, node, command):
             if count is None:
                 # a list of any length, e.g. the meshes of a stack (#394)
                 noun = f"{inputs['minItems']} or more meshes, each once"
+            elif count != inputs.get("minItems", count):
+                # up to a number, e.g. the optional end section of an extrusion (#516)
+                noun = f"{inputs['minItems']} or {count} meshes"
             out.append(f"Inputs (`inputs`): {noun}. {inputs['description']}")
         params = resolved.get("properties", {}).get("parameters")
         if params:
             rows = _parameter_rows(params, command)
-            out.append(_table(rows, ("Parameter", "Type", "Required", "Description")))
+            # a mesh tool without values, e.g. an extrusion (#516)
+            tool = command == "mesh.generate"
+            out.append(
+                "No parameters."
+                if tool and not rows
+                else _table(rows, ("Parameter", "Type", "Required", "Description"))
+            )
             if "mullins" in resolved.get("properties", {}):
                 # an option of the hyperelastic materials (#346)
                 out.append(
