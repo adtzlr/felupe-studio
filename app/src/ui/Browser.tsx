@@ -45,6 +45,12 @@ interface Row {
 const domId = (id: string) => `tree-${id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 /** Count the issues of a node and its children. */
+/** The whole name and detail of an object, also where its row cuts them (#524). */
+const rowTitle = (node: TreeNode) =>
+  node.kind !== "group" && node.detail
+    ? `${node.label} · ${node.detail}`
+    : node.label;
+
 function issueCount(node: TreeNode): number {
   return (
     node.issues.length + node.children.reduce((n, c) => n + issueCount(c), 0)
@@ -202,6 +208,7 @@ export function Browser({
               aria-expanded={expandable ? expanded : undefined}
               aria-selected={isGroup ? undefined : node.id === selected}
               aria-label={node.label}
+              title={rowTitle(node)}
               tabIndex={node.id === focus ? 0 : -1}
               class={[
                 "tree-row",
