@@ -5,7 +5,6 @@
   /* surfaces, from the darkest */
   --color-bar: #171a21;
   --color-bg: #1b1f27;
-  --color-surface-sunken: #1d222b;
   --color-surface: #20252f;
   --color-raised: #252b36;
   --color-view: #262b36;
@@ -140,7 +139,6 @@
   /* surfaces, from the darkest */
   --color-bar: #e9ecf1;
   --color-bg: #eef0f4;
-  --color-surface-sunken: #f4f5f8;
   --color-surface: #fbfbfc;
   --color-raised: #ffffff;
   --color-view: #ffffff;
@@ -388,7 +386,6 @@ button {
   gap: var(--space-8);
   padding: calc(var(--space-4) + var(--safe-top)) var(--space-12) var(--space-4);
   background: var(--color-bar);
-  border-bottom: 1px solid var(--color-border);
 }
 
 .header-group {
@@ -486,29 +483,28 @@ button {
 }
 
 /* ribbon: the workspaces as a segmented control before the tabs, and the commands of
-   the tab below both, from the left edge (#528) */
+   the tab below both, from the left edge (#528). With the header one band of the
+   bar, set apart from the panels below by their surface, without a line (#532) */
 .ribbon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0 var(--space-12);
   padding: var(--space-6) var(--space-8);
-  background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bar);
 }
 
 .ribbon-tabs {
   display: contents;
 }
 
-/* one frame around both workspaces, the active one filled */
+/* both workspaces on one surface, the active one raised (#528, #532) */
 .workspace {
   display: flex;
   gap: var(--space-2);
   padding: var(--space-2);
-  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: var(--color-bar);
+  background: var(--color-surface);
 }
 
 .segment {
@@ -532,7 +528,7 @@ button {
 
 .segment.active {
   color: var(--color-text);
-  background: var(--color-surface);
+  background: var(--color-raised);
   box-shadow: var(--shadow-segment);
 }
 
@@ -1569,7 +1565,6 @@ button {
 /* footer: command line, status and history */
 .footer {
   background: var(--color-bar);
-  border-top: 1px solid var(--color-border);
 }
 
 /* the command line above the history bar, behind its button and Ctrl+K (#527) */
@@ -1701,8 +1696,7 @@ button {
   gap: var(--space-2);
   padding: var(--space-4) var(--space-12)
     calc(var(--space-4) + var(--safe-bottom));
-  background: var(--color-surface);
-  border-top: 1px solid var(--color-border);
+  background: var(--color-bar);
   font-size: var(--text-sm);
 }
 
@@ -1743,7 +1737,8 @@ button {
   gap: var(--space-6);
   min-height: var(--control-height-sm);
   padding: 0 var(--space-8);
-  border: 1px solid var(--color-border-strong);
+  /* a frame only for the selected command (#532) */
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-raised);
   white-space: nowrap;
@@ -1755,7 +1750,6 @@ button {
 }
 
 .history-item:hover {
-  border-color: var(--color-text-muted);
   background: var(--color-hover);
 }
 
@@ -2885,9 +2879,10 @@ button {
 .toggle-button {
   height: var(--control-height-sm);
   padding: 0 var(--space-10);
-  border: 1px solid var(--color-border-strong);
+  /* filled, without a frame, like a toggle of the toolbar of the view (#532) */
+  border: none;
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
@@ -2901,7 +2896,6 @@ button {
 }
 
 .toggle-button[aria-pressed="true"] {
-  border-color: var(--color-accent);
   background: var(--color-selected);
   color: var(--color-accent);
 }
@@ -3563,9 +3557,9 @@ kbd {
   flex-direction: column;
   gap: var(--space-8);
   padding: var(--space-8);
-  border: 1px solid var(--color-border);
+  /* set apart by their surface, without a frame (#532) */
   border-radius: var(--radius-lg);
-  background: var(--color-surface-sunken);
+  background: var(--color-bg);
 }
 
 .sample-card.detailed {
@@ -3576,7 +3570,6 @@ kbd {
 }
 
 .sample-card:hover:not(:has(.sample-open:disabled)) {
-  border-color: var(--color-text-muted);
   background: var(--color-hover);
 }
 
@@ -3662,8 +3655,8 @@ kbd {
 
 .sample-card .topics li {
   padding: 1px var(--space-8);
-  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-full);
+  background: var(--color-raised);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
