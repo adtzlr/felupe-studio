@@ -7,7 +7,7 @@ import { SUFFIX } from "./files";
 
 export interface Sample {
   id: string;
-  /** The folder of the sample in the folder of samples, e.g. `05_glued-plate`. */
+  /** The folder of the sample in the folder of samples, e.g. `04_glued-plate`. */
   folder: string;
   title: string;
   description: string;

@@ -23,7 +23,7 @@ from felupe_studio.codegen import codegen
 from felupe_studio.commands import errors
 
 GOLDEN = Path(__file__).parent / "golden"
-SANDWICH = Path(__file__).parents[1] / "app" / "samples" / "06_sandwich-spring"
+SANDWICH = Path(__file__).parents[1] / "app" / "samples" / "05_sandwich-spring"
 
 # the lines of the guide at the end of the script of the sandwich spring: without
 # sheets, one degenerate cell on a point of the soft layers

@@ -1,8 +1,9 @@
 {
   "title": "Bar of two materials",
-  "description": "A bar with a stiff and a soft half from a cell tag, pulled at its clamped end.",
+  "description": "A bar of a Gmsh file, a stiff half of hexahedrons and a soft, nearly incompressible half of tetrahedrons, pulled at its clamped end.",
   "topics": [
-    "VTU cell tag",
+    "Gmsh",
+    "two cell types",
     "u and u-p-J",
     "force-displacement curve"
   ]

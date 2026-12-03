@@ -61,7 +61,7 @@ describe("a folder of samples (#350)", () => {
       id: "two-materials",
       folder: "01_two-materials",
       title: "Bar of two materials",
-      files: ["bar.vtu"],
+      files: ["bar.msh"],
       thumbnail: true,
     });
     expect(list.at(-1)?.id).toBe("engine-mount");

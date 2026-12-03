@@ -3,21 +3,25 @@
   "commands": [
     {
       "command": "mesh.import",
-      "name": "bar",
-      "file": "bar.vtu",
-      "tag": "material"
+      "name": "bar_hexahedron",
+      "file": "bar.msh",
+      "cell_type": "hexahedron"
     },
     {
-      "command": "cellset.from_tag",
+      "command": "mesh.import",
+      "name": "bar_tetra",
+      "file": "bar.msh",
+      "cell_type": "tetra"
+    },
+    {
+      "command": "cellset.from_file",
       "name": "stiff",
-      "mesh": "bar",
-      "value": 1
+      "mesh": "bar_hexahedron"
     },
     {
-      "command": "cellset.from_tag",
+      "command": "cellset.from_file",
       "name": "soft",
-      "mesh": "bar",
-      "value": 2
+      "mesh": "bar_tetra"
     },
     {
       "command": "material.add",

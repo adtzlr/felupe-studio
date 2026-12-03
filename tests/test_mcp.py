@@ -21,7 +21,7 @@ from felupe_studio.mcp import Session, main, schema, server  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
 SAMPLES = Path(__file__).parents[1] / "app" / "samples"
-PLATE = SAMPLES / "08_plastic-plate"
+PLATE = SAMPLES / "07_plastic-plate"
 
 
 def test_schema_of_the_commands():
@@ -270,7 +270,7 @@ def test_the_samples_of_a_folder_that_describe_themselves(tmp_path, monkeypatch)
     # a title from the id without a sample.json, only the files of the project
     samples = tmp_path / "samples"
     shutil.copytree(PLATE, samples / "02_plate")
-    shutil.copytree(SAMPLES / "05_glued-plate", samples / "01_block")
+    shutil.copytree(SAMPLES / "04_glued-plate", samples / "01_block")
     (samples / "01_block" / "sample.json").unlink()
     (samples / "02_plate" / "notes.txt").write_text("not a file of the project")
     monkeypatch.setenv("FELUPE_STUDIO_SAMPLES", str(samples))
