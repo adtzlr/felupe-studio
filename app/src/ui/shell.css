@@ -1294,6 +1294,25 @@ button {
   --fv-rule: var(--color-border-strong);
 }
 
+/* an empty view with its next step (#526): an icon, the sentence and a button; only
+   the button takes the pointer, the view behind stays usable */
+.viewport-empty {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-10);
+  pointer-events: none;
+}
+
+.viewport-empty .icon {
+  color: var(--color-text-muted);
+}
+
+.viewport-empty .button {
+  pointer-events: auto;
+}
+
 .viewport-message {
   position: relative;
   max-width: 36em;
@@ -2162,6 +2181,10 @@ button {
   align-items: baseline;
   gap: var(--space-4) var(--space-10);
   overflow-wrap: anywhere;
+}
+
+.about-error code {
+  white-space: nowrap;
 }
 
 .file-line .link {
@@ -3297,6 +3320,14 @@ button {
 .about p {
   margin: 0;
   line-height: var(--leading-normal);
+}
+
+/* the whole message of Python that could not be loaded (#526); a long URL breaks */
+.about-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .about a,

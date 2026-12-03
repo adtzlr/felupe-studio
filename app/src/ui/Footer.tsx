@@ -5,7 +5,7 @@ import { CommandLine } from "./CommandLine";
 import { History } from "./History";
 import { Icon } from "./icons";
 import type { AgentState } from "../agent/connection";
-import { type Runtime, runtimeText } from "./hooks";
+import { type Runtime, runtimeError, runtimeText } from "./hooks";
 import type { Kept } from "./useSession";
 
 const KEPT =
@@ -48,6 +48,8 @@ interface Props {
   onOpen: (type: CommandType) => void;
   /** The connection to the agent bridge (#258), and how to end it. */
   agent?: { state: AgentState; onDisconnect: () => void };
+  /** Show the whole message of a runtime that could not be loaded (#526). */
+  onRuntimeDetails?: () => void;
   /**
    * The compact layout of phones and short windows (#378): the command line is
    * behind a button of the history bar, and the status is one line.
@@ -71,6 +73,34 @@ function agentText(state: AgentState): string | undefined {
   }
 }
 
+/**
+ * The state of Python in the status bar: an error in short, with its whole message
+ * as the tooltip and behind *Details* (#526).
+ */
+function RuntimeStatus({
+  runtime,
+  onDetails,
+}: {
+  runtime: Runtime;
+  onDetails?: () => void;
+}) {
+  const error = runtimeError(runtime);
+  if (!error) return <span class="status-runtime">{runtimeText(runtime)}</span>;
+  return (
+    <span class="status-runtime error" title={error.message}>
+      {runtimeText(runtime)}
+      {onDetails && (
+        <>
+          {" "}
+          <button type="button" class="link" onClick={onDetails}>
+            Details
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
+
 /** The status bar; in a compact layout one line, without the number of commands. */
 function Status({
   store,
@@ -78,7 +108,8 @@ function Status({
   kept,
   agent,
   compact,
-}: Pick<Props, "store" | "runtime" | "agent"> & {
+  onRuntimeDetails,
+}: Pick<Props, "store" | "runtime" | "agent" | "onRuntimeDetails"> & {
   kept: Kept;
   compact: boolean;
 }) {
@@ -87,13 +118,7 @@ function Status({
   const agentStatus = agent && agentText(agent.state);
   return (
     <div class="status" role="status">
-      <span
-        class={
-          runtime.state === "error" ? "status-runtime error" : "status-runtime"
-        }
-      >
-        {runtimeText(runtime)}
-      </span>
+      <RuntimeStatus runtime={runtime} onDetails={onRuntimeDetails} />
       {/* the history bar shows the commands */}
       {!compact && (
         <span>
@@ -147,6 +172,7 @@ export function Footer({
   onOpen,
   agent,
   compact = false,
+  onRuntimeDetails,
 }: Props) {
   // the command line of a compact layout, behind its button (#378)
   const [lineOpen, setLineOpen] = useState(false);
@@ -175,6 +201,7 @@ export function Footer({
           kept={kept}
           agent={agent}
           compact={compact}
+          onRuntimeDetails={onRuntimeDetails}
         />
       </div>
       <History

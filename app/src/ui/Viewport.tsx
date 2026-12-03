@@ -36,6 +36,7 @@ import { useOverlays } from "./useOverlays";
 import { usePicking } from "./usePicking";
 import {
   type Create,
+  EmptyView,
   FailedCuts,
   OffInStep,
   PickedFacePanel,
@@ -81,6 +82,8 @@ interface Props {
   /** Show the nodes of the meshes (#91); without, the viewport keeps its own. */
   showNodes?: boolean;
   onShowNodes?: (show: boolean) => void;
+  /** Import a mesh, the next step of a view of a model without a mesh (#526). */
+  onImportMesh?: () => void;
   /** Shown instead of the message of an empty view, e.g. the welcome panel. */
   empty?: ComponentChildren;
   /** The theme of the app (#375), for the colors of the view; dark by default. */
@@ -110,6 +113,7 @@ export function Viewport({
   onShowNodes,
   onSelect,
   onCreateControlPoint,
+  onImportMesh,
   empty,
   theme,
   cut: wanted,
@@ -291,7 +295,12 @@ export function Viewport({
       )}
       {empty ??
         (content.message && (
-          <p class="viewport-message muted">{content.message}</p>
+          <EmptyView
+            message={content.message}
+            next={content.next}
+            onImportMesh={onImportMesh}
+            onSelect={onSelect}
+          />
         ))}
       {/* the panels and messages at the bottom, stacked between the axes and the
           job panel (#128) */}
