@@ -4,12 +4,23 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-03
+
 Three mesh tools, the inertia of the views and a calmer, clearer look:
 - **Extrude, Triangulate and Subdivide** in the mesh tools (#516): a section swept along a path, also into an end section, triangles and tetrahedrons of quads and hexahedrons, and a refined mesh.
 - **Inertia of the views** (#513): the camera goes on after a quick drag and slows down, with a switch in the menu *Camera*.
 - **The look** (#520–#537): the accent for states only, sentence case, the header and the ribbon in one band with the workspaces as a segmented control, groups of purpose and an icon per command in the ribbon, a toolbar of icons, four sizes of text, surfaces instead of borders, one bar below the view with the command line behind a button, whole cards of the samples; on a phone the menu *File* with *Help* and the theme, the properties and the history as sheets, and a color bar that fits.
 - **Fewer samples** (#556, #560): 12 instead of 16, each with its own topics.
 - **Long names in the cards of the results** wrap (#511).
+- **Documentation** (#538): the guide, the README and the pictures of this version.
+
+**The schema version stays 3:** projects of v0.14 open unchanged. The tools `extrude`, `triangulate` and `subdivide` of `mesh.generate` are new, so a project that uses them does not open in v0.14 (it says which tool it does not know); every other project of v0.15 does.
+
+**Samples:** 12 instead of 16 (#556, #560); the ids `bushing`, `bushing-mullins`, `plate-with-hole` and `hex-tet-gmsh` are gone, also for `open_sample` of the MCP server and the agent bridge: *Bushing made with mesh tools* (`bushing-tools`), *Elastic-plastic plate with a hole* and *Bar of two materials* take their topics.
+
+**Brands:** `brand.json` is unchanged, so a brand of v0.14 builds with `FELUPE_STUDIO_VERSION: "0.15.0"`.
+
+FElupe 12.1.2 (`felupe>=12.1.2`), felupe-contact 0.1.1 and Pyodide 314.0.7: unchanged.
 
 ### Added
 
