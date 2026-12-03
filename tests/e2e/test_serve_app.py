@@ -126,6 +126,15 @@ def export(page, name):
     page.get_by_role("menuitem", name=name).click()
 
 
+def choose_job(page, name):
+    """Show the results of a job, e.g. the twist of the bushing after its load
+    cycle (#556)."""
+    controls = page.locator(".results-controls label.field")
+    job = controls.filter(has=page.get_by_text("Job", exact=True)).locator("select")
+    job.select_option(name)
+    page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
+
+
 def test_a_sample_solved_with_the_local_python(url, page):
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
@@ -255,6 +264,7 @@ def test_the_range_of_the_rubber_beside_the_steel(url, page):
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     results.click()
+    choose_job(page, "twist")
     contour = page.locator(".results-controls select").filter(
         has=page.locator("option[value=stress_mises]")
     )
@@ -1332,6 +1342,7 @@ def test_a_cut_of_the_results(url, page):
     shown = page.get_by_role("button", name="Show results")
     shown.wait_for(timeout=120_000)
     shown.click()
+    choose_job(page, "twist")
     page.locator(".results-controls select").filter(
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")
@@ -1375,7 +1386,7 @@ def test_a_cut_of_the_results(url, page):
     inside = values()
     # the rubber and the steel of the cut face, with their stresses
     assert any(w.endswith("of soft_body") for _, w in inside.values()), inside
-    assert any(w.endswith("of sleeves") for _, w in inside.values()), inside
+    assert any(w.endswith("_steel") for _, w in inside.values()), inside
     assert all(v.startswith("Von Mises") for v, _ in inside.values())
 
     # an earlier substep: the cut face moved with the material

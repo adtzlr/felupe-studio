@@ -273,7 +273,7 @@ def capture(context, url, out, theme="dark"):
     shot("mesh-tools")
     page.keyboard.press("Escape")
     for name in ["soft_mesh", "inner_sleeve", "outer_sleeve"]:
-        browser.get_by_role("button", name=f"Hide {name}").click()
+        hide(browser, name)
     for name in ["runouts", "inner_section", "outer_section"]:
         browser.get_by_role("button", name=f"Show {name}").click()
     browser.get_by_text("runouts", exact=True).click()
@@ -345,7 +345,7 @@ def capture(context, url, out, theme="dark"):
     page.keyboard.press("Escape")
     # the sleeves without the symbols of the boundary, the constraint and the points
     for name in ["fixed", "connect", "inner", "outer"]:
-        browser.get_by_role("button", name=f"Hide {name}").click()
+        hide(browser, name)
     page.get_by_label("Color by").select_option("section")
     page.mouse.move(500, 20)
     shot("section-colors")
@@ -505,7 +505,7 @@ def shot_buffer(page, shot, solve):
     browser = page.get_by_role("navigation", name="Model browser")
     hidden = ["edge_x", "edge_y", "plate_top", "buffer_bottom", "top"]
     for name in [*hidden, "clamped_x", "clamped_y", "held", "press"]:
-        browser.get_by_role("button", name=f"Hide {name}", exact=True).click()
+        hide(browser, name)
     browser.get_by_text("contact", exact=True).click()
     page.get_by_role("tab", name="Loads & BCs").click()
     page.get_by_role("button", name="Contact", exact=True).click()
@@ -622,6 +622,13 @@ def others(page, mode):
     group = contour_settings(page).get_by_role("group", name="Other sections")
     group.get_by_role("radio", name=mode).check()
     page.keyboard.press("Escape")
+
+
+def hide(browser, name):
+    """Hide an object of the browser by its eye, which a shown object has on hover
+    on the desktop (#524)."""
+    browser.get_by_role("treeitem", name=name, exact=True).first.hover()
+    browser.get_by_role("button", name=f"Hide {name}", exact=True).click()
 
 
 def set_pressed(button, pressed):
