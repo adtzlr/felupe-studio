@@ -774,6 +774,80 @@ def test_the_compact_layout_of_a_phone(url, page):
     assert page.errors == []
 
 
+def test_the_properties_of_a_phone_as_a_sheet(url, page):
+    """On a phone in portrait the properties are a sheet from the bottom over the
+    whole width at half the height, the view above it; its handle gives it the full
+    height, and the labels of a form are above their fields (#534). A phone in
+    landscape keeps the drawer from the right."""
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Browser").click()
+    page.get_by_role("navigation", name="Model browser").get_by_text(
+        "glue", exact=True
+    ).click()
+    sheet = page.get_by_role("region", name="Properties")
+    sheet.wait_for()
+    page.wait_for_timeout(300)
+
+    def boxes():
+        return (
+            sheet.bounding_box(),
+            page.get_by_role("main", name="Viewport").bounding_box(),
+            page.locator(".footer").bounding_box(),
+        )
+
+    box, view, footer = boxes()
+    assert box["x"] == 0 and box["width"] == 390, box
+    assert abs(box["y"] + box["height"] - footer["y"]) < 1, (box, footer)
+    # half of the height between the ribbon and the footer, the view above it
+    assert abs(box["height"] - view["height"]) < 2, (box, view)
+    assert view["y"] + view["height"] <= box["y"] + 1, (view, box)
+
+    # the labels above their fields, the fields of the whole width
+    label = sheet.get_by_text("Center point", exact=True).bounding_box()
+    field = sheet.get_by_label("Center point", exact=True).bounding_box()
+    assert label["y"] + label["height"] <= field["y"], (label, field)
+    assert abs(field["x"] - label["x"]) < 1 and field["width"] > 330, field
+
+    # the full height by the handle, and back
+    handle = sheet.get_by_role("button", name="Full height")
+    handle.click()
+    assert handle.get_attribute("aria-expanded") == "true"
+    page.wait_for_timeout(400)
+    full, view, footer = boxes()
+    assert full["height"] > 1.9 * box["height"], (full, box)
+    handle.click()
+    page.wait_for_timeout(400)
+    assert abs(sheet.bounding_box()["height"] - box["height"]) < 1
+
+    # a drag to the top gives the full height too
+    grip = handle.bounding_box()
+    x, y = grip["x"] + grip["width"] / 2, grip["y"] + grip["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x, y - 200, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    assert handle.get_attribute("aria-expanded") == "true"
+
+    # a phone in landscape: the drawer from the right, without the handle
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.wait_for_timeout(400)
+    box = sheet.bounding_box()
+    assert abs(box["x"] + box["width"] - 844) < 1 and box["width"] < 400, box
+    assert not handle.is_visible()
+
+
 def test_a_stacked_profile_revolved_and_solved(url, page):
     """A profile of three rectangles stacked into one mesh with the ribbon, revolved
     and solved (#394): the next operation takes the stacked mesh, not all meshes."""

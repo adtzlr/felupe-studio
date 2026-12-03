@@ -1,3 +1,4 @@
+import { useRef, useState } from "preact/hooks";
 import type { MeshFiles } from "../core/meshfiles";
 import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
@@ -15,9 +16,77 @@ interface Props {
   save: Save;
 }
 
+/** A sheet at a height above this share of its window snaps to the full height. */
+const FULL = 0.75;
+/** The least height of a sheet while it is dragged, in px. */
+const LEAST = 120;
+/** A move of the handle of this many px is a drag, not a tap. */
+const SLOP = 4;
+
+/**
+ * The height of a sheet from the bottom (#534): half or full, toggled by a tap on
+ * its handle, or dragged and snapped to the nearer one.
+ */
+function useSheet() {
+  const [full, setFull] = useState(false);
+  // the height while the handle is dragged, in px
+  const [drag, setDrag] = useState<number>();
+  const sheet = useRef<HTMLElement>(null);
+  const start = useRef<{ y: number; height: number; window: number }>(
+    undefined,
+  );
+  const moved = useRef(false);
+  const height = (y: number) => {
+    const s = start.current!;
+    return Math.min(s.window, Math.max(LEAST, s.height + s.y - y));
+  };
+  const handle = {
+    "aria-expanded": full,
+    onClick: () => {
+      // the end of a drag is not a tap
+      if (moved.current) moved.current = false;
+      else setFull(!full);
+    },
+    onPointerDown: (event: PointerEvent) => {
+      const element = sheet.current;
+      if (!element) return;
+      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+      start.current = {
+        y: event.clientY,
+        height: element.getBoundingClientRect().height,
+        window: element.parentElement?.clientHeight ?? window.innerHeight,
+      };
+      moved.current = false;
+    },
+    onPointerMove: (event: PointerEvent) => {
+      if (!start.current) return;
+      if (Math.abs(event.clientY - start.current.y) > SLOP) {
+        moved.current = true;
+      }
+      if (moved.current) setDrag(height(event.clientY));
+    },
+    onPointerUp: (event: PointerEvent) => {
+      if (!start.current) return;
+      if (moved.current) {
+        setFull(height(event.clientY) > FULL * start.current.window);
+      }
+      start.current = undefined;
+      setDrag(undefined);
+    },
+    onPointerCancel: () => {
+      start.current = undefined;
+      moved.current = false;
+      setDrag(undefined);
+    },
+  };
+  return { full, drag, sheet, handle };
+}
+
 /**
  * The properties of the selected object in a panel on the right of the viewport
- * (#83). It opens when an object is selected and can be closed.
+ * (#83). It opens when an object is selected and can be closed. On a phone in
+ * portrait it is a sheet from the bottom at half the height, with a handle to the
+ * full height (#534).
  */
 export function Inspector({
   store,
@@ -28,8 +97,32 @@ export function Inspector({
   onClose,
   save,
 }: Props) {
+  const { full, drag, sheet, handle } = useSheet();
   return (
-    <section class="panel properties inspector" aria-label="Properties">
+    <section
+      ref={sheet}
+      class={[
+        "panel properties inspector",
+        full && "full",
+        drag !== undefined && "dragging",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      style={drag === undefined ? undefined : { height: `${drag}px` }}
+      aria-label="Properties"
+    >
+      {/* the handle of the sheet of a phone in portrait, hidden elsewhere */}
+      <button
+        type="button"
+        class="sheet-handle"
+        aria-label="Full height"
+        title={
+          full
+            ? "Half the height, so that the view shows above (or drag)"
+            : "Full height of the properties (or drag)"
+        }
+        {...handle}
+      />
       <div class="inspector-head">
         <h2 class="panel-title">Properties</h2>
         <button
