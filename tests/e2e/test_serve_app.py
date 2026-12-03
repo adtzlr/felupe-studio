@@ -586,9 +586,10 @@ LAYOUT = """() => {
 
 
 def test_the_menus_of_the_header_stay_in_the_window(url, page):
-    """Every menu of the header is inside the window with a margin of 8 px, also the
-    theme menu on a phone in portrait (#402); on a desktop, a menu opens at its
-    button as before."""
+    """Every menu of the header is inside the window with a margin of 8 px, also on
+    a phone in portrait (#402); on a desktop, a menu opens at its button as before.
+    A phone has one menu, File, with Help and the theme (#533), which scrolls in a
+    window lower than it."""
     page.goto(url)
     page.get_by_role("button", name="Theme", exact=True).wait_for()
 
@@ -602,18 +603,27 @@ def test_the_menus_of_the_header_stay_in_the_window(url, page):
     for width, height in [(390, 844), (360, 740), (844, 390)]:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(300)
-        for name in ["File", "Help", "Theme"]:
-            _, menu = opened(name)
-            # every item too, i.e. its label and its hint are not cut off
-            for box in [menu.bounding_box()] + [
-                item.bounding_box()
-                for item in menu.get_by_role("menuitem").all()
-                + menu.get_by_role("menuitemradio").all()
-            ]:
-                assert box["x"] >= 8 - 0.5, (width, name, box)
-                assert box["x"] + box["width"] <= width - 8 + 0.5, (width, name, box)
-            page.keyboard.press("Escape")
-            menu.wait_for(state="detached")
+        # Help and the theme are in File
+        for name in ["Help", "Theme"]:
+            assert not page.get_by_role("button", name=name, exact=True).count()
+        _, menu = opened("File")
+        whole = menu.bounding_box()
+        assert whole["y"] + whole["height"] <= height, (width, whole)
+        # every item too, i.e. its label and its hint are not cut off
+        for box in [whole] + [
+            item.bounding_box()
+            for item in menu.get_by_role("menuitem").all()
+            + menu.get_by_role("menuitemradio").all()
+        ]:
+            assert box["x"] >= 8 - 0.5, (width, box)
+            assert box["x"] + box["width"] <= width - 8 + 0.5, (width, box)
+        # the last item, the theme System, is reached by scrolling the menu
+        last = menu.get_by_role("menuitemradio", name="System")
+        last.scroll_into_view_if_needed()
+        box = last.bounding_box()
+        assert box["y"] + box["height"] <= height, (width, box)
+        page.keyboard.press("Escape")
+        menu.wait_for(state="detached")
 
     page.set_viewport_size({"width": 1280, "height": 800})
     page.wait_for_timeout(300)
@@ -678,7 +688,9 @@ def test_the_compact_layout_of_a_phone(url, page):
         share = (layout["viewport"]["bottom"] - layout["viewport"]["top"]) / height
         if height > width:
             assert share >= 0.7, (width, height, share)
-        for name in ["Solve", "File", "Help", "Theme", "Model", "Results"]:
+        # Help and the theme of a phone are in File (#533)
+        menus = ["File"] if compact else ["File", "Help", "Theme"]
+        for name in ["Solve", *menus, "Model", "Results"]:
             inside(name, width, height)
         # every tab, in a row that scrolls; a compact one opens its commands
         for name in tabs:

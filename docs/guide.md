@@ -27,7 +27,7 @@ Every object of a model is a FElupe object, and every action creates or changes 
 In narrow windows (up to 1000 px, e.g. a tablet or a small laptop window), the browser and the properties are drawers over the viewport: the button left of the logo opens the browser, a selection opens the properties, Esc closes them. The ribbon is one row that scrolls.
 
 On a phone, and in short windows (up to 600 px wide or up to 500 px high, e.g. a phone in landscape), the layout is **compact**, so that the viewport gets most of the height and the page does not scroll:
-- The header is one row. Undo and Redo are in the history bar, and on a phone in portrait, Open and Export are in **File**.
+- The header is one row with one menu, **File**: *Help* and the theme are its last sections. Undo and Redo are in the history bar, and on a phone in portrait, Open and Export are in **File** too.
 - **Model** and **Results** are two icons in the row of the tabs; their names are their tooltips. The tabs are one row that scrolls.
 - The commands of a tab open when you tap the tab, and close after a command or when you tap the tab again, so the view gets their height back.
 - The footer is one bar: Undo, Redo, the command line, **Commands** and the status in one line with the issues. *Commands* opens the history as a sheet over the view; a tap on a command selects its object and closes the sheet.

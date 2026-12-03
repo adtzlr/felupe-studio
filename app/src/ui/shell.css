@@ -1874,6 +1874,14 @@ button {
   display: none;
 }
 
+/* the one menu of the header holds Help and the theme too (#533): it scrolls when
+   it is higher than the window below its button, e.g. of a phone in landscape */
+.shell.compact .header .menu {
+  max-height: calc(100dvh - var(--safe-top) - 56px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 /* the workspaces as icons beside the tabs, the commands of a tab below them; the
    icons stay single buttons, without the frame of the segmented control (#528) */
 .shell.compact .ribbon {
