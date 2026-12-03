@@ -36,6 +36,10 @@ the plate, a body of its contact (``body-curve.png``), and on a phone the toolba
 the view of the results, scrolled, with its faded edges (``toolbar-phone.png``);
 ``--only v0.14`` makes only these.
 
+One of version 0.15: on a phone the properties of the constraint of the first
+sample as a sheet over the view, and the history of the commands as a sheet, side by
+side (``sheets.png``, needs Pillow); ``--only v0.15`` makes only it.
+
 Two of version 0.13: the curve card of the bushing with steel sleeves with its choice
 *Curve of* at a control point (``point-curve.png``), and on a phone the value under a
 finger after a long press (``touch.png``, needs Pillow). ``--only v0.13`` makes only
@@ -861,6 +865,52 @@ def capture_phone(context, url, out, theme="dark"):
     report(path)
 
 
+def capture_sheets(context, url, out, theme="dark"):
+    """The sheets of a phone in portrait (v0.15, #534, #527): the properties of a
+    selected object over the lower half of the view, and the history of the
+    commands, side by side in one picture (``sheets.png``)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        print("sheets.png: skipped, needs Pillow")
+        return
+    import io
+
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_welcome(page)
+    page.get_by_text("0 issues", exact=True).wait_for()
+    # the properties of the constraint glue, selected in the browser
+    page.get_by_role("button", name="Browser").click()
+    browser = page.get_by_role("navigation", name="Model browser")
+    browser.get_by_text("glue", exact=True).click()
+    page.wait_for_timeout(1000)
+    shots = [page.screenshot()]
+    # the history of the commands
+    page.get_by_role("button", name="Close the properties").click()
+    page.get_by_role("toolbar", name="View").get_by_role("button", name="Fit").click()
+    page.get_by_role("button", name="Commands", exact=True).click()
+    page.wait_for_timeout(1000)
+    shots.append(page.screenshot())
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+    # side by side, with a transparent gap
+    images = [Image.open(io.BytesIO(shot)).convert("RGBA") for shot in shots]
+    width, height = images[0].size
+    gap = width // 12
+    picture = Image.new("RGBA", (2 * width + gap, height), (0, 0, 0, 0))
+    for i, image in enumerate(images):
+        picture.paste(image, (i * (width + gap), 0))
+    path = out / "sheets.png"
+    picture.quantize(colors=256, method=Image.FASTOCTREE).save(path, optimize=True)
+    report(path)
+
+
 def capture_agent(browser, dist, out, port, theme="dark"):
     """An agent on the open app (v0.6): ``felupe-studio serve --agent`` with the
     built app, a tab connected by *Help ▸ Connect an agent*, and an MCP client as the
@@ -979,7 +1029,7 @@ def main():
     )
     parser.add_argument(
         "--only",
-        choices=["v0.13", "v0.14"],
+        choices=["v0.13", "v0.14", "v0.15"],
         help="make only the pictures of this version",
     )
     parser.add_argument(
@@ -1027,6 +1077,8 @@ def main():
             if args.only in (None, "v0.14"):
                 capture_body_curve(context(viewport=SIZE), url, args.out, args.theme)
                 capture_toolbar(phone(), url, args.out, args.theme)
+            if args.only in (None, "v0.15"):
+                capture_sheets(phone(), url, args.out, args.theme)
             browser.close()
     finally:
         server.shutdown()
