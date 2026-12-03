@@ -329,6 +329,12 @@ describe("properties panel (#83)", () => {
 
     fireEvent.click(item("umat_hard"));
     expect(properties().textContent).toContain("material.add");
+    // the kind is the title, the command a quiet note with a tooltip (#525)
+    const head = properties().querySelector(".properties-head")!;
+    expect(head.querySelector("strong")?.textContent).toBe("Material");
+    expect(head.querySelector("code.muted")?.getAttribute("title")).toBe(
+      "The command of the object in the command line and the project file",
+    );
     expect(body().classList.contains("inspecting")).toBe(true);
     // the browser has the left sidebar for itself
     expect(

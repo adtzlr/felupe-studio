@@ -88,7 +88,12 @@ export function Properties({
       <div class="properties-head">
         <Icon name={head?.icon ?? (kind as IconName)} />
         <strong>{head?.label ?? KIND_LABELS[kind]}</strong>
-        <code class="muted">{command.command}</code>
+        <code
+          class="muted"
+          title="The command of the object in the command line and the project file"
+        >
+          {command.command}
+        </code>
       </div>
       {(command.command === "mesh.import" ||
         command.command === "mesh.script" ||
