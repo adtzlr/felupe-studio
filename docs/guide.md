@@ -66,10 +66,9 @@ An empty model shows a welcome panel with *Import mesh*, *Open project* and the 
 
 | Sample | Shows |
 | --- | --- |
-| Bar of two materials | cell sets from a cell tag of a VTU file, the `u` and `u-p-J` formulations, a force-displacement curve |
+| Bar of two materials | a Gmsh file with two types of cells, a stiff half of hexahedrons (`u`) and a soft half of tetrahedrons (`u-p-J`, the MINI element), a force-displacement curve |
 | Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve |
-| Hexahedrons and tetrahedrons | a Gmsh file with two types of cells |
-| Mount in shear | three sections, the Mooney-Rivlin model, the shear load case |
+| Mount in shear | cell sets from a cell tag of a VTU file, three sections, the Mooney-Rivlin model, the shear load case |
 | Hyperelastic block with a rigid plate | control points, a multi-point constraint with a rotation point, a step with several ramps |
 | Sandwich spring with parameters | parameters, a mesh made by a Python script, point sets at the bounds of the meshes, the shear and the increments as expressions of the parameters |
 | Axisymmetric sandwich spring | an axisymmetric model of the sandwich spring, its section made by a 2D mesh script, the force over the circumference |

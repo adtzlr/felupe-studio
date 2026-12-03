@@ -32,9 +32,14 @@ SAMPLES = [
     {
         "id": "two-materials",
         "title": "Bar of two materials",
-        "description": "A bar with a stiff and a soft half from a cell tag, pulled at "
-        "its clamped end.",
-        "topics": ["VTU cell tag", "u and u-p-J", "force-displacement curve"],
+        "description": "A bar of a Gmsh file, a stiff half of hexahedrons and a soft, "
+        "nearly incompressible half of tetrahedrons, pulled at its clamped end.",
+        "topics": [
+            "Gmsh",
+            "two cell types",
+            "u and u-p-J",
+            "force-displacement curve",
+        ],
     },
     {
         "id": "material-test",
@@ -43,13 +48,6 @@ SAMPLES = [
         "its length; the curve is the analytical one of the incompressible "
         "Neo-Hooke model.",
         "topics": ["load case", "symmetry", "u-p-J"],
-    },
-    {
-        "id": "hex-tet-gmsh",
-        "title": "Hexahedrons and tetrahedrons",
-        "description": "A Gmsh file with hexahedrons and tetrahedrons, one mesh per "
-        "type of cells, both nearly incompressible.",
-        "topics": ["Gmsh", "two cell types", "MINI element"],
     },
     {
         "id": "shear-mount",
@@ -1633,17 +1631,43 @@ def buffer_on_plate():
 
 
 def two_materials():
-    """A bar with a stiff and a soft half, from the cell tag "material"."""
+    """A bar of a Gmsh file (#560): a stiff half of hexahedrons (x < 15) and a soft,
+    nearly incompressible half of tetrahedrons (x > 15), one mesh per type of
+    cells, pulled at its clamped end."""
     mesh = fem.Cube(b=(30, 10, 10), n=(13, 5, 5))
     centers = mesh.points[mesh.cells].mean(axis=1)
-    tag = np.where(centers[:, 0] < 15, 1, 2)
+    left = mesh.cells[centers[:, 0] < 15]
+    right = fem.Mesh(
+        mesh.points, mesh.cells[centers[:, 0] > 15], "hexahedron"
+    ).triangulate()
+    blocks = [("hexahedron", left), ("tetra", right.cells)]
     cells = meshio.Mesh(
-        mesh.points, [("hexahedron", mesh.cells)], cell_data={"material": [tag]}
+        mesh.points,
+        blocks,
+        cell_data={
+            "gmsh:physical": [
+                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
+            ],
+            "gmsh:geometrical": [
+                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
+            ],
+        },
     )
     commands = [
-        {"command": "mesh.import", "name": "bar", "file": "bar.vtu", "tag": "material"},
-        {"command": "cellset.from_tag", "name": "stiff", "mesh": "bar", "value": 1},
-        {"command": "cellset.from_tag", "name": "soft", "mesh": "bar", "value": 2},
+        {
+            "command": "mesh.import",
+            "name": "bar_hexahedron",
+            "file": "bar.msh",
+            "cell_type": "hexahedron",
+        },
+        {
+            "command": "mesh.import",
+            "name": "bar_tetra",
+            "file": "bar.msh",
+            "cell_type": "tetra",
+        },
+        {"command": "cellset.from_file", "name": "stiff", "mesh": "bar_hexahedron"},
+        {"command": "cellset.from_file", "name": "soft", "mesh": "bar_tetra"},
         {
             "command": "material.add",
             "name": "plastic",
@@ -1706,7 +1730,7 @@ def two_materials():
         },
         {"command": "job.add", "name": "job", "steps": ["tension"], "curve": "pull"},
     ]
-    write("two-materials", commands, {"bar.vtu": cells})
+    write("two-materials", commands, {"bar.msh": cells})
 
 
 def material_test():
@@ -1746,100 +1770,6 @@ def material_test():
         },
     ]
     write("material-test", commands, {"cube.vtu": cells})
-
-
-def hex_tet():
-    """A Gmsh file with hexahedrons (x < 15) and tetrahedrons (x > 15)."""
-    mesh = fem.Cube(b=(30, 10, 10), n=(13, 5, 5))
-    centers = mesh.points[mesh.cells].mean(axis=1)
-    left = mesh.cells[centers[:, 0] < 15]
-    right = fem.Mesh(
-        mesh.points, mesh.cells[centers[:, 0] > 15], "hexahedron"
-    ).triangulate()
-    blocks = [("hexahedron", left), ("tetra", right.cells)]
-    cells = meshio.Mesh(
-        mesh.points,
-        blocks,
-        cell_data={
-            "gmsh:physical": [
-                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
-            ],
-            "gmsh:geometrical": [
-                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
-            ],
-        },
-    )
-    commands = [
-        {
-            "command": "mesh.import",
-            "name": "bar_hexahedron",
-            "file": "bar.msh",
-            "cell_type": "hexahedron",
-        },
-        {
-            "command": "mesh.import",
-            "name": "bar_tetra",
-            "file": "bar.msh",
-            "cell_type": "tetra",
-        },
-        {
-            "command": "cellset.from_file",
-            "name": "hexahedrons",
-            "mesh": "bar_hexahedron",
-        },
-        {"command": "cellset.from_file", "name": "tetrahedrons", "mesh": "bar_tetra"},
-        {
-            "command": "material.add",
-            "name": "hyperelastic",
-            "model": "NeoHooke",
-            "parameters": {"mu": 1},
-        },
-        {
-            "command": "section.add",
-            "name": "hex_part",
-            "cellset": "hexahedrons",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 5000,
-        },
-        {
-            "command": "section.add",
-            "name": "tet_part",
-            "cellset": "tetrahedrons",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 5000,
-        },
-        {
-            "command": "pointset.add",
-            "name": "left",
-            "select": {"axis": "x", "value": 0},
-        },
-        {
-            "command": "pointset.add",
-            "name": "right",
-            "select": {"axis": "x", "value": 30},
-        },
-        {
-            "command": "boundary.add",
-            "name": "fixed",
-            "pointset": "left",
-            "constrained": ["x", "y", "z"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "pull",
-            "pointset": "right",
-            "constrained": ["x"],
-        },
-        {
-            "command": "step.add",
-            "name": "tension",
-            "ramp": {"num": 5, "items": [{"target": "pull", "end": 15}]},
-        },
-        {"command": "job.add", "name": "job", "steps": ["tension"], "curve": "pull"},
-    ]
-    write("hex-tet-gmsh", commands, {"bar.msh": cells})
 
 
 # the script of the mesh of the metacone (#241), like the example ex15 of FElupe
@@ -2143,7 +2073,6 @@ def main():
     shear_mount()
     two_materials()
     material_test()
-    hex_tet()
     glued_plate()
     sandwich_spring()
     sandwich_spring_axisymmetric()

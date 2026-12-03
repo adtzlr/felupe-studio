@@ -22,7 +22,7 @@ IDS = [s.id for s in SAMPLES]
 
 
 def folder_of(sample_id):
-    """The folder of a sample by its id, e.g. app/samples/05_glued-plate (#350)."""
+    """The folder of a sample by its id, e.g. app/samples/04_glued-plate (#350)."""
     return APP / "samples" / samples.find(SAMPLES, sample_id).folder
 
 
@@ -711,5 +711,5 @@ def test_folder_of_samples(case, tmp_path):
 def test_a_folder_that_does_not_exist(tmp_path):
     with pytest.raises(samples.SamplesError, match="does not exist"):
         samples.read(tmp_path / "missing")
-    assert samples.folder_of(APP / "samples", "glued-plate").name == "05_glued-plate"
+    assert samples.folder_of(APP / "samples", "glued-plate").name == "04_glued-plate"
     assert samples.folder_of(APP / "samples", "unknown") is None
