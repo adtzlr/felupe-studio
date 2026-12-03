@@ -51,7 +51,9 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
         page.get_by_role("button", name="Solve").click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)
-        page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+        page.locator(
+            ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+        ).wait_for(timeout=60_000)
 
         toolbar = page.locator(".view-toolbar:visible").first
         view = page.viewport_size

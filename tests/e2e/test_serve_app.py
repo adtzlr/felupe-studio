@@ -158,7 +158,9 @@ def test_a_sample_solved_with_the_local_python(url, page):
     results.wait_for(timeout=120_000)
     assert "22 substeps" in page.get_by_text("substeps in").first.inner_text()
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
 
     # a reload keeps the session and the runtime
     page.reload()
@@ -269,7 +271,7 @@ def test_the_range_of_the_rubber_beside_the_steel(url, page):
         has=page.locator("option[value=stress_mises]")
     )
     contour.select_option("stress_mises")
-    bar = page.locator(".app-scalar-bar .fv-bar-title", has_text="Von Mises")
+    bar = page.locator(".app-scalar-bar .fv-bar-full", has_text="Von Mises")
     bar.wait_for(timeout=60_000)
     ticks = ".app-scalar-bar .fv-ticks span"
     high = page.locator(ticks).last
@@ -990,7 +992,9 @@ def test_a_stacked_profile_revolved_and_solved(url, page):
     summary = page.get_by_text("substeps in").first.inner_text()
     assert "4 substeps" in summary and "Last substep: ux = 0.3" in summary
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1350,7 +1354,9 @@ def test_a_step_that_releases_a_boundary_solved(url, page):
     ux, fx = (float(part.split(" = ")[1]) for part in last.split(", "))
     assert abs(ux) < 1e-8 and abs(fx) < 1e-8
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1412,7 +1418,9 @@ def test_a_section_switched_to_the_three_field_variation_solved(url, page):
     summary = page.get_by_text("substeps in").first.inner_text()
     assert "4 substeps" in summary and "Last substep: ux = 0.3" in summary
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1503,7 +1511,7 @@ def test_a_cut_of_the_results(url, page):
     page.locator(".results-controls select").filter(
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")
-    page.locator(".app-scalar-bar .fv-bar-title", has_text="Von Mises").wait_for(
+    page.locator(".app-scalar-bar .fv-bar-full", has_text="Von Mises").wait_for(
         timeout=60_000
     )
     view = page.get_by_role("main", name="Results")
@@ -1600,7 +1608,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")
     # the units of the file
-    page.locator(".app-scalar-bar .fv-bar-title", has_text="[MPa]").wait_for(
+    page.locator(".app-scalar-bar .fv-bar-full", has_text="[MPa]").wait_for(
         timeout=60_000
     )
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)

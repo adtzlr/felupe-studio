@@ -45,7 +45,9 @@ def test_a_long_press_reads_the_value_under_a_finger(url):
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
         page.get_by_role("button", name="Solve").click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)
-        page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+        page.locator(
+            ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+        ).wait_for(timeout=60_000)
 
         # the tip names the gesture
         tip = page.get_by_role("note", name="Tip")
