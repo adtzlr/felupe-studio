@@ -339,8 +339,6 @@ The **Results** workspace shows the deformed shape of a substep:
 
   ![The sample "Rubber buffer on a plate" in the results: the force over the displacement of the buffer, a body of its contact between bodies, chosen with *Curve of* in the curve card](images/body-curve.png)
 
-  ![The app on a phone: after a long press, the card with the von Mises stress of a cell above the finger, and the outline of the cell](images/touch.png)
-
 - A hover over the model shows the value under the pointer: a value at a point (e.g. the displacement) with a ring at its point, a value of a cell (*Values at: Cells*) with the outline of the faces of the cell that are on the drawn surface, in the highlight color of the theme, also with a cut. *Nodes* shows the nodes of the deformed meshes. *Edges* in the toolbar of the view (on by default) shows the edges of the cells on the deformed shape; without them, the contour of a fine mesh is easier to read, also in an exported picture.
 - *Min/Max* marks the minimum and the maximum of the contour with their values: a dot at a node (values at the points) or the outline of the outer faces of a cell (values of the cells). A click on a label or a marker shows where the value is (the node or the cell and its section, *inside* if it is not at the surface); a click elsewhere or Esc hides it again. A label whose point is hidden behind the model is dimmed.
 - The control points show their displacements and forces in the substep (rotations and moments for rotation points); the export has them for all substeps. *Points* in the toolbar shows or hides their table.

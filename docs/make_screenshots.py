@@ -40,10 +40,9 @@ One of version 0.15: on a phone the properties of the constraint of the first
 sample as a sheet over the view, and the history of the commands as a sheet, side by
 side (``sheets.png``, needs Pillow); ``--only v0.15`` makes only it.
 
-Two of version 0.13: the curve card of the bushing with steel sleeves with its choice
-*Curve of* at a control point (``point-curve.png``), and on a phone the value under a
-finger after a long press (``touch.png``, needs Pillow). ``--only v0.13`` makes only
-these, e.g. to leave the other pictures as they are.
+One of version 0.13: the curve card of the bushing made with mesh tools with its
+choice *Curve of* at a control point (``point-curve.png``). ``--only v0.13`` makes
+only it, e.g. to leave the other pictures as they are.
 
 A second browser context of a phone in portrait (390 × 844) makes the picture of the
 compact layout of version 0.9: the model and the results with the curve, side by
@@ -774,41 +773,6 @@ def capture_toolbar(context, url, out, theme="dark"):
         raise RuntimeError(f"Errors of the page: {errors}")
 
 
-def capture_touch(context, url, out, theme="dark"):
-    """The value under a finger on a phone (v0.13, #476): the von Mises stress of
-    the first sample after a long press (``touch.png``)."""
-    prepare(context, theme)
-    page = context.new_page()
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(url)
-    page.wait_for_selector(READY, timeout=300_000)
-    open_welcome(page)
-    page.get_by_text("0 issues", exact=True).wait_for()
-    page.get_by_role("button", name="Solve").first.click()
-    page.get_by_role("button", name="Show results").click(timeout=300_000)
-    page.wait_for_timeout(1500)
-    page.locator(".results-controls select").first.select_option("stress_mises")
-    page.get_by_role("toolbar", name="View").get_by_role("button", name="Fit").click()
-    page.wait_for_timeout(1500)
-    box = page.locator("main[aria-label=Results] canvas").first.bounding_box()
-    at = {
-        "x": box["x"] + box["width"] * 0.55,
-        "y": box["y"] + box["height"] * 0.6,
-    }
-    touch = context.new_cdp_session(page)
-    touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [at]})
-    page.wait_for_selector("[role=tooltip]", timeout=10_000)
-    page.wait_for_timeout(800)
-    path = out / "touch.png"
-    page.screenshot(path=str(path))
-    touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-    shrink(path)
-    report(path)
-    if errors:
-        raise RuntimeError(f"Errors of the page: {errors}")
-
-
 def open_welcome(page, title=SAMPLE):
     """Open a sample from the list of the welcome panel."""
     welcome = page.get_by_role("region", name="Welcome to FElupe Studio")
@@ -1073,7 +1037,6 @@ def main():
                 capture_agent(browser, args.dist, args.out, args.port + 1, args.theme)
             if args.only in (None, "v0.13"):
                 capture_point_curve(context(viewport=SIZE), url, args.out, args.theme)
-                capture_touch(phone(), url, args.out, args.theme)
             if args.only in (None, "v0.14"):
                 capture_body_curve(context(viewport=SIZE), url, args.out, args.theme)
                 capture_toolbar(phone(), url, args.out, args.theme)
