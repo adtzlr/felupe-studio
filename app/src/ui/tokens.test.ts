@@ -332,3 +332,25 @@ describe("the head of the properties (#525)", () => {
     expect(code).toMatch(/font-size:\s*var\(--text-xs\);/);
   });
 });
+
+describe("the workspaces as a segmented control (#528)", () => {
+  it("puts the workspaces in one frame before the tabs, the commands below", () => {
+    const ribbon = rule(".ribbon");
+    expect(ribbon).toMatch(/display:\s*grid;/);
+    expect(ribbon).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\);/);
+    expect(rule(".ribbon-tabs")).toMatch(/display:\s*contents;/);
+    expect(rule(".ribbon-panel")).toMatch(/grid-column:\s*1 \/ -1;/);
+    // one frame, and a separator before the tabs
+    expect(rule(".workspace")).toMatch(/border:\s*1px solid/);
+    expect(rule(".segment")).toMatch(/border:\s*none;/);
+    expect(rule(".ribbon-tablist")).toMatch(/border-left:\s*1px solid/);
+  });
+
+  it("keeps the single icons of a compact layout (#378)", () => {
+    expect(rule(".shell.compact .workspace")).toMatch(/border:\s*none;/);
+    expect(rule(".shell.compact .ribbon-tablist")).toMatch(
+      /border-left:\s*none;/,
+    );
+    expect(rule(".shell.compact .segment")).toMatch(/border:\s*1px solid/);
+  });
+});

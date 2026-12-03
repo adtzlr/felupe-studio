@@ -101,6 +101,9 @@
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.45);
   --shadow-outline: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  /* the active segment of a segmented control, e.g. of the workspaces (#528) */
+  --shadow-segment:
+    0 0 0 1px var(--color-border-strong), 0 1px 2px rgba(0, 0, 0, 0.4);
   /* a bar at the start of a selected line, e.g. of the script view */
   --shadow-marker: inset 2px 0 0 var(--color-accent);
   --focus-ring: 2px solid var(--color-accent);
@@ -179,6 +182,8 @@
   --shadow-md: 0 10px 30px rgba(16, 22, 32, 0.16);
   --shadow-lg: 0 18px 50px rgba(16, 22, 32, 0.22);
   --shadow-outline: 0 0 0 1px rgba(16, 22, 32, 0.28);
+  --shadow-segment:
+    0 0 0 1px var(--color-border-strong), 0 1px 2px rgba(16, 22, 32, 0.12);
 }
 
 /* the height of the window without the bars of a phone's browser (#378) */
@@ -480,30 +485,40 @@ button {
   flex: none;
 }
 
-/* ribbon */
+/* ribbon: the workspaces as a segmented control before the tabs, and the commands of
+   the tab below both, from the left edge (#528) */
 .ribbon {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 var(--space-12);
   padding: var(--space-6) var(--space-8);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
+.ribbon-tabs {
+  display: contents;
+}
+
+/* one frame around both workspaces, the active one filled */
 .workspace {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bar);
 }
 
 .segment {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-12);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  min-height: var(--control-height-xs);
+  padding: 0 var(--space-10);
+  border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-muted);
   font-weight: var(--weight-semibold);
@@ -511,14 +526,14 @@ button {
 }
 
 .segment:hover:not(.active) {
-  border-color: var(--color-text-muted);
   color: var(--color-text);
+  background: var(--color-hover);
 }
 
 .segment.active {
-  border-color: var(--color-accent);
   color: var(--color-text);
-  background: var(--color-active);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-segment);
 }
 
 /* the accent marks a state only (#520): the icon of the active workspace */
@@ -526,11 +541,10 @@ button {
   color: var(--color-accent);
 }
 
-.ribbon-tabs {
-  flex: 1 1 480px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+/* a separator between the workspaces and the tabs they switch */
+.ribbon-tablist {
+  border-left: 1px solid var(--color-border-strong);
+  padding-left: var(--space-8);
 }
 
 [role="tablist"] {
@@ -569,6 +583,7 @@ button {
 }
 
 .ribbon-panel {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   min-height: calc(var(--ribbon-button-height) + var(--space-4));
@@ -1846,21 +1861,23 @@ button {
   display: none;
 }
 
-/* the workspaces as icons beside the tabs, the commands of a tab below them */
+/* the workspaces as icons beside the tabs, the commands of a tab below them; the
+   icons stay single buttons, without the frame of the segmented control (#528) */
 .shell.compact .ribbon {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
   gap: 0 var(--space-8);
   padding: var(--space-4) var(--space-8);
 }
 
-.shell.compact .ribbon-tabs {
-  display: contents;
+.shell.compact .workspace {
+  gap: var(--space-4);
+  padding: 0;
+  border: none;
+  background: none;
 }
 
-.shell.compact .workspace {
-  flex-direction: row;
+.shell.compact .ribbon-tablist {
+  border-left: none;
+  padding-left: 0;
 }
 
 /* touch targets of the size of the other controls */
@@ -1869,6 +1886,19 @@ button {
   min-width: var(--control-height);
   min-height: var(--control-height);
   padding: 0;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+}
+
+.shell.compact .segment:hover:not(.active) {
+  border-color: var(--color-text-muted);
+  background: transparent;
+}
+
+.shell.compact .segment.active {
+  border-color: var(--color-accent);
+  background: var(--color-active);
+  box-shadow: none;
 }
 
 /* the names of the workspaces stay as their accessible names and titles */
@@ -1886,7 +1916,6 @@ button {
 }
 
 .shell.compact .ribbon-panel {
-  grid-column: 1 / -1;
   min-height: 0;
 }
 
