@@ -5,7 +5,7 @@ import { ariaKeys, hint, withHint } from "../core/shortcuts";
 import type { ModelStore } from "../core/store";
 import { THEME_CHOICES, type ThemeChoice } from "../core/theme";
 import { Icon, type IconName } from "./icons";
-import { Menu, type MenuItem } from "./Menu";
+import { Menu, type MenuItem, type MenuSection } from "./Menu";
 
 /** An export of the project: the script, the results or a picture. */
 export type ExportItem = MenuItem;
@@ -43,6 +43,11 @@ interface Props {
   exports: ExportItem[];
   /** The chosen theme (#375), and a new choice. */
   theme: { choice: ThemeChoice; onChoose: (choice: ThemeChoice) => void };
+  /**
+   * The compact layout of a phone (#378): *Help* and the theme are sections of the
+   * menu *File* instead of menus of their own (#533).
+   */
+  compact?: boolean;
   solve: {
     /** Why the jobs cannot be run, if so. */
     blocker?: string;
@@ -186,36 +191,90 @@ const THEME_ICONS: Record<ThemeChoice, IconName> = {
   system: "themeSystem",
 };
 
-/** The menu of the theme (#375): Dark, Light or System, with the icon of the choice. */
-function ThemeMenu({
-  choice,
-  onChoose,
-}: {
-  choice: ThemeChoice;
-  onChoose: (choice: ThemeChoice) => void;
-}) {
-  const chosen = THEME_CHOICES.find((c) => c.id === choice);
+/** The choices of the theme (#375): Dark, Light or System, one of them chosen. */
+function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
+  return THEME_CHOICES.map((c) => ({
+    id: c.id,
+    label: c.label,
+    hint: c.hint,
+    checked: c.id === choice,
+    onSelect: () => onChoose(c.id),
+  }));
+}
+
+/** The menu of the theme (#375), with the icon of the choice. */
+function ThemeMenu(theme: Props["theme"]) {
+  const chosen = THEME_CHOICES.find((c) => c.id === theme.choice);
   return (
     <Menu
       kind="icon"
       label="Theme"
-      button={<Icon name={THEME_ICONS[choice]} />}
-      title={`Theme: ${chosen?.label ?? choice}`}
-      sections={[
-        {
-          items: THEME_CHOICES.map((c) => ({
-            id: c.id,
-            label: c.label,
-            hint: c.hint,
-            checked: c.id === choice,
-            onSelect: () => onChoose(c.id),
-          })),
-        },
-      ]}
+      button={<Icon name={THEME_ICONS[theme.choice]} />}
+      title={`Theme: ${chosen?.label ?? theme.choice}`}
+      sections={[{ items: themeItems(theme) }]}
       hints
       end
     />
   );
+}
+
+/**
+ * The sections of the menu *Help*: the guide, the reference and the shortcuts, the
+ * agent bridge of `felupe-studio serve --agent` (#258), an issue and *About*.
+ */
+function helpSections({
+  onShortcuts,
+  onAbout,
+  agent,
+}: Pick<Props, "onShortcuts" | "onAbout" | "agent">): MenuSection[] {
+  return [
+    {
+      items: [
+        { id: "guide", label: "User guide", href: LINKS.guide },
+        // a brand may have no command reference (ADR 0020)
+        ...(LINKS.reference
+          ? [
+              {
+                id: "reference",
+                label: "Command reference",
+                href: LINKS.reference,
+              },
+            ]
+          : []),
+        {
+          id: "shortcuts",
+          label: "Keyboard shortcuts",
+          shortcut: { text: hint("help"), aria: ariaKeys("help") },
+          onSelect: onShortcuts,
+        },
+      ],
+    },
+    ...(agent
+      ? [
+          {
+            items: [
+              agent.connected
+                ? {
+                    id: "agent",
+                    label: "Disconnect the agent",
+                    onSelect: agent.onDisconnect,
+                  }
+                : {
+                    id: "agent",
+                    label: "Connect an agent",
+                    onSelect: agent.onConnect,
+                  },
+            ],
+          },
+        ]
+      : []),
+    {
+      items: [
+        { id: "issue", label: "Report an issue", href: LINKS.issues },
+        { id: "about", label: `About ${APP_NAME}`, onSelect: onAbout },
+      ],
+    },
+  ];
 }
 
 /**
@@ -277,9 +336,11 @@ export function Header({
   onBrowser,
   exports,
   theme,
+  compact = false,
   solve,
 }: Props) {
   const [renaming, setRenaming] = useState(false);
+  const help = helpSections({ onShortcuts, onAbout, agent });
   return (
     <header class="header">
       <div class="header-group">
@@ -340,70 +401,21 @@ export function Header({
                 ],
               },
               { label: "Export", items: exports },
-            ]}
-          />
-          <Menu
-            kind="text"
-            label="Help"
-            button="Help"
-            sections={[
-              {
-                items: [
-                  { id: "guide", label: "User guide", href: LINKS.guide },
-                  // a brand may have no command reference (ADR 0020)
-                  ...(LINKS.reference
-                    ? [
-                        {
-                          id: "reference",
-                          label: "Command reference",
-                          href: LINKS.reference,
-                        },
-                      ]
-                    : []),
-                  {
-                    id: "shortcuts",
-                    label: "Keyboard shortcuts",
-                    shortcut: { text: hint("help"), aria: ariaKeys("help") },
-                    onSelect: onShortcuts,
-                  },
-                ],
-              },
-              // the agent bridge of felupe-studio serve --agent (#258)
-              ...(agent
+              // a phone has one menu in its header (#533): Help and the theme are
+              // its last sections, with their headings
+              ...(compact
                 ? [
-                    {
-                      items: [
-                        agent.connected
-                          ? {
-                              id: "agent",
-                              label: "Disconnect the agent",
-                              onSelect: agent.onDisconnect,
-                            }
-                          : {
-                              id: "agent",
-                              label: "Connect an agent",
-                              onSelect: agent.onConnect,
-                            },
-                      ],
-                    },
+                    { ...help[0], label: "Help" },
+                    ...help.slice(1),
+                    { label: "Theme", items: themeItems(theme) },
                   ]
                 : []),
-              {
-                items: [
-                  {
-                    id: "issue",
-                    label: "Report an issue",
-                    href: LINKS.issues,
-                  },
-                  {
-                    id: "about",
-                    label: `About ${APP_NAME}`,
-                    onSelect: onAbout,
-                  },
-                ],
-              },
             ]}
           />
+          {/* the menu Help of the desktop */}
+          {!compact && (
+            <Menu kind="text" label="Help" button="Help" sections={help} />
+          )}
         </div>
         <span class="header-separator" aria-hidden="true" />
         {/* Open and Export are also in File, and leave the header of a phone (#378) */}
@@ -468,7 +480,7 @@ export function Header({
         onRename={onRename}
       />
       <div class="header-group">
-        <ThemeMenu choice={theme.choice} onChoose={theme.onChoose} />
+        {!compact && <ThemeMenu {...theme} />}
         {solve.running ? (
           <button type="button" class="button" onClick={solve.onCancel}>
             <Icon name="stop" size={12} />

@@ -437,6 +437,32 @@ describe("compact windows (#378)", () => {
       removeEventListener() {},
     }));
 
+  it("has one menu in the header, with Help and the theme (#533)", () => {
+    phone();
+    render(<App store={new ModelStore()} />);
+    expect(screen.queryByRole("button", { name: "Help" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Theme" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "File" }));
+    const menu = screen.getByRole("menu", { name: "File" });
+    // the sections of File, then Help and the theme, with their headings
+    expect(
+      within(menu)
+        .getAllByRole("group")
+        .map((group) => group.getAttribute("aria-label")),
+    ).toEqual([null, null, "Export", "Help", null, "Theme"]);
+    within(menu).getByRole("menuitem", { name: /^Keyboard shortcuts/ });
+    within(menu).getByRole("menuitem", { name: /^About/ });
+    const themes = within(menu).getAllByRole("menuitemradio");
+    expect(
+      themes.map((item) => item.querySelector(".menu-label")?.textContent),
+    ).toEqual(["Dark", "Light", "System"]);
+    expect(themes[0].getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(themes[1]);
+    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(screen.queryByRole("menu", { name: "File" })).toBeNull();
+    delete document.documentElement.dataset.theme;
+  });
+
   it("open the commands of a tab on a tap, and close them after a command", () => {
     phone();
     render(<App store={new ModelStore(fixture as CommandList)} />);

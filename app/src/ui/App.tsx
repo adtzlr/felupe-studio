@@ -350,6 +350,7 @@ export function App({
         onBrowser={() => setBrowserOpen(!browserOpen)}
         exports={exports.exports}
         theme={{ choice: theme.choice, onChoose: theme.choose }}
+        compact={compact}
         solve={{
           blocker,
           running: run.state === "running",
