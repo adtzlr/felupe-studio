@@ -162,6 +162,24 @@ describe("design tokens", () => {
     for (const v of values("z-index")) expect(v).toMatch(/^var\(--z-/);
   });
 
+  it("has a type scale of four steps (#536)", () => {
+    const sizes = [...dark.tokens]
+      .filter(([name]) => name.startsWith("--text-"))
+      .map(([name, value]) => [name, value]);
+    expect(sizes).toEqual([
+      ["--text-sm", "11px"],
+      ["--text-md", "13px"],
+      ["--text-lg", "15px"],
+      ["--text-xl", "18px"],
+      ["--text-input", "16px"],
+    ]);
+    // 16 px is for the fields of a touch screen only
+    expect(css.match(/var\(--text-input\)/g)).toHaveLength(1);
+    expect(css).toMatch(
+      /@media \(pointer: coarse\) \{[^}]*select[^}]*var\(--text-input\)/,
+    );
+  });
+
   it("uses the spacing scale for gaps, margins and paddings", () => {
     const properties = ["gap", "margin", "padding"].flatMap((p) => [
       p,
@@ -329,7 +347,7 @@ describe("the head of the properties (#525)", () => {
   it("puts the command quiet at the right edge, not as a second title", () => {
     const code = rule(".properties-head code");
     expect(code).toMatch(/margin-left:\s*auto;/);
-    expect(code).toMatch(/font-size:\s*var\(--text-xs\);/);
+    expect(code).toMatch(/font-size:\s*var\(--text-sm\);/);
   });
 });
 
