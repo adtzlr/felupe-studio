@@ -7,7 +7,12 @@ import {
 } from "../core/contour";
 import { cutKey } from "../core/meshfiles";
 import type { Command } from "../core/resolved";
-import { type Finished, resultModel, type ResultView } from "../core/results";
+import {
+  type Finished,
+  quantityLabel,
+  resultModel,
+  type ResultView,
+} from "../core/results";
 import { resultUnit, type Units, withUnit } from "../core/units";
 import { withHint } from "../core/shortcuts";
 import type { Theme } from "../core/theme";
@@ -164,15 +169,15 @@ function errorOf(
 }
 
 /** The unit of the quantity of the shown scene (the key of a scene ends with it). */
-function unitOf(
+/** The quantity of the shown scene: of the live results, or of the loaded one. */
+function quantityOf(
   live: Props["live"],
   scene: ResultScene | undefined,
   loaded: Loaded,
-  units: Units | undefined,
 ): string | undefined {
-  if (live?.scene) return resultUnit(live.view.quantity, units);
+  if (live?.scene) return live.view.quantity;
   if (!scene || !loaded) return undefined;
-  return resultUnit(loaded.key.slice(loaded.key.lastIndexOf("/") + 1), units);
+  return loaded.key.slice(loaded.key.lastIndexOf("/") + 1);
 }
 
 /** A toggle of the toolbar: whether it is on, and its switch. */
@@ -433,11 +438,14 @@ export function ResultsView({
   const error = live ? undefined : errorOf(view, loaded, wanted);
   const cutView = useResultCut(scene, { cut, onCut, planar });
   // the title of the scalar bar and the tooltips with the units
-  const unit = unitOf(live, scene, loaded, units);
+  const quantity = quantityOf(live, scene, loaded);
+  const unit = quantity ? resultUnit(quantity, units) : undefined;
   const titled = useMemo(
     () => scene && unit && { ...scene, label: withUnit(scene.label, unit) },
     [scene, unit],
   );
+  // the short title of the scalar bar of a narrow view (#535)
+  const short = quantity ? withUnit(quantityLabel(quantity), unit) : undefined;
 
   // the start of a manual range: the range of the substep, of the chosen sections
   useEffect(() => onRange?.(range ?? undefined), [range?.[0], range?.[1]]);
@@ -459,6 +467,7 @@ export function ResultsView({
       scene,
       view,
       titled: titled || undefined,
+      short,
       look,
       edges: edgesShown,
       nodes: nodesShown,
@@ -475,6 +484,7 @@ export function ResultsView({
   }, [
     scene,
     titled,
+    short,
     look,
     extremesShown,
     pinned,

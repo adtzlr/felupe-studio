@@ -774,6 +774,77 @@ def test_the_compact_layout_of_a_phone(url, page):
     assert page.errors == []
 
 
+def test_the_color_bar_of_a_phone(url, page):
+    """On a narrow view the color bar has the short name of the contour in one line
+    and keeps the space of the axes; the picture of the view has the full title
+    (#535)."""
+    # the texts that the picture export draws
+    page.add_init_script(
+        """(() => {
+          window.drawnTexts = [];
+          const fill = CanvasRenderingContext2D.prototype.fillText;
+          CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+            window.drawnTexts.push(String(text));
+            return fill.call(this, text, ...rest);
+          };
+        })()"""
+    )
+    page.context.add_init_script(RECORD_SAVES)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Show results").click(timeout=120_000)
+    page.get_by_role("combobox", name="Contour").select_option("stress_mises")
+    short = page.locator(".app-scalar-bar .fv-bar-short")
+    page.wait_for_function(
+        "document.querySelector('.app-scalar-bar .fv-bar-short')?.textContent"
+        " === 'Von Mises stress [MPa]'",
+        timeout=60_000,
+    )
+    assert short.is_visible()
+    assert not page.locator(".app-scalar-bar .fv-bar-full").is_visible()
+    assert short.get_attribute("title") == "Von Mises equivalent Cauchy stress [MPa]"
+    # one line, right of the axes, inside the view
+    box = short.bounding_box()
+    assert box["height"] < 20, box
+    bars = page.locator(".app-scalar-bar").bounding_box()
+    axes = page.locator(".app-scalar-bar").locator("xpath=..").locator(".fv-axes")
+    axes = axes.bounding_box()
+    assert bars["x"] >= axes["x"] + axes["width"] - 1, (bars, axes)
+    assert bars["x"] + bars["width"] <= 390, bars
+
+    # the picture has the full title, and the view keeps the short one
+    page.evaluate("window.drawnTexts = []")
+    _, data = saved(
+        page,
+        lambda: (
+            page.get_by_role("button", name="File", exact=True).click(),
+            page.get_by_role("menuitem", name="Picture of the view").click(),
+        ),
+    )
+    assert data.startswith(b"\x89PNG")
+    drawn = page.evaluate("window.drawnTexts")
+    assert "Von Mises equivalent Cauchy stress [MPa]" in drawn, drawn
+    assert "Von Mises stress [MPa]" not in drawn, drawn
+    assert short.is_visible()
+
+    # a wide view keeps the full title
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(300)
+    assert page.locator(".app-scalar-bar .fv-bar-full").is_visible()
+    assert not short.is_visible()
+
+
 def test_the_properties_of_a_phone_as_a_sheet(url, page):
     """On a phone in portrait the properties are a sheet from the bottom over the
     whole width at half the height, the view above it; its handle gives it the full

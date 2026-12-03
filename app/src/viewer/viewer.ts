@@ -857,7 +857,7 @@ export class Viewer {
     renderScalarBar(
       this.handle.root,
       this.result && look
-        ? { label: this.result.scene.label, look }
+        ? { label: this.result.scene.label, short: this.result.short, look }
         : undefined,
     );
     this.fitNext = this.meshes.length === 0 && !this.result;

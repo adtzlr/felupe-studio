@@ -50,6 +50,12 @@ export const QUANTITY_GROUPS: {
   },
 ];
 
+/** The label of a quantity, e.g. "Von Mises stress" (its id if it is unknown). */
+export const quantityLabel = (quantity: string): string =>
+  QUANTITY_GROUPS.flatMap((group) => group.options).find(
+    (option) => option.id === quantity,
+  )?.label ?? quantity;
+
 /**
  * The quantities of the contour of a model: no displacement in z in 2D (#175), the
  * equivalent plastic strain only with an elastic-plastic material (#191), the
