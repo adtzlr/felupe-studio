@@ -983,7 +983,7 @@ A step with its items and boundaries (all by default), optionally ramping items,
 
 ### `job.add`
 
-A job evaluating steps one after another (fem.Job). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
+A job evaluating steps one after another (fem.Job). The jobs run in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials; the first one from the undeformed model (#564). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |

@@ -472,9 +472,22 @@ def steps(context):
     return lines
 
 
+# the comment of the evaluation of several jobs (#564)
+ORDER = (
+    "# the jobs one after another, each from the end of the one before it: its"
+    "\n# displacements and the state variables of its materials"
+)
+
+
 def jobs(context):
     """The part of the jobs, and of their evaluation."""
     lines = context.emit(JOBS, "# jobs")
     if lines and context.evaluate:
-        lines += ["", *(evaluation(job) for job in context.get("job.add"))]
+        jobs = context.get("job.add")
+        lines.append("")
+        if len(jobs) > 1:
+            # one field for all jobs: a job starts from the end of the one before it
+            # (#564)
+            lines.append(ORDER)
+        lines += [evaluation(job) for job in jobs]
     return lines

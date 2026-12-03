@@ -251,5 +251,7 @@ job_2 = fem.CharacteristicCurve(
     steps=[release, back], boundary=boundaries["move"], plugins=[boundary_switch]
 )
 
+# the jobs one after another, each from the end of the one before it: its
+# displacements and the state variables of its materials
 job_1.evaluate(x0=field, tol=0.01)
 job_2.evaluate(x0=field, tol=0.01)
