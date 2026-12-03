@@ -6,6 +6,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Added
 
+- **The order of the jobs is shown** (#564): *Solve* runs the jobs in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials, as before. The browser says so in the detail of every job but the first, e.g. *from end of cycle*, and so do the exported script (a comment before the evaluations of several jobs), the guide, `docs/commands.md` and the description of `job.add`.
 - **A checkbox *All* per group of a step** (#563): the sections, the constraints, the loads and the boundaries of a step each have a checkbox *All* (checked by default: all of the kind, also those added later). Unchecked, the step takes the checked objects, also none of a kind, e.g. a step without the only point load of a model (`loads: []`, `fem.Step(items=[solid_body])`) or without any boundary (`boundaries: []`, `pick(boundaries, [])`). A step still needs a section. `constraints`, `loads` and `boundaries` of `step.add` may be empty lists now; a project with one does not open in v0.15.
 
 ## [0.15.0] - 2026-12-03

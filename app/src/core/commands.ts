@@ -2166,7 +2166,7 @@ export interface RampItem {
     | [number | string, number | string, number | string];
 }
 /**
- * A job evaluating steps one after another (fem.Job). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
+ * A job evaluating steps one after another (fem.Job). The jobs run in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials; the first one from the undeformed model (#564). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "JobAdd".

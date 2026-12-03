@@ -206,6 +206,22 @@ const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
   );
 };
 
+/**
+ * The job that a job starts from (#564): *Solve* runs the jobs in the order of
+ * their creation, each from the end of the one before it, with its displacements
+ * and the state variables of its materials. The first job starts undeformed.
+ */
+export function startOf(
+  job: string,
+  commands: readonly Command[],
+): string | undefined {
+  const jobs = commands
+    .filter((c) => c.command === "job.add")
+    .map((c) => c.name);
+  const index = jobs.indexOf(job);
+  return index > 0 ? jobs[index - 1] : undefined;
+}
+
 /** The details of the commands by their type: short texts in the browser. */
 const DETAILS: { [C in Command["command"]]: Detail<C> } = {
   "model.settings": (cmd) =>
@@ -307,7 +323,7 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
   "loadcase.add": (cmd) => describeLoadcase(cmd),
   "symmetry.add": (cmd, { length }) => describeSymmetry(cmd, length),
   "step.add": stepDetail,
-  "job.add": (cmd) =>
+  "job.add": (cmd, { commands }) =>
     joined(
       cmd.steps.join(", "),
       cmd.curve && `curve ${cmd.curve}`,
@@ -315,6 +331,8 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       describeSolver(cmd),
       cmd.tol !== undefined && `tol ${cmd.tol}`,
       cmd.maxiter !== undefined && `maxiter ${cmd.maxiter}`,
+      startOf(cmd.name, commands) &&
+        `from end of ${startOf(cmd.name, commands)}`,
     ),
 };
 
