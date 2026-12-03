@@ -297,3 +297,30 @@ describe("tabular figures (#522)", () => {
     expect(rule(selector)).toMatch(/font-variant-numeric:\s*tabular-nums;/);
   });
 });
+
+describe("the rows of the browser (#524)", () => {
+  it("has the detail in a column at the right edge, cut at its end", () => {
+    // the width of the tree is the measure of the column, the same for all levels
+    expect(rule(".tree")).toMatch(/container-type:\s*inline-size;/);
+    const detail = rule(".tree-detail");
+    expect(detail).toMatch(/margin-left:\s*auto;/);
+    expect(detail).toMatch(/max-width:\s*\d+cqi;/);
+    expect(detail).toMatch(/text-align:\s*right;/);
+    expect(detail).toMatch(/text-overflow:\s*ellipsis;/);
+    // the name first, cut only when it is long
+    const label = rule(".tree-label");
+    expect(label).toMatch(/flex:\s*0 0 auto;/);
+    expect(label).toMatch(/max-width:\s*\d+cqi;/);
+    expect(label).toMatch(/text-overflow:\s*ellipsis;/);
+  });
+
+  it("shows the eye of a shown object on hover on the desktop only", () => {
+    const start = css.indexOf("@media (hover: hover) {");
+    expect(start).toBeGreaterThan(0);
+    const block = css.slice(start, css.indexOf("\n}", start));
+    // of an object (.item), not of a group, and not a crossed eye (aria-pressed false)
+    expect(block.replace(/\s+/g, " ")).toContain(
+      '.tree-row.item:not(:hover, :focus-visible, .selected) .tree-eye[aria-pressed="true"] { visibility: hidden; }',
+    );
+  });
+});

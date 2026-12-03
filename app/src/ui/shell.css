@@ -801,11 +801,12 @@ button {
   font-weight: var(--weight-semibold);
 }
 
-/* browser tree */
+/* browser tree; its width is the measure of the column of the details (#524) */
 .tree {
   margin: 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 
 .tree-row {
@@ -842,6 +843,7 @@ button {
 }
 
 .tree-row .tree-label,
+.tree-row .tree-detail,
 .tree-row .tree-icon {
   opacity: var(--row-opacity, 1);
 }
@@ -878,13 +880,23 @@ button {
   color: var(--color-accent);
 }
 
+/* the name gets its room first, and is cut at its end only when it is long (#524) */
 .tree-label {
+  flex: 0 0 auto;
+  max-width: 45cqi;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* the detail in a column at the right edge of the tree, the same for all rows,
+   right-aligned and cut at its end; it gives way to the name (#524) */
 .tree-detail {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 50cqi;
+  margin-left: auto;
+  padding-left: var(--space-8);
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -939,6 +951,16 @@ button {
 @media (hover: none) {
   .tree-more {
     visibility: visible;
+  }
+}
+
+/* on the desktop, the eye of a shown object appears on hover, at the focused or the
+   selected object; the crossed eye of a hidden object and the eyes of the groups stay,
+   and the hidden eye keeps its room, so the columns stay aligned (#524) */
+@media (hover: hover) {
+  .tree-row.item:not(:hover, :focus-visible, .selected)
+    .tree-eye[aria-pressed="true"] {
+    visibility: hidden;
   }
 }
 

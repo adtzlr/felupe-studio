@@ -60,6 +60,11 @@ describe("Browser", () => {
     ]);
     expect(item("Sections").textContent).toContain("2");
     expect(item("section_soft").textContent).toContain("umat_soft · u-p-J");
+    // the whole name and detail as the tooltip of a row that cuts them (#524)
+    expect(item("section_soft").getAttribute("title")).toBe(
+      "section_soft · umat_soft · u-p-J",
+    );
+    expect(item("Sections").getAttribute("title")).toBe("Sections");
   });
 
   it("expands and collapses groups with the mouse and the keyboard", () => {
