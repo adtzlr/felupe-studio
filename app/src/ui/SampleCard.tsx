@@ -1,4 +1,7 @@
 // A sample as a card with its picture (#127), in the welcome panel and the dialog.
+// The whole card opens the sample (#531): a button over the card, named "Open" and
+// the title, with the hover and the focus ring of the card; the title stays a
+// heading, and the description and the topics stay a paragraph and a list.
 import { type Sample, thumbnailUrl } from "../core/samples";
 
 interface Props {
@@ -13,7 +16,10 @@ interface Props {
 export function SampleCard({ sample, opening, onOpen, details }: Props) {
   const busy = opening === sample.id;
   return (
-    <li class={details ? "sample-card detailed" : "sample-card"}>
+    <li
+      class={details ? "sample-card detailed" : "sample-card"}
+      aria-busy={busy || undefined}
+    >
       <img
         class="sample-thumbnail"
         src={thumbnailUrl(sample, document.baseURI)}
@@ -31,16 +37,20 @@ export function SampleCard({ sample, opening, onOpen, details }: Props) {
             ))}
           </ul>
         )}
+        {busy && (
+          <span class="sample-opening" role="status">
+            Opening …
+          </span>
+        )}
       </div>
       <button
         type="button"
-        class="button"
-        aria-describedby={`sample-${sample.id}`}
+        class="sample-open"
+        aria-label={`Open ${sample.title}`}
+        title={`Open ${sample.title}`}
         disabled={opening !== undefined}
         onClick={() => onOpen(sample)}
-      >
-        {busy ? "Opening …" : "Open"}
-      </button>
+      />
     </li>
   );
 }

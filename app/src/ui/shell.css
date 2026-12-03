@@ -3558,6 +3558,7 @@ kbd {
 }
 
 .sample-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -3574,8 +3575,43 @@ kbd {
   padding: var(--space-10) var(--space-12);
 }
 
-.sample-card:hover {
-  border-color: var(--color-border-strong);
+.sample-card:hover:not(:has(.sample-open:disabled)) {
+  border-color: var(--color-text-muted);
+  background: var(--color-hover);
+}
+
+/* the whole card opens the sample (#531): a button over it, with the focus ring of
+   the card */
+.sample-open {
+  position: absolute;
+  /* over the picture and the text, which are not positioned */
+  inset: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  cursor: pointer;
+}
+
+.sample-open:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.sample-open:disabled {
+  cursor: default;
+}
+
+/* the other cards while a sample opens */
+.sample-card:has(.sample-open:disabled):not([aria-busy="true"]) {
+  opacity: 0.6;
+}
+
+.sample-opening {
+  display: block;
+  margin-top: var(--space-4);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
 }
 
 .sample-thumbnail {
@@ -3613,15 +3649,6 @@ kbd {
   margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-}
-
-.sample-card .button {
-  align-self: flex-start;
-}
-
-/* the buttons of a row of cards line up, whatever the length of the titles */
-.sample-card:not(.detailed) .button {
-  margin-top: auto;
 }
 
 .sample-card .topics {
