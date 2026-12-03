@@ -1,7 +1,9 @@
-// The toggle **Fit while playing** of the toolbar of the results (#495): the view is
-// fitted to the model with every substep (the default), or off, the camera stays while
-// the substeps change. A setting of the view kept in the browser, not of the project.
+// The setting **Fit while playing** of the toolbar of the results (#495, in the menu
+// Camera, #530): the view is fitted to the model with every substep (the default),
+// or off, the camera stays while the substeps change. A setting of the view kept in
+// the browser, not of the project.
 import { createSetting } from "./useSetting";
+import type { CameraSetting } from "./ViewTools";
 
 const setting = createSetting("fit-frames", true);
 
@@ -11,21 +13,14 @@ export const useFitFrames = setting.use;
 /** Forget the choice of the page, e.g. in tests. */
 export const resetFitFrames = setting.reset;
 
-export function FitFramesButton({
-  pressed,
-  onToggle,
-}: {
-  pressed: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      title="Fit the model into the view with every substep; off keeps the camera while the substeps play, to see the motion of the model (Fit fits by hand)"
-      onClick={onToggle}
-    >
-      Fit while playing
-    </button>
-  );
-}
+/** Fit while playing, a setting of the menu Camera of the results (#530). */
+export const fitFramesSetting = (
+  on: boolean,
+  toggle: () => void,
+): CameraSetting => ({
+  id: "fit-frames",
+  label: "Fit while playing",
+  hint: "Fit the model into the view with every substep; off keeps the camera while the substeps play, to see the motion of the model (Fit fits by hand)",
+  on,
+  toggle,
+});

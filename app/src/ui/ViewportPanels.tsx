@@ -6,19 +6,19 @@
 import type { ComponentProps } from "preact";
 import { toName } from "../core/importmesh";
 import type { Command, FaceSetAdd, PointSetAdd } from "../core/resolved";
-import { withHint } from "../core/shortcuts";
 import { faceSetName, type SectionFaces } from "../viewer/facesets";
 import { COLOR_BY, type ColorBy, type ViewportContent } from "../viewer/layers";
 import { type Patch, patchCounts } from "../viewer/patches";
 import { boundOf, centerOf, nodesName, planeName } from "../viewer/pointsets";
 import { FEATURE_ANGLES, nodesSelect, type Surface } from "../viewer/surfaces";
-import { VIEWS, type Viewer } from "../viewer/viewer";
+import type { Viewer } from "../viewer/viewer";
 import { Icon } from "./icons";
 import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
-import { InertiaButton, useInertia } from "./InertiaButton";
-import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
+import { inertiaSetting, useInertia } from "./InertiaButton";
+import { perspectiveSetting, usePerspective } from "./PerspectiveButton";
+import { CameraMenu, FitButton, ViewsMenu } from "./ViewTools";
 import type { Node3, Picking } from "./usePicking";
 import type { Warnings } from "./useOverlays";
 
@@ -66,7 +66,7 @@ interface ToolbarProps {
   cut?: ComponentProps<typeof CutControls>;
 }
 
-/** Fit, the standard views, the nodes, the colors of the cells and the cut. */
+/** Fit, the views, the camera, the nodes, the colors of the cells and the cut. */
 export function ViewToolbar({
   viewer,
   nodesShown,
@@ -80,28 +80,17 @@ export function ViewToolbar({
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
-      <button
-        type="button"
-        title={withHint("Fit the model into the view", "fit")}
-        onClick={() => viewer.current?.fit()}
-      >
-        Fit
-      </button>
-      {VIEWS.map((view) => (
-        <button
-          key={view.id}
-          type="button"
-          title={withHint(view.title, view.shortcut)}
-          aria-label={view.title}
-          onClick={() => viewer.current?.setView(view.id)}
-        >
-          {view.label}
-        </button>
-      ))}
+      {/* Fit, the views and the camera, then the parts of the view (#530) */}
+      <FitButton viewer={viewer} />
+      <ViewsMenu viewer={viewer} />
+      <CameraMenu
+        settings={[
+          perspectiveSetting(perspective, togglePerspective),
+          inertiaSetting(inertia, toggleInertia),
+        ]}
+      />
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodesShown} onToggle={onToggleNodes} />
-      <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
-      <InertiaButton pressed={inertia} onToggle={toggleInertia} />
       <span class="toolbar-separator" aria-hidden="true" />
       <select
         aria-label="Color by"

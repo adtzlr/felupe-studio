@@ -1349,7 +1349,8 @@ def test_a_cut_of_the_results(url, page):
     set_pressed(page.get_by_role("button", name="Curve", exact=True), False)
     set_pressed(page.get_by_role("button", name="Undeformed", exact=True), False)
     # onto the cut face: the xy-plane, seen from the hidden half
-    view.get_by_role("button", name="View onto the xy-plane").click()
+    view.get_by_role("button", name="Views").click()
+    page.get_by_role("menuitem", name="View onto the xy-plane").click()
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
 
     def picture():

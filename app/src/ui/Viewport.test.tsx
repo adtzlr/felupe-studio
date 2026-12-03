@@ -307,9 +307,10 @@ describe("Viewport", () => {
     expect(scene.objects[0]).toMatchObject({ color: CATEGORICAL[0] });
     expect(screen.queryByText("Import a mesh to see it here.")).toBeNull();
 
-    // camera presets
+    // camera presets, in the menu Views (#530)
+    fireEvent.click(screen.getByRole("button", { name: "Views" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "View onto the xz-plane" }),
+      screen.getByRole("menuitem", { name: /View onto the xz-plane/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     expect(viewer.handle.setView.mock.calls).toEqual([["xz"], [null]]);
