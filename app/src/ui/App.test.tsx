@@ -36,7 +36,9 @@ import type {
   ValuesMethod,
 } from "../worker/protocol";
 import { readSamples } from "../vite/samples";
+import { storageKey } from "../brand";
 import { App, COMPACT, NARROW } from "./App";
+import { commandLine } from "./Footer";
 
 afterEach(cleanup);
 
@@ -416,7 +418,11 @@ describe("narrow windows (#131)", () => {
 });
 
 describe("compact windows (#378)", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    commandLine.reset();
+  });
 
   /** A phone: a narrow window (#131) of the compact layout. */
   const phone = () =>
@@ -512,14 +518,57 @@ describe("compact windows (#378)", () => {
     expect(line.hidden).toBe(true);
   });
 
+  it("have the commands in a sheet over the view (#527)", () => {
+    phone();
+    render(<App store={new ModelStore(fixture as CommandList)} />);
+    const history = screen.getByRole("region", { name: "History" });
+    // one bar: Undo, Redo, the command line, the commands and the status
+    expect(within(history).queryByRole("list")).toBeNull();
+    expect(within(history).getByRole("status")).toBeTruthy();
+    const commands = within(history).getByRole("button", { name: "Commands" });
+    expect(commands.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(commands);
+    expect(commands.getAttribute("aria-expanded")).toBe("true");
+    const sheet = document.getElementById("history-sheet")!;
+    expect(
+      within(sheet)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toContain("umat_soft");
+    // a chip selects its object and closes the sheet
+    fireEvent.click(within(sheet).getByRole("button", { name: "umat_soft" }));
+    expect(document.getElementById("history-sheet")).toBeNull();
+    expect(screen.getByRole("region", { name: "Properties" })).toBeTruthy();
+    // Esc closes it too
+    fireEvent.click(commands);
+    fireEvent.keyDown(document.getElementById("history-sheet")!, {
+      key: "Escape",
+    });
+    expect(document.getElementById("history-sheet")).toBeNull();
+  });
+
   it("are not the layout of wide windows", () => {
     render(<App store={new ModelStore(fixture as CommandList)} />);
     expect(document.querySelector(".shell")!.classList).not.toContain(
       "compact",
     );
     expect(document.getElementById("ribbon-panel")!.hidden).toBe(false);
+    // one bar below the view: the command line is closed by default (#527), the
+    // status at the end of the history bar
+    const history = screen.getByRole("region", { name: "History" });
+    expect(within(history).getByRole("status")).toBeTruthy();
+    expect(within(history).getByRole("list")).toBeTruthy();
+    expect(document.getElementById("command-line")!.hidden).toBe(true);
+    const toggle = screen.getByRole("button", { name: "Command line" });
+    expect(toggle.title).toBe("Type a command (Ctrl+K)");
+    // Ctrl+K opens it with the focus in it, also from a field; the browser keeps it
+    fireEvent.keyDown(document.body, { key: "k", ctrlKey: true });
     expect(document.getElementById("command-line")!.hidden).toBe(false);
-    expect(screen.queryByRole("button", { name: "Command line" })).toBeNull();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(localStorage.getItem(storageKey("command-line"))).toBe("on");
+    fireEvent.click(toggle);
+    expect(document.getElementById("command-line")!.hidden).toBe(true);
+    expect(localStorage.getItem(storageKey("command-line"))).toBe("off");
     expect(
       screen.getByRole("tab", { name: "Mesh" }).hasAttribute("aria-expanded"),
     ).toBe(false);

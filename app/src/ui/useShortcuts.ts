@@ -30,6 +30,8 @@ export interface Keys {
   undo(): void;
   redo(): void;
   help(): void;
+  /** Open the command line with the focus in it (#527). */
+  commandLine(): void;
   remove(name: string): void;
   rename(): void;
   duplicate(name: string): void;
@@ -57,6 +59,8 @@ const WHILE_TYPING: readonly Shortcut[] = [
       if (keys.canSolve) keys.solve();
     },
   },
+  // from a field too, e.g. from the properties to the command line (#527)
+  { id: "command-line", run: (keys) => keys.commandLine() },
 ];
 
 /** The shortcuts of the app and of the selected object. */

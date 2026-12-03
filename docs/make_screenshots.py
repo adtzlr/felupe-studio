@@ -390,10 +390,18 @@ def command(page, kind, done="Created", **fields):
     """A command of the command line, and wait until it is done, e.g. its object is
     made."""
     line = page.get_by_label("Command", exact=True)
+    # behind its button (#527): opened for the command and closed again, so that
+    # the pictures show the app as it starts
+    closed = not line.is_visible()
+    toggle = page.get_by_role("button", name="Command line")
+    if closed:
+        toggle.click()
     line.fill(f"{kind} {json.dumps(fields)}" if fields else kind)
     line.press("Enter")
     name = fields.get("name", kind.split()[-1])
     page.get_by_text(f"{done} {name}.").first.wait_for(timeout=60_000)
+    if closed:
+        toggle.click()
 
 
 def guide_code(phrase):

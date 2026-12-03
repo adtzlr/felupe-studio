@@ -12,11 +12,19 @@ import fixture from "../../../tests/data/two_sections.json";
 import type { CommandList } from "../core/commands";
 import { ModelStore } from "../core/store";
 import { App } from "./App";
+import { commandLine } from "./Footer";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // closed again, as in a new browser (#527)
+  localStorage.clear();
+  commandLine.reset();
+});
 
 function setup(store = new ModelStore(fixture as CommandList)) {
   render(<App store={store} />);
+  // the command line is behind its button (#527)
+  fireEvent.click(screen.getByRole("button", { name: "Command line" }));
   const input = screen.getByRole("combobox", {
     name: "Command",
   }) as HTMLInputElement;

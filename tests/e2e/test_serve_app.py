@@ -44,6 +44,14 @@ def options(full=False):
 VIEWPORT = {"width": 1280, "height": 800}
 
 
+def command_line(page):
+    """The command line, opened by its button if it is closed (#527)."""
+    line = page.get_by_label("Command", exact=True)
+    if not line.is_visible():
+        page.get_by_role("button", name="Command line").click()
+    return line
+
+
 def new_page(context):
     """A page of a context, without the tip of picking, which records its errors."""
     context.add_init_script("localStorage.setItem('felupe-studio.tip.pick', 'seen')")
@@ -159,7 +167,7 @@ def test_pardiso_of_the_local_python(url, page):
     # the sample, not the empty model before it
     page.get_by_text("17 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    line = page.get_by_label("Command", exact=True)
+    line = command_line(page)
     line.fill(
         'job.add {"name": "job_pardiso", "steps": ["shift_and_tilt"], '
         '"solver": {"type": "pardiso"}}'
@@ -628,7 +636,9 @@ def test_the_compact_layout_of_a_phone(url, page):
     # the desktop keeps its layout
     assert not page.evaluate(LAYOUT)["compact"]
     assert page.get_by_role("button", name="Undo").is_visible()
-    assert page.get_by_role("combobox", name="Command").is_visible()
+    # the command line behind its button, also on the desktop (#527)
+    assert page.get_by_role("button", name="Command line").is_visible()
+    assert not page.get_by_role("combobox", name="Command").is_visible()
 
     def inside(name, width, height, role="button"):
         box = page.get_by_role(role, name=name, exact=True).bounding_box()
@@ -740,7 +750,7 @@ def test_a_stacked_profile_revolved_and_solved(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
     def command(text, done):
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(done).first.wait_for(timeout=60_000)
@@ -816,7 +826,7 @@ def test_a_bar_extruded_along_an_arc(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
     def command(text, done):
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(done).first.wait_for(timeout=60_000)
@@ -851,7 +861,7 @@ def test_a_cube_triangulated_with_the_ribbon(url, page):
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     fields = {"name": "block", "tool": "Cube", "parameters": {"n": [3, 3, 3]}}
-    line = page.get_by_label("Command", exact=True)
+    line = command_line(page)
     line.fill(f"mesh.generate {json.dumps(fields)}")
     line.press("Enter")
     page.get_by_text("Created block.").first.wait_for(timeout=60_000)
@@ -876,7 +886,7 @@ def test_a_cube_subdivided_with_the_ribbon(url, page):
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     fields = {"name": "block", "tool": "Cube", "parameters": {"n": [3, 3, 3]}}
-    line = page.get_by_label("Command", exact=True)
+    line = command_line(page)
     line.fill(f"mesh.generate {json.dumps(fields)}")
     line.press("Enter")
     page.get_by_text("Created block.").first.wait_for(timeout=60_000)
@@ -903,7 +913,7 @@ def test_an_imported_half_mirrored_stacked_and_solved(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
     def command(text, done):
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(done).first.wait_for(timeout=60_000)
@@ -981,7 +991,7 @@ def test_the_cell_sets_of_a_half_moved_to_the_whole_and_solved(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1062,7 +1072,7 @@ def test_a_profile_of_a_file_revolved_and_solved(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1101,7 +1111,7 @@ def test_a_step_that_releases_a_boundary_solved(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1178,7 +1188,7 @@ def test_a_section_switched_to_the_three_field_variation_solved(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1446,7 +1456,7 @@ def test_a_cartesian_constraint_ramped_and_recorded(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1502,7 +1512,7 @@ def test_a_cylindrical_constraint_turned_and_recorded(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1561,7 +1571,7 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1659,7 +1669,7 @@ def test_a_strain_energy_function_of_a_script_solved(url, page):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
@@ -1744,7 +1754,7 @@ def test_a_strain_based_function_of_a_script_solved(url, page, tmp_path):
 
     def command(text):
         name = text.split('"name": "')[1].split('"')[0]
-        line = page.get_by_label("Command", exact=True)
+        line = command_line(page)
         line.fill(text)
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)

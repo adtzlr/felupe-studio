@@ -1,4 +1,5 @@
-import { useRef, useState } from "preact/hooks";
+import { useRef } from "preact/hooks";
+import { withHint } from "../core/shortcuts";
 import type { ModelStore } from "../core/store";
 import type { CommandType } from "../core/validate";
 import { CommandLine } from "./CommandLine";
@@ -7,6 +8,7 @@ import { Icon } from "./icons";
 import type { AgentState } from "../agent/connection";
 import { type Runtime, runtimeError, runtimeText } from "./hooks";
 import type { Kept } from "./useSession";
+import { createSetting } from "./useSetting";
 
 const KEPT =
   "The project and its mesh files are kept in this browser only, so that a reload restores them. Save the project file to keep it elsewhere.";
@@ -85,10 +87,15 @@ function RuntimeStatus({
   onDetails?: () => void;
 }) {
   const error = runtimeError(runtime);
-  if (!error) return <span class="status-runtime">{runtimeText(runtime)}</span>;
+  if (!error)
+    return (
+      <span class="status-runtime">
+        <span class="status-text">{runtimeText(runtime)}</span>
+      </span>
+    );
   return (
     <span class="status-runtime error" title={error.message}>
-      {runtimeText(runtime)}
+      <span class="status-text">{runtimeText(runtime)}</span>
       {onDetails && (
         <>
           {" "}
@@ -163,6 +170,18 @@ function Status({
   );
 }
 
+/**
+ * Whether the command line is open (#527): closed by default, behind its button and
+ * Ctrl+K, so that the desktop has one bar below the view; kept in the browser.
+ */
+export const commandLine = createSetting("command-line", false);
+
+/** Open the command line and put the focus into it, e.g. with Ctrl+K (#527). */
+export function focusCommandLine() {
+  commandLine.set(true);
+  requestAnimationFrame(() => document.getElementById("command")?.focus());
+}
+
 export function Footer({
   store,
   runtime,
@@ -174,11 +193,10 @@ export function Footer({
   compact = false,
   onRuntimeDetails,
 }: Props) {
-  // the command line of a compact layout, behind its button (#378)
-  const [lineOpen, setLineOpen] = useState(false);
+  const [lineOpen, toggleLineOpen] = commandLine.use();
   const slot = useRef<HTMLDivElement>(null);
   const toggleLine = () => {
-    setLineOpen(!lineOpen);
+    toggleLineOpen();
     if (lineOpen || !slot.current) return;
     // shown and focused in the tap itself, so that a phone shows its keyboard
     slot.current.hidden = false;
@@ -186,42 +204,36 @@ export function Footer({
   };
   return (
     <footer class="footer">
-      <div class="command-line">
-        <div
-          ref={slot}
-          id="command-line"
-          class="command-slot"
-          hidden={compact && !lineOpen}
-        >
-          <CommandLine store={store} onSelect={onSelect} onOpen={onOpen} />
-        </div>
-        <Status
-          store={store}
-          runtime={runtime}
-          kept={kept}
-          agent={agent}
-          compact={compact}
-          onRuntimeDetails={onRuntimeDetails}
-        />
+      <div ref={slot} id="command-line" class="command-line" hidden={!lineOpen}>
+        <CommandLine store={store} onSelect={onSelect} onOpen={onOpen} />
       </div>
       <History
         store={store}
         selected={selected}
         onSelect={onSelect}
+        compact={compact}
         tools={
-          compact && (
-            <button
-              type="button"
-              class="icon-button"
-              aria-label="Command line"
-              aria-controls="command-line"
-              aria-expanded={lineOpen}
-              title="Type a command"
-              onClick={toggleLine}
-            >
-              <Icon name="terminal" />
-            </button>
-          )
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Command line"
+            aria-controls="command-line"
+            aria-expanded={lineOpen}
+            title={withHint("Type a command", "command-line")}
+            onClick={toggleLine}
+          >
+            <Icon name="terminal" />
+          </button>
+        }
+        status={
+          <Status
+            store={store}
+            runtime={runtime}
+            kept={kept}
+            agent={agent}
+            compact={compact}
+            onRuntimeDetails={onRuntimeDetails}
+          />
         }
       />
     </footer>
