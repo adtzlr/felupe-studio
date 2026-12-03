@@ -5,7 +5,7 @@ import { isZip } from "./files";
 
 const text = (s: string) => new TextEncoder().encode(s);
 const project = JSON.stringify({
-  schema_version: 3,
+  schema_version: 4,
   commands: [
     { command: "mesh.import", name: "bar", file: "bar.vtu" },
     { command: "mesh.import", name: "block", file: "block.msh" },
@@ -40,7 +40,7 @@ describe("project archives (#148)", () => {
 
   it("keep the scripts of meshes, also with the name of the FElupe script (#182)", async () => {
     const scripted = JSON.stringify({
-      schema_version: 3,
+      schema_version: 4,
       commands: [
         { command: "mesh.script", name: "spring", file: "spring.py" },
         { command: "mesh.script", name: "bar", file: "bar.py" },
@@ -61,7 +61,7 @@ describe("project archives (#148)", () => {
 
   it("keep the scripts of materials, also with the name of the FElupe script (ADR 0025)", async () => {
     const scripted = JSON.stringify({
-      schema_version: 3,
+      schema_version: 4,
       commands: [
         {
           command: "material.script",

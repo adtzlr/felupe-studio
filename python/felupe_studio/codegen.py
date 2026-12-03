@@ -85,8 +85,9 @@ def _blocks(markers):
 # functions of files (#424, #425), and of the linear solvers of jobs other
 # than SuperLU (#203) and in single precision (ADR 0016), of steps that switch
 # boundaries on and off (#393), of Cartesian constraints (#421), of the curves of
-# cylindrical constraints (#422), of the cell tags of made meshes (#438), and of
-# the contacts between bodies of a script with meshes of scripts (#462)
+# cylindrical constraints (#422), of the cell tags of made meshes (#438), of the
+# contacts between bodies of a script with meshes of scripts (#462), and of the jobs
+# that start from the end of another job (#572)
 BLOCKS = _blocks(
     {
         "mixed": "\n\n# --- embedded in generated scripts with mixed fields ---\n",
@@ -136,6 +137,10 @@ BLOCKS = _blocks(
             "\n\n# --- embedded in generated scripts with contacts and meshes of "
             "scripts ---\n"
         ),
+        "starts": (
+            "\n\n# --- embedded in generated scripts with jobs that start from "
+            "another one ---\n"
+        ),
     }
 )
 
@@ -158,6 +163,10 @@ HELPERS = (
     ("cartesian", lambda context: bool(context.get("cartesian.add"))),
     ("cylindrical", lambda context: jobs.cylindrical_curves(context)),
     ("present", lambda context: context.volumes and bool(context.bodycontacts)),
+    (
+        "starts",
+        lambda context: context.evaluate and jobs.restarts(context.get("job.add")),
+    ),
 )
 
 AXES = ("x", "y", "z")

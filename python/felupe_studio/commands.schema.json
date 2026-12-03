@@ -9,7 +9,7 @@
   "properties": {
     "schema_version": {
       "description": "Version of this schema.",
-      "const": 3
+      "const": 4
     },
     "commands": {
       "type": "array",
@@ -102,6 +102,7 @@
           "points_at",
           "present",
           "pypardiso",
+          "restored",
           "run_material_script",
           "run_mesh_script",
           "run_script",
@@ -111,6 +112,8 @@
           "solid_points",
           "solid_types",
           "spsolve",
+          "state_of",
+          "states",
           "surface_points",
           "tags_of",
           "vertex_region",
@@ -3950,7 +3953,7 @@
       }
     },
     "JobAdd": {
-      "description": "A job evaluating steps one after another (fem.Job). The jobs run in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials; the first one from the undeformed model (#564). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).",
+      "description": "A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).",
       "type": "object",
       "required": ["command", "name", "steps"],
       "additionalProperties": false,
@@ -3959,6 +3962,10 @@
           "const": "job.add"
         },
         "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "start": {
+          "description": "The job that this job starts from (a restart, #572): an earlier job, whose end state it takes, with its displacements, the state variables of its materials and the values of its boundaries. Without it, the job starts from the undeformed, unloaded model. Jobs that start from the same job are independent of each other.",
           "$ref": "#/$defs/Name"
         },
         "steps": {

@@ -115,10 +115,12 @@ def model(*steps, jobs=None, tets=True):
             },
         ]
     commands += steps
-    for name, names in jobs:
+    # every job from the end of the one before it (#572)
+    for (name, names), (before, _) in zip(jobs, [(None, None), *jobs], strict=False):
         job = {"command": "job.add", "name": name, "steps": names, "curve": "move"}
-        commands.append({**job, "tol": TOL})
-    return {"schema_version": 3, "commands": commands}
+        start = {"start": before} if before else {}
+        commands.append({**job, **start, "tol": TOL})
+    return {"schema_version": 4, "commands": commands}
 
 
 def step(name, start=None, end=None, **fields):

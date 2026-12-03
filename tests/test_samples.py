@@ -355,6 +355,9 @@ def bushing(cycle=True, twist=True, mullins=True):
     for c in document["commands"]:
         if c["command"] == "job.add" and not keep[c["name"]]:
             continue
+        if c["command"] == "job.add" and not keep.get(c.get("start"), True):
+            # without the job that it starts from: from the undeformed model (#572)
+            c.pop("start")
         if c["command"] == "material.add" and not mullins:
             c.pop("mullins", None)
         commands.append(c)

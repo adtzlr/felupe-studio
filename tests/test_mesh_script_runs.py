@@ -40,7 +40,7 @@ def fresh(tmp_path, monkeypatch):
 def document():
     steps = {"num": 2, "items": [{"target": "pull", "end": 0.2}]}
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "parameter.add", "name": "length", "value": 1.5},
             {"command": "parameter.add", "name": "cells", "value": 3, "integer": True},

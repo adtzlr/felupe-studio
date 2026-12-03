@@ -600,8 +600,8 @@ class BoundarySwitch(fem.Plugin):
     start of the step, or at the start of the job for the steps of ``job_start`` (of
     a boundary that was on then, its values then). A ramp of such a boundary in the
     step is relative to these values. A boundary that a step does not have is off:
-    FElupe frees its degrees of freedom. One plugin for all jobs, which continue one
-    after another."""
+    FElupe frees its degrees of freedom. One plugin for all jobs; a job that starts
+    from another one (#572) takes a copy of it at the end of that job."""
 
     def __init__(self, job_start=()):
         self.job_start = list(job_start)
@@ -728,3 +728,40 @@ def present(*items):
     a section without volume is None (#429, #462), since a section of one degenerate
     cell has no faces to touch."""
     return [item for item in items if item is not None]
+
+
+# --- embedded in generated scripts with jobs that start from another one ---
+def state_of(namespace, exclude=()):
+    """Return the state of a model, e.g. at the end of a job for the jobs that start
+    from it (#572): a copy of the objects of the script with their displacements, the
+    state variables of the solid bodies and the values of the boundaries. The copy
+    shares the meshes and the regions, which a job does not change; the modules, the
+    classes, the functions and the constants of the script (in upper case) are not
+    part of it, and neither are the names of ``exclude``."""
+    import copy
+    import types
+
+    skip = (types.ModuleType, type, types.FunctionType, types.BuiltinFunctionType)
+    objects, shared = {}, {}
+    for name, value in namespace.items():
+        if name.startswith("__") or name.isupper() or name in exclude:
+            continue
+        if isinstance(value, skip):
+            continue
+        objects[name] = value
+        if isinstance(value, (fem.Mesh, fem.MeshContainer, fem.Region)):
+            shared[id(value)] = value
+    return copy.deepcopy(objects, dict(shared)), shared
+
+
+def restored(state, exclude=()):
+    """Return the objects of a state of a model (#572) as a new copy, which replaces
+    those of the script: ``globals().update(restored(state, exclude=[...]))``. The
+    names of ``exclude`` keep their objects, e.g. the jobs evaluated before with their
+    curves. A state may be restored more than once, e.g. for two jobs that start from
+    the same job."""
+    import copy
+
+    objects, shared = state
+    objects = {name: value for name, value in objects.items() if name not in exclude}
+    return copy.deepcopy(objects, dict(shared))

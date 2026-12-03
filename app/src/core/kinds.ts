@@ -205,6 +205,8 @@ export const REFERENCES: Partial<
   // the curve of a job: a boundary (force-displacement), a point load or a
   // Cartesian or cylindrical constraint (#421, #422, checked by a rule)
   "job.add": {
+    // the job that a job starts from (#572), created before it
+    start: ["job", false],
     steps: ["step", true],
     curve: [["boundary", "load", "constraint"], false],
   },

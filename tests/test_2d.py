@@ -154,7 +154,7 @@ def pressure_document(analysis, select):
         },
         {"command": "job.add", "name": "job_1", "steps": ["step_1"], "curve": "sym_x"},
     ]
-    return {"schema_version": 3, "commands": commands}
+    return {"schema_version": 4, "commands": commands}
 
 
 @pytest.mark.parametrize("analysis", ["plane-strain", "axisymmetric"])

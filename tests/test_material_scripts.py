@@ -136,7 +136,7 @@ def test_the_helper_only_in_scripts_with_materials_of_files():
     for c in commands:
         if c["command"] == "material.script":
             c["parameters"] = ["mu"]
-    listed = codegen({"schema_version": 3, "commands": commands})
+    listed = codegen({"schema_version": 4, "commands": commands})
     assert '("material_constitutive.py", {"mu": mu})\n' in listed
     # a material of the registry instead: no helper
     for i, c in enumerate(commands):
@@ -148,7 +148,7 @@ def test_the_helper_only_in_scripts_with_materials_of_files():
                 "parameters": {"mu": "mu", "bulk": "bulk"},
             }
     assert "run_material_script" not in codegen(
-        {"schema_version": 3, "commands": commands}
+        {"schema_version": 4, "commands": commands}
     )
 
 

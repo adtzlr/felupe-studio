@@ -2,7 +2,7 @@
   {
     "name": "valid",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -118,7 +118,7 @@
   {
     "name": "unknown mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -236,7 +236,7 @@
   {
     "name": "wrong kind",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -354,7 +354,7 @@
   {
     "name": "unknown point set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -472,7 +472,7 @@
   {
     "name": "step with a cell set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -593,7 +593,7 @@
   {
     "name": "ramp of a point set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -711,7 +711,7 @@
   {
     "name": "unknown curve",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -827,9 +827,500 @@
     "notes": []
   },
   {
+    "name": "a job from the end of another one",
+    "document": {
+      "schema_version": 4,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "job.add",
+          "name": "job_2",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "start": "job_1"
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "a job from a later one",
+    "document": {
+      "schema_version": 4,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "start": "job_2"
+        },
+        {
+          "command": "job.add",
+          "name": "job_2",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "start": "job_1"
+        }
+      ]
+    },
+    "errors": [
+      "commands/12: job.add 'job_1' references unknown job 'job_2' in 'start'."
+    ],
+    "notes": []
+  },
+  {
+    "name": "a job from itself",
+    "document": {
+      "schema_version": 4,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "start": "job_1"
+        }
+      ]
+    },
+    "errors": [
+      "commands/12: job.add 'job_1' references unknown job 'job_1' in 'start'."
+    ],
+    "notes": []
+  },
+  {
+    "name": "a job from a step",
+    "document": {
+      "schema_version": 4,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "start": "step_1"
+        }
+      ]
+    },
+    "errors": [
+      "commands/12: 'step_1' in 'start' of 'job_1' is a step, not a job."
+    ],
+    "notes": []
+  },
+  {
     "name": "ramp of two items",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -949,7 +1440,7 @@
   {
     "name": "ramp of an unknown item",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1075,7 +1566,7 @@
   {
     "name": "ramp of an item twice",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1197,7 +1688,7 @@
   {
     "name": "control point pinned",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1332,7 +1823,7 @@
   {
     "name": "control point without stiffness",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1468,7 +1959,7 @@
   {
     "name": "constraint of a control point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1605,7 +2096,7 @@
   {
     "name": "constraint with a rotation point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1754,7 +2245,7 @@
   {
     "name": "constraint of a cell set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -1883,7 +2374,7 @@
   {
     "name": "step with a constraint",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2016,7 +2507,7 @@
   {
     "name": "point load ramped and recorded",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2149,7 +2640,7 @@
   {
     "name": "point load of a cell set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2277,7 +2768,7 @@
   {
     "name": "step with a load that is a boundary",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2398,7 +2889,7 @@
   {
     "name": "duplicate name",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2517,7 +3008,7 @@
   {
     "name": "mesh without tag",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2635,7 +3126,7 @@
   {
     "name": "mesh with cell type",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2752,7 +3243,7 @@
   {
     "name": "mesh with an own color",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -2869,7 +3360,7 @@
   {
     "name": "made mesh with an own color",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -3000,7 +3491,7 @@
   {
     "name": "section and cell set with an own color",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3118,7 +3609,7 @@
   {
     "name": "cell set of a made mesh with an own color",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -3249,7 +3740,7 @@
   {
     "name": "NeoHooke without bulk",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3366,7 +3857,7 @@
   {
     "name": "NeoHooke without bulk, isochoric part only",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3481,7 +3972,7 @@
   {
     "name": "NeoHooke with bulk, isochoric part only",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3599,7 +4090,7 @@
   {
     "name": "point set of a section",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3714,7 +4205,7 @@
   {
     "name": "point set of an unknown section",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3831,7 +4322,7 @@
   {
     "name": "NeoHooke with bulk",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -3947,7 +4438,7 @@
   {
     "name": "MooneyRivlin without bulk",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4065,7 +4556,7 @@
   {
     "name": "NeoHooke with bulk and u-p-J",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4184,7 +4675,7 @@
   {
     "name": "MooneyRivlin with bulk and u-p-J",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4304,7 +4795,7 @@
   {
     "name": "compressible material with u-p-J",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4423,7 +4914,7 @@
   {
     "name": "strain-based material with u-p-J",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4545,7 +5036,7 @@
   {
     "name": "Seth-Hill framework with a strain exponent",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4663,7 +5154,7 @@
   {
     "name": "strain-based material with u",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4779,7 +5270,7 @@
   {
     "name": "load case ramped and recorded",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -4900,7 +5391,7 @@
   {
     "name": "load case with the same axes",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5024,7 +5515,7 @@
   {
     "name": "load case without support",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5148,7 +5639,7 @@
   {
     "name": "keyword",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5266,7 +5757,7 @@
   {
     "name": "reserved name",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5384,7 +5875,7 @@
   {
     "name": "reserved prefix",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5502,7 +5993,7 @@
   {
     "name": "used before defined",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "job.add",
@@ -5621,7 +6112,7 @@
   {
     "name": "removed material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5730,7 +6221,7 @@
   {
     "name": "two merges",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5858,7 +6349,7 @@
   {
     "name": "ogden with fewer exponents than moduli",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -5982,7 +6473,7 @@
   {
     "name": "two model settings",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -6112,7 +6603,7 @@
   {
     "name": "face set of a cell set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -6239,7 +6730,7 @@
   {
     "name": "face set of a later section",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -6371,7 +6862,7 @@
   {
     "name": "pressure on a point set",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -6495,7 +6986,7 @@
   {
     "name": "parameters",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -6629,7 +7120,7 @@
   {
     "name": "symmetry planes",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -6754,7 +7245,7 @@
   {
     "name": "symmetry ramped",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -6883,7 +7374,7 @@
   {
     "name": "symmetry as a curve",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -7008,7 +7499,7 @@
   {
     "name": "symmetry planes of a load case",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -7140,7 +7631,7 @@
   {
     "name": "symmetry planes twice",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -7281,7 +7772,7 @@
   {
     "name": "2d model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -7416,7 +7907,7 @@
   {
     "name": "2d model with z components",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -7624,7 +8115,7 @@
   {
     "name": "2d model with a rotation point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -7790,7 +8281,7 @@
   {
     "name": "2d model with control points out of the plane",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -7965,7 +8456,7 @@
   {
     "name": "rigid surfaces",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8135,7 +8626,7 @@
   {
     "name": "reference points on planes of point sets",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8303,7 +8794,7 @@
   {
     "name": "rigid surface problems",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8486,7 +8977,7 @@
   {
     "name": "contacts",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8652,7 +9143,7 @@
   {
     "name": "contact problems",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8835,7 +9326,7 @@
   {
     "name": "contacts between bodies",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -8974,7 +9465,7 @@
   {
     "name": "contact between bodies problems",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -9132,7 +9623,7 @@
   {
     "name": "contact between bodies of the third medium",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -9255,7 +9746,7 @@
   {
     "name": "friction of contacts between bodies",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -9392,7 +9883,7 @@
   {
     "name": "friction with an iterative method of symmetric matrices",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -9601,7 +10092,7 @@
   {
     "name": "2d model with a contact",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -9752,7 +10243,7 @@
   {
     "name": "2d model with rigid surfaces",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -9978,7 +10469,7 @@
   {
     "name": "2d cells",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -10105,7 +10596,7 @@
   {
     "name": "a cell set of 2d cells in a 3d model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -10225,7 +10716,7 @@
   {
     "name": "parameter out of its range",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -10349,7 +10840,7 @@
   {
     "name": "parameter below its range",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -10473,7 +10964,7 @@
   {
     "name": "parameter with an empty range",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -10598,7 +11089,7 @@
   {
     "name": "integer parameter with fractions",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -10726,7 +11217,7 @@
   {
     "name": "mesh script",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -10842,7 +11333,7 @@
   {
     "name": "mesh script with a parameter that is none",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.script",
@@ -10970,7 +11461,7 @@
   {
     "name": "material script",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -11104,7 +11595,7 @@
   {
     "name": "material script with a parameter that is none",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -11226,7 +11717,7 @@
   {
     "name": "strain energy function",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -11360,7 +11851,7 @@
   {
     "name": "strain energy function with given arguments",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -11484,7 +11975,7 @@
   {
     "name": "strain energy function with the arguments of the Mullins effect",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -11612,7 +12103,7 @@
   {
     "name": "strain energy function with an unknown parameter",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -11731,7 +12222,7 @@
   {
     "name": "strain-based function",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -11878,7 +12369,7 @@
   {
     "name": "strain-based function with given arguments",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12004,7 +12495,7 @@
   {
     "name": "parameter with a name of the script",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -12127,7 +12618,7 @@
   {
     "name": "several errors",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12246,7 +12737,7 @@
   {
     "name": "values per component",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12373,7 +12864,7 @@
   {
     "name": "boundary with too many values",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12495,7 +12986,7 @@
   {
     "name": "boundary with too few values",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12619,7 +13110,7 @@
   {
     "name": "ramp with too many values",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -12740,7 +13231,7 @@
   {
     "name": "expressions of parameters",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -12872,7 +13363,7 @@
   {
     "name": "expression with an unknown parameter",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13006,7 +13497,7 @@
   {
     "name": "expression that is not valid",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13140,7 +13631,7 @@
   {
     "name": "expression with an unknown function",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13274,7 +13765,7 @@
   {
     "name": "expression with too few arguments",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13408,7 +13899,7 @@
   {
     "name": "expression without a finite value",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13542,7 +14033,7 @@
   {
     "name": "expression of an integer that is not an integer",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13676,7 +14167,7 @@
   {
     "name": "expression out of the bounds",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13810,7 +14301,7 @@
   {
     "name": "expressions with two problems",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -13945,7 +14436,7 @@
   {
     "name": "expression problems before references",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14079,7 +14570,7 @@
   {
     "name": "derived parameters",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14228,7 +14719,7 @@
   {
     "name": "derived parameter in a cycle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14379,7 +14870,7 @@
   {
     "name": "derived parameter of itself",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14518,7 +15009,7 @@
   {
     "name": "derived parameter with an unknown name",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14657,7 +15148,7 @@
   {
     "name": "derived parameter that is not valid",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14796,7 +15287,7 @@
   {
     "name": "derived integer parameter that is not an integer",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -14936,7 +15427,7 @@
   {
     "name": "a derived parameter of a derived parameter with a problem",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -15080,7 +15571,7 @@
   {
     "name": "expressions and a reference problem",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -15214,7 +15705,7 @@
   {
     "name": "ramp of a load case with values",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -15344,7 +15835,7 @@
   {
     "name": "a cube made by a tool",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -15474,7 +15965,7 @@
   {
     "name": "a cell set of a line mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -15595,7 +16086,7 @@
   {
     "name": "a cell set of a point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -15714,7 +16205,7 @@
   {
     "name": "a cell set of a rectangle in a 3D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -15844,7 +16335,7 @@
   {
     "name": "a rectangle in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -15975,7 +16466,7 @@
   {
     "name": "a cell set of a cube in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -16112,7 +16603,7 @@
   {
     "name": "tags of a made mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -16247,7 +16738,7 @@
   {
     "name": "a cube with b not larger than a",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -16379,7 +16870,7 @@
   {
     "name": "a line with b not larger than a",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -16501,7 +16992,7 @@
   {
     "name": "a circle in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -16630,7 +17121,7 @@
   {
     "name": "a triangle in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -16762,7 +17253,7 @@
   {
     "name": "a cell set of a circle in a 3D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -16890,7 +17381,7 @@
   {
     "name": "a circle of overlapping quarters",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -17022,7 +17513,7 @@
   {
     "name": "a triangle with clockwise corners",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -17156,7 +17647,7 @@
   {
     "name": "a triangle with corners on a line",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -17290,7 +17781,7 @@
   {
     "name": "a circle with expressions",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -17435,7 +17926,7 @@
   {
     "name": "a cube with expressions",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -17581,7 +18072,7 @@
   {
     "name": "a block expanded from a rectangle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -17720,7 +18211,7 @@
   {
     "name": "expand of a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -17864,7 +18355,7 @@
   {
     "name": "an operation of an imported mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -17989,7 +18480,7 @@
   {
     "name": "a stack of an imported half and its mirror",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -18126,7 +18617,7 @@
   {
     "name": "a mesh of a script moved",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.script",
@@ -18251,7 +18742,7 @@
   {
     "name": "a mesh of a script mirrored in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -18380,7 +18871,7 @@
   {
     "name": "expand of an imported mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -18507,7 +18998,7 @@
   {
     "name": "a profile of a file revolved",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -18634,7 +19125,7 @@
   {
     "name": "a profile of a script expanded",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.script",
@@ -18760,7 +19251,7 @@
   {
     "name": "the tags of a stack of an imported half and its mirror",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -18900,7 +19391,7 @@
   {
     "name": "the tags of a profile of a file revolved",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19030,7 +19521,7 @@
   {
     "name": "the tags of a mesh of a script moved",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.script",
@@ -19158,7 +19649,7 @@
   {
     "name": "the tags of a mirror of a mesh without a tag",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19288,7 +19779,7 @@
   {
     "name": "the tags of a stack of an imported mesh and a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19441,7 +19932,7 @@
   {
     "name": "the tags of a stack of two meshes without a tag",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19583,7 +20074,7 @@
   {
     "name": "a stack of an imported mesh of tetrahedrons and a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19733,7 +20224,7 @@
   {
     "name": "a stack of an imported mesh and a rectangle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -19879,7 +20370,7 @@
   {
     "name": "revolve of an embedded rectangle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -20032,7 +20523,7 @@
   {
     "name": "a rectangle moved along z",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -20175,7 +20666,7 @@
   {
     "name": "a rectangle rotated about x",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -20318,7 +20809,7 @@
   {
     "name": "a cube rotated about a center of two coordinates",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -20466,7 +20957,7 @@
   {
     "name": "a cube mirrored at a plane",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -20608,7 +21099,7 @@
   {
     "name": "a face filled between two lines in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -20774,7 +21265,7 @@
   {
     "name": "a face filled between lines of other points",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -20943,7 +21434,7 @@
   {
     "name": "a rectangle extruded along a path",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -21123,7 +21614,7 @@
   {
     "name": "a rectangle extruded along a path to an end section",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -21334,7 +21825,7 @@
   {
     "name": "an extrusion of a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -21538,7 +22029,7 @@
   {
     "name": "an extrusion along a rectangle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -21739,7 +22230,7 @@
   {
     "name": "an extrusion to an end section of a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -21944,7 +22435,7 @@
   {
     "name": "an extrusion of a rectangle in the plane of its path",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -22125,7 +22616,7 @@
   {
     "name": "a rectangle triangulated in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -22265,7 +22756,7 @@
   {
     "name": "a cube triangulated",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -22404,7 +22895,7 @@
   {
     "name": "a rectangle in space triangulated",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -22554,7 +23045,7 @@
   {
     "name": "a line triangulated",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -22715,7 +23206,7 @@
   {
     "name": "a triangulation of triangles",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -22862,7 +23353,7 @@
   {
     "name": "a rectangle subdivided in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -23002,7 +23493,7 @@
   {
     "name": "a cube subdivided",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -23141,7 +23632,7 @@
   {
     "name": "a cube of tetrahedrons subdivided",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -23289,7 +23780,7 @@
   {
     "name": "a line subdivided",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -23450,7 +23941,7 @@
   {
     "name": "runouts of a rectangle",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -23600,7 +24091,7 @@
   {
     "name": "runouts with values of the wrong number",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -23748,7 +24239,7 @@
   {
     "name": "a profile of rectangles stacked in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -23910,7 +24401,7 @@
   {
     "name": "a profile of rectangles stacked and revolved",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -24081,7 +24572,7 @@
   {
     "name": "a stack of a rectangle and a cube",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -24244,7 +24735,7 @@
   {
     "name": "an operation of a later mesh",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -24388,7 +24879,7 @@
   {
     "name": "a cube with a number of points that is not an integer",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -24536,7 +25027,7 @@
   {
     "name": "the mullins effect",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -24657,7 +25148,7 @@
   {
     "name": "the mullins effect of expressions",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -24794,7 +25285,7 @@
   {
     "name": "the mullins effect without softening",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -24933,7 +25424,7 @@
   {
     "name": "a repeated step",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25065,7 +25556,7 @@
   {
     "name": "a repeated unknown step",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25199,7 +25690,7 @@
   {
     "name": "a repeated cell set as a step",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25333,7 +25824,7 @@
   {
     "name": "a step that releases a boundary",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25459,7 +25950,7 @@
   {
     "name": "a step that switches a boundary on again",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25587,7 +26078,7 @@
   {
     "name": "a curve that is off in two steps",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25722,7 +26213,7 @@
   {
     "name": "a step that ramps a boundary that is off",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25845,7 +26336,7 @@
   {
     "name": "a step with an unknown boundary",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -25968,7 +26459,7 @@
   {
     "name": "a step with a point set as a boundary",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26091,7 +26582,7 @@
   {
     "name": "a step with a load case and a symmetry plane",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26226,7 +26717,7 @@
   {
     "name": "a step without boundaries",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26350,7 +26841,7 @@
   {
     "name": "a step without constraints and loads",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26468,7 +26959,7 @@
   {
     "name": "Cartesian constraint ramped and recorded",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26608,7 +27099,7 @@
   {
     "name": "Cartesian constraint ramped per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -26774,7 +27265,7 @@
   {
     "name": "Cartesian constraint without e2",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -26903,7 +27394,7 @@
   {
     "name": "Cartesian constraint with a base vector of zero length",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27040,7 +27531,7 @@
   {
     "name": "Cartesian constraint with base vectors not orthogonal",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27176,7 +27667,7 @@
   {
     "name": "Cartesian constraint with a value per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27316,7 +27807,7 @@
   {
     "name": "Cartesian constraint ramped with values per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27461,7 +27952,7 @@
   {
     "name": "Cartesian constraint off in a step that ramps it",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27615,7 +28106,7 @@
   {
     "name": "Cartesian constraint of a control point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27760,7 +28251,7 @@
   {
     "name": "Cartesian constraint along a rotated direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -27894,7 +28385,7 @@
   {
     "name": "ramp of a multi-point constraint",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -28027,7 +28518,7 @@
   {
     "name": "curve of a multi-point constraint",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -28156,7 +28647,7 @@
   {
     "name": "Cartesian constraint in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -28301,7 +28792,7 @@
   {
     "name": "Cartesian constraint with e1 in z in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -28447,7 +28938,7 @@
   {
     "name": "Cartesian constraint with e2 in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -28598,7 +29089,7 @@
   {
     "name": "Cartesian constraint of direction 3 in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -28744,7 +29235,7 @@
   {
     "name": "cylindrical constraint ramped and recorded",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -28883,7 +29374,7 @@
   {
     "name": "cylindrical constraint ramped per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "parameter.add",
@@ -29049,7 +29540,7 @@
   {
     "name": "cylindrical constraint about z through the origin",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29173,7 +29664,7 @@
   {
     "name": "cylindrical constraint with an axis of zero length",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29309,7 +29800,7 @@
   {
     "name": "cylindrical constraint with a value per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29449,7 +29940,7 @@
   {
     "name": "cylindrical constraint ramped with values per direction",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29594,7 +30085,7 @@
   {
     "name": "cylindrical constraint off in a step that ramps it",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29748,7 +30239,7 @@
   {
     "name": "cylindrical constraint of a control point",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -29893,7 +30384,7 @@
   {
     "name": "cylindrical constraint in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30038,7 +30529,7 @@
   {
     "name": "cylindrical constraint about z in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30187,7 +30678,7 @@
   {
     "name": "cylindrical constraint with a center in z in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30333,7 +30824,7 @@
   {
     "name": "cylindrical constraint with an axis not z in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30484,7 +30975,7 @@
   {
     "name": "cylindrical constraint of z in a 2D model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30630,7 +31121,7 @@
   {
     "name": "cylindrical constraint in an axisymmetric model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "model.settings",
@@ -30776,7 +31267,7 @@
   {
     "name": "formulation u with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -30893,7 +31384,7 @@
   {
     "name": "formulation u with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31009,7 +31500,7 @@
   {
     "name": "formulation u with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31125,7 +31616,7 @@
   {
     "name": "formulation u with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31241,7 +31732,7 @@
   {
     "name": "formulation u-p-J with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31357,7 +31848,7 @@
   {
     "name": "formulation u-p-J with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31476,7 +31967,7 @@
   {
     "name": "formulation u-p-J with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31595,7 +32086,7 @@
   {
     "name": "formulation u-p-J with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31714,7 +32205,7 @@
   {
     "name": "formulation u-p-J-condensed with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31830,7 +32321,7 @@
   {
     "name": "formulation u-p-J-condensed with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -31949,7 +32440,7 @@
   {
     "name": "formulation u-p-J-condensed with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32068,7 +32559,7 @@
   {
     "name": "formulation u-p-J-condensed with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32187,7 +32678,7 @@
   {
     "name": "formulation u-p-J-mixed with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32303,7 +32794,7 @@
   {
     "name": "formulation u-p-J-mixed with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32422,7 +32913,7 @@
   {
     "name": "formulation u-p-J-mixed with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32541,7 +33032,7 @@
   {
     "name": "formulation u-p-J-mixed with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32660,7 +33151,7 @@
   {
     "name": "formulation u-p-J-three-field with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32777,7 +33268,7 @@
   {
     "name": "formulation u-p-J-three-field with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -32893,7 +33384,7 @@
   {
     "name": "formulation u-p-J-three-field with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33009,7 +33500,7 @@
   {
     "name": "formulation u-p-J-three-field with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33125,7 +33616,7 @@
   {
     "name": "formulation u-isochoric with an incompressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33240,7 +33731,7 @@
   {
     "name": "formulation u-isochoric with a material with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33358,7 +33849,7 @@
   {
     "name": "formulation u-isochoric with a compressible material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33476,7 +33967,7 @@
   {
     "name": "formulation u-isochoric with a strain-based material",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33594,7 +34085,7 @@
   {
     "name": "formulation u with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33707,7 +34198,7 @@
   {
     "name": "formulation u with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33823,7 +34314,7 @@
   {
     "name": "formulation u with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -33941,7 +34432,7 @@
   {
     "name": "formulation u with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34058,7 +34549,7 @@
   {
     "name": "formulation u with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34174,7 +34665,7 @@
   {
     "name": "formulation u-p-J with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34290,7 +34781,7 @@
   {
     "name": "formulation u-p-J with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34405,7 +34896,7 @@
   {
     "name": "formulation u-p-J with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34522,7 +35013,7 @@
   {
     "name": "formulation u-p-J with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34642,7 +35133,7 @@
   {
     "name": "formulation u-p-J with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34761,7 +35252,7 @@
   {
     "name": "formulation u-p-J-condensed with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34877,7 +35368,7 @@
   {
     "name": "formulation u-p-J-condensed with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -34992,7 +35483,7 @@
   {
     "name": "formulation u-p-J-condensed with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35109,7 +35600,7 @@
   {
     "name": "formulation u-p-J-condensed with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35229,7 +35720,7 @@
   {
     "name": "formulation u-p-J-condensed with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35348,7 +35839,7 @@
   {
     "name": "formulation u-p-J-mixed with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35464,7 +35955,7 @@
   {
     "name": "formulation u-p-J-mixed with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35579,7 +36070,7 @@
   {
     "name": "formulation u-p-J-mixed with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35696,7 +36187,7 @@
   {
     "name": "formulation u-p-J-mixed with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35816,7 +36307,7 @@
   {
     "name": "formulation u-p-J-mixed with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -35935,7 +36426,7 @@
   {
     "name": "formulation u-p-J-three-field with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36048,7 +36539,7 @@
   {
     "name": "formulation u-p-J-three-field with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36164,7 +36655,7 @@
   {
     "name": "formulation u-p-J-three-field with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36282,7 +36773,7 @@
   {
     "name": "formulation u-p-J-three-field with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36399,7 +36890,7 @@
   {
     "name": "formulation u-p-J-three-field with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36515,7 +37006,7 @@
   {
     "name": "formulation u-isochoric with a material of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36630,7 +37121,7 @@
   {
     "name": "formulation u-isochoric with a material of a file without a volumetric part",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36744,7 +37235,7 @@
   {
     "name": "formulation u-isochoric with a strain energy function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36860,7 +37351,7 @@
   {
     "name": "formulation u-isochoric with a strain energy function of a file with a bulk modulus",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -36979,7 +37470,7 @@
   {
     "name": "formulation u-isochoric with a strain-based function of a file",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",

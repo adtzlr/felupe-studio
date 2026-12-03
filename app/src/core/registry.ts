@@ -1117,6 +1117,11 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     tab: "steps",
     prefix: "job",
     fields: {
+      start: {
+        label: "Start from",
+        hint: "An earlier job, whose end state this job takes: the displacements, the state variables of the materials and the values of the boundaries",
+        placeholder: "undeformed model",
+      },
       steps: { label: "Steps" },
       curve: {
         label: "Curve",

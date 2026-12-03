@@ -317,7 +317,7 @@ export function useProject(options: Options) {
   const [confirmNew, setConfirmNew] = useState(false);
   const newProject = () => {
     jobs?.forget();
-    store.load({ schema_version: SCHEMA_VERSION as 3, commands: [] });
+    store.load({ schema_version: SCHEMA_VERSION as 4, commands: [] });
     files.clear();
     setFresh(true);
     setFileName(`untitled${SUFFIX}`);

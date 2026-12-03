@@ -262,7 +262,7 @@ def test_strain_exponent_only_with_seth_hill():
 
     def document(**material):
         return {
-            "schema_version": 3,
+            "schema_version": 4,
             "commands": [
                 {
                     "command": "material.add",
@@ -294,7 +294,7 @@ def test_models_with_the_mullins_effect():
     for name in MODELS:
         parameters = {p.key: p.default for p in models()[name].parameters if p.default}
         material = {**rubber, "model": name, "parameters": parameters}
-        document = {"schema_version": 3, "commands": [material]}
+        document = {"schema_version": 4, "commands": [material]}
         assert bool(schema_errors(document)) == (name not in MULLINS), name
 
 

@@ -205,6 +205,8 @@ def bushing():
         for c in document["commands"]
         if not (c["command"] == "job.add" and c["name"] == "cycle")
     ]
+    # without cycle, twist starts from the undeformed model (#572)
+    next(c for c in document["commands"] if c["name"] == "twist").pop("start")
     return folder, document
 
 

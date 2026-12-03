@@ -1030,7 +1030,7 @@ describe("an extrusion of meshes (#516)", () => {
     parameters,
   });
   const document = {
-    schema_version: 3,
+    schema_version: 4,
     commands: [
       mesh("flat", "Rectangle", { a: [1.5, 0.5], b: [2.5, 1.5], n: [3, 3] }),
       mesh("section", "embed", { value: 0 }, ["flat"]),

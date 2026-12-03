@@ -92,14 +92,14 @@ describe("the values of the expressions (#242)", () => {
     expect(renameReferences(commands[3], "height", "h")).toMatchObject({
       value: ["0.1 * h", 0],
     });
-    const store = new ModelStore({ schema_version: 3, commands });
+    const store = new ModelStore({ schema_version: 4, commands });
     store.update("height", { ...commands[0], name: "h" } as Command);
     expect(store.get("top")).toMatchObject({ select: { value: "h" } });
     expect(store.issues).toEqual([]);
   });
 
   it("is the same list for the same commands in the store", () => {
-    const store = new ModelStore({ schema_version: 3, commands });
+    const store = new ModelStore({ schema_version: 4, commands });
     expect(store.resolved).toBe(store.resolved);
     expect(store.getResolved("top")).toMatchObject({ select: { value: 10 } });
   });

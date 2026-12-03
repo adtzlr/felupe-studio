@@ -5,6 +5,9 @@ switches on, at the start of the step or of the job (``switched_on``)."""
 
 import contextlib
 import io
+import json
+import shutil
+import subprocess
 
 import felupe as fem
 import numpy as np
@@ -35,7 +38,7 @@ def bar(*steps, jobs=None, push=False):
         "force": [PUSH / 9, 0, 0],
     }
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {
                 "command": "mesh.generate",
@@ -86,14 +89,12 @@ def bar(*steps, jobs=None, push=False):
     }
 
 
-def job(name, steps, curve="move"):
-    return {
-        "command": "job.add",
-        "name": name,
-        "steps": steps,
-        "curve": curve,
-        "tol": TOL,
-    }
+def job(name, steps, curve="move", start=None):
+    """A job of the steps, from the end of ``start`` (#572) or undeformed."""
+    command = {"command": "job.add", "name": name, "steps": steps, "curve": curve}
+    if start is not None:
+        command["start"] = start
+    return {**command, "tol": TOL}
 
 
 def step(name, *items, num=2, **fields):
@@ -313,7 +314,10 @@ def test_the_values_at_the_start_of_a_later_job():
             step("pull", ("move", 0, 0.5)),
             step("release", boundaries=["fixed"]),
             step("back", switched_on=switched_on),
-            jobs=[job("job_1", ["pull"]), job("job_2", ["release", "back"])],
+            jobs=[
+                job("job_1", ["pull"]),
+                job("job_2", ["release", "back"], start="job_1"),
+            ],
         )
 
     x, y = curve(run(jobs("job")), "job_2")
@@ -407,3 +411,90 @@ def test_a_cutback_of_the_ramp_of_a_switched_on_boundary(switched_on):
     x, y = curve(namespace)
     np.testing.assert_allclose(x, expected[0], atol=1e-10)
     np.testing.assert_allclose(y, expected[1], atol=1e-8)
+
+
+def branches():
+    """The bar pulled to 0.5 (``pull``), then on to 1.0 by two jobs from its end
+    (``on`` and ``again``, #572), and pulled once more from the undeformed model
+    (``fresh``)."""
+    return bar(
+        step("pull", ("move", 0, 0.5)),
+        step("further", ("move", 0.5, 1.0)),
+        jobs=[
+            job("pull_job", ["pull"]),
+            job("on", ["further"], start="pull_job"),
+            job("again", ["further"], start="pull_job"),
+            job("fresh", ["pull"]),
+        ],
+    )
+
+
+def test_jobs_from_the_same_job_and_from_the_undeformed_model(tmp_path):
+    # a job takes the end state of the job that it starts from (#572), so two jobs
+    # from the same job have the same curve, and a job without a start that of the
+    # first job, from the undeformed model
+    document = branches()
+    script = codegen(document)
+    assert (
+        'states = {"undeformed model": state_of(globals())}\n'
+        "pull_job.evaluate(x0=field, tol=1e-10)\n"
+        'states["pull_job"] = state_of(globals())\n'
+        "# on from the end of pull_job\n"
+        "on.evaluate(x0=field, tol=1e-10)\n"
+        "# again from the end of pull_job\n"
+        'globals().update(restored(states["pull_job"], exclude=["pull_job", "on"]))\n'
+        "again.evaluate(x0=field, tol=1e-10)\n"
+        "# fresh from the undeformed model\n"
+        "globals().update(\n"
+        '    restored(states["undeformed model"], exclude=["pull_job", "on", "again"])'
+        "\n"
+        ")\n"
+        "fresh.evaluate(x0=field, tol=1e-10)\n"
+    ) in script
+    namespace = run(document)
+    on, again = curve(namespace, "on"), curve(namespace, "again")
+    np.testing.assert_allclose(on, again, rtol=0, atol=1e-12)
+    assert on[0][0] == pytest.approx(0.5) and on[0][-1] == pytest.approx(1.0)
+    # the jobs evaluated before keep their curves
+    np.testing.assert_allclose(curve(namespace, "fresh"), curve(namespace, "pull_job"))
+    assert curve(namespace, "pull_job")[0][-1] == pytest.approx(0.5)
+    # the script passes ruff, like those of #308
+    path = tmp_path / "script.py"
+    path.write_text(script, encoding="utf-8")
+    ruff = shutil.which("ruff")
+    if ruff is not None:
+        fmt = [ruff, "format", "--isolated", "--check", str(path)]
+        assert subprocess.run(fmt, capture_output=True).returncode == 0
+        check = [ruff, "check", "--isolated", "--select", "E,F,W,I", str(path)]
+        assert subprocess.run(check, capture_output=True).returncode == 0
+
+
+def test_jobs_from_another_job_in_the_runner():
+    # the runner of the app has the same starts as the script (#572), and the results
+    # of a job stay those of its own run
+    from felupe_studio import results, runner
+
+    document = branches()
+    with contextlib.redirect_stdout(io.StringIO()):
+        ran = runner.run(document)
+    namespace = run(document)
+    for name in ("pull_job", "on", "again", "fresh"):
+        x, y = (np.array(ran[name][k])[:, 0] for k in ("x", "y"))
+        np.testing.assert_allclose(x, curve(namespace, name)[0], atol=1e-12)
+        np.testing.assert_allclose(y, curve(namespace, name)[1], atol=1e-12)
+    # the last substep of a job shows its own displacements
+    for name, end in (("on", 1.0), ("fresh", 0.5)):
+        meta, _ = results.scene(name, ran[name]["substeps"], "displacement_x")
+        assert json.loads(meta)["range"][1] == pytest.approx(end)
+
+
+def test_a_chain_of_jobs_has_no_states():
+    # every job from the end of the one before it: no copies of the model (#572)
+    document = bar(
+        step("pull", ("move", 0, 0.5)),
+        step("further", ("move", 0.5, 1.0)),
+        jobs=[job("job_1", ["pull"]), job("job_2", ["further"], start="job_1")],
+    )
+    script = codegen(document)
+    assert "states" not in script and "def state_of" not in script
+    assert "# job_2 from the end of job_1\njob_2.evaluate(" in script

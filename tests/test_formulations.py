@@ -182,7 +182,7 @@ def test_the_documents_of_today_stay_valid():
     section = {"command": "section.add", "name": "s", "cellset": "c", "material": "m"}
 
     def document(**fields):
-        return {"schema_version": 3, "commands": [{**section, **fields}]}
+        return {"schema_version": 4, "commands": [{**section, **fields}]}
 
     assert schema_errors(document(formulation="u")) == []
     assert schema_errors(document(formulation="u-isochoric")) == []

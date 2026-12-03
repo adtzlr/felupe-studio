@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fixture from "../../../tests/data/two_sections.json";
 import type { CheckReport } from "./checks";
 import type { Command, CommandList } from "./commands";
-import { deriveTree, startOf, type TreeNode } from "./tree";
+import { deriveTree, type TreeNode } from "./tree";
 import { validate } from "./validate";
 
 const commands = (fixture as CommandList).commands;
@@ -139,10 +139,10 @@ describe("deriveTree", () => {
           }
         : c,
     ) as Command[];
-    // a job starts from the end of the job before it (#564)
+    // a job from the end of another one (#572), or from the undeformed model
     const second = [
       ...commands,
-      { command: "job.add", name: "job_2", steps: ["step_1"] },
+      { command: "job.add", name: "job_2", start: "job_1", steps: ["step_1"] },
       { command: "job.add", name: "job_3", steps: ["step_1"] },
     ] as Command[];
     expect(find(deriveTree(second), "job_1")!.detail).toBe(
@@ -151,8 +151,7 @@ describe("deriveTree", () => {
     expect(find(deriveTree(second), "job_2")!.detail).toBe(
       "step_1 · from end of job_1",
     );
-    expect(startOf("job_3", second)).toBe("job_2");
-    expect(startOf("job_1", second)).toBeUndefined();
+    expect(find(deriveTree(second), "job_3")!.detail).toBe("step_1");
     // with the linear solver (#203)
     expect(find(deriveTree(jobs), "job_1")!.detail).toBe(
       "step_1 · cutback · minres, rtol 5e-4 · tol 0.05 · maxiter 30",

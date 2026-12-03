@@ -148,6 +148,7 @@ describe("fieldSpecs", () => {
     ]);
     expect(summary("job.add", find("job_1"))).toEqual([
       "name:name*",
+      "start:reference",
       "steps:reference*",
       "curve:reference",
       "tol:number",
@@ -740,6 +741,28 @@ describe("drafts", () => {
     expect(schemaAccepts(draft([3, 1, 2]))).toBe(true);
     for (const ids of [[], [1, 1], [1.5], [-1]])
       expect(schemaAccepts(draft(ids))).toBe(false);
+  });
+
+  it("offers the jobs to start from, not those that start from it (#572)", () => {
+    const job = commands.find((c) => c.name === "job_1")!;
+    const jobs = [
+      ...commands,
+      { ...job, name: "job_2", start: "job_1" },
+      { ...job, name: "job_3" },
+    ] as Command[];
+    const spec = fieldSpecs("job.add", job as unknown as Draft).find(
+      (s) => s.key === "start",
+    )!;
+    expect(spec).toMatchObject({ required: false, label: "Start from" });
+    const context = { commands: jobs, editing: "job_1" };
+    expect(offered(spec, job as unknown as Draft, context)).toEqual(["job_3"]);
+    // a later job as the start: the store moves the job and those from it behind
+    const store = new ModelStore();
+    store.load({ schema_version: 4, commands: jobs } as CommandList);
+    store.update("job_1", { ...job, start: "job_3" } as Command);
+    expect(
+      store.commands.filter((c) => c.command === "job.add").map((c) => c.name),
+    ).toEqual(["job_3", "job_1", "job_2"]);
   });
 
   it("offers all objects of a kind, also the ones created later (#80)", () => {

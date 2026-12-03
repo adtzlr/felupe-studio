@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "commands": [
     {
       "command": "mesh.import",
@@ -136,6 +136,7 @@
     {
       "command": "job.add",
       "name": "job_2",
+      "start": "job_1",
       "steps": [
         "release",
         "back"

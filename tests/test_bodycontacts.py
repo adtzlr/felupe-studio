@@ -407,7 +407,7 @@ def blocks(number):
         },
         {"command": "job.add", "name": "job", "steps": ["pull"], "curve": "move"},
     ]
-    return {"schema_version": 3, "commands": commands}
+    return {"schema_version": 4, "commands": commands}
 
 
 @pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
