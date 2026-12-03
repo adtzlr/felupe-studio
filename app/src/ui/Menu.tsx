@@ -2,7 +2,8 @@
 // sections. Keyboard: Enter, Space or ↓ open it on the first item, ↑ on the last;
 // ↑/↓, Home and End move, Esc and Tab close it. The same list is the context menu
 // of the browser (#138), at the pointer or at a row. Items with a state are a choice
-// of one, e.g. of the theme (#375). Every menu stays inside the window (#402).
+// of one, e.g. of the theme (#375), or switches, e.g. of the view (#530). Every menu
+// stays inside the window (#402).
 import { type ComponentChildren, Fragment } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./icons";
@@ -21,6 +22,11 @@ export interface MenuItem {
   href?: string;
   /** The item is a choice of one of its section (`menuitemradio`), chosen or not. */
   checked?: boolean;
+  /**
+   * The item is a switch of its own (`menuitemcheckbox`), e.g. a setting of the view
+   * (#530), on when `checked`.
+   */
+  toggle?: boolean;
 }
 
 export interface MenuSection {
@@ -38,10 +44,11 @@ interface Props {
   title?: string;
   /**
    * "text" for a menu of the menu bar, "icon" for an icon button, "ribbon" for a
-   * button of the ribbon (#136), whose menu is placed in the window, as the ribbon
-   * may scroll.
+   * button of the ribbon (#136), "toolbar" for a button of the toolbar of a view
+   * (#530); the menus of the last two are placed in the window, as their rows may
+   * scroll.
    */
-  kind: "text" | "icon" | "ribbon";
+  kind: "text" | "icon" | "ribbon" | "toolbar";
   sections: MenuSection[];
   /** Show the hints of the items as a second line (otherwise as tooltips). */
   hints?: boolean;
@@ -243,7 +250,9 @@ function MenuList({
                 role:
                   item.checked === undefined
                     ? ("menuitem" as const)
-                    : ("menuitemradio" as const),
+                    : item.toggle
+                      ? ("menuitemcheckbox" as const)
+                      : ("menuitemradio" as const),
                 "aria-checked": item.checked,
                 class: "menu-item",
                 tabIndex: -1,
@@ -300,9 +309,12 @@ export function Menu({
   const trigger = useRef<HTMLButtonElement>(null);
   const id = menuId(label);
 
-  /** Open the menu, below the button of the ribbon in the window. */
+  // the menus of the rows that scroll, placed in the window below their buttons
+  const fixed = kind === "ribbon" || kind === "toolbar";
+
+  /** Open the menu, below the button of the ribbon or the toolbar in the window. */
   const show = (at: "first" | "last") => {
-    if (kind === "ribbon" && trigger.current) {
+    if (fixed && trigger.current) {
       const rect = trigger.current.getBoundingClientRect();
       setPlace({ top: rect.bottom + 6, left: rect.left });
     }
@@ -313,6 +325,20 @@ export function Menu({
     setOpen(false);
     if (focus) trigger.current?.focus();
   };
+
+  const list = open && (
+    <MenuList
+      id={id}
+      label={label}
+      sections={sections}
+      hints={hints}
+      end={end}
+      at={open}
+      place={fixed ? place : undefined}
+      anchor={trigger}
+      onClose={close}
+    />
+  );
 
   const onButtonKey = (event: KeyboardEvent) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -331,9 +357,11 @@ export function Menu({
             ? "icon-button"
             : kind === "ribbon"
               ? "ribbon-button"
-              : "menu-button"
+              : kind === "toolbar"
+                ? "toolbar-menu"
+                : "menu-button"
         }
-        aria-label={kind === "icon" ? label : undefined}
+        aria-label={kind === "icon" || kind === "toolbar" ? label : undefined}
         title={title}
         aria-haspopup="menu"
         aria-expanded={open !== false}
@@ -343,19 +371,7 @@ export function Menu({
       >
         {button}
       </button>
-      {open && (
-        <MenuList
-          id={id}
-          label={label}
-          sections={sections}
-          hints={hints}
-          end={end}
-          at={open}
-          place={kind === "ribbon" ? place : undefined}
-          anchor={trigger}
-          onClose={close}
-        />
-      )}
+      {list}
     </div>
   );
 }

@@ -116,11 +116,17 @@ def test_the_model_goes_on_turning_after_a_swipe_of_a_finger(url):
 
 def test_the_model_stops_with_the_pointer_without_inertia(url):
     with model(url) as (page, canvas, touch):
-        toolbar = page.locator(".view-toolbar:visible").first
-        button = toolbar.get_by_role("button", name="Inertia", exact=True)
-        assert button.get_attribute("aria-pressed") == "true"
-        button.click()
-        assert button.get_attribute("aria-pressed") == "false"
+        # a setting of the menu Camera of the toolbar (#530)
+        camera = page.locator(".view-toolbar:visible").first.get_by_role(
+            "button", name="Camera"
+        )
+        camera.click()
+        item = page.get_by_role("menuitemcheckbox", name="Inertia")
+        assert item.get_attribute("aria-checked") == "true"
+        item.click()
+        camera.click()
+        assert item.get_attribute("aria-checked") == "false"
+        page.keyboard.press("Escape")
         flick(page, canvas)
         page.wait_for_timeout(300)
         after_release = picture(canvas)

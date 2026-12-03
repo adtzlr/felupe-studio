@@ -12,18 +12,14 @@ import { resultUnit, type Units, withUnit } from "../core/units";
 import { withHint } from "../core/shortcuts";
 import type { Theme } from "../core/theme";
 import { viewColors } from "../viewer/palette";
-import {
-  type Capture,
-  type CreateViewer,
-  Viewer,
-  VIEWS,
-} from "../viewer/viewer";
+import { type Capture, type CreateViewer, Viewer } from "../viewer/viewer";
 import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
-import { FitFramesButton, useFitFrames } from "./FitFramesButton";
-import { InertiaButton, useInertia } from "./InertiaButton";
-import { PerspectiveButton, usePerspective } from "./PerspectiveButton";
+import { fitFramesSetting, useFitFrames } from "./FitFramesButton";
+import { inertiaSetting, useInertia } from "./InertiaButton";
+import { perspectiveSetting, usePerspective } from "./PerspectiveButton";
+import { CameraMenu, FitButton, ToggleButton, ViewsMenu } from "./ViewTools";
 import { NodesButton, useShowNodes } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
 import { type Extreme, PointsCard, ProbeTooltip } from "./ResultsCards";
@@ -182,7 +178,7 @@ function unitOf(
 /** A toggle of the toolbar: whether it is on, and its switch. */
 type Toggle = readonly [boolean, () => void];
 
-/** Fit, the standard views, and the toggles of the parts of the results. */
+/** Fit, the views, the camera, and the toggles of the parts of the results. */
 function ResultsToolbar({
   viewer,
   nodes,
@@ -210,69 +206,54 @@ function ResultsToolbar({
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
-      <button
-        type="button"
-        title={withHint("Fit the model into the view", "fit")}
-        onClick={() => viewer.current?.fit()}
-      >
-        Fit
-      </button>
-      {VIEWS.map((v) => (
-        <button
-          key={v.id}
-          type="button"
-          title={withHint(v.title, v.shortcut)}
-          aria-label={v.title}
-          onClick={() => viewer.current?.setView(v.id)}
-        >
-          {v.label}
-        </button>
-      ))}
+      {/* Fit, the views and the camera, then the parts of the view as icons (#530) */}
+      <FitButton viewer={viewer} />
+      <ViewsMenu viewer={viewer} />
+      <CameraMenu
+        settings={[
+          perspectiveSetting(perspective, togglePerspective),
+          fitFramesSetting(fitFrames, toggleFitFrames),
+          inertiaSetting(inertia, toggleInertia),
+        ]}
+      />
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodes[0]} onToggle={nodes[1]} />
-      <PerspectiveButton pressed={perspective} onToggle={togglePerspective} />
-      <FitFramesButton pressed={fitFrames} onToggle={toggleFitFrames} />
-      <InertiaButton pressed={inertia} onToggle={toggleInertia} />
-      <button
-        type="button"
-        aria-pressed={edges[0]}
+      <ToggleButton
+        label="Edges"
+        icon="edges"
         title="Show the edges of the cells on the deformed shape"
-        onClick={edges[1]}
-      >
-        Edges
-      </button>
+        pressed={edges[0]}
+        onToggle={edges[1]}
+      />
       {constraints && (
-        <button
-          type="button"
-          aria-pressed={constraints[0]}
+        <ToggleButton
+          label="Constraints"
+          icon="constraint"
           title={withHint(
             "Show the multi-point constraints and the control points",
             "constraints",
           )}
-          onClick={constraints[1]}
-        >
-          Constraints
-        </button>
+          pressed={constraints[0]}
+          onToggle={constraints[1]}
+        />
       )}
       {extremes && (
-        <button
-          type="button"
-          aria-pressed={extremes[0]}
+        <ToggleButton
+          label="Min/Max"
+          icon="extremes"
           title="Show the minimum and the maximum of the contour; a click or a tap on a marker selects it"
-          onClick={extremes[1]}
-        >
-          Min/Max
-        </button>
+          pressed={extremes[0]}
+          onToggle={extremes[1]}
+        />
       )}
       {points && (
-        <button
-          type="button"
-          aria-pressed={points[0]}
+        <ToggleButton
+          label="Points"
+          icon="table"
           title="Show the displacements and forces of the control points"
-          onClick={points[1]}
-        >
-          Points
-        </button>
+          pressed={points[0]}
+          onToggle={points[1]}
+        />
       )}
       {cut && (
         <>

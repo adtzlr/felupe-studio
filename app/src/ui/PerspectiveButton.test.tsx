@@ -3,18 +3,25 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/preact";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { storageKey } from "../brand";
 import {
-  PerspectiveButton,
+  perspectiveSetting,
   resetPerspective,
   usePerspective,
 } from "./PerspectiveButton";
+import { CameraMenu } from "./ViewTools";
 
 function Toggle({ label }: { label: string }) {
   const [perspective, toggle] = usePerspective();
   return (
     <div aria-label={label}>
-      <PerspectiveButton pressed={perspective} onToggle={toggle} />
+      <CameraMenu settings={[perspectiveSetting(perspective, toggle)]} />
     </div>
   );
+}
+
+/** The item Perspective of a menu Camera, opened (#530). */
+function item(index = 0) {
+  fireEvent.click(screen.getAllByRole("button", { name: "Camera" })[index]);
+  return screen.getByRole("menuitemcheckbox", { name: /Perspective/ });
 }
 
 beforeEach(() => {
@@ -31,31 +38,22 @@ describe("the perspective of the views (#497)", () => {
         <Toggle label="results" />
       </>,
     );
-    const buttons = screen.getAllByRole("button", { name: "Perspective" });
-    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual([
-      "true",
-      "true",
-    ]);
-    fireEvent.click(buttons[0]);
-    expect(buttons.map((b) => b.getAttribute("aria-pressed"))).toEqual([
-      "false",
-      "false",
-    ]);
+    const on = item(0);
+    expect(on.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(on); // switches it off and closes the menu
+    expect(item(1).getAttribute("aria-checked")).toBe("false");
   });
 
   it("is kept in the browser", () => {
     const first = render(<Toggle label="model" />);
-    fireEvent.click(screen.getByRole("button", { name: "Perspective" }));
+    fireEvent.click(item());
     expect(localStorage.getItem(storageKey("perspective"))).toBe("off");
     first.unmount();
     resetPerspective();
     render(<Toggle label="model" />);
-    expect(
-      screen
-        .getByRole("button", { name: "Perspective" })
-        .getAttribute("aria-pressed"),
-    ).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: "Perspective" }));
+    const off = item();
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(off);
     expect(localStorage.getItem(storageKey("perspective"))).toBe("on");
   });
 });

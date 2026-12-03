@@ -71,6 +71,21 @@ const PATHS = {
   terminal: "M3 5 H21 V19 H3 Z M7 9.5 L10 12 L7 14.5 M12.5 15 H17",
   // the commands of the model in their order (#527): a numbered list
   history: "M9 6 H20 M9 12 H20 M9 18 H20 M4 5 L5 4.5 V7.5 M4 17 H6 L4 19.5 H6",
+  // the toolbar of a view (#530): fit the model into a frame, the views of the axes,
+  // the settings of the camera, and the toggles of the parts of a view
+  fit: "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15 M9 9 H15 V15 H9 Z",
+  axes: "M6 18 V4 M6 18 H20 M6 18 L13 11 M3.5 6.5 L6 4 L8.5 6.5 M17.5 15.5 L20 18 L17.5 20.5",
+  camera:
+    "M3 8 H7.5 L9.5 5 H14.5 L16.5 8 H21 V19 H3 Z M9 13.5 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",
+  // the nodes of a mesh: a grid of points
+  nodes:
+    "M3.7 5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M10.7 5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M17.7 5 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M3.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M10.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M17.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M3.7 19 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M10.7 19 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0 M17.7 19 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",
+  // the edges of the cells: a grid of quads, one of them split
+  edges: "M4 4 H20 V20 H4 Z M12 4 V20 M4 12 H20 M12 20 L20 12",
+  // the minimum and the maximum: a marker up and one down
+  extremes: "M12 3 L16.5 9.5 H7.5 Z M12 21 L7.5 14.5 H16.5 Z",
+  // a card of values in a table, e.g. of the control points
+  table: "M4 5 H20 V19 H4 Z M4 10 H20 M4 14.5 H20 M10 10 V19",
 } as const;
 
 export type IconName = keyof typeof PATHS;

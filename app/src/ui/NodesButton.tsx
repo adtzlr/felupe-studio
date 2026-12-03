@@ -2,6 +2,7 @@
 // the model and in the results.
 import { useState } from "preact/hooks";
 import { withHint } from "../core/shortcuts";
+import { ToggleButton } from "./ViewTools";
 
 /**
  * Whether the nodes are shown: the value of the app if it passes one (shared by the
@@ -24,13 +25,12 @@ export function NodesButton({
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
+    <ToggleButton
+      label="Nodes"
+      icon="nodes"
       title={withHint("Show the nodes of the meshes", "nodes")}
-      onClick={onToggle}
-    >
-      Nodes
-    </button>
+      pressed={pressed}
+      onToggle={onToggle}
+    />
   );
 }
