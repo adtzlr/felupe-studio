@@ -28,6 +28,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Fixed
 
+- **A large point set by nodes no longer slows the app down** (#552): the nodes of a point set by coordinates, e.g. of a picked surface by its nodes, are found by a search along one axis instead of comparing every node with every point (a cube of 29 791 nodes with a point set of 1 922 points: about 40 ms instead of 340 ms), and they are kept for the same meshes, so a click in the tree opens the properties at once again. The points are the same as before, with the tolerances of `np.isclose`.
 - **Long names in the cards of the results** (#511): the row of the axes of the curve card wraps, so that *Curve settings* stays in the card with a long name of a boundary, the selects cut the name with an ellipsis (the full name is their tooltip), and the table of the control points scrolls inside its card, with the names of the points kept, so that the whole force is reached.
 
 ## [0.14.0] - 2026-12-01
