@@ -4,8 +4,16 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+Three mesh tools, the inertia of the views and a calmer, clearer look:
+- **Extrude, Triangulate and Subdivide** in the mesh tools (#516): a section swept along a path, also into an end section, triangles and tetrahedrons of quads and hexahedrons, and a refined mesh.
+- **Inertia of the views** (#513): the camera goes on after a quick drag and slows down, with a switch in the menu *Camera*.
+- **The look** (#520–#537): the accent for states only, sentence case, the header and the ribbon in one band with the workspaces as a segmented control, groups of purpose and an icon per command in the ribbon, a toolbar of icons, four sizes of text, surfaces instead of borders, one bar below the view with the command line behind a button, whole cards of the samples; on a phone the menu *File* with *Help* and the theme, the properties and the history as sheets, and a color bar that fits.
+- **Fewer samples** (#556, #560): 12 instead of 16, each with its own topics.
+- **Long names in the cards of the results** wrap (#511).
+
 ### Added
 
+- The documentation of v0.15 (#538): the pictures of the guide and of the README made anew with the look of v0.15, the new picture of the sheets of the properties and of the history on a phone (`docs/images/sheets.png`, `make_screenshots.py --only v0.15`), the README, the guide and the smoke tests of `docs/release.md`.
 - **Extrude in the mesh tools** (#516): a new operation *Extrude* (`section.extrude(path)`) makes quads of a line or hexahedrons of a quad mesh along a path, e.g. a hose or a bent bar along an arc made by *Revolve* of a point; with an *End section* the section changes into it along the path. The three inputs (*Section*, *Path*, optional *End section*) are meshes of the model before, made by tools, of files or of scripts; the form, the rules of the inputs (a quad section needs 3D points of the section or of the path), the cell tags and the exported script follow the other operations.
 - **Triangulate in the mesh tools** (#516): a new operation *Triangulate* (`mesh.triangulate(mode=3)`) makes triangles of the quads and tetrahedrons of the hexahedrons of a mesh, e.g. to mesh a part of a model with tetrahedrons. The new cells fit to each other (the conforming mode of FElupe), so a structured grid stays connected, and every one has the cell tag of the cell it was made of. It has no parameters.
 - **Subdivide in the mesh tools** (#516): a new operation *Subdivide* (`mesh.subdivide()`) refines a mesh of quads, triangles, hexahedrons or tetrahedrons: every cell becomes 4 or 8 cells of the same cell type, with points at the middle of the edges, the faces and the volumes. It has no parameters, and the new cells keep the cell tag of the cell they were made of. Together with *Extrude* and *Triangulate* it completes the tools of #516.
