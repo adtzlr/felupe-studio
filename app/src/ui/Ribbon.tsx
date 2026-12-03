@@ -197,6 +197,7 @@ export function Ribbon({
 
   return (
     <div class="ribbon">
+      {/* the workspaces as a segmented control before the tabs (#528) */}
       <div class="workspace" role="group" aria-label="Workspace">
         {WORKSPACES.map((w) => (
           <button

@@ -68,3 +68,34 @@ def test_the_ribbon_has_the_same_height_in_every_tab(url, size):
         measured = heights(page)
         assert len(set(measured.values())) == 1, measured
         assert not page.errors
+
+
+@pytest.mark.parametrize("size", ["desktop", "narrow"])
+def test_the_workspaces_are_a_segmented_control_before_the_tabs(url, size):
+    """The workspaces in the row of the tabs, before them (#528): the commands of a
+    tab below both start at the left edge of the ribbon."""
+    width, height = SIZES[size]
+    with sync_api.sync_playwright() as playwright:
+        browser = launch(playwright)
+        page = browser.new_page(viewport={"width": width, "height": height})
+        page.goto(url)
+        page.get_by_role("tab", name="Mesh").wait_for()
+        group = page.get_by_role("group", name="Workspace").bounding_box()
+        tabs = page.get_by_role("tablist", name="Ribbon").bounding_box()
+        panel = page.locator("#ribbon-panel").bounding_box()
+        # one row: the control left of the tabs, and centred on them
+        assert group["x"] + group["width"] <= tabs["x"]
+        middle = group["y"] + group["height"] / 2
+        assert tabs["y"] <= middle <= tabs["y"] + tabs["height"]
+        # the commands below, from the left edge of the control
+        assert panel["y"] >= group["y"] + group["height"] - 1
+        assert abs(panel["x"] - group["x"]) <= 8
+        # both workspaces in one row, the active one pressed
+        model = page.get_by_role("button", name="Model", exact=True)
+        results = page.get_by_role("button", name="Results", exact=True)
+        assert model.get_attribute("aria-pressed") == "true"
+        assert model.bounding_box()["y"] == results.bounding_box()["y"]
+        results.click()
+        assert results.get_attribute("aria-pressed") == "true"
+        assert page.get_by_role("tab", name="Results").is_visible()
+        browser.close()
