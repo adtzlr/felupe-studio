@@ -22,7 +22,7 @@ Every object of a model is a FElupe object, and every action creates or changes 
   ![The toolbar of the view on a phone in portrait, panned to the middle: its edges fade while there are more buttons behind them](images/toolbar-phone.png)
 
 - **Cut** in the toolbar of the view cuts the model by a plane normal to x, y or z, so you see inside it, e.g. the rubber of a bushing between its sleeves. *Cut x* (or y, z) puts the plane at the middle of the model; *Hide x >* hides the half beyond it, a click hides the half before it instead (*Hide x <*). The field takes a coordinate, and the slider moves the plane over the model: the cut follows when the slider stops. The cut face shows the cells inside, in the colors of their sections or cell sets. What is in the hidden half is not drawn: the points of point sets, the control points and the symbols of boundaries and loads; lines, face sets and rigid surfaces end at the plane. Clicks pick the faces of the model as without the cut, a click onto the cut face picks nothing. A 2D model is cut by x or y only. If the cut of a mesh fails, the viewport says so below the view, e.g. *soft_mesh: the cut failed with …*, and draws the mesh whole, or with its cut before. The cut is a setting of the view, the same in the Model and the Results workspace; it is not saved with the project, and another project starts without it. *No cut* shows the whole model again.
-- **Footer:** the command line, the state of Python (if Python could not be loaded, *Details* shows the whole message and what helps), the number of commands and issues, and the history: the commands in their order, with Undo (Ctrl+Z) and Redo (Ctrl+Shift+Z).
+- **Footer:** one bar with Undo (Ctrl+Z), Redo (Ctrl+Shift+Z), the button of the **command line**, the history (the commands in their order) and, at its right end, the state of Python (if Python could not be loaded, *Details* shows the whole message and what helps) and the number of commands and issues. The command line opens above the bar with its button or Ctrl+K, which also works from a field; the browser keeps it open or closed.
 
 In narrow windows (up to 1000 px, e.g. a tablet or a small laptop window), the browser and the properties are drawers over the viewport: the button left of the logo opens the browser, a selection opens the properties, Esc closes them. The ribbon is one row that scrolls.
 
@@ -30,7 +30,7 @@ On a phone, and in short windows (up to 600 px wide or up to 500 px high, e.g. a
 - The header is one row. Undo and Redo are in the history bar, and on a phone in portrait, Open and Export are in **File**.
 - **Model** and **Results** are two icons in the row of the tabs; their names are their tooltips. The tabs are one row that scrolls.
 - The commands of a tab open when you tap the tab, and close after a command or when you tap the tab again, so the view gets their height back.
-- The command line is behind its button beside Undo and Redo, and the status is one line with the issues.
+- The footer is one bar: Undo, Redo, the command line, **Commands** and the status in one line with the issues. *Commands* opens the history as a sheet over the view; a tap on a command selects its object and closes the sheet.
 - **Results:** the contour, *Play* and the substep are one row, with the number of the substep beside its slider. **More controls** (the button at the end of the row) opens the others below it: the job, *Back and forth*, the speed, the values of the substep, the scale, *Undeformed*, *Curve* and *Live results*. In landscape, the row is beside *Model* and *Results*.
 - The toolbar of the view is one row that scrolls.
 - The curve and the card *Control points* are off at first, so that the view has the space: turn them on with *Curve* and with *Points* in the toolbar. They take the bottom of the view in portrait and its right side in landscape; the view gets smaller rather than covered.
@@ -414,7 +414,7 @@ While you type in a field, only Ctrl+S and Ctrl+Enter are shortcuts.
 
 ## The command line
 
-Every button creates a command, and so does the command line in the footer. It accepts the JSON of the project file and completes what you type:
+Every button creates a command, and so does the command line in the footer (its button beside Undo and Redo, or Ctrl+K). It accepts the JSON of the project file and completes what you type:
 
 ```text
 material.add {"name": "soft", "model": "NeoHooke", "parameters": {"mu": 1}}

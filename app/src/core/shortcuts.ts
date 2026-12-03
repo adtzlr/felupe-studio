@@ -26,6 +26,7 @@ export type ShortcutId =
   | "undo"
   | "redo"
   | "help"
+  | "command-line"
   | "escape"
   | "delete"
   | "rename"
@@ -70,6 +71,11 @@ export const SHORTCUTS: ShortcutGroup[] = [
         action: "Redo",
       },
       { id: "help", keys: [["?"]], action: "Show the keyboard shortcuts" },
+      {
+        id: "command-line",
+        keys: [["Mod", "K"]],
+        action: "Open the command line and type a command",
+      },
       {
         id: "escape",
         keys: [["Esc"]],

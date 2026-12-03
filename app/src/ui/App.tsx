@@ -21,7 +21,7 @@ import type { Cut } from "../worker/protocol";
 import { hasAgent } from "../agent/connection";
 import { ErrorBanner, UpdateBanner } from "./Banners";
 import { Dialogs, useDialogs } from "./Dialogs";
-import { Footer } from "./Footer";
+import { Footer, focusCommandLine } from "./Footer";
 import { Header } from "./Header";
 import {
   useCapabilities,
@@ -290,6 +290,7 @@ export function App({
     undo: () => store.undo(),
     redo: () => store.redo(),
     help: () => dialogs.setHelp("shortcuts"),
+    commandLine: focusCommandLine,
     remove: selection.remove,
     rename: selection.rename,
     duplicate: selection.duplicate,

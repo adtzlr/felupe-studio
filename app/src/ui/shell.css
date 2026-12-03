@@ -1538,20 +1538,14 @@ button {
   border-top: 1px solid var(--color-border);
 }
 
+/* the command line above the history bar, behind its button and Ctrl+K (#527) */
 .command-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4) var(--space-12);
   padding: var(--space-4) var(--space-12);
 }
 
-/* the command line, behind a button in a compact layout (#378) */
-.command-slot {
-  display: contents;
-}
-
-.command-slot[hidden] {
+.command-line[hidden] {
   display: none;
 }
 
@@ -1650,12 +1644,16 @@ button {
   white-space: normal;
 }
 
+/* the status at the right end of the history bar (#527); the chips give way */
 .status {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: flex;
-  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-12);
+  min-width: 0;
+  margin-left: auto;
+  padding-left: var(--space-12);
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   /* counts and times that change do not shift sideways (#522) */
@@ -1663,6 +1661,7 @@ button {
 }
 
 .history {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1673,10 +1672,17 @@ button {
   font-size: var(--text-sm);
 }
 
-/* the open command line of a compact layout (#378), like an open drawer */
+/* the open command line (#378, #527) and the open sheet of the commands, like an
+   open drawer */
 .history .icon-button[aria-expanded="true"] {
   background: var(--color-selected);
   color: var(--color-accent);
+}
+
+/* the buttons keep their size, the chips give way (#527) */
+.history > .icon-button,
+.history-separator {
+  flex-shrink: 0;
 }
 
 .history-separator {
@@ -1687,6 +1693,7 @@ button {
 }
 
 .history-items {
+  flex: 0 1 auto;
   display: flex;
   gap: var(--space-4);
   min-width: 0;
@@ -1731,6 +1738,31 @@ button {
 .history-issue {
   display: inline-flex;
   color: var(--color-warning);
+}
+
+/* the commands of a compact layout in a sheet over the view (#527): chips in rows,
+   large enough for a finger, scrolled when they are many */
+.history-sheet {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  z-index: var(--z-menu);
+  max-height: 45vh;
+  overflow-y: auto;
+  padding: var(--space-8) var(--space-12);
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.history-sheet .history-items {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.history-sheet .history-item {
+  min-height: var(--control-height);
 }
 
 /* narrow windows (#131): the browser and the properties are drawers over the
@@ -1874,13 +1906,19 @@ button {
 }
 
 .shell.compact .status {
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
   justify-content: space-between;
-  min-width: 0;
-  white-space: nowrap;
+  padding-left: var(--space-8);
 }
 
 .shell.compact .status-runtime {
+  display: inline-flex;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* the text gives way, Details stays (#526, #527) */
+.shell.compact .status-text {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1991,17 +2029,20 @@ button {
 }
 
 .shell.compact .view-toolbar[data-more-end="true"],
-.ribbon-tablist[data-more-end="true"] {
+.ribbon-tablist[data-more-end="true"],
+.history-items[data-more-end="true"] {
   mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
 }
 
 .shell.compact .view-toolbar[data-more-start="true"],
-.ribbon-tablist[data-more-start="true"] {
+.ribbon-tablist[data-more-start="true"],
+.history-items[data-more-start="true"] {
   mask-image: linear-gradient(to left, black calc(100% - 28px), transparent);
 }
 
 .shell.compact .view-toolbar[data-more-start="true"][data-more-end="true"],
-.ribbon-tablist[data-more-start="true"][data-more-end="true"] {
+.ribbon-tablist[data-more-start="true"][data-more-end="true"],
+.history-items[data-more-start="true"][data-more-end="true"] {
   mask-image: linear-gradient(
     to right,
     transparent,

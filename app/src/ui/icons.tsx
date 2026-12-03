@@ -69,6 +69,8 @@ const PATHS = {
   themeSystem: "M3 5 H21 V16 H3 Z M8.5 20 H15.5 M12 16 V20",
   // the command line behind a button of a compact layout (#378): a prompt
   terminal: "M3 5 H21 V19 H3 Z M7 9.5 L10 12 L7 14.5 M12.5 15 H17",
+  // the commands of the model in their order (#527): a numbered list
+  history: "M9 6 H20 M9 12 H20 M9 18 H20 M4 5 L5 4.5 V7.5 M4 17 H6 L4 19.5 H6",
 } as const;
 
 export type IconName = keyof typeof PATHS;
