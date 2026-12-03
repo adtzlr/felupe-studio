@@ -268,16 +268,27 @@ def test_axisymmetric_sandwich_spring_follows_its_parameters(monkeypatch):
 
 
 def test_plate_with_hole_concentrates_the_stress(monkeypatch):
-    """The plate with a hole in plane strain (#175): the largest principal stress is
-    at the top of the hole (x = 0, y = radius), more than twice the mean stress of
-    the end (the force per unit thickness over the width) in the cell there."""
+    """The plate with a hole in plane strain (#175), linear elastic: the largest
+    principal stress is at the top of the hole (x = 0, y = radius), more than twice
+    the mean stress of the end (the force per unit thickness over the width) in the
+    cell there."""
     from felupe_studio import results
 
-    folder = folder_of("plate-with-hole")
+    folder = folder_of("plastic-plate")
     document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    commands = []
     for c in document["commands"]:
+        if c["command"] == "material.add":
+            c["model"] = "LinearElasticSmallStrain"
+            c["parameters"] = {"E": 210000, "nu": 0.3}
         if c["command"] == "step.add":
-            c["ramp"] = {"num": 1, "items": [{"target": "pull", "end": 0.4}]}
+            if c["name"] != "loading":
+                continue
+            c["ramp"] = {"num": 1, "items": [{"target": "pull", "end": 0.01}]}
+        if c["command"] == "job.add":
+            c["steps"] = ["loading"]
+        commands.append(c)
+    document["commands"] = commands
     monkeypatch.chdir(folder)
     force = np.array(run(document)["job"]["y"])[-1, 0]
     meta, _ = results.scene("job", 2, "stress_max")
@@ -334,22 +345,49 @@ def test_plastic_plate_unloads_elastically(monkeypatch):
     assert top["position"][1] == pytest.approx(10, abs=2)
 
 
-def test_bushing_matches_ex05(monkeypatch):
-    """The bushing (#185) with a rigid connection of the inner sleeve, compared with
-    the example ex05 of FElupe on the same mesh, which prescribes the rotated
-    positions of the inner sleeve: the moments of the torsion and the tilt."""
-    import runpy
+def bushing(cycle=True, twist=True, mullins=True):
+    """The project of the bushing made with the mesh tools (#556): with or without
+    its jobs and the Mullins effect of its rubber."""
+    folder = folder_of("bushing-tools")
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    keep = {"cycle": cycle, "twist": twist}
+    commands = []
+    for c in document["commands"]:
+        if c["command"] == "job.add" and not keep[c["name"]]:
+            continue
+        if c["command"] == "material.add" and not mullins:
+            c.pop("mullins", None)
+        commands.append(c)
+    document["commands"] = commands
+    return document
 
+
+def test_bushing_matches_ex05(monkeypatch):
+    """The bushing (#185) with a rigid connection of the inner sleeve, its meshes
+    made with the mesh tools (#314) and its rubber without the Mullins effect,
+    compared with the example ex05 of FElupe on the same meshes, which prescribes the
+    rotated positions of the inner sleeve: the moments of the torsion and the
+    tilt."""
     import felupe as fem
 
-    folder = folder_of("bushing")
-    monkeypatch.chdir(folder)
-    results = run(loads((folder / "model.felupe.json").read_text(encoding="utf-8")))
-    torsion, tilt = np.array(results["job"]["y"])[-1, :2]
+    from felupe_studio import meshtools
 
-    # ex05, with the mesh of the script and as many substeps
-    meshes = runpy.run_path("bushing.py")["mesh"]
-    regions = [fem.RegionHexahedron(meshes[m]) for m in ("soft", "metal")]
+    document = bushing(cycle=False, mullins=False)
+    monkeypatch.chdir(folder_of("bushing-tools"))
+    results = run(document)
+    torsion, tilt = np.array(results["twist"]["y"])[-1, :2]
+
+    # ex05, with the meshes of the tools and as many substeps
+    resolved = resolve(document)[0]["commands"]
+    values = {
+        c["name"]: c["value"] for c in resolved if c["command"] == "parameter.add"
+    }
+    made = meshtools.generate(resolved, values)
+    sleeves = fem.MeshContainer(
+        [made["inner_sleeve"], made["outer_sleeve"]], merge=True, decimals=8
+    ).stack()
+    meshes = fem.MeshContainer([made["soft_mesh"], sleeves], merge=True, decimals=8)
+    regions = [fem.RegionHexahedron(m) for m in meshes]
     fields = [fem.Field(r, dim=3).as_container() for r in regions]
     field = fem.FieldContainer(fields).merge()
     solids = [
@@ -379,69 +417,31 @@ def test_bushing_matches_ex05(monkeypatch):
     assert tilt == pytest.approx(moment[1], rel=0.01)
 
 
-def test_bushing_of_the_mesh_tools_like_the_script(monkeypatch):
-    """The bushing made with the mesh tools in the app (#314, ADR 0019): the meshes
-    of its tools are those of the script of the sample bushing (the soft body, and
-    the sleeves as two meshes instead of one stacked mesh), and its curve is the
-    curve of that sample."""
-    import runpy
-
-    from felupe_studio import meshtools
-
-    folder = folder_of("bushing-tools")
-    tools = loads((folder / "model.felupe.json").read_text("utf-8"))
-    resolved = resolve(tools)[0]["commands"]
-    values = {
-        c["name"]: c["value"] for c in resolved if c["command"] == "parameter.add"
-    }
-    made = meshtools.generate(resolved, values)
-    monkeypatch.chdir(folder_of("bushing"))
-    script = runpy.run_path("bushing.py")["mesh"]
-    np.testing.assert_allclose(made["soft_mesh"].points, script["soft"].points)
-    np.testing.assert_array_equal(made["soft_mesh"].cells, script["soft"].cells)
-    sleeves = np.vstack([made["inner_sleeve"].points, made["outer_sleeve"].points])
-    np.testing.assert_allclose(
-        np.unique(sleeves.round(8), axis=0),
-        np.unique(script["metal"].points.round(8), axis=0),
-    )
-
-    curves = {}
-    for sample, document in (
-        (
-            "bushing",
-            loads((folder_of("bushing") / "model.felupe.json").read_text("utf-8")),
-        ),
-        ("bushing-tools", tools),
-    ):
-        monkeypatch.chdir(folder_of(sample))
-        curves[sample] = np.array(run(document)["job"]["y"])
-    np.testing.assert_allclose(
-        curves["bushing-tools"], curves["bushing"], rtol=1e-6, atol=1e-6
-    )
-
-
 def test_bushing_softens_after_its_first_loading(monkeypatch):
-    """The bushing with the Mullins effect (#346) in a radial load cycle: loaded to
-    6 mm, unloaded, loaded to 6 mm again and further to 9 mm. The reloading follows
-    the unloading (pseudo-elastic), needs less force below 6 mm, has the force of the
-    first loading at 6 mm and is on the curve of the first loading above it, like
-    the bushing loaded to 9 mm without the cycle. The maximum strain energy density
-    stays when it is unloaded and is zero in the sleeves."""
+    """The bushing with the Mullins effect (#346) in its radial load cycle: loaded to
+    6 mm, unloaded, loaded to 6 mm again, further to 9 mm and back (#556). The
+    reloading follows the unloading (pseudo-elastic), needs less force below 6 mm,
+    has the force of the first loading at 6 mm and is on the curve of the first
+    loading above it, like the bushing loaded to 9 mm without the cycle. The maximum
+    strain energy density stays when it is unloaded and is zero in the sleeves. The
+    twist after the cycle needs less moment than without the Mullins effect."""
     from felupe_studio import results
 
-    folder = folder_of("bushing-mullins")
-    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
-    monkeypatch.chdir(folder)
-    result = run(document)["job"]
-    u, force = np.array(result["x"])[:, 2], np.array(result["y"])[:, 2]
-    # the substeps of load (0-6), unload (7-13), load (14-20) and further (21-24)
-    np.testing.assert_allclose(u[[3, 6, 10, 17, 20, 24]], [3, 6, 3, 3, 6, 9])
+    document = bushing()
+    monkeypatch.chdir(folder_of("bushing-tools"))
+    result = run(document)
+    u, force = np.array(result["cycle"]["x"])[:, 2], np.array(result["cycle"]["y"])
+    force = force[:, 2]
+    # the substeps of load (0-6), unload (7-13), load (14-20), further (21-24) and
+    # release (25-31)
+    np.testing.assert_allclose(u[[3, 6, 10, 17, 20, 24, 31]], [3, 6, 3, 3, 6, 9, 0])
     assert force[17] < 0.6 * force[3]
     assert force[17] == pytest.approx(force[10], rel=1e-3)
     assert force[20] == pytest.approx(force[6], rel=1e-3)
+    assert abs(force[31]) < 1e-3 * force[24]
 
     def energy(substep, section):
-        _, surfaces = results.scene("job", substep, "mullins_energy")
+        _, surfaces = results.scene("cycle", substep, "mullins_energy")
         values = {s["name"]: np.frombuffer(s["values"], "<f4") for s in surfaces}
         return values[section]
 
@@ -451,11 +451,16 @@ def test_bushing_softens_after_its_first_loading(monkeypatch):
     assert energy(25, "soft_body").max() > 1.5 * peak
     assert np.all(energy(25, "inner_steel") == 0)
 
-    for c in document["commands"]:
+    elastic = run(bushing(cycle=False, mullins=False))["twist"]
+    twisted = np.array(result["twist"]["y"])[-1, 0]
+    assert 0 < twisted < np.array(elastic["y"])[-1, 0]
+
+    once = bushing(twist=False)
+    for c in once["commands"]:
         if c["command"] == "job.add":
             c["steps"] = ["load", "further"]
-    once = np.array(run(document)["job"]["y"])[:, 2]
-    np.testing.assert_allclose(force[21:], once[7:], rtol=1e-3)
+    once = np.array(run(once)["cycle"]["y"])[:, 2]
+    np.testing.assert_allclose(force[21:25], once[7:], rtol=1e-3)
 
 
 def test_hyperelastic_spring_matches_ex06(monkeypatch):
@@ -609,19 +614,21 @@ def test_metacone_like_ex15(monkeypatch):
 
 def ex07():
     """The vertical force of the engine mount of the example ex07 of FElupe over the
-    vertical displacement of its inner metal part (with FElupe's tolerance)."""
+    vertical displacement of its inner metal part (with FElupe's tolerance), without
+    its air and with the rubber of the sample (#556): compressible Neo-Hooke with the
+    displacements only. The rubber does not touch itself when it is moved up."""
     folder = APP / "scripts" / "ex07"
     meshes = fem.MeshContainer(
         [
             fem.mesh.read(folder / f"mesh-{name}.vtk", dim=2)[0]
-            for name in ("metal", "rubber", "air")
+            for name in ("metal", "rubber")
         ],
         merge=True,
     )
     mesh = meshes.stack()
     radius = np.linalg.norm(mesh.points, axis=1)
     regions = [fem.RegionQuad(m) for m in meshes]
-    fields = [fem.FieldsMixed(r, n=1, planestrain=True) for r in regions]
+    fields = [fem.FieldPlaneStrain(r, dim=2).as_container() for r in regions]
     field = fem.FieldContainer(fields).merge()
     metal = np.isin(np.arange(mesh.npoints), np.unique(meshes[0].cells))
     inner = np.logical_and(metal, radius <= 45)
@@ -631,10 +638,9 @@ def ex07():
         u_x=fem.Boundary(field[0], mask=inner, skip=(0, 1)),
         u_y=fem.Boundary(field[0], mask=inner, skip=(1, 0)),
     )
-    rubber = fem.SolidBodyNearlyIncompressible(fem.NeoHooke(mu=1), fields[1], bulk=100)
-    air = fem.SolidBody(fem.NeoHooke(mu=1 / 75), fields[2])
+    rubber = fem.SolidBody(fem.NeoHookeCompressible(mu=1, lmbda=20), fields[1])
     ramp = {boundaries["u_y"]: fem.math.linsteps([0, 3], num=3)}
-    step = fem.Step(items=[rubber, air], ramp=ramp, boundaries=boundaries)
+    step = fem.Step(items=[rubber], ramp=ramp, boundaries=boundaries)
     job = fem.CharacteristicCurve(steps=[step], boundary=boundaries["u_y"])
     job.evaluate(verbose=0)
     return np.array(job.x)[:, 1], np.array(job.y)[:, 1]
@@ -642,8 +648,8 @@ def ex07():
 
 def test_engine_mount_like_ex07(monkeypatch):
     # the vertical force of the sample (with FElupe's tolerance) is the one of the
-    # example ex07 of FElupe (#241): air without a volumetric part (u-isochoric) and
-    # rigid metal parts, whose points (of their sections) are moved by boundaries
+    # example ex07 of FElupe (#241) without its air (#556): rigid metal parts, whose
+    # points (of their sections) are moved by boundaries
     folder = folder_of("engine-mount")
     x, y = ex07()
     monkeypatch.chdir(folder)
@@ -659,7 +665,24 @@ def test_engine_mount_like_ex07(monkeypatch):
     results = run(document)["vertical"]
     np.testing.assert_allclose(np.array(results["x"])[:, 1], x)
     np.testing.assert_allclose(np.array(results["y"])[:, 1], y, rtol=1e-8)
-    assert y[-1] == pytest.approx(19.773, rel=1e-4)
+    assert y[-1] == pytest.approx(17.764, rel=1e-4)
+
+
+def test_engine_mount_touches_itself(monkeypatch):
+    """The arms of the rubber of the engine mount touch the rubber beside them at
+    ±8 mm, with friction (#556): the horizontal force is larger than without the
+    contact there, and equal on the way back."""
+    folder = folder_of("engine-mount")
+    monkeypatch.chdir(folder)
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    touching = np.array(run(document)["horizontal"]["y"])[:, 0]
+    document["commands"] = [
+        c for c in document["commands"] if c["command"] != "bodycontact.add"
+    ]
+    free = np.array(run(document)["horizontal"]["y"])[:, 0]
+    # the substeps of there (0-8), back (9-25) and home (26-34)
+    assert touching[8] > free[8] and touching[25] < free[25]
+    np.testing.assert_allclose(touching[2], free[2], rtol=1e-6)
 
 
 CASES = json.loads(

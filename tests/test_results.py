@@ -11,6 +11,7 @@ from felupe_studio import results, samples
 from felupe_studio.runner import LAST, run
 
 GOLDEN = Path(__file__).parent / "golden"
+SAMPLES = Path(__file__).parents[1] / "app" / "samples"
 
 
 def load(case):
@@ -193,18 +194,32 @@ def test_ranges_of_every_section(two_materials, quantity):
     assert last["hard_body"]["range"] != last["soft_body"]["range"]
 
 
+def bushing():
+    """The bushing with steel sleeves (#556) with its job twist only."""
+    from felupe_studio.project import loads
+
+    folder = samples.folder_of(SAMPLES, "bushing-tools")
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    document["commands"] = [
+        c
+        for c in document["commands"]
+        if not (c["command"] == "job.add" and c["name"] == "cycle")
+    ]
+    return folder, document
+
+
 def test_range_of_the_rubber_beside_the_steel(monkeypatch):
     # the bushing with steel sleeves (#377): the stresses of the steel set the range
     # of all sections, the range of the rubber covers its values only
-    from felupe_studio.project import loads
-
-    folder = samples.folder_of(Path(__file__).parents[1] / "app" / "samples", "bushing")
+    folder, document = bushing()
     monkeypatch.chdir(folder)
-    run(loads(Path("model.felupe.json").read_text(encoding="utf-8")))
-    last = results.substeps("job")
-    meta, surfaces = results.scene("job", last, "stress_mises")
+    run(document)
+    last = results.substeps("twist")
+    meta, surfaces = results.scene("twist", last, "stress_mises")
     meta = json.loads(meta)
-    rubber, steel = meta["sections"]["soft_body"], meta["sections"]["sleeves"]
+    rubber = meta["sections"]["soft_body"]
+    inner, outer = meta["sections"]["inner_steel"], meta["sections"]["outer_steel"]
+    steel = max(inner, outer, key=lambda section: section["range"][1])
     assert meta["range"] == [rubber["range"][0], steel["range"][1]]
     assert meta["extremes"]["max"] == steel["extremes"]["max"]
     assert rubber["range"][1] < 0.6 * steel["range"][1]
@@ -212,7 +227,7 @@ def test_range_of_the_rubber_beside_the_steel(monkeypatch):
     assert rubber["range"][0] <= values.min() and values.max() <= rubber["range"][1]
     assert rubber["extremes"]["max"]["section"] == "soft_body"
     # over all substeps
-    ranges = json.loads(results.ranges("job", "stress_mises"))
+    ranges = json.loads(results.ranges("twist", "stress_mises"))
     assert ranges["range"][-1] == meta["range"]
     assert ranges["sections"]["soft_body"][-1] == rubber["range"]
 
@@ -615,21 +630,12 @@ def test_means_of_the_cells_at_the_points(two_materials):
 
 
 def test_invariants_of_the_tensors_at_the_points(monkeypatch):
-    # the engine mount (ex07) after its vertical job: at the points, the tensors are
-    # moved and their invariants are evaluated there (#274), so the von Mises
-    # stress is never negative; the projection of the von Mises stress of the
-    # quadrature points undershoots beside the soft air
-    from felupe_studio.project import loads
-
-    monkeypatch.chdir(
-        samples.folder_of(Path(__file__).parents[1] / "app" / "samples", "engine-mount")
-    )
-    document = loads(Path("model.felupe.json").read_text(encoding="utf-8"))
-    document["commands"] = [
-        c
-        for c in document["commands"]
-        if not (c["command"] == "job.add" and c["name"] == "horizontal")
-    ]
+    # the bushing after its twist (#556): at the points, the tensors are moved and
+    # their invariants are evaluated there (#274), so the von Mises stress is never
+    # negative; the projection of the von Mises stress of the quadrature points
+    # undershoots in the rubber beside the steel
+    folder, document = bushing()
+    monkeypatch.chdir(folder)
     run(document)
     for section in results._state["sections"]:
         for method in ["mean", "project", "topoints"]:
@@ -648,13 +654,13 @@ def test_invariants_of_the_tensors_at_the_points(monkeypatch):
                 expected = -np.sort(-fem.math.eigvalsh(tensors).T, axis=1)
                 np.testing.assert_allclose(principal, expected, atol=1e-12)
     old = results._reduce(
-        results._quadrature_data("mises", "air_section"), "air_section", "project"
+        results._quadrature_data("mises", "soft_body"), "soft_body", "project"
     )
     assert old.min() < 0
     # at the cells as before: the means of the invariants of the quadrature points
-    cells = results._data("mises", "air_section")
+    cells = results._data("mises", "soft_body")
     np.testing.assert_allclose(
-        cells[:, 0], results._quadrature_data("mises", "air_section")[0].mean(0)
+        cells[:, 0], results._quadrature_data("mises", "soft_body")[0].mean(0)
     )
 
 
@@ -663,12 +669,12 @@ def test_projected_peak_at_a_hole(monkeypatch):
     # means of the cells, and the ranges of all substeps follow the method (#231)
     from felupe_studio.project import loads
 
-    monkeypatch.chdir(
-        samples.folder_of(
-            Path(__file__).parents[1] / "app" / "samples", "plate-with-hole"
-        )
-    )
-    run(loads(Path("model.felupe.json").read_text(encoding="utf-8")))
+    monkeypatch.chdir(samples.folder_of(SAMPLES, "plastic-plate"))
+    document = loads(Path("model.felupe.json").read_text(encoding="utf-8"))
+    for c in document["commands"]:
+        if c["command"] == "job.add":
+            c["steps"] = ["loading"]
+    run(document)
     last = results.substeps("job")
     peaks = {}
     for method in results.METHODS:
@@ -965,10 +971,9 @@ def test_curves_of_the_control_points_of_a_job_without_a_curve_boundary(monkeypa
 
 def test_the_bushing_has_curves_of_its_control_points(monkeypatch):
     # a point of rotation has the rotation and the moment (#472, #98)
-    folder = samples.folder_of(Path(__file__).parents[1] / "app" / "samples", "bushing")
-    document = json.loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    folder, document = bushing()
     monkeypatch.chdir(folder)
-    result = run(document)["job"]
+    result = run(document)["twist"]
     assert set(result["points"]) == {"center", "turn"}
     assert result["points"]["turn"].get("rotation") is True
     assert "rotation" not in result["points"]["center"]

@@ -76,7 +76,7 @@ def model(url, phone=False):
         page.goto(url)
         page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
         card = page.locator(".sample-card").filter(
-            has_text="Plate with a hole in plane"
+            has_text="Elastic-plastic plate with a hole"
         )
         card.get_by_role("button", name="Open").first.click()
         page.get_by_role("dialog").get_by_role(

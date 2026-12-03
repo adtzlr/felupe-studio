@@ -1,0 +1,10 @@
+{
+  "title": "Elastic-plastic plate with a hole",
+  "description": "A quarter of a steel plate with a hole and two symmetry planes, pulled beyond its yield stress and back to the start. A script makes the mesh from the radius of the hole, the width and the fineness. The stress at the hole yields first; the curve unloads elastically, crosses zero force at the remaining elongation and yields again in compression. The contour of the equivalent plastic strain shows the plastic zone.",
+  "topics": [
+    "plasticity",
+    "unloading",
+    "plane strain",
+    "2D mesh script"
+  ]
+}

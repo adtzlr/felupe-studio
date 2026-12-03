@@ -23,7 +23,8 @@ def url(serve):
 
 @pytest.mark.parametrize("size", [(390, 780), (360, 640)])
 @pytest.mark.parametrize(
-    "sample", ["Plate with a hole in plane", "Hyperelastic block with a rigid plate"]
+    "sample",
+    ["Elastic-plastic plate with a hole", "Hyperelastic block with a rigid plate"],
 )
 def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
     chrome = os.environ.get("CHROME")
@@ -45,7 +46,7 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
         card = page.locator(".sample-card").filter(has_text=sample)
         card.get_by_role("button", name="Open").first.click()
         dialog = page.get_by_role("dialog")
-        if sample.startswith("Plate"):
+        if sample.startswith("Elastic"):
             dialog.get_by_role("button", name="Open", exact=True).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
         page.get_by_role("button", name="Solve").click()
@@ -65,7 +66,7 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
 
         before = row()
         assert before["bottom"] < view["height"]
-        if sample.startswith("Plate"):
+        if sample.startswith("Elastic"):
             # the icons of a model without constraints fit in one row (#530)
             assert before["all"] <= before["width"]
             assert before["start"] == "false" and before["end"] == "false"

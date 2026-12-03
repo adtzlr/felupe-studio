@@ -10849,66 +10849,6 @@
     },
     {
       "command": {
-        "command": "mesh.script",
-        "name": "soft_mesh",
-        "file": "bushing.py",
-        "item": "soft"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "cellset.from_file",
-        "name": "soft_cells",
-        "mesh": "soft_mesh"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "material.add",
-        "name": "hyperelastic",
-        "model": "NeoHooke",
-        "parameters": {
-          "mu": "1"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "mu"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "soft_body",
-        "cellset": "soft_cells",
-        "material": "hyperelastic",
-        "formulation": "u-p-J",
-        "bulk": "5000"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
         "command": "mesh.generate",
         "name": "bottom",
         "tool": "Line",
@@ -11388,6 +11328,14 @@
     {
       "command": {
         "command": "cellset.from_file",
+        "name": "soft_cells",
+        "mesh": "soft_mesh"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "cellset.from_file",
         "name": "inner_cells",
         "mesh": "inner_sleeve"
       },
@@ -11498,31 +11446,6 @@
         "formulation": "u"
       },
       "fields": []
-    },
-    {
-      "command": {
-        "command": "mpc.add",
-        "name": "connect",
-        "points": "inner",
-        "center": "center",
-        "constrained": [
-          "x",
-          "y",
-          "z"
-        ],
-        "multiplier": "100000"
-      },
-      "fields": [
-        {
-          "path": [
-            "multiplier"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
     },
     {
       "command": {
@@ -11670,15 +11593,75 @@
     },
     {
       "command": {
+        "command": "step.add",
+        "name": "release",
+        "ramp": {
+          "num": "6",
+          "items": [
+            {
+              "target": "radial",
+              "start": "9",
+              "end": "0"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "start"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
         "command": "job.add",
-        "name": "job",
+        "name": "cycle",
         "steps": [
           "load",
           "unload",
           "load",
-          "further"
+          "further",
+          "release"
         ],
         "curve": "radial"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "twist",
+        "steps": [
+          "loading"
+        ],
+        "curve": "torsion"
       },
       "fields": []
     },
@@ -11713,14 +11696,6 @@
     },
     {
       "command": {
-        "command": "mesh.import",
-        "name": "air",
-        "file": "air.vtu"
-      },
-      "fields": []
-    },
-    {
-      "command": {
         "command": "cellset.from_tag",
         "name": "inner_cells",
         "mesh": "metal",
@@ -11747,19 +11722,12 @@
     },
     {
       "command": {
-        "command": "cellset.from_file",
-        "name": "air_cells",
-        "mesh": "air"
-      },
-      "fields": []
-    },
-    {
-      "command": {
         "command": "material.add",
         "name": "rubber_material",
-        "model": "NeoHooke",
+        "model": "NeoHookeCompressible",
         "parameters": {
-          "mu": "1"
+          "mu": "1",
+          "lmbda": "20"
         }
       },
       "fields": [
@@ -11772,27 +11740,15 @@
           "bounds": {
             "exclusiveMinimum": 0
           }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "material.add",
-        "name": "air_material",
-        "model": "NeoHooke",
-        "parameters": {
-          "mu": "0.013333333333333334"
-        }
-      },
-      "fields": [
+        },
         {
           "path": [
             "parameters",
-            "mu"
+            "lmbda"
           ],
           "integer": false,
           "bounds": {
-            "exclusiveMinimum": 0
+            "minimum": 0
           }
         }
       ]
@@ -11803,28 +11759,7 @@
         "name": "rubber_section",
         "cellset": "rubber_cells",
         "material": "rubber_material",
-        "formulation": "u-p-J",
-        "bulk": "100"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "air_section",
-        "cellset": "air_cells",
-        "material": "air_material",
-        "formulation": "u-isochoric"
+        "formulation": "u"
       },
       "fields": []
     },
@@ -11901,6 +11836,25 @@
         ]
       },
       "fields": []
+    },
+    {
+      "command": {
+        "command": "bodycontact.add",
+        "name": "rubber_contact",
+        "section": "rubber_section",
+        "friction": "0.3"
+      },
+      "fields": [
+        {
+          "path": [
+            "friction"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
+          }
+        }
+      ]
     },
     {
       "command": {
@@ -12440,6 +12394,28 @@
         "mesh": "bar_tetra"
       },
       "fields": []
+    },
+    {
+      "command": {
+        "command": "material.add",
+        "name": "hyperelastic",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
     },
     {
       "command": {
@@ -13512,75 +13488,6 @@
         ],
         "curve": "pull",
         "cutback": {}
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "plate",
-        "cellset": "plate_cells",
-        "material": "hyperelastic",
-        "formulation": "u-p-J",
-        "bulk": "1000"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "step.add",
-        "name": "pulling",
-        "ramp": {
-          "num": "8",
-          "items": [
-            {
-              "target": "pull",
-              "end": "8"
-            }
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "ramp",
-            "num"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 1
-          }
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "job.add",
-        "name": "job",
-        "steps": [
-          "pulling"
-        ],
-        "curve": "pull"
       },
       "fields": []
     },

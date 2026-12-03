@@ -21,7 +21,7 @@ from felupe_studio.mcp import Session, main, schema, server  # noqa: E402
 
 GOLDEN = Path(__file__).parent / "golden"
 SAMPLES = Path(__file__).parents[1] / "app" / "samples"
-PLATE = SAMPLES / "08_plate-with-hole"
+PLATE = SAMPLES / "08_plastic-plate"
 
 
 def test_schema_of_the_commands():
@@ -111,9 +111,9 @@ def test_a_sample_of_an_installed_package(tmp_path, monkeypatch):
     (samples / PLATE.name / "__pycache__" / "plate_with_hole.pyc").write_bytes(b"")
     monkeypatch.setenv("FELUPE_STUDIO_SAMPLES", str(samples))
     session = Session()
-    session.open_sample("plate-with-hole", tmp_path / "plate")
+    session.open_sample("plastic-plate", tmp_path / "plate")
     assert sorted(p.name for p in (tmp_path / "plate").iterdir()) == [
-        "plate-with-hole.felupe.json",
+        "plastic-plate.felupe.json",
         "plate_with_hole.py",
     ]
     assert not session.issues()["errors"]
@@ -197,10 +197,10 @@ def test_the_protocol(tmp_path):
             assert {"schema", "add_command", "solve", "results", "export"} <= tools
 
             samples = (await call(client, "samples")).structured_content["result"]
-            assert "plate-with-hole" in [s["id"] for s in samples]
+            assert "plastic-plate" in [s["id"] for s in samples]
             folder = str(tmp_path / "plate")
             opened = await call(
-                client, "open_sample", {"sample": "plate-with-hole", "folder": folder}
+                client, "open_sample", {"sample": "plastic-plate", "folder": folder}
             )
             assert opened.structured_content["errors"] == []
 
@@ -278,16 +278,16 @@ def test_the_samples_of_a_folder_that_describe_themselves(tmp_path, monkeypatch)
     listed = session.samples()
     assert [s["id"] for s in listed] == ["block", "plate"]
     assert listed[0]["title"] == "Block" and listed[0]["topics"] == []
-    assert listed[1]["title"] == "Plate with a hole in plane strain"
+    assert listed[1]["title"] == "Elastic-plastic plate with a hole"
     session.open_sample("plate", tmp_path / "plate")
     assert sorted(p.name for p in (tmp_path / "plate").iterdir()) == [
         "plate.felupe.json",
         "plate_with_hole.py",
     ]
     with pytest.raises(
-        ToolError, match="No sample 'plate-with-hole'. Samples: block, plate"
+        ToolError, match="No sample 'plastic-plate'. Samples: block, plate"
     ):
-        session.open_sample("plate-with-hole", tmp_path / "other")
+        session.open_sample("plastic-plate", tmp_path / "other")
 
 
 def test_a_folder_of_samples_that_breaks_the_rules(tmp_path, monkeypatch, capsys):
