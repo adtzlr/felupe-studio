@@ -22,11 +22,6 @@
       "file": "rubber.vtu"
     },
     {
-      "command": "mesh.import",
-      "name": "air",
-      "file": "air.vtu"
-    },
-    {
       "command": "cellset.from_tag",
       "name": "inner_cells",
       "mesh": "metal",
@@ -44,24 +39,12 @@
       "mesh": "rubber"
     },
     {
-      "command": "cellset.from_file",
-      "name": "air_cells",
-      "mesh": "air"
-    },
-    {
       "command": "material.add",
       "name": "rubber_material",
-      "model": "NeoHooke",
+      "model": "NeoHookeCompressible",
       "parameters": {
-        "mu": 1
-      }
-    },
-    {
-      "command": "material.add",
-      "name": "air_material",
-      "model": "NeoHooke",
-      "parameters": {
-        "mu": 0.013333333333333334
+        "mu": 1,
+        "lmbda": 20
       }
     },
     {
@@ -78,15 +61,7 @@
       "name": "rubber_section",
       "cellset": "rubber_cells",
       "material": "rubber_material",
-      "formulation": "u-p-J",
-      "bulk": 100
-    },
-    {
-      "command": "section.add",
-      "name": "air_section",
-      "cellset": "air_cells",
-      "material": "air_material",
-      "formulation": "u-isochoric"
+      "formulation": "u"
     },
     {
       "command": "section.add",
@@ -140,6 +115,12 @@
       "constrained": [
         "y"
       ]
+    },
+    {
+      "command": "bodycontact.add",
+      "name": "rubber_contact",
+      "section": "rubber_section",
+      "friction": 0.3
     },
     {
       "command": "step.add",

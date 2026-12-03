@@ -134,18 +134,20 @@ def test_a_sample_solved_with_the_local_python(url, page):
     assert not page.evaluate("navigator.serviceWorker.controller")
     assert "Python runs on this computer" in page.inner_text(".welcome")
 
-    card = page.locator(".sample-card").filter(has_text="Plate with a hole in plane")
+    card = page.locator(".sample-card").filter(
+        has_text="Elastic-plastic plate with a hole"
+    )
     card.get_by_role("button", name="Open").click()
     dialog = page.get_by_role("dialog")
     assert "on this computer with your rights" in dialog.inner_text()
     dialog.get_by_role("button", name="Open", exact=True).click()
-    page.get_by_text("13 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_text("14 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
     page.get_by_role("button", name="Solve").click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
-    assert "9 substeps" in page.get_by_text("substeps in").first.inner_text()
+    assert "22 substeps" in page.get_by_text("substeps in").first.inner_text()
     results.click()
     page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
 
@@ -215,13 +217,13 @@ def test_a_hidden_mesh_is_dimmed_after_another_project(url, page):
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
     samples = page.get_by_role("dialog")
-    # by its title: the description of the bushing with the Mullins effect names it
+    # by its title
     title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
     samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
     ).click()
-    page.get_by_text("40 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_text("45 commands", exact=True).wait_for(timeout=60_000)
 
     tree = page.get_by_role("navigation", name="Model browser")
     for name in ["top", "bottom"]:
@@ -243,9 +245,7 @@ def test_the_range_of_the_rubber_beside_the_steel(url, page):
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
     samples = page.get_by_role("dialog")
-    title = page.get_by_role(
-        "heading", name="Bushing with steel sleeves (FElupe ex05)", exact=True
-    )
+    title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
     samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
@@ -1257,9 +1257,7 @@ def test_a_cut_of_the_model(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Bushing with steel sleeves (FElupe ex05)", exact=True
-    )
+    title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -1315,9 +1313,7 @@ def test_a_cut_of_the_results(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Bushing with steel sleeves (FElupe ex05)", exact=True
-    )
+    title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -1403,12 +1399,14 @@ def test_a_cut_of_the_results(url, page):
 
 def test_the_results_of_a_file_without_their_model(url, page):
     """The results of a job exported as XDMF and imported again (#414) in a new
-    project: the plate with a hole in plane strain, with the units and the section
+    project: the elastic-plastic plate with a hole, with the units and the section
     of the file."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(has_text="Plate with a hole in plane")
+    card = page.locator(".sample-card").filter(
+        has_text="Elastic-plastic plate with a hole"
+    )
     card.get_by_role("button", name="Open").click()
     page.get_by_role("dialog").get_by_role("button", name="Open", exact=True).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
@@ -1426,7 +1424,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
         files=[{"name": name, "mimeType": "application/xml", "buffer": data}]
     )
     page.get_by_text(f"Results of {name}").wait_for(timeout=60_000)
-    page.get_by_text("Substep 9 of 9").wait_for()
+    page.get_by_text("Substep 22 of 22").wait_for()
     controls = page.locator(".results-controls")
     # a 2D model: no displacement in z
     assert controls.locator("option[value=displacement_z]").count() == 0

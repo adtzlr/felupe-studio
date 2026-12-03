@@ -262,17 +262,17 @@ describe("the tools of the agent bridge in the app (#258)", () => {
   it("open samples of an unchanged model", async () => {
     const opened = setup();
     const samples = (await opened.call("samples")) as { id: string }[];
-    expect(samples.map((s) => s.id)).toContain("plate-with-hole");
-    await opened.call("open_sample", { sample: "plate-with-hole" });
+    expect(samples.map((s) => s.id)).toContain("plastic-plate");
+    await opened.call("open_sample", { sample: "plastic-plate" });
     expect(opened.host.openSample).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "plate-with-hole" }),
+      expect.objectContaining({ id: "plastic-plate" }),
     );
     await expect(
       opened.call("open_sample", { sample: "nope" }),
     ).rejects.toThrow("Unknown sample 'nope'");
     const changed = setup({ modified: () => true });
     await expect(
-      changed.call("open_sample", { sample: "plate-with-hole" }),
+      changed.call("open_sample", { sample: "plastic-plate" }),
     ).rejects.toThrow("unsaved changes");
   });
 

@@ -47,7 +47,7 @@ def test_long_names_and_vectors_stay_in_the_cards(url, size):
         page.goto(url)
         page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
         card = page.locator(".sample-card").filter(
-            has_text="Bushing with steel sleeves"
+            has_text="Bushing made with mesh tools"
         )
         card.get_by_role("button", name="Open").first.click()
         dialog = page.get_by_role("dialog")

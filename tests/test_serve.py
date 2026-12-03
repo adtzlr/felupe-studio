@@ -141,12 +141,12 @@ def test_the_app_is_served(client):
         assert response.headers["cache-control"] == "no-store"
     assert client.get("/assets/main.js").text == "console.log('app');\n"
     # the samples of the package, if the app has none (the app of the wheel)
-    model = client.get("/samples/08_plate-with-hole/model.felupe.json")
+    model = client.get("/samples/08_plastic-plate/model.felupe.json")
     assert model.status_code == 200 and "commands" in model.json()
     # their list, made from their folder (#350)
     listed = client.get("/samples/index.json").json()
     assert listed[0]["id"] == "two-materials" and listed[-1]["id"] == "engine-mount"
-    assert listed[7]["folder"] == "08_plate-with-hole"
+    assert listed[7]["folder"] == "08_plastic-plate"
     assert client.get("/missing.js").status_code == 404
     # only the hosts of the loopback interface (against DNS rebinding)
     other = client.get("/", headers={"host": "example.com"})
@@ -281,7 +281,7 @@ def test_the_command_refuses_a_weak_token(dist, monkeypatch):
 
 def test_the_samples_of_the_build(dist):
     # the samples of a build with SAMPLES_DIR, e.g. of a brand (#350)
-    plate = Path(__file__).parents[1] / "app" / "samples" / "08_plate-with-hole"
+    plate = Path(__file__).parents[1] / "app" / "samples" / "08_plastic-plate"
     shutil.copytree(plate, dist / "samples" / "01_plate")
     (dist / "samples" / "index.json").write_text("[]")  # the list of the build
     with TestClient(create_app(dist, TOKEN), base_url=ORIGIN) as client:

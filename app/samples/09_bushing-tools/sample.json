@@ -1,0 +1,11 @@
+{
+  "title": "Bushing made with mesh tools",
+  "description": "The bushing of FElupe's ex05 in a filled rubber between two steel sleeves, its meshes made in the app with the mesh tools of FElupe: two lines filled between, with runouts, revolved about the axis, and the sleeves as revolved rectangles. Change a parameter and the meshes follow. The job cycle moves the inner sleeve by 6 mm and back, by 6 mm again, which needs less force (the Mullins effect), on to 9 mm and back; the job twist then moves it radially, twists and tilts it by a rigid connection.",
+  "topics": [
+    "mesh tools",
+    "parameters",
+    "Mullins effect",
+    "load cycle",
+    "rotation point"
+  ]
+}

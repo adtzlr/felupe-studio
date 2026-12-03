@@ -22,7 +22,7 @@ Version 0.13 added **curves of the control points** and a better reading of the 
 - **The cell under the pointer** is outlined in the results, and **a long press on a touch screen** shows the value under the finger, which follows the finger and stays when it is lifted.
 - **An eye for the groups of the browser** (Point Sets, Sections, Boundaries, …) hides all their objects at once, and **the ribbon keeps its height** in every tab.
 
-![The sample "Bushing with steel sleeves": the von Mises stress of the rubber and the moment over the rotation of its control point `turn`, chosen with Curve of in the curve card](docs/images/point-curve.png)
+![The sample "Bushing made with mesh tools": the von Mises stress of the rubber and the moment over the rotation of its control point `turn`, chosen with Curve of in the curve card](docs/images/point-curve.png)
 
 Version 0.12 added **the contact between deformable bodies**, with `SolidBodyContact` of [felupe-contact](https://github.com/adtzlr/felupe-contact): two sections pressed onto each other, e.g. a rubber buffer on a plate that bends, the bodies of one section or a body with itself, with friction, and the sample *Rubber buffer on a plate*.
 
@@ -32,11 +32,11 @@ Version 0.11 added the formulation of a section in the Sections ribbon (nearly i
 
 ![The app on a phone in portrait: the model, and the results with the row of the contour, Play and the substep, and the curve below the view](docs/images/phone.png)
 
-![The sample "Bushing with steel sleeves" turned by 30° about its axis by a cylindrical constraint of its inner sleeve: the von Mises stress of the rubber, cut through the axis, and the force around the axis over the arc length on the radius of the sleeve](docs/images/torsion.png)
+![The sample "Bushing made with mesh tools" turned by 30° about its axis by a cylindrical constraint of its inner sleeve: the von Mises stress of the rubber, cut through the axis, and the force around the axis over the arc length on the radius of the sleeve](docs/images/torsion.png)
 
-![The results of the sample "Bushing with the Mullins effect" back at the start after its first load cycle: the maximum strain energy density that the rubber keeps, and the force-displacement curve of the first loading, the softer unloading and second loading and the loading on to 9 mm](docs/images/mullins.png)
+![The results of the sample "Bushing made with mesh tools" back at the start after the first load cycle of its job cycle: the maximum strain energy density that the rubber keeps, and the force-displacement curve of the first loading, the softer unloading and second loading and the loading on to 9 mm](docs/images/mullins.png)
 
-![The results of the sample "Engine mount (FElupe ex07)": the von Mises stress at the points, with air in the cavities of the rubber, and the force-displacement curve of the horizontal shift](docs/images/engine-mount.png)
+![The results of the sample "Engine mount (FElupe ex07)": the von Mises stress at the points, the rubber in contact with itself across its cavities, and the force-displacement curve of the horizontal shift](docs/images/engine-mount.png)
 
 **Python on your computer:** `pip install "felupe-studio[serve]"`, then `felupe-studio serve` opens the same app with the Python of your computer instead of Pyodide: native NumPy and SciPy for large models, and mesh scripts with your own packages ([user guide](docs/guide.md#python-on-your-computer)).
 

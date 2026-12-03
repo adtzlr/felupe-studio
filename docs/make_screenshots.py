@@ -13,12 +13,12 @@ writes small PNGs to ``docs/images``: the model, the results and a pressure on a
 set. Then it opens three samples of version 0.4: the parameters of the sandwich
 spring (the dialog when it is opened), the results of the plate with a hole (a 2D
 model) and of the spring with end stops (contact), two of version 0.5: the engine
-mount (FElupe ex07, air as a third medium) with the stresses at the points and the
-elastic-plastic plate with a hole (the equivalent plastic strain), one of version
-0.6: the expressions of the step of the sandwich spring, two of version 0.7: the
-bushing made with the mesh tools, its revolved mesh with the tools in the browser
-and its section in the xy-plane, one of version 0.8: the bushing with the
-Mullins effect after its first load cycle, and three of version 0.9: the range of
+mount (FElupe ex07, the rubber in contact with itself) with the stresses at the
+points and the elastic-plastic plate with a hole (the equivalent plastic strain), one
+of version 0.6: the expressions of the step of the sandwich spring, two of version
+0.7: the bushing made with the mesh tools, its revolved mesh with the tools in the
+browser and its section in the xy-plane, one of version 0.8: the bushing with the
+Mullins effect after its load cycle, and three of version 0.9: the range of
 the contour of the rubber of the bushing with steel sleeves, and the same in the
 light theme, for a report, with the own colors of its sections, and two of version
 0.10: the profile of a buffer stacked from three rectangles with the mesh tools and
@@ -210,13 +210,14 @@ def capture(context, url, out, theme="dark"):
     dialog.get_by_role("button", name="Open", exact=True).click()
     page.wait_for_selector("text=sandwich-spring.felupe.zip")
 
-    # a 2D model: the largest principal stress at the hole of the plate
-    open_sample("Plate with a hole in plane strain", "plate-with-hole.felupe.zip")
+    # a 2D model: the largest principal stress at the hole of the elastic-plastic
+    # plate at the end of its loading (substep 1 is the start)
+    open_sample("Elastic-plastic plate with a hole", "plastic-plate.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
     ).click()
-    page.wait_for_selector("text=plate-with-hole.felupe.zip")
-    solve(quantity="stress_max")
+    page.wait_for_selector("text=plastic-plate.felupe.zip")
+    solve(substep=11, quantity="stress_max")
     show(page, "Curve", False)  # the whole plate
     shot("plane-strain")
 
@@ -232,10 +233,10 @@ def capture(context, url, out, theme="dark"):
     set_pressed(page.get_by_role("button", name="Min/Max"), False)
     shot("contact")
 
-    # v0.5: the engine mount (ex07) in plane strain, with air as a third medium in
-    # its cavities, at the end of the horizontal shift by 8 mm (substep 1 is the
-    # start); the von Mises stress at the points, the means of the cells (a smooth
-    # contour without the undershoots of a projection next to the soft air)
+    # v0.5: the engine mount (ex07) in plane strain, its rubber in contact with
+    # itself across its cavities (#556), at the end of the horizontal shift by 8 mm
+    # (substep 1 is the start), where its arms touch the rubber beside them; the von
+    # Mises stress at the points, the means of the cells (a smooth contour)
     open_sample("Engine mount (FElupe ex07)", "engine-mount.felupe.zip")
     page.wait_for_selector("text=engine-mount.felupe.zip")
     solve(substep=9, quantity="stress_mises", job="horizontal")
@@ -299,25 +300,21 @@ def capture(context, url, out, theme="dark"):
 
     # v0.8: the Mullins effect, the bushing in filled rubber back at the start after
     # its first load cycle: the maximum strain energy density that the rubber keeps,
-    # and the curve of the softer second loading (#346)
-    open_sample("Bushing with the Mullins effect", "bushing-mullins.felupe.zip")
+    # and the curve of the softer second loading (#346), of the job cycle (#556)
+    open_sample("Bushing made with mesh tools", "bushing-tools.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
     ).click()
-    page.wait_for_selector("text=bushing-mullins.felupe.zip")
-    solve(substep=14, quantity="mullins_energy")
+    page.wait_for_selector("text=bushing-tools.felupe.zip")
+    solve(substep=14, quantity="mullins_energy", job="cycle")
     show(page, "Curve", True)
     shot("mullins")
 
     # v0.9: the range of a contour from chosen sections (#377), the bushing with steel
     # sleeves, whose rubber is one color at the low end of a scale set by the steel
-    # otherwise: the contour settings with the range of soft_body
-    open_sample("Bushing with steel sleeves (FElupe ex05)", "bushing.felupe.zip")
-    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
-        "button", name="Open", exact=True
-    ).click()
-    page.wait_for_selector("text=bushing.felupe.zip")
-    solve(quantity="stress_mises")
+    # otherwise: the contour settings with the range of soft_body, at the end of the
+    # job twist
+    solve(quantity="stress_mises", job="twist")
     show(page, "Curve", False)
     show(page, "Undeformed", False)
     # the extremes of the rubber, which match the scale
@@ -339,7 +336,9 @@ def capture(context, url, out, theme="dark"):
     # own colors of the sections (#376): the rubber in black, the steel in gray
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
-    for name, color in [("soft_body", "#2b2d42"), ("sleeves", "#a3a8ad")]:
+    colors = [("soft_body", "#2b2d42")]
+    colors += [(name, "#a3a8ad") for name in ["inner_steel", "outer_steel"]]
+    for name, color in colors:
         browser.get_by_text(name, exact=True).click()
         page.get_by_role("textbox", name="Color", exact=True).fill(color)
         page.get_by_role("button", name="Apply", exact=True).click()
@@ -361,11 +360,11 @@ def capture(context, url, out, theme="dark"):
     # v0.11: the ways of u-p-J (#420), the menu Nearly incompressible with the
     # section of the rubber of the bushing, and the bushing turned about its axis by
     # a cylindrical constraint of its inner sleeve (#422)
-    open_sample("Bushing with steel sleeves (FElupe ex05)", "bushing.felupe.zip")
+    open_sample("Bushing made with mesh tools", "bushing-tools.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
     ).click()
-    page.wait_for_selector("text=bushing.felupe.zip")
+    page.wait_for_selector("text=bushing-tools.felupe.zip")
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
     browser.get_by_text("soft_body", exact=True).click()
@@ -455,7 +454,10 @@ def shot_torsion(page, shot, solve):
     of its multi-point constraint: the von Mises stress of the rubber cut through the
     axis, the sleeves in one color, and the curve of the force around the axis over
     the arc length on the radius 25 of the sleeve."""
-    for name in ["job", "loading", "radial", "hold", "torsion", "cardanic", "lock"]:
+    jobs = ["cycle", "twist"]
+    steps = ["load", "unload", "further", "release", "loading"]
+    boundaries = ["radial", "hold", "torsion", "cardanic", "lock"]
+    for name in jobs + steps + boundaries:
         command(page, f"delete {name}", done="Deleted")
     for name in ["connect", "center", "turn"]:
         command(page, f"delete {name}", done="Deleted")
@@ -656,8 +658,9 @@ def open_sample(page, title, file):
 
 def capture_point_curve(context, url, out, theme="dark"):
     """The curve of a control point (v0.13, #472): the force of the control point
-    ``turn`` of the bushing with steel sleeves over its displacement, with the
-    choice *Curve of* in the curve card (``point-curve.png``)."""
+    ``turn`` of the bushing with steel sleeves in its job twist over its
+    displacement, with the choice *Curve of* in the curve card
+    (``point-curve.png``)."""
     out.mkdir(parents=True, exist_ok=True)
     prepare(context, theme)
     page = context.new_page()
@@ -665,11 +668,19 @@ def capture_point_curve(context, url, out, theme="dark"):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
-    open_sample(page, "Bushing with steel sleeves (FElupe ex05)", "bushing.felupe.zip")
+    open_sample(page, "Bushing made with mesh tools", "bushing-tools.felupe.zip")
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)
-    page.locator(".results-controls select").first.select_option("stress_mises")
+    controls = page.locator(".results-controls")
+    job = controls.locator("label.field").filter(
+        has=page.get_by_text("Job", exact=True)
+    )
+    job.locator("select").select_option("twist")
+    page.wait_for_timeout(1500)
+    page.locator(".results-controls select").filter(
+        has=page.locator("option[value=stress_mises]")
+    ).select_option("stress_mises")
     show(page, "Curve", True)
     show(page, "Undeformed", False)
     page.get_by_label("Curve of").select_option("turn")

@@ -95,55 +95,33 @@ SAMPLES = [
         "topics": ["axisymmetric", "2D mesh script", "parameters", "compression"],
     },
     {
-        "id": "plate-with-hole",
-        "title": "Plate with a hole in plane strain",
-        "description": "A quarter of a hyperelastic plate with a hole and two symmetry "
-        "planes, pulled at its end; the stresses concentrate at the hole. A script "
-        "makes the mesh from the radius of the hole, the width and the fineness.",
-        "topics": ["plane strain", "2D mesh script", "symmetry", "u-p-J"],
-    },
-    {
         "id": "plastic-plate",
         "title": "Elastic-plastic plate with a hole",
-        "description": "The quarter of the plate with a hole in steel, pulled beyond "
-        "its yield stress and back to the start. The stress at the hole yields first; "
-        "the curve unloads elastically, crosses zero force at the remaining "
-        "elongation and yields again in compression. The contour of the equivalent "
-        "plastic strain shows the plastic zone.",
-        "topics": ["plasticity", "unloading", "plane strain", "strain-based"],
-    },
-    {
-        "id": "bushing",
-        "title": "Bushing with steel sleeves (FElupe ex05)",
-        "description": "A hyperelastic bushing between two steel sleeves, the inner "
-        "sleeve moved radially, twisted and tilted by a rigid connection. A script "
-        "makes the mesh from the lengths of the sleeves, the runout and the fineness.",
-        "topics": [
-            "parameters",
-            "mesh script",
-            "point sets on cylinders",
-            "rotation point",
-        ],
+        "description": "A quarter of a steel plate with a hole and two symmetry "
+        "planes, pulled beyond its yield stress and back to the start. A script makes "
+        "the mesh from the radius of the hole, the width and the fineness. The stress "
+        "at the hole yields first; the curve unloads elastically, crosses zero force "
+        "at the remaining elongation and yields again in compression. The contour of "
+        "the equivalent plastic strain shows the plastic zone.",
+        "topics": ["plasticity", "unloading", "plane strain", "2D mesh script"],
     },
     {
         "id": "bushing-tools",
         "title": "Bushing made with mesh tools",
-        "description": "The bushing of FElupe's ex05, its meshes made in the app with "
-        "the mesh tools of FElupe instead of a script: two lines filled between, with "
-        "runouts, revolved about the axis, and the sleeves as revolved rectangles. "
-        "Change a parameter and the meshes follow.",
-        "topics": ["mesh tools", "parameters", "expressions", "revolve"],
-    },
-    {
-        "id": "bushing-mullins",
-        "title": "Bushing with the Mullins effect",
-        "description": "The bushing made with mesh tools in a filled rubber, which "
-        "softens after its first loading (the Mullins effect, Ogden-Roxburgh). The "
-        "inner sleeve is moved radially by 6 mm and back, by 6 mm again, which needs "
-        "less force, and on to 9 mm, where the rubber is as stiff as at its first "
-        "loading. The contour of the maximum strain energy density shows where the "
-        "rubber is softened.",
-        "topics": ["Mullins effect", "load cycle", "repeated steps", "state variable"],
+        "description": "The bushing of FElupe's ex05 in a filled rubber between two "
+        "steel sleeves, its meshes made in the app with the mesh tools of FElupe: two "
+        "lines filled between, with runouts, revolved about the axis, and the sleeves "
+        "as revolved rectangles. Change a parameter and the meshes follow. The job "
+        "cycle moves the inner sleeve by 6 mm and back, by 6 mm again, which needs "
+        "less force (the Mullins effect), on to 9 mm and back; the job twist then "
+        "moves it radially, twists and tilts it by a rigid connection.",
+        "topics": [
+            "mesh tools",
+            "parameters",
+            "Mullins effect",
+            "load cycle",
+            "rotation point",
+        ],
     },
     {
         "id": "hyperelastic-spring",
@@ -187,12 +165,14 @@ SAMPLES = [
         "id": "engine-mount",
         "title": "Engine mount (FElupe ex07)",
         "description": "An engine mount in plane strain: rubber between an inner "
-        "and an outer metal part, with air in its cavities. The inner metal part is "
-        "moved vertically and then horizontally, there and back; the metal parts "
-        "are rigid, all of their points move with boundaries.",
+        "and an outer metal part, with cavities. The inner metal part is moved "
+        "vertically and then horizontally, there and back, and the rubber touches "
+        "itself across the cavities, with friction. The metal parts are rigid, all of "
+        "their points move with boundaries.",
         "topics": [
             "plane strain",
-            "air as a third medium",
+            "contact between bodies",
+            "friction",
             "rigid parts",
             "two jobs",
         ],
@@ -968,10 +948,10 @@ mesh = fem.MeshContainer([right, top], merge=True, decimals=8).stack()
 
 
 def plate_with_hole():
-    """A quarter of a hyperelastic plate with a hole in plane strain (#175), made by a
-    script with parameters: symmetry planes x = 0 and y = 0, the end x == max pulled by
-    8 mm. The force is per unit thickness."""
-    commands = [
+    """The model settings, the parameters, the mesh and the cell set of a quarter of a
+    plate with a hole in plane strain (#175), made by a script with parameters: the
+    radius of the hole, the half width of the plate and the fineness."""
+    return [
         {
             "command": "model.settings",
             "name": "settings",
@@ -1005,57 +985,20 @@ def plate_with_hole():
             "file": "plate_with_hole.py",
         },
         {"command": "cellset.from_file", "name": "plate_cells", "mesh": "plate_mesh"},
-        {
-            "command": "material.add",
-            "name": "hyperelastic",
-            "model": "NeoHooke",
-            "parameters": {"mu": 0.5},
-        },
-        {
-            "command": "section.add",
-            "name": "plate",
-            "cellset": "plate_cells",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 1000,
-        },
-        {"command": "symmetry.add", "name": "quarter", "axes": ["x", "y"]},
-        {
-            "command": "pointset.add",
-            "name": "end",
-            "select": {"bound": "max", "axis": "x"},
-        },
-        {
-            "command": "boundary.add",
-            "name": "pull",
-            "pointset": "end",
-            "constrained": ["x"],
-        },
-        {
-            "command": "step.add",
-            "name": "pulling",
-            "ramp": {"num": 8, "items": [{"target": "pull", "end": 8}]},
-        },
-        {"command": "job.add", "name": "job", "steps": ["pulling"], "curve": "pull"},
     ]
-    write("plate-with-hole", commands, {"plate_with_hole.py": PLATE_WITH_HOLE})
 
 
 def plastic_plate():
-    """The plate with a hole in steel (#269): elastic-plastic with isotropic hardening
-    (strain-based, small strain), the end pulled by 0.1 mm beyond the yield stress and
-    back to the start. The stress at the hole yields first; the unloading is elastic,
-    crosses zero force at the remaining elongation and yields again in compression.
-    The force is per unit thickness. The job cuts back a substep that does not
-    converge: the Newton iterations of the spreading yield zone are sensitive to the
-    round-off, and in Pyodide the tenth substep of the loading did not converge."""
-    commands = [
-        c
-        for c in loads_project(folder_of("plate-with-hole"))["commands"]
-        if c["command"]
-        in ("model.settings", "parameter.add", "mesh.script", "cellset.from_file")
-    ]
-    commands += [
+    """A quarter of a plate with a hole in steel (#269) in plane strain, made by a
+    script (#175): symmetry planes x = 0 and y = 0, elastic-plastic with isotropic
+    hardening (strain-based, small strain), the end pulled by 0.1 mm beyond the yield
+    stress and back to the start. The stress at the hole yields first; the unloading
+    is elastic, crosses zero force at the remaining elongation and yields again in
+    compression. The force is per unit thickness. The job cuts back a substep that
+    does not converge: the Newton iterations of the spreading yield zone are sensitive
+    to the round-off, and in Pyodide the tenth substep of the loading did not
+    converge."""
+    commands = plate_with_hole() + [
         {
             "command": "material.add",
             "name": "steel",
@@ -1105,72 +1048,16 @@ def plastic_plate():
     write("plastic-plate", commands, {"plate_with_hole.py": PLATE_WITH_HOLE})
 
 
-# the script of the mesh of the bushing (#185), like the example ex05 of FElupe
-BUSHING = '''"""A bushing with steel sleeves, like the example ex05 of FElupe.
-
-FElupe Studio runs this script with the parameters of the model as variables:
-the lengths of the sleeves, their thickness, the runout of the soft body and the
-fineness of the mesh. The inner sleeve is inside at the radius 25, the outer sleeve
-outside at the radius 65 (the point sets of the model). It makes a dict of the
-soft and the metal meshes, revolved about the x axis.
-"""
-
-import felupe as fem
-import numpy as np
-
-# the parameters of the model, or these values if the script runs alone
-inner_length = globals().get("inner_length", 100)
-outer_length = globals().get("outer_length", 60)
-sleeve = globals().get("sleeve", 5)
-runout = globals().get("runout", 0.2)
-cells_axial = globals().get("cells_axial", 5)
-cells_radial = globals().get("cells_radial", 7)
-cells_around = globals().get("cells_around", 18)
-
-# the inside of the inner sleeve and the outside of the outer sleeve
-INNER, OUTER = 25, 65
-inside, outside = INNER + sleeve, OUTER - sleeve
-
-# the section of the soft body between two lines in the xy plane, with runouts
-bottom = fem.mesh.Line(a=-inner_length / 2, b=inner_length / 2, n=cells_axial + 1)
-top = fem.mesh.Line(a=-outer_length / 2, b=outer_length / 2, n=cells_axial + 1)
-bottom.update(points=np.pad(bottom.points, ((0, 0), (0, 1)), constant_values=inside))
-top.update(points=np.pad(top.points, ((0, 0), (0, 1)), constant_values=outside))
-section = fem.mesh.fill_between(bottom, top, n=cells_radial + 1)
-section = section.add_runouts(
-    axis=1, centerpoint=[0, (inside + outside) / 2], values=[runout], normalize=True
-)
-
-# revolved about the x axis, with the sleeves
-around = {"n": cells_around + 1, "phi": 360}
-body = section.revolve(**around)
-metal = fem.MeshContainer(
-    [
-        fem.Rectangle(
-            a=(-inner_length / 2, INNER),
-            b=(inner_length / 2, inside),
-            n=(cells_axial + 1, 3),
-        ).revolve(**around),
-        fem.Rectangle(
-            a=(-outer_length / 2, outside),
-            b=(outer_length / 2, OUTER),
-            n=(cells_axial + 1, 3),
-        ).revolve(**around),
-    ],
-    merge=True,
-).stack()
-mesh = {"soft": body, "metal": metal}
-'''
-
-
 def bushing():
-    """A bushing with steel sleeves like the example ex05 of FElupe (#185), made by a
-    script with parameters (#182). The outside of the outer sleeve (r = 65) is
-    fixed; the inside of the inner sleeve (r = 25), point sets on cylinders (#181),
-    is connected to a control point at the axis with a rotation point: moved by
-    8 mm in z, twisted by 30° about x and tilted by -5° about y. The multiplier of
-    the constraint is large compared with the steel: the moment of the torsion is
-    within 0.1 % of ex05, which prescribes the rotated positions."""
+    """The commands of a bushing with steel sleeves like the example ex05 of FElupe
+    (#185), its meshes made by the script ``bushing.py`` with parameters (#182), a
+    sample up to #556 (``bushing_tools`` makes its meshes with mesh tools). The
+    outside of the outer sleeve (r = 65) is fixed; the inside of the inner sleeve
+    (r = 25), point sets on cylinders (#181), is connected to a control point at the
+    axis with a rotation point: moved by 8 mm in z, twisted by 30° about x and tilted
+    by -5° about y. The multiplier of the constraint is large compared with the
+    steel: the moment of the torsion is within 0.1 % of ex05, which prescribes the
+    rotated positions."""
 
     def parameter(name, value, description, **options):
         return {
@@ -1344,7 +1231,7 @@ def bushing():
         },
         {"command": "job.add", "name": "job", "steps": ["loading"], "curve": "torsion"},
     ]
-    write("bushing", commands, {"bushing.py": BUSHING})
+    return commands
 
 
 def made(name, tool, inputs=None, **parameters):
@@ -1356,13 +1243,21 @@ def made(name, tool, inputs=None, **parameters):
 
 
 def bushing_tools():
-    """The bushing of the sample ``bushing`` (#185), its meshes made by the mesh tools
-    of FElupe in the app (#314, ADR 0019) instead of a script: the section of the soft
-    body between two lines embedded in the xy-plane, with runouts, revolved about the
-    x axis, and the sleeves as revolved rectangles. The sleeves are two meshes of one
-    material instead of one stacked mesh; the curve is that of the sample of the
-    script."""
-    commands = loads_project(folder_of("bushing"))["commands"]
+    """The bushing like the example ex05 of FElupe (#185), its meshes made by the mesh
+    tools of FElupe in the app (#314, ADR 0019) instead of a script: the section of
+    the soft body between two lines embedded in the xy-plane, with runouts, revolved
+    about the x axis, and the sleeves as revolved rectangles, two meshes of one
+    material.
+
+    The soft body is a filled rubber with the Mullins effect (#346, Ogden-Roxburgh),
+    in two jobs (#556). The job ``cycle`` is a radial load cycle of the inner sleeve:
+    by 6 mm and back (the steps ``load`` and ``unload``), by 6 mm again (``load``
+    repeated, #331), which needs less force up to 6 mm, e.g. 45 % less at 3 mm, on to
+    9 mm (``further``), on the curve of the first loading again, and back to the start
+    (``release``). The rotation point is held there, so the sleeve is moved radially
+    only. The job ``twist`` then moves the inner sleeve by 8 mm in z, twists it by
+    30° about x and tilts it by -5° about y, like ex05, in the softened rubber."""
+    commands = bushing()
     first = next(i for i, c in enumerate(commands) if c["command"] == "mesh.script")
     around = {"n": "cells_around + 1", "phi": 360, "axis": "x"}
     axial = "cells_axial + 1"
@@ -1412,12 +1307,18 @@ def bushing_tools():
         {"command": "cellset.from_file", "name": "inner_cells", "mesh": "inner_sleeve"},
         {"command": "cellset.from_file", "name": "outer_cells", "mesh": "outer_sleeve"},
     ]
-    rest = [
-        c
-        for c in commands[first:]
-        if c["command"] not in ("mesh.script", "cellset.from_file")
-        and c["name"] != "sleeves"
-    ]
+    rest = []
+    for c in commands[first:]:
+        if c["command"] in ("mesh.script", "cellset.from_file", "step.add", "job.add"):
+            continue
+        if c["name"] == "sleeves":
+            continue
+        if c["name"] == "hyperelastic":
+            c = {**c, "name": "filled_rubber"}
+            c["mullins"] = {"r": 2, "m": 0.05, "beta": 0.1}
+        if c["name"] == "soft_body":
+            c = {**c, "material": "filled_rubber"}
+        rest.append(c)
     sections = [
         {
             "command": "section.add",
@@ -1433,30 +1334,6 @@ def bushing_tools():
     ]
     body = next(i for i, c in enumerate(rest) if c["name"] == "soft_body")
     rest[body + 1 : body + 1] = sections
-    write("bushing-tools", [*commands[:first], *meshes, *cells, *rest], {})
-
-
-def bushing_mullins():
-    """The bushing made with the mesh tools (#314) in a filled rubber with the Mullins
-    effect (#346), in a radial load cycle: the inner sleeve is moved by 6 mm and back
-    (the step ``load`` and ``unload``), by 6 mm again (``load`` repeated, #331) and on
-    to 9 mm (``further``). The reloading needs less force up to 6 mm, e.g. 45 % less
-    at 3 mm, and is on the curve of the first loading again above it. The rigid
-    connection of the inner sleeve has no rotation point: it is moved radially only.
-    """
-    removed = {"turn", "torsion", "cardanic", "lock", "loading", "job"}
-    commands = []
-    for c in loads_project(folder_of("bushing-tools"))["commands"]:
-        if c["name"] in removed:
-            continue
-        if c["command"] == "mpc.add":
-            c = {k: v for k, v in c.items() if k != "rotation"}
-        if c["name"] == "hyperelastic":
-            c = {**c, "name": "filled_rubber"}
-            c["mullins"] = {"r": 2, "m": 0.05, "beta": 0.1}
-        if c["name"] == "soft_body":
-            c = {**c, "material": "filled_rubber"}
-        commands.append(c)
 
     def step(name, start, end, num):
         item = {"target": "radial", "start": start, "end": end}
@@ -1466,18 +1343,37 @@ def bushing_mullins():
             "ramp": {"num": num, "items": [item]},
         }
 
-    commands += [
+    rest += [
         step("load", 0, 6, 6),
         step("unload", 6, 0, 6),
         step("further", 6, 9, 3),
+        step("release", 9, 0, 6),
+        {
+            "command": "step.add",
+            "name": "loading",
+            "ramp": {
+                "num": 6,
+                "items": [
+                    {"target": "radial", "end": 8},
+                    {"target": "torsion", "end": 0.5236},
+                    {"target": "cardanic", "end": -0.0873},
+                ],
+            },
+        },
         {
             "command": "job.add",
-            "name": "job",
-            "steps": ["load", "unload", "load", "further"],
+            "name": "cycle",
+            "steps": ["load", "unload", "load", "further", "release"],
             "curve": "radial",
         },
+        {
+            "command": "job.add",
+            "name": "twist",
+            "steps": ["loading"],
+            "curve": "torsion",
+        },
     ]
-    write("bushing-mullins", commands, {})
+    write("bushing-tools", [*commands[:first], *meshes, *cells, *rest], {})
 
 
 def hyperelastic_spring():
@@ -2110,18 +2006,24 @@ EX07 = Path(__file__).parent / "ex07"
 
 def engine_mount():
     """The engine mount of the example ex07 of FElupe (#241), in plane strain: rubber
-    (Neo-Hooke, nearly incompressible) between an inner and an outer metal part, and
-    air in its cavities (Neo-Hooke without a volumetric part, the formulation
-    u-isochoric, a third medium). The meshes are those of ex07; the cells of the metal
-    are tagged as the inner (1) and the outer part (2) by the radius of their centers.
+    between an inner and an outer metal part. The meshes of the metal and the rubber
+    are those of ex07; the cells of the metal are tagged as the inner (1) and the
+    outer part (2) by the radius of their centers.
+    Instead of the air of ex07 in its cavities (a third medium), the rubber touches
+    itself across them: a contact between bodies of the rubber with friction
+    (μ = 0.3, #556). The pieces of the rubber are bodies of their own, joined by the
+    metal parts only, so it needs no self-contact of a body with itself. The rubber
+    is a compressible Neo-Hooke material (μ = 1 MPa, λ = 20 MPa) with the
+    displacements only (#556), so the job takes as many substeps as ex07.
 
     The metal parts are rigid: all of their points (the point sets of their sections)
     are moved by boundaries, like in ex07, so their stiffness does not matter. The job
     `vertical` moves the inner part by 3 mm in y, the job `horizontal` then by 8 mm in
-    x, there and back, like ex07. The forces are per unit thickness (ex07 plots them
-    for a thickness of 100 mm)."""
+    x, there and back, like ex07; the arms of the rubber touch the rubber beside them
+    at ±8 mm. The forces are per unit thickness (ex07 plots them for a thickness of
+    100 mm)."""
     meshes = {}
-    for name in ("metal", "rubber", "air"):
+    for name in ("metal", "rubber"):
         mesh = meshio.read(EX07 / f"mesh-{name}.vtk")
         points = np.zeros((len(mesh.points), 3))
         points[:, :2] = mesh.points[:, :2]
@@ -2174,7 +2076,6 @@ def engine_mount():
             "tag": "part",
         },
         {"command": "mesh.import", "name": "rubber", "file": "rubber.vtu"},
-        {"command": "mesh.import", "name": "air", "file": "air.vtu"},
         {
             "command": "cellset.from_tag",
             "name": "inner_cells",
@@ -2188,18 +2089,11 @@ def engine_mount():
             "value": 2,
         },
         {"command": "cellset.from_file", "name": "rubber_cells", "mesh": "rubber"},
-        {"command": "cellset.from_file", "name": "air_cells", "mesh": "air"},
         {
             "command": "material.add",
             "name": "rubber_material",
-            "model": "NeoHooke",
-            "parameters": {"mu": 1},
-        },
-        {
-            "command": "material.add",
-            "name": "air_material",
-            "model": "NeoHooke",
-            "parameters": {"mu": 1 / 75},
+            "model": "NeoHookeCompressible",
+            "parameters": {"mu": 1, "lmbda": 20},
         },
         {
             "command": "material.add",
@@ -2207,8 +2101,7 @@ def engine_mount():
             "model": "LinearElasticLargeStrain",
             "parameters": {"E": 210000, "nu": 0.3},
         },
-        section("rubber_section", "rubber_cells", "rubber_material", "u-p-J", bulk=100),
-        section("air_section", "air_cells", "air_material", "u-isochoric"),
+        section("rubber_section", "rubber_cells", "rubber_material", "u"),
         section("inner_metal", "inner_cells", "steel", "u"),
         section("outer_metal", "outer_cells", "steel", "u"),
         {
@@ -2224,6 +2117,13 @@ def engine_mount():
         boundary("fixed", "outer", ["x", "y"]),
         boundary("move_x", "inner", ["x"]),
         boundary("move_y", "inner", ["y"]),
+        # the rubber on the rubber across the cavities, with friction
+        {
+            "command": "bodycontact.add",
+            "name": "rubber_contact",
+            "section": "rubber_section",
+            "friction": 0.3,
+        },
         step("up", "move_y", 0, 3, 3),
         step("there", "move_x", 0, 8, 8),
         step("back", "move_x", 8, -8, 16),
@@ -2247,11 +2147,8 @@ def main():
     glued_plate()
     sandwich_spring()
     sandwich_spring_axisymmetric()
-    plate_with_hole()
     plastic_plate()
-    bushing()
     bushing_tools()
-    bushing_mullins()
     hyperelastic_spring()
     buffer_on_plate()
     metacone()

@@ -242,10 +242,15 @@
     },
     {
       "command": "material.add",
-      "name": "hyperelastic",
+      "name": "filled_rubber",
       "model": "NeoHooke",
       "parameters": {
         "mu": 1
+      },
+      "mullins": {
+        "r": 2,
+        "m": 0.05,
+        "beta": 0.1
       }
     },
     {
@@ -261,7 +266,7 @@
       "command": "section.add",
       "name": "soft_body",
       "cellset": "soft_cells",
-      "material": "hyperelastic",
+      "material": "filled_rubber",
       "formulation": "u-p-J",
       "bulk": 5000
     },
@@ -379,6 +384,62 @@
     },
     {
       "command": "step.add",
+      "name": "load",
+      "ramp": {
+        "num": 6,
+        "items": [
+          {
+            "target": "radial",
+            "start": 0,
+            "end": 6
+          }
+        ]
+      }
+    },
+    {
+      "command": "step.add",
+      "name": "unload",
+      "ramp": {
+        "num": 6,
+        "items": [
+          {
+            "target": "radial",
+            "start": 6,
+            "end": 0
+          }
+        ]
+      }
+    },
+    {
+      "command": "step.add",
+      "name": "further",
+      "ramp": {
+        "num": 3,
+        "items": [
+          {
+            "target": "radial",
+            "start": 6,
+            "end": 9
+          }
+        ]
+      }
+    },
+    {
+      "command": "step.add",
+      "name": "release",
+      "ramp": {
+        "num": 6,
+        "items": [
+          {
+            "target": "radial",
+            "start": 9,
+            "end": 0
+          }
+        ]
+      }
+    },
+    {
+      "command": "step.add",
       "name": "loading",
       "ramp": {
         "num": 6,
@@ -400,7 +461,19 @@
     },
     {
       "command": "job.add",
-      "name": "job",
+      "name": "cycle",
+      "steps": [
+        "load",
+        "unload",
+        "load",
+        "further",
+        "release"
+      ],
+      "curve": "radial"
+    },
+    {
+      "command": "job.add",
+      "name": "twist",
       "steps": [
         "loading"
       ],
