@@ -258,3 +258,99 @@ describe("point sets", () => {
     expect(outlined(new Float64Array(), "#ffffff")).toEqual([]);
   });
 });
+
+describe("many points by nodes (#552)", () => {
+  // the nodes of a cube of 31³ points, and the points of two of its faces
+  const n = 30;
+  const grid: number[] = [];
+  for (let i = 0; i <= n; i++)
+    for (let j = 0; j <= n; j++)
+      for (let k = 0; k <= n; k++) grid.push(i, j, k);
+  const cube = [Float64Array.from(grid)];
+  const faces: number[][] = [];
+  for (const x of [0, n])
+    for (let j = 0; j <= n; j++)
+      for (let k = 0; k <= n; k++) faces.push([x, j, k]);
+
+  /** The points at the nodes as before #552: every node with every point. */
+  const slowly = (
+    points: number[][],
+    nodes: readonly Float64Array[],
+    atol = 1e-8,
+  ) => {
+    const close = (a: number, b: number) =>
+      Math.abs(a - b) <= atol + 1e-5 * Math.abs(b);
+    const result: number[] = [];
+    const seen = new Set<string>();
+    for (const array of nodes)
+      for (let p = 0; p < array.length; p += 3) {
+        const at = points.some((q) =>
+          [0, 1, 2].every((k) => close(array[p + k], q[k])),
+        );
+        const key = `${array[p]} ${array[p + 1]} ${array[p + 2]}`;
+        if (!at || seen.has(key)) continue;
+        seen.add(key);
+        result.push(array[p], array[p + 1], array[p + 2]);
+      }
+    return result;
+  };
+
+  it("find the points of a large point set quickly", () => {
+    const select = { points: faces } as PointSetAdd["select"];
+    const start = performance.now();
+    const points = selectedPoints(select, cube);
+    const missing = missingPoints(
+      {
+        points: [...faces, [0.5, 0.5, 0.5]],
+      } as unknown as PointSetAdd["select"],
+      cube,
+    );
+    // about 340 ms with every node against every point
+    expect(performance.now() - start).toBeLessThan(150);
+    expect(points).toHaveLength(3 * faces.length);
+    expect(missing).toEqual([[0.5, 0.5, 0.5]]);
+  });
+
+  it("find the same points as every node against every point", () => {
+    // a random cloud with nodes near the points within and beyond the tolerances,
+    // at large and small coordinates (rtol), and duplicates of two meshes
+    let seed = 7;
+    const random = () =>
+      ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const points = Array.from({ length: 300 }, () =>
+      [0, 1, 2].map(() => (random() - 0.5) * 10 ** Math.floor(random() * 6)),
+    );
+    const near = (q: number[], d: number) =>
+      q.map((v) => v + d * (1 + Math.abs(v)));
+    const nodes = [
+      Float64Array.from(
+        points.flatMap((q, i) =>
+          near(q, [0, 5e-9, 5e-6, 2e-5, 1e-3][i % 5] * (i % 2 ? 1 : -1)),
+        ),
+      ),
+      Float64Array.from(points.slice(0, 50).flat()),
+    ];
+    for (const atol of [undefined, 1e-4, 0]) {
+      const select = { points, atol } as PointSetAdd["select"];
+      expect([...selectedPoints(select, nodes)]).toEqual(
+        slowly(points, nodes, atol ?? 1e-8),
+      );
+      // the points without a node: those of whose nodes none is close
+      const lonely = points.filter(
+        (q) => slowly([q], nodes, atol ?? 1e-8).length === 0,
+      );
+      expect(lonely.length).toBeGreaterThan(0);
+      expect(missingPoints(select, nodes)).toEqual(lonely);
+    }
+  });
+
+  it("keep the points of a selection for the same meshes", () => {
+    const select = { points: faces } as PointSetAdd["select"];
+    const first = selectedPoints(select, cube);
+    expect(selectedPoints(select, cube)).toBe(first);
+    // other meshes, or another selection, find them again
+    expect(selectedPoints(select, [...cube])).not.toBe(first);
+    expect(selectedPoints({ ...select }, cube)).not.toBe(first);
+    expect([...selectedPoints({ ...select }, cube)]).toEqual([...first]);
+  });
+});

@@ -41,6 +41,53 @@ const atPoint = (
 ) => [0, 1, 2].every((k) => isClose(array[p + k], point[k], atol));
 
 /**
+ * The points of a point set by nodes, sorted along the axis of their largest spread,
+ * to find the points at a node by a binary search within the tolerance (#552): the
+ * nodes times the logarithm of the points, instead of the nodes times the points,
+ * with the same result as `atPoint` of every point (like `np.isclose`).
+ */
+function pointLookup(points: readonly (readonly number[])[], atol: number) {
+  // loops, not Math.max(...): a set may have more points than a call has arguments
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const point of points)
+    for (let k = 0; k < 3; k++) {
+      min[k] = Math.min(min[k], point[k]);
+      max[k] = Math.max(max[k], point[k]);
+    }
+  const spread = [0, 1, 2].map((k) => max[k] - min[k]);
+  const k = spread.indexOf(Math.max(...spread));
+  const order = points
+    .map((_, i) => i)
+    .sort((a, b) => points[a][k] - points[b][k]);
+  const keys = Float64Array.from(order, (i) => points[i][k]);
+  // the largest tolerance of a coordinate along the axis, of isClose(node, point)
+  const tol = atol + RTOL * Math.max(Math.abs(min[k]), Math.abs(max[k]));
+  /** The index of the first key not below a value. */
+  const lowerBound = (value: number) => {
+    let [lo, hi] = [0, keys.length];
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (keys[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  /** Visit the points at the node at index `p`, until `visit` returns true. */
+  return (array: Float64Array, p: number, visit: (i: number) => boolean) => {
+    const a = array[p + k];
+    for (
+      let j = lowerBound(a - tol);
+      j < keys.length && keys[j] <= a + tol;
+      j++
+    )
+      if (atPoint(array, p, points[order[j]], atol) && visit(order[j]))
+        return true;
+    return false;
+  };
+}
+
+/**
  * The points of a point set by nodes that have no node of the drawn meshes; the
  * script raises an error for them (`points_at`).
  */
@@ -50,14 +97,15 @@ export function missingPoints(
 ): number[][] {
   if (!("points" in select)) return [];
   const atol = select.atol ?? ATOL;
-  return select.points.filter(
-    (point) =>
-      !nodes.some((array) => {
-        for (let p = 0; p < array.length; p += 3)
-          if (atPoint(array, p, point, atol)) return true;
+  const found = new Uint8Array(select.points.length);
+  const lookup = pointLookup(select.points, atol);
+  for (const array of nodes)
+    for (let p = 0; p < array.length; p += 3)
+      lookup(array, p, (i) => {
+        found[i] = 1;
         return false;
-      }),
-  );
+      });
+  return select.points.filter((_, i) => !found[i]);
 }
 
 /**
@@ -113,15 +161,43 @@ export function selectedPoints(
   ofSection: (section: string) => Float64Array | undefined = () => undefined,
 ): Float64Array {
   if ("ids" in select) return new Float64Array();
+  const section = "section" in select ? ofSection(select.section) : undefined;
+  if ("section" in select && !section) return new Float64Array();
+  const arrays = section ? [section] : "surface" in select ? surface : nodes;
+  // the same selection of the same arrays has the same points (#552)
+  const bySelect = KEPT.get(select) ?? new WeakMap();
+  KEPT.set(select, bySelect);
+  const byNodes = bySelect.get(nodes) ?? new WeakMap();
+  bySelect.set(nodes, byNodes);
+  const source = section ?? arrays;
+  const kept = byNodes.get(source);
+  if (kept) return kept;
+  const points = findPoints(select, nodes, arrays);
+  byNodes.set(source, points);
+  return points;
+}
+
+/**
+ * The points of the selections of point sets, by the selection, the nodes of the
+ * meshes and the arrays they were found in (the nodes, the outer surface or the
+ * nodes of a section): a click in the tree finds the points of every shown point
+ * set again, which may take long for many points by nodes (#552). The points of a
+ * selection are not changed by the users.
+ */
+const KEPT = new WeakMap<
+  object,
+  WeakMap<object, WeakMap<object, Float64Array>>
+>();
+
+/** The points of a selection in arrays of nodes, without duplicates. */
+function findPoints(
+  select: Exclude<PointSetAdd["select"], { ids: number[] }>,
+  nodes: readonly Float64Array[],
+  arrays: readonly Float64Array[],
+): Float64Array {
   const whole = "surface" in select || "section" in select;
   const selects = whole ? () => true : selector(select, nodes);
   if (!selects) return new Float64Array();
-  const arrays =
-    "section" in select
-      ? [ofSection(select.section) ?? new Float64Array()]
-      : "surface" in select
-        ? surface
-        : nodes;
   const seen = new Set<string>();
   const result: number[] = [];
   for (const array of arrays) {
@@ -147,9 +223,10 @@ function selector(
   nodes: readonly Float64Array[],
 ): Selector | undefined {
   const atol = select.atol ?? ATOL;
-  if ("points" in select)
-    return (array, p) =>
-      select.points.some((point) => atPoint(array, p, point, atol));
+  if ("points" in select) {
+    const lookup = pointLookup(select.points, atol);
+    return (array, p) => lookup(array, p, () => true);
+  }
   const k = AXES.indexOf(select.axis);
   if ("value" in select)
     return (array, p) => isClose(array[p + k], select.value, atol);
