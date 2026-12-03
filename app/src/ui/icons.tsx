@@ -86,6 +86,29 @@ const PATHS = {
   extremes: "M12 3 L16.5 9.5 H7.5 Z M12 21 L7.5 14.5 H16.5 Z",
   // a card of values in a table, e.g. of the control points
   table: "M4 5 H20 V19 H4 Z M4 10 H20 M4 14.5 H20 M10 10 V19",
+  // the commands of the ribbon (#537), where the kind of the object they make
+  // repeats: an import into a box, three primitive shapes, a shape turned into
+  // another one, code of a script
+  import: "M3 12 H14 M10 8 L14 12 L10 16 M9 7 V4 H20 V20 H9 V17",
+  primitives:
+    "M3.5 3.5 H10.5 V10.5 H3.5 Z M13.5 7 a3.5 3.5 0 1 0 7 0 a3.5 3.5 0 1 0 -7 0 M12 13 L17 21 H7 Z",
+  operations:
+    "M3.5 13.5 H10.5 V20.5 H3.5 Z M17 3.5 L21 7.5 L17 11.5 L13 7.5 Z M7 10 Q7 5 11 5 M9 3 L11 5 L9 7",
+  script: "M8 7 L3 12 L8 17 M16 7 L21 12 L16 17 M14 5 L10 19",
+  // the groups of the materials: their curves of stress over strain
+  linear: "M4 20 V4 M4 20 H20 M4 20 L18 6",
+  hyperelastic: "M4 20 V4 M4 20 H20 M4 20 C 6 11, 14 17, 18 4",
+  plastic: "M4 20 V4 M4 20 H20 M4 20 L9 9 C 12 7.5, 15 7, 19 6.5",
+  // the formulations of the sections: a displaced cell, a cell squeezed at a
+  // constant volume, and a medium between two bodies
+  displacement: "M3 6 H11 V18 H3 Z M14 12 H21 M18 9 L21 12 L18 15",
+  incompressible:
+    "M8 6 Q12 3 16 6 V18 Q12 21 8 18 Z M2 12 H5.5 M3.5 10 L5.5 12 L3.5 14 M22 12 H18.5 M20.5 10 L18.5 12 L20.5 14",
+  thirdMedium:
+    "M3 4 H8 V20 H3 Z M16 4 H21 V20 H16 Z M11.2 7 a0.8 0.8 0 1 0 1.6 0 a0.8 0.8 0 1 0 -1.6 0 M11.2 12 a0.8 0.8 0 1 0 1.6 0 a0.8 0.8 0 1 0 -1.6 0 M11.2 17 a0.8 0.8 0 1 0 1.6 0 a0.8 0.8 0 1 0 -1.6 0",
+  // a load case of a material test: a specimen pulled at both ends
+  loadcase:
+    "M9 7 H15 V17 H9 Z M12 7 V2.5 M10 4.5 L12 2.5 L14 4.5 M12 17 V21.5 M10 19.5 L12 21.5 L14 19.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

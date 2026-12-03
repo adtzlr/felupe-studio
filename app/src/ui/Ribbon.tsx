@@ -40,6 +40,39 @@ const WORKSPACES: { id: Workspace; label: string; icon: IconName }[] = [
   { id: "results", label: "Results", icon: "chart" },
 ];
 
+/**
+ * The icon of a command of the ribbon (#537): of the command or of its menu where
+ * the kind of the object it makes repeats in a tab, e.g. the meshes, the
+ * materials and the sections; else the icon of the kind, as in the tree and the
+ * properties.
+ */
+const GROUP_ICONS: Record<string, IconName> = {
+  Primitives: "primitives",
+  Operations: "operations",
+  "Linear elasticity": "linear",
+  Hyperelasticity: "hyperelastic",
+  "Strain-based elasticity": "plastic",
+  "User-defined": "script",
+  Displacement: "displacement",
+  "Nearly incompressible": "incompressible",
+  "Third medium": "thirdMedium",
+  "Load case": "loadcase",
+  Contact: "contact",
+};
+const TYPE_ICONS: Partial<Record<string, IconName>> = {
+  "mesh.import": "import",
+  "mesh.script": "script",
+  "point.add": "point",
+};
+
+export function ribbonIcon(item: RibbonItem): IconName {
+  return (
+    (item.group ? GROUP_ICONS[item.group] : undefined) ??
+    TYPE_ICONS[item.type] ??
+    (KINDS[item.type] as IconName)
+  );
+}
+
 interface Props {
   store: ModelStore;
   workspace: Workspace;
@@ -87,7 +120,7 @@ function Commands({
                   title={entry.items.map((i) => i.label).join(", ")}
                   button={
                     <>
-                      <Icon name={KINDS[first.type] as IconName} size={22} />
+                      <Icon name={ribbonIcon(first)} size={22} />
                       <span>
                         {entry.group}
                         {/* a chevron, not a character: the name is the label (#523) */}
@@ -128,7 +161,7 @@ function Commands({
                 title={reason ?? item.label}
                 onClick={() => !reason && onCreate(item)}
               >
-                <Icon name={KINDS[item.type] as IconName} size={22} />
+                <Icon name={ribbonIcon(item)} size={22} />
                 <span>{item.label}</span>
               </button>,
               reason && (
