@@ -90,7 +90,6 @@ const THEMES = {
 const SURFACES = [
   "bar",
   "bg",
-  "surface-sunken",
   "surface",
   "raised",
   "view",
@@ -341,8 +340,9 @@ describe("the workspaces as a segmented control (#528)", () => {
     expect(ribbon).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\);/);
     expect(rule(".ribbon-tabs")).toMatch(/display:\s*contents;/);
     expect(rule(".ribbon-panel")).toMatch(/grid-column:\s*1 \/ -1;/);
-    // one frame, and a separator before the tabs
-    expect(rule(".workspace")).toMatch(/border:\s*1px solid/);
+    // one surface without a frame (#532), and a separator before the tabs
+    expect(rule(".workspace")).not.toMatch(/border:/);
+    expect(rule(".workspace")).toMatch(/background:\s*var\(--color-surface\);/);
     expect(rule(".segment")).toMatch(/border:\s*none;/);
     expect(rule(".ribbon-tablist")).toMatch(/border-left:\s*1px solid/);
   });
