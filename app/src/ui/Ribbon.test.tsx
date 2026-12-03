@@ -15,6 +15,8 @@ import { MeshFiles } from "../core/meshfiles";
 import { ModelStore } from "../core/store";
 import { validate } from "../core/validate";
 import { App } from "./App";
+import { ribbonEntries, ribbonGroups } from "../core/ribbon";
+import { ribbonIcon } from "./Ribbon";
 
 afterEach(cleanup);
 
@@ -519,5 +521,48 @@ describe("ribbon commands", () => {
     ]);
     expect(parse(serialize(store.document)).commands).toHaveLength(10);
     expect(screen.getByRole("status").textContent).toContain("0 issues");
+  });
+});
+
+describe("the icons of the ribbon (#537)", () => {
+  const tabs = ["mesh", "materials", "sections", "loads", "steps"] as const;
+  const icons = (tab: (typeof tabs)[number]) =>
+    Object.fromEntries(
+      ribbonGroups(tab).flatMap((group) =>
+        ribbonEntries(group).map((entry) =>
+          entry.kind === "menu"
+            ? [entry.group, ribbonIcon(entry.items[0])]
+            : [entry.item.label, ribbonIcon(entry.item)],
+        ),
+      ),
+    );
+
+  it("has an icon per command or menu in every tab", () => {
+    for (const tab of tabs) {
+      const names = Object.values(icons(tab));
+      expect(new Set(names).size, tab).toBe(names.length);
+    }
+  });
+
+  it("shows what a command does where the kind repeats", () => {
+    expect(icons("mesh")).toMatchObject({
+      "Import mesh": "import",
+      Primitives: "primitives",
+      Operations: "operations",
+      "Mesh script": "script",
+      "Face set": "faceset",
+    });
+    expect(icons("materials")).toEqual({
+      "Linear elasticity": "linear",
+      Hyperelasticity: "hyperelastic",
+      "Strain-based elasticity": "plastic",
+      "User-defined": "script",
+    });
+    expect(icons("loads")).toMatchObject({
+      "Load case": "loadcase",
+      "Control point": "point",
+      Constraints: "constraint",
+      Contact: "contact",
+    });
   });
 });
