@@ -1425,6 +1425,23 @@ describe("solve", () => {
     expect(panel.textContent).toContain("Substep 6 of 6");
     expect(panel.textContent).toContain("step_1: 6 of 6");
     expect(panel.textContent).toContain("ux = 0.5, Fx = 5");
+    // one style of the controls (#529): toggle buttons instead of checkboxes, and
+    // the step and the values of the curve as readouts with a small label
+    expect(within(panel).queryAllByRole("checkbox")).toEqual([]);
+    for (const name of ["Undeformed", "Curve", "Live results"])
+      expect(
+        within(panel)
+          .getByRole("button", { name })
+          .getAttribute("aria-pressed"),
+      ).toMatch(/^(true|false)$/);
+    const readouts = [...panel.querySelectorAll(".readout")].map((r) => [
+      r.querySelector("span")!.textContent,
+      r.querySelector("output")!.textContent,
+    ]);
+    expect(readouts).toEqual([
+      ["Step", "step_1: 6 of 6"],
+      ["Curve values", "ux = 0.5, Fx = 5"],
+    ]);
 
     // the latest substep wins while a scene is loading
     const slider = within(panel).getByRole("slider") as HTMLInputElement;
@@ -1464,7 +1481,7 @@ describe("solve", () => {
     fireEvent.change(within(panel).getByLabelText("Scale"), {
       target: { value: "10" },
     });
-    fireEvent.click(within(panel).getByLabelText("Undeformed"));
+    fireEvent.click(within(panel).getByRole("button", { name: "Undeformed" }));
     expect(scenes).toHaveLength(3);
 
     // the force-displacement curve of the job, with the current substep
@@ -1527,8 +1544,8 @@ describe("solve", () => {
     expect(
       screen.queryByRole("region", { name: "Force-displacement curve" }),
     ).toBeNull();
-    const toggle = within(panel).getByLabelText("Curve") as HTMLInputElement;
-    expect(toggle.checked).toBe(false);
+    const toggle = within(panel).getByRole("button", { name: "Curve" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(toggle);
     expect(
       screen.getByRole("region", { name: "Force-displacement curve" }),
@@ -1986,7 +2003,9 @@ describe("solve", () => {
     expect(within(results()).queryByText(/Live ·/)).toBeNull();
     // the next run shows the scenes of the chosen quantity, and none when off
     fireEvent.click(
-      within(screen.getByRole("tabpanel")).getByLabelText("Live results"),
+      within(screen.getByRole("tabpanel")).getByRole("button", {
+        name: "Live results",
+      }),
     );
     fireEvent.click(solveButton());
     await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(2));
@@ -2678,10 +2697,8 @@ describe("solve", () => {
       expect(more.getAttribute("aria-expanded")).toBe("true");
 
       // the curve and the control points are off, so that the view keeps its size
-      const curve = within(controls).getByLabelText(
-        "Curve",
-      ) as HTMLInputElement;
-      expect(curve.checked).toBe(false);
+      const curve = within(controls).getByRole("button", { name: "Curve" });
+      expect(curve.getAttribute("aria-pressed")).toBe("false");
       expect(
         screen.queryByRole("region", { name: "Force-displacement curve" }),
       ).toBeNull();

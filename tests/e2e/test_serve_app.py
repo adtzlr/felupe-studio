@@ -22,6 +22,12 @@ pytest.importorskip("uvicorn")
 TOKEN = "e2e-token"
 
 
+def set_pressed(button, pressed):
+    """Press a toggle button of the results (#529), or release it."""
+    if (button.get_attribute("aria-pressed") == "true") != pressed:
+        button.click()
+
+
 @pytest.fixture(scope="module")
 def url(serve):
     return f"http://127.0.0.1:{serve(token=TOKEN)}/?token={TOKEN}"
@@ -719,14 +725,17 @@ def test_the_compact_layout_of_a_phone(url, page):
         more = page.get_by_role("button", name="More controls")
         more.click()
         for name in ["Scale", "Undeformed", "Curve", "Live results"]:
-            box = page.get_by_label(name, exact=True).bounding_box()
+            field = page.get_by_label(name, exact=True)
+            if name != "Scale":
+                field = page.get_by_role("button", name=name, exact=True)
+            box = field.bounding_box()
             assert box and box["x"] + box["width"] <= width, name
             assert box["y"] + box["height"] <= height, name
         assert not page.evaluate(LAYOUT)["scrolls"]
         # the curve is off on a phone; it takes a part of the view, not covers it
-        curve = page.get_by_label("Curve", exact=True)
-        assert not curve.is_checked()
-        curve.check()
+        curve = page.get_by_role("button", name="Curve", exact=True)
+        assert curve.get_attribute("aria-pressed") == "false"
+        curve.click()
         more.click()
         card = page.get_by_role("region", name="Force-displacement curve")
         sheet, viewer = page.evaluate(
@@ -1337,8 +1346,8 @@ def test_a_cut_of_the_results(url, page):
     # the same cut in the results, a setting of the view
     cut = view.get_by_role("combobox", name="Cut")
     assert cut.input_value() == "z"
-    page.get_by_label("Curve", exact=True).set_checked(False)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    set_pressed(page.get_by_role("button", name="Curve", exact=True), False)
+    set_pressed(page.get_by_role("button", name="Undeformed", exact=True), False)
     # onto the cut face: the xy-plane, seen from the hidden half
     view.get_by_role("button", name="View onto the xy-plane").click()
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)

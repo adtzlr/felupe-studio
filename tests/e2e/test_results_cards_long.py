@@ -16,6 +16,12 @@ TOKEN = "e2e-token"
 LONG = "my_super_long_name_pull"
 
 
+def set_pressed(button, pressed):
+    """Press a toggle button of the results (#529), or release it."""
+    if (button.get_attribute("aria-pressed") == "true") != pressed:
+        button.click()
+
+
 @pytest.fixture(scope="module")
 def url(serve):
     return f"http://127.0.0.1:{serve(token=TOKEN)}/?token={TOKEN}"
@@ -53,7 +59,7 @@ def test_long_names_and_vectors_stay_in_the_cards(url, size):
 
         if phone:
             page.get_by_role("button", name="More controls").click()
-        page.get_by_label("Curve", exact=True).set_checked(True)
+        set_pressed(page.get_by_role("button", name="Curve", exact=True), True)
         if phone:
             page.keyboard.press("Escape")
         toggle = page.get_by_role("button", name="Points", exact=True).first

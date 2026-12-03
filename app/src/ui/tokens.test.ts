@@ -293,6 +293,7 @@ describe("tabular figures (#522)", () => {
     ".curve-table table",
     ".derived-value",
     ".job-panel .job-line",
+    ".readout output",
   ])("sets digits of equal width in %s", (selector) => {
     expect(rule(selector)).toMatch(/font-variant-numeric:\s*tabular-nums;/);
   });
@@ -352,5 +353,21 @@ describe("the workspaces as a segmented control (#528)", () => {
       /border-left:\s*none;/,
     );
     expect(rule(".shell.compact .segment")).toMatch(/border:\s*1px solid/);
+  });
+});
+
+describe("one style of the controls of the results (#529)", () => {
+  it("has toggle buttons and readouts of the height of the fields", () => {
+    expect(rule(".toggle-button")).toMatch(
+      /height:\s*var\(--control-height-sm\);/,
+    );
+    expect(rule(".readout output")).toMatch(
+      /min-height:\s*var\(--control-height-sm\);/,
+    );
+    expect(
+      rule('.results-controls select,\n.results-controls input[type="number"]'),
+    ).toMatch(/min-height:\s*var\(--control-height-sm\);/);
+    // the controls stand on one line at their bottom, below the labels
+    expect(rule(".results-controls")).toMatch(/align-items:\s*flex-end;/);
   });
 });
