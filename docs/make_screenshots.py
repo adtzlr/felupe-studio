@@ -217,7 +217,7 @@ def capture(context, url, out, theme="dark"):
     ).click()
     page.wait_for_selector("text=plate-with-hole.felupe.zip")
     solve(quantity="stress_max")
-    page.get_by_label("Curve", exact=True).set_checked(False)  # the whole plate
+    show(page, "Curve", False)  # the whole plate
     shot("plane-strain")
 
     # contact: the spring with end stops at the end of its compression
@@ -227,7 +227,7 @@ def capture(context, url, out, theme="dark"):
     )
     page.wait_for_selector("text=hyperelastic-spring.felupe.zip")
     solve(substep=5, quantity="strain_max")
-    page.get_by_label("Curve", exact=True).set_checked(True)
+    show(page, "Curve", True)
     # the plates in the middle without labels
     set_pressed(page.get_by_role("button", name="Min/Max"), False)
     shot("contact")
@@ -241,7 +241,7 @@ def capture(context, url, out, theme="dark"):
     solve(substep=9, quantity="stress_mises", job="horizontal")
     contour_settings(page).get_by_label("Values at").select_option("mean")
     page.keyboard.press("Escape")
-    page.get_by_label("Curve", exact=True).set_checked(True)
+    show(page, "Curve", True)
     shot("engine-mount")
 
     # v0.6: the expressions of the parameters in the step of the sandwich spring: the
@@ -290,7 +290,7 @@ def capture(context, url, out, theme="dark"):
     solve(quantity="plastic_strain")
     contour_settings(page).get_by_label("Values at").select_option("cells")
     page.keyboard.press("Escape")
-    page.get_by_label("Curve", exact=True).set_checked(True)
+    show(page, "Curve", True)
     shot("plasticity")
 
     # v0.11: the plasticity of FElupe as a strain-based function of a file (#425),
@@ -306,7 +306,7 @@ def capture(context, url, out, theme="dark"):
     ).click()
     page.wait_for_selector("text=bushing-mullins.felupe.zip")
     solve(substep=14, quantity="mullins_energy")
-    page.get_by_label("Curve", exact=True).set_checked(True)
+    show(page, "Curve", True)
     shot("mullins")
 
     # v0.9: the range of a contour from chosen sections (#377), the bushing with steel
@@ -318,8 +318,8 @@ def capture(context, url, out, theme="dark"):
     ).click()
     page.wait_for_selector("text=bushing.felupe.zip")
     solve(quantity="stress_mises")
-    page.get_by_label("Curve", exact=True).set_checked(False)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    show(page, "Curve", False)
+    show(page, "Undeformed", False)
     # the extremes of the rubber, which match the scale
     set_pressed(page.get_by_role("button", name="Min/Max"), True)
     settings = contour_settings(page)
@@ -473,8 +473,8 @@ def shot_torsion(page, shot, solve):
     command(page, "step.add", name="turning", ramp=ramp)
     command(page, "job.add", name="job", steps=["turning"], curve="twist")
     solve(quantity="stress_mises")
-    page.get_by_label("Curve", exact=True).set_checked(True)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    show(page, "Curve", True)
+    show(page, "Undeformed", False)
     for name in ["Min/Max", "Constraints", "Points"]:
         toggle = page.get_by_role("button", name=name, exact=True)
         if toggle.count():
@@ -512,8 +512,8 @@ def shot_buffer(page, shot, solve):
     page.keyboard.press("Escape")
     page.keyboard.press("Escape")
     solve(quantity="stress_mises")
-    page.get_by_label("Curve", exact=True).set_checked(True)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    show(page, "Curve", True)
+    show(page, "Undeformed", False)
     for name in ["Min/Max", "Constraints", "Points"]:
         toggle = page.get_by_role("button", name=name, exact=True)
         if toggle.count():
@@ -628,6 +628,11 @@ def set_pressed(button, pressed):
         button.click()
 
 
+def show(page, name, shown):
+    """Press a toggle button of the results, e.g. Curve (#529), or release it."""
+    set_pressed(page.get_by_role("button", name=name, exact=True), shown)
+
+
 def open_sample(page, title, file):
     """Open a sample from File ▸ Samples…, replacing the current model."""
     page.keyboard.press("Escape")
@@ -665,8 +670,8 @@ def capture_point_curve(context, url, out, theme="dark"):
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)
     page.locator(".results-controls select").first.select_option("stress_mises")
-    page.get_by_label("Curve", exact=True).set_checked(True)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    show(page, "Curve", True)
+    show(page, "Undeformed", False)
     page.get_by_label("Curve of").select_option("turn")
     page.evaluate("document.activeElement.blur()")
     page.keyboard.press("1")
@@ -696,8 +701,8 @@ def capture_body_curve(context, url, out, theme="dark"):
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)
     page.locator(".results-controls select").first.select_option("stress_mises")
-    page.get_by_label("Curve", exact=True).set_checked(True)
-    page.get_by_label("Undeformed", exact=True).set_checked(False)
+    show(page, "Curve", True)
+    show(page, "Undeformed", False)
     choice = page.get_by_label("Curve of")
     body = choice.locator("option", has_text="(body)").first
     choice.select_option(body.get_attribute("value"))
@@ -817,7 +822,7 @@ def capture_phone(context, url, out, theme="dark"):
     page.locator(".results-controls select").first.select_option("stress_mises")
     more = page.get_by_role("button", name="More controls")
     more.click()
-    page.get_by_label("Curve", exact=True).check()
+    show(page, "Curve", True)
     more.click()
     # the view is smaller with the curve below it: Fit
     page.get_by_role("toolbar", name="View").get_by_role("button", name="Fit").click()

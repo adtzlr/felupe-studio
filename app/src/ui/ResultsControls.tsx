@@ -81,6 +81,35 @@ interface Shown {
   set: (change: Partial<ResultView>) => void;
 }
 
+/**
+ * A switch of the results as a toggle button (#529), like the toggles of the toolbar
+ * of the view: its state is `aria-pressed`, and it has the height of the other
+ * controls.
+ */
+function Toggle({
+  label,
+  title,
+  on,
+  onChange,
+}: {
+  label: string;
+  title?: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      class="toggle-button"
+      aria-pressed={on}
+      title={title}
+      onClick={() => onChange(!on)}
+    >
+      {label}
+    </button>
+  );
+}
+
 /** The switch of the live scenes of the next run (#207). */
 function LiveSwitch({
   on,
@@ -91,17 +120,12 @@ function LiveSwitch({
 }) {
   if (on === undefined || !onChange) return null;
   return (
-    <label
-      class="check"
+    <Toggle
+      label="Live results"
       title="Show the deformed model of a running job, after converged substeps (applies to the next run; off for the fastest run)"
-    >
-      <input
-        type="checkbox"
-        checked={on}
-        onChange={(event) => onChange(event.currentTarget.checked)}
-      />
-      Live results
-    </label>
+      on={on}
+      onChange={onChange}
+    />
   );
 }
 
@@ -357,21 +381,29 @@ function ResultsInfo({ run, view }: Shown) {
     [view.curveX ?? defaultX, view.curveY ?? defaultY].filter((s) => !!s),
     q,
   );
+  // readouts with a small label, aligned with the labels of the fields (#529)
   return (
-    <div class="results-info muted" aria-live="polite">
-      {step.name}: {step.substep} of {step.substeps}
+    <div class="results-info" aria-live="polite">
+      <div class="field readout">
+        <span>Step</span>
+        <output>
+          {step.name}: {step.substep} of {step.substeps}
+        </output>
+      </div>
       {values.length > 0 && (
-        <>
-          <br />
-          {values.map(({ label, value }, i) => (
-            <span key={i}>
-              {i > 0 && ", "}
-              {label.symbol}
-              <sub>{label.component}</sub> ={" "}
-              {valueWithUnit(formatValue(value), label.unit)}
-            </span>
-          ))}
-        </>
+        <div class="field readout">
+          <span>Curve values</span>
+          <output>
+            {values.map(({ label, value }, i) => (
+              <span key={i}>
+                {i > 0 && ", "}
+                {label.symbol}
+                <sub>{label.component}</sub> ={" "}
+                {valueWithUnit(formatValue(value), label.unit)}
+              </span>
+            ))}
+          </output>
+        </div>
       )}
     </div>
   );
@@ -395,24 +427,23 @@ function ShapeFields({ run, view, set }: Shown) {
           }}
         />
       </label>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={view.undeformed}
-          onChange={(event) => set({ undeformed: event.currentTarget.checked })}
+      {/* the shapes of the view, close together like a group of the toolbar */}
+      <div class="toggle-group" role="group" aria-label="Show">
+        <Toggle
+          label="Undeformed"
+          title="Show the undeformed shape as a ghost"
+          on={view.undeformed}
+          onChange={(undeformed) => set({ undeformed })}
         />
-        Undeformed
-      </label>
-      {hasCurve(run.results[view.job]) && (
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={view.curve}
-            onChange={(event) => set({ curve: event.currentTarget.checked })}
+        {hasCurve(run.results[view.job]) && (
+          <Toggle
+            label="Curve"
+            title="Show the force-displacement curve of the job"
+            on={view.curve}
+            onChange={(curve) => set({ curve })}
           />
-          Curve
-        </label>
-      )}
+        )}
+      </div>
     </>
   );
 }
