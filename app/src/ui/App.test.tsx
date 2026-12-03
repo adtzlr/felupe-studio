@@ -111,8 +111,13 @@ describe("App shell", () => {
       expect(
         within(welcome)
           .getAllByRole("button")
-          .map((b) => b.textContent),
-      ).toEqual(["Import mesh", "Open project", ...SAMPLES.map(() => "Open")]),
+          .map((b) => b.getAttribute("aria-label") ?? b.textContent),
+      ).toEqual([
+        "Import mesh",
+        "Open project",
+        // the whole card of a sample opens it (#531)
+        ...SAMPLES.map((s) => `Open ${s.title}`),
+      ]),
     );
     expect(screen.getByText("untitled.felupe.json")).toBeTruthy();
   });
@@ -2887,7 +2892,12 @@ describe("samples", () => {
     const plate = cards.find((card) =>
       card.textContent?.includes("Hyperelastic block with a rigid plate"),
     )!;
-    fireEvent.click(within(plate).getByRole("button", { name: "Open" }));
+    // the whole card is the button (#531)
+    fireEvent.click(
+      within(plate).getByRole("button", {
+        name: "Open Hyperelastic block with a rigid plate",
+      }),
+    );
     await waitFor(() => expect(store.commands.length).toBeGreaterThan(0));
     expect(
       screen.queryByRole("region", { name: "Welcome to FElupe Studio" }),
@@ -2911,7 +2921,9 @@ describe("samples", () => {
     expect(within(dialog).getByRole("note").textContent).toContain(
       "unsaved changes",
     );
-    fireEvent.click(within(dialog).getAllByRole("button", { name: "Open" })[0]);
+    fireEvent.click(
+      within(dialog).getAllByRole("button", { name: /^Open / })[0],
+    );
     await waitFor(() =>
       expect(screen.getByRole("alert").textContent).toContain(
         "The sample could not be opened.",

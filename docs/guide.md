@@ -61,7 +61,7 @@ A project is saved in one of two formats; the header shows its name with the suf
 
 ## Samples
 
-An empty model shows a welcome panel with *Import mesh*, *Open project* and the samples; **File ▸ Samples…** lists them too. A sample opens as a ready-made model with its mesh files. They show the features step by step:
+An empty model shows a welcome panel with *Import mesh*, *Open project* and the samples; **File ▸ Samples…** lists them too. A click on its card opens a sample as a ready-made model with its mesh files. They show the features step by step:
 
 | Sample | Shows |
 | --- | --- |
