@@ -9,8 +9,9 @@ import {
 } from "../app";
 import { UPSTREAM } from "../brand";
 import type { Capabilities } from "../core/capabilities";
+import { Fragment } from "preact";
 import { Dialog } from "./Dialog";
-import { otherVersion, type Runtime } from "./hooks";
+import { otherVersion, type Runtime, runtimeError } from "./hooks";
 
 interface Props {
   runtime: Runtime;
@@ -45,6 +46,8 @@ export function pardisoText(capabilities: Capabilities | undefined): string {
 export function AboutDialog({ runtime, onClose }: Props) {
   const ready = runtime.state === "ready" ? runtime.ready : undefined;
   const other = otherVersion(runtime);
+  // the whole message of Python that could not be loaded, of Details (#526)
+  const error = runtimeError(runtime);
   // the local runtime (#240): the packages of the Python of this computer
   const rows: [string, string | undefined][] = runtime.local
     ? [
@@ -82,6 +85,22 @@ export function AboutDialog({ runtime, onClose }: Props) {
             ? "A graphical modeling environment for FElupe, served by felupe-studio serve: Python runs on this computer. Every object of a model is a FElupe object; nothing leaves this computer."
             : "A graphical modeling environment for FElupe that runs entirely in the browser. Every object of a model is a FElupe object; nothing is uploaded."}
         </p>
+        {error && (
+          <div class="about-error" role="alert">
+            <p class="error">{error.message}</p>
+            {error.hint && (
+              <p class="muted">
+                {/* the command in one piece, not broken at its hyphen */}
+                {error.hint.split("felupe-studio serve").map((part, i) => (
+                  <Fragment key={part}>
+                    {i > 0 && <code>felupe-studio serve</code>}
+                    {part}
+                  </Fragment>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
         {other && (
           <p class="warning" role="note">
             The package felupe-studio {other} of the runtime differs from this

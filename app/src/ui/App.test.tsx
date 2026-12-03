@@ -339,10 +339,25 @@ describe("App shell", () => {
         client={client(Promise.reject(new Error("offline")))}
       />,
     );
+    // in short in the status, the whole message behind Details (#526)
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toContain(
-        "Python could not be loaded: offline",
+        "Python could not be loaded",
       ),
+    );
+    const bar = screen.getByRole("status");
+    expect(bar.textContent).not.toContain("offline");
+    const error = bar.querySelector(".status-runtime.error")!;
+    expect(error.getAttribute("title")).toBe(
+      "Python could not be loaded: offline",
+    );
+    fireEvent.click(within(bar).getByRole("button", { name: "Details" }));
+    const about = screen.getByRole("dialog");
+    expect(within(about).getByRole("alert").textContent).toContain(
+      "Python could not be loaded: offline",
+    );
+    expect(within(about).getByRole("alert").textContent).toContain(
+      "felupe-studio serve",
     );
   });
 

@@ -1,17 +1,19 @@
 // The toolbar and the panels of the viewport (#312): the selected point set, the
 // tip about picking, a picked face, picked surfaces and picked nodes, the warnings
 // about the selected object, what is off in the selected step (#393) and the cuts
-// that failed (#442), stacked between the axes and the job panel (#128).
+// that failed (#442), stacked between the axes and the job panel (#128), and the
+// message of an empty view with its next step (#526).
 import type { ComponentProps } from "preact";
 import { toName } from "../core/importmesh";
 import type { Command, FaceSetAdd, PointSetAdd } from "../core/resolved";
 import { withHint } from "../core/shortcuts";
 import { faceSetName, type SectionFaces } from "../viewer/facesets";
-import { COLOR_BY, type ColorBy } from "../viewer/layers";
+import { COLOR_BY, type ColorBy, type ViewportContent } from "../viewer/layers";
 import { type Patch, patchCounts } from "../viewer/patches";
 import { boundOf, centerOf, nodesName, planeName } from "../viewer/pointsets";
 import { FEATURE_ANGLES, nodesSelect, type Surface } from "../viewer/surfaces";
 import { VIEWS, type Viewer } from "../viewer/viewer";
+import { Icon } from "./icons";
 import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
@@ -646,5 +648,42 @@ export function WarningsOf({
           `${selected} is at a node of the meshes: the script merges it with the node.`,
         )}
     </>
+  );
+}
+
+/**
+ * The message of an empty view (#526): with the next step, an icon, the sentence and
+ * a button, e.g. *Import mesh* in a model without a mesh, or *Choose mesh files*,
+ * which selects the first mesh without its file, whose properties choose it.
+ */
+export function EmptyView({
+  message,
+  next,
+  onImportMesh,
+  onSelect,
+}: {
+  message: string;
+  next?: ViewportContent["next"];
+  onImportMesh?: () => void;
+  onSelect?: (name: string) => void;
+}) {
+  const action =
+    next?.action === "import"
+      ? onImportMesh && { label: "Import mesh", run: onImportMesh }
+      : next?.action === "files"
+        ? onSelect && {
+            label: "Choose mesh files",
+            run: () => onSelect(next.mesh),
+          }
+        : undefined;
+  if (!next || !action) return <p class="viewport-message muted">{message}</p>;
+  return (
+    <div class="viewport-empty">
+      <Icon name={next.action === "import" ? "mesh" : "open"} size={28} />
+      <p class="viewport-message muted">{message}</p>
+      <button type="button" class="button" onClick={action.run}>
+        {action.label}
+      </button>
+    </div>
   );
 }

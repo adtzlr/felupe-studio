@@ -98,9 +98,13 @@ describe("the local runtime (#240)", () => {
     expect(runtimeText(local("0.0.1"))).toBe(
       `FElupe 12.1.0 ready, local Python 3.13.1 (1.3 s) · package 0.0.1, app ${__APP_VERSION__}`,
     );
+    // an error in short; the whole message is behind Details (#526)
     expect(
       runtimeText({ state: "error", local: true, message: "Not reachable." }),
-    ).toBe("Not reachable.");
+    ).toBe("The local Python is not reachable");
+    expect(runtimeText({ state: "error", message: "offline" })).toBe(
+      "Python could not be loaded",
+    );
     expect(runtimeText({ state: "loading" })).toBe(
       "Loading Python and FElupe …",
     );

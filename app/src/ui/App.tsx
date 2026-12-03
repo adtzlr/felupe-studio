@@ -478,6 +478,7 @@ export function App({
             onCut={setCut}
             onSelect={select}
             theme={theme.theme}
+            onImportMesh={() => dialogs.importMesh()}
             empty={
               store.commands.length === 0 ? (
                 <Welcome
@@ -547,6 +548,7 @@ export function App({
         runtime={runtime}
         kept={project.kept}
         compact={compact}
+        onRuntimeDetails={() => dialogs.setHelp("about")}
         agent={
           agentAvailable
             ? { state: agent.state, onDisconnect: agent.disconnect }

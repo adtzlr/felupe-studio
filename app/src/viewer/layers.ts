@@ -104,6 +104,11 @@ export interface ViewportContent {
   reading: string[];
   /** Why nothing is shown, if no mesh is shown. */
   message?: string;
+  /**
+   * The next step out of an empty view (#526): import a mesh into a model without
+   * one, or choose the files of a mesh in its properties.
+   */
+  next?: { action: "import" } | { action: "files"; mesh: string };
 }
 
 type CellSet = CellSetFromTag | CellSetFromFile;
@@ -407,6 +412,7 @@ export function viewportContent(
   if (meshes.length + construction.length + vertices.length > 0) return content;
   if (imports.length === 0) {
     content.message = "Import a mesh to see it here.";
+    content.next = { action: "import" };
   } else if (reading.size > 0) {
     content.message = `Reading ${[...reading].join(", ")} …`;
   } else if (imports.every((c) => hidden.has(c.name))) {
@@ -414,6 +420,15 @@ export function viewportContent(
   } else {
     content.message =
       "The mesh files of the model are not loaded. Choose them in the properties of the meshes.";
+    // the first shown mesh without its file, e.g. of a project opened without them;
+    // none if the files are there, but not read, e.g. without Python
+    const missing = imports.find(
+      (c) =>
+        !hidden.has(c.name) &&
+        (c.command === "mesh.import" || c.command === "mesh.script") &&
+        !files.has(c.file),
+    );
+    if (missing) content.next = { action: "files", mesh: missing.name };
   }
   return content;
 }

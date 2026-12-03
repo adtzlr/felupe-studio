@@ -211,11 +211,25 @@ describe("viewport content", () => {
 
   it("explains why nothing is shown", async () => {
     const { files, release } = meshFiles();
-    expect(viewportContent([], files, new Set()).message).toBe(
-      "Import a mesh to see it here.",
-    );
+    expect(viewportContent([], files, new Set())).toMatchObject({
+      message: "Import a mesh to see it here.",
+      // with the next step (#526)
+      next: { action: "import" },
+    });
     const missing = viewportContent([mesh("a", "a.vtu")], files, new Set());
     expect(missing.message).toMatch(/not loaded/);
+    // the first shown mesh without its file (#526)
+    expect(missing.next).toEqual({ action: "files", mesh: "a" });
+    expect(
+      viewportContent(
+        [mesh("a", "a.vtu"), mesh("b", "b.vtu")],
+        files,
+        new Set(["a"]),
+      ).next,
+    ).toEqual({ action: "files", mesh: "b" });
+    expect(
+      viewportContent([mesh("a", "a.vtu")], files, new Set(["a"])).next,
+    ).toBeUndefined();
 
     const pending = files.add("slow.vtu", new Uint8Array());
     const reading = viewportContent([mesh("a", "slow.vtu")], files, new Set());
@@ -227,13 +241,43 @@ describe("viewport content", () => {
     await pending;
 
     await files.add("broken.vtu", new Uint8Array());
-    expect(
-      viewportContent([mesh("a", "broken.vtu")], files, new Set()).message,
-    ).toMatch(/not loaded/);
+    const broken = viewportContent([mesh("a", "broken.vtu")], files, new Set());
+    expect(broken.message).toMatch(/not loaded/);
+    // its file is there, but not read: no file to choose (#526)
+    expect(broken.next).toBeUndefined();
   });
 });
 
 describe("Viewport", () => {
+  it("has the next step in an empty view (#526)", async () => {
+    const { files } = meshFiles();
+    const store = new ModelStore();
+    const onImportMesh = vi.fn();
+    const onSelect = vi.fn();
+    const view = () => (
+      <Viewport
+        store={store}
+        files={files}
+        hidden={new Set()}
+        createViewer={fakeViewer().create}
+        onImportMesh={onImportMesh}
+        onSelect={onSelect}
+      />
+    );
+    const { rerender } = render(view());
+    fireEvent.click(screen.getByRole("button", { name: "Import mesh" }));
+    expect(onImportMesh).toHaveBeenCalledOnce();
+
+    // a mesh without its file: its properties choose it
+    act(() => store.apply({ type: "add", command: mesh("a", "a.vtu") }));
+    rerender(view());
+    expect(
+      screen.getByText(/mesh files of the model are not loaded/),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Choose mesh files" }));
+    expect(onSelect).toHaveBeenCalledWith("a");
+  });
+
   it("creates the viewer for the first mesh and updates it", async () => {
     const { files } = meshFiles();
     const store = new ModelStore();

@@ -120,10 +120,24 @@ export function runtimeText(runtime: Runtime): string {
       );
     }
     case "error":
+      // short in the status bar, the whole message in its details (#526)
       return runtime.local
-        ? runtime.message
-        : `Python could not be loaded: ${runtime.message}`;
+        ? "The local Python is not reachable"
+        : "Python could not be loaded";
   }
+}
+
+/** The whole message of a runtime that could not be loaded, and what helps (#526). */
+export function runtimeError(
+  runtime: Runtime,
+): { message: string; hint?: string } | undefined {
+  if (runtime.state !== "error") return undefined;
+  return runtime.local
+    ? { message: runtime.message }
+    : {
+        message: `Python could not be loaded: ${runtime.message}`,
+        hint: "Python and FElupe are loaded into this browser when the app starts. Check the connection and reload the page; without internet access, run FElupe Studio on this computer with felupe-studio serve.",
+      };
 }
 
 /**
