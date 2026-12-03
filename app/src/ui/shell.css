@@ -1857,6 +1857,96 @@ button {
   }
 }
 
+/* the handle of the sheet of the properties, on a phone in portrait only (#534) */
+.sheet-handle {
+  display: none;
+}
+
+/* a phone in portrait (#534): the properties are a sheet from the bottom over the
+   whole width, at half the height so that the view with the selected object shows
+   above it, and at the full height by its handle; the fields of a form are below
+   their labels, in one column of the whole width, also in the dialog Create */
+@media (max-width: 600px) {
+  /* the view gives the sheet its half, so the model is drawn above it */
+  .shell > .body.inspecting {
+    grid-template-rows: 50%;
+  }
+
+  .inspector {
+    top: auto;
+    left: 0;
+    width: auto;
+    box-sizing: border-box;
+    height: 50%;
+    padding-top: 0;
+    border-top: 1px solid var(--color-border-strong);
+    border-left: none;
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    overscroll-behavior: contain;
+  }
+
+  .inspector.full {
+    height: 100%;
+  }
+
+  .inspector:not(.dragging) {
+    transition: height 0.2s;
+  }
+
+  /* a bar at the top of the sheet that stays while the properties scroll */
+  .sheet-handle {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--space-24);
+    padding: 0;
+    border: none;
+    background: var(--color-surface);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .sheet-handle::before {
+    content: "";
+    width: 36px;
+    height: 4px;
+    border-radius: var(--radius-full);
+    background: var(--color-border-strong);
+  }
+
+  .inspector.dragging .sheet-handle {
+    cursor: grabbing;
+  }
+
+  .command-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  /* the space between two fields is above the label of the next one */
+  .form-label {
+    padding-top: var(--space-10);
+  }
+
+  .form-row:first-child .form-label {
+    padding-top: 0;
+  }
+
+  /* a checkbox without a label of its own */
+  .form-label:empty {
+    padding-top: var(--space-4);
+  }
+
+  .form-row.nested .form-label {
+    padding-left: 0;
+  }
+}
+
 /* the compact layout of phones and short windows (#378; COMPACT of App.tsx): the
    rows above and below the viewport take one line each, so that the view gets most
    of the height, and the page does not scroll */
