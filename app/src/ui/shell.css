@@ -49,13 +49,14 @@
   /* typography */
   --font-sans: Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --text-2xs: 10.5px;
-  --text-xs: 11.5px;
-  --text-sm: 12px;
+  /* four steps of type (#536): captions and the status, the body (the tree,
+     the forms, the ribbon), the titles of panels and dialogs, the welcome */
+  --text-sm: 11px;
   --text-md: 13px;
-  --text-lg: 14px;
-  --text-xl: 16px;
-  --text-2xl: 18px;
+  --text-lg: 15px;
+  --text-xl: 18px;
+  /* the fields of a touch screen, so that iOS does not zoom into them */
+  --text-input: 16px;
   --weight-medium: 500;
   --weight-semibold: 600;
   --leading-tight: 1.25;
@@ -65,7 +66,7 @@
   --ribbon-icon: 22px;
   --ribbon-label-lines: 2;
   --ribbon-label-height: calc(
-    var(--ribbon-label-lines) * var(--text-xs) * var(--leading-tight)
+    var(--ribbon-label-lines) * var(--text-md) * var(--leading-tight)
   );
   --ribbon-button-height: calc(
     var(--ribbon-icon) + var(--space-4) + var(--ribbon-label-height) + 2 *
@@ -629,13 +630,14 @@ button {
   box-sizing: border-box;
   flex-shrink: 0;
   min-width: 72px;
-  max-width: 144px;
+  /* two lines of the longest label of 13 px, also in a wider fallback font */
+  max-width: 160px;
   min-height: var(--ribbon-button-height);
   padding: var(--space-6) var(--space-8);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: transparent;
-  font-size: var(--text-xs);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
   text-align: center;
@@ -710,13 +712,13 @@ button {
 
 .dialog-head h2 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
 }
 
 .dialog-head .icon-button {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
 }
 
 /* body */
@@ -808,7 +810,7 @@ button {
 .panel-title {
   margin: 0 0 var(--space-8);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
 }
 
@@ -923,7 +925,7 @@ button {
   align-items: center;
   gap: var(--space-2);
   color: var(--color-warning);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
@@ -996,7 +998,7 @@ button {
 /* the command of the object, quiet at the right edge, not a second title (#525) */
 .properties-head code {
   margin-left: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* forms */
@@ -1038,7 +1040,7 @@ button {
 }
 
 .form-control small {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
 
@@ -1126,7 +1128,7 @@ button {
 }
 
 .sequence-number {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   text-align: right;
 }
 
@@ -1143,7 +1145,7 @@ button {
 }
 
 .check.off small {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .form-toggle,
@@ -1159,7 +1161,7 @@ button {
 }
 
 .form-toggle small {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
 
@@ -1181,7 +1183,7 @@ button {
 }
 
 .form-rows small {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
 
@@ -1193,7 +1195,7 @@ button {
 
 .rows-head {
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .rows-cell {
@@ -1209,7 +1211,7 @@ button {
 
 .rows-cell > .unit {
   flex: 0 0 auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -1241,7 +1243,7 @@ button {
 
 .properties-content .note {
   margin: var(--space-10) 0 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: var(--leading-normal);
 }
 
@@ -1363,7 +1365,7 @@ button {
 }
 
 .live-note {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .view-toolbar {
@@ -1410,7 +1412,7 @@ button {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
@@ -1446,7 +1448,7 @@ button {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -1472,7 +1474,7 @@ button {
   align-items: center;
   gap: var(--space-6);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 /* a tip is quieter than a panel with actions */
@@ -1480,7 +1482,7 @@ button {
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
   border-color: var(--color-border);
   box-shadow: none;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 /* the panels and messages at the bottom of a viewport, stacked between the axes and
@@ -1554,7 +1556,7 @@ button {
   width: 84px;
   min-height: 0;
   height: var(--control-height-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .view-toolbar .cut-slider {
@@ -1643,14 +1645,14 @@ button {
 
 .suggestion code {
   overflow: hidden;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .suggestion .muted {
   flex: 0 0 auto;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .suggestion.active,
@@ -1663,7 +1665,7 @@ button {
   min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1697,7 +1699,7 @@ button {
   padding: var(--space-4) var(--space-12)
     calc(var(--space-4) + var(--safe-bottom));
   background: var(--color-bar);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 /* the open command line (#378, #527) and the open sheet of the commands, like an
@@ -2129,7 +2131,7 @@ button {
 
 .shell.compact .substep-count {
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .shell.compact .results-row .icon-button[aria-expanded="true"] {
@@ -2412,7 +2414,7 @@ button {
 /* a scale for a mesh in other units than the model (#135) */
 .scale-suggestion {
   margin: 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
   color: var(--color-warning);
 }
@@ -2559,7 +2561,7 @@ button {
 
 .parameter-row small {
   grid-column: 2;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .script-text {
@@ -2572,7 +2574,7 @@ button {
 /* the traceback of a script that makes a mesh (#182) */
 .traceback {
   align-self: stretch;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .traceback pre {
@@ -2672,7 +2674,7 @@ button {
   max-height: 240px;
   margin: var(--space-6) 0 0;
   overflow: auto;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   white-space: pre;
 }
 
@@ -2699,7 +2701,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -2766,7 +2768,7 @@ button {
   background: var(--color-surface);
   box-shadow: var(--shadow-md);
   color: var(--color-text);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .popover-row {
@@ -2824,14 +2826,14 @@ button {
 
 .popover-limits small {
   grid-column: 1 / -1;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* a note below the field of a row (#231) */
 .popover-note {
   grid-column: 2;
   margin-top: -4px;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* the sections of an automatic range (#377): a list that scrolls in a model of
@@ -2914,7 +2916,7 @@ button {
   background: var(--color-overlay);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-tight);
   text-align: left;
@@ -2961,7 +2963,7 @@ button {
 /* the sections of a range of chosen sections (#377), below the title */
 .app-scalar-bar .fv-bar-note {
   text-align: center;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -2983,7 +2985,7 @@ button {
     right: var(--overlay-inset);
     width: auto;
     transform: none;
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 
   .fv:not(.fv-exporting) .app-scalar-bar .fv-bar-full {
@@ -3011,7 +3013,7 @@ button {
   border-radius: var(--radius-md);
   background: var(--color-raised);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: pointer;
@@ -3044,7 +3046,7 @@ button {
   align-items: center;
   min-height: var(--control-height-sm);
   color: var(--color-text);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -3071,7 +3073,7 @@ button {
   border-radius: var(--radius-lg);
   background: var(--color-overlay);
   box-shadow: var(--shadow-sm);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .points-card table {
@@ -3142,7 +3144,7 @@ button {
   align-items: center;
   gap: var(--space-4) var(--space-8);
   margin-top: var(--space-4);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .curve-axis {
@@ -3168,7 +3170,7 @@ button {
 
 .curve-note {
   margin: var(--space-2) 0 0;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .link-button {
@@ -3178,7 +3180,7 @@ button {
   background: none;
   color: var(--color-text-muted);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   cursor: pointer;
 }
 
@@ -3216,11 +3218,11 @@ button {
 
 .curve-plot .ticks text {
   fill: var(--color-text-muted);
-  font-size: var(--text-2xs);
+  font-size: var(--text-sm);
 }
 
 .curve-plot .ticks .axis-label {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .curve-plot .ticks .sub {
@@ -3258,7 +3260,7 @@ button {
   border-radius: var(--radius-md);
   background: var(--color-bar);
   box-shadow: var(--shadow-sm);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
   white-space: nowrap;
   pointer-events: none;
@@ -3273,7 +3275,7 @@ button {
 .curve-table table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3331,7 +3333,7 @@ button {
 
 .script-bar [role="status"] {
   margin-right: auto;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .script-code {
@@ -3340,7 +3342,7 @@ button {
   overflow: auto;
   padding: var(--space-8) 0;
   font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: var(--leading-normal);
 }
 
@@ -3413,7 +3415,7 @@ button {
 .ribbon-note {
   max-width: 64ch;
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: var(--leading-normal);
 }
 
@@ -3532,7 +3534,7 @@ button {
 .menu-hint {
   grid-column: 1 / -1;
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* the shortcut of an item, right of its label (#129) */
@@ -3543,7 +3545,7 @@ button {
   border: none;
   background: none;
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* the chosen item of a choice, e.g. of the theme (#375), right of its label */
@@ -3564,7 +3566,7 @@ button {
 .menu-heading {
   padding: var(--space-6) var(--space-10) var(--space-2);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -3619,7 +3621,7 @@ button {
 .shortcuts h3 {
   margin: 0 0 var(--space-6);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -3650,7 +3652,7 @@ kbd {
   border-radius: var(--radius-sm);
   background: var(--color-raised);
   font-family: var(--font-sans);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 /* the sample models: cards with a picture (#127), in a list (dialog) or a grid */
@@ -3731,7 +3733,7 @@ kbd {
   display: block;
   margin-top: var(--space-4);
   color: var(--color-accent);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
 }
 
 .sample-thumbnail {
@@ -3767,7 +3769,7 @@ kbd {
 
 .sample-card p {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: var(--leading-normal);
 }
 
@@ -3785,7 +3787,7 @@ kbd {
   border-radius: var(--radius-full);
   background: var(--color-raised);
   color: var(--color-text-muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
 .dialog > .warning {
@@ -3809,7 +3811,7 @@ kbd {
 
 .welcome h2 {
   margin: 0 0 var(--space-6);
-  font-size: var(--text-2xl);
+  font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
 }
 
@@ -3829,7 +3831,7 @@ kbd {
 .welcome-heading {
   margin: 0 0 var(--space-10);
   color: var(--color-text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -3854,7 +3856,7 @@ kbd {
   border-radius: var(--radius-md);
   background: var(--color-bar);
   box-shadow: var(--shadow-sm);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: var(--leading-normal);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -3915,5 +3917,23 @@ kbd {
     top: var(--toolbar-space);
     left: var(--overlay-inset);
     width: auto;
+  }
+}
+
+/* the fields of a touch screen in 16 px, so that iOS does not zoom into them
+   when they get the focus (#536); at the end, so it wins over a component, but
+   not in the toolbar of the view, which keeps its small controls */
+@media (pointer: coarse) {
+  .shell
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="file"],
+      .view-toolbar *
+    ),
+  .shell select:not(.view-toolbar *),
+  .shell textarea {
+    font-size: var(--text-input);
   }
 }
