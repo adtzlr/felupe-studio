@@ -1,5 +1,6 @@
 """The toolbar of the view on a phone in portrait (#502): one row that is not cut off
-at the screen. A finger pans it sideways, and its edge fades while there is more
+at the screen. With its icons (#530) it fits for a model without constraints; with
+more toggles, a finger pans it sideways, and its edge fades while there is more
 behind it, so the last button is reached. Needs the built app, like
 ``test_serve_app.py``."""
 
@@ -21,7 +22,10 @@ def url(serve):
 
 
 @pytest.mark.parametrize("size", [(390, 780), (360, 640)])
-def test_the_toolbar_of_the_results_pans_on_a_phone(url, size):
+@pytest.mark.parametrize(
+    "sample", ["Plate with a hole in plane", "Hyperelastic block with a rigid plate"]
+)
+def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
     chrome = os.environ.get("CHROME")
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(
@@ -38,13 +42,11 @@ def test_the_toolbar_of_the_results_pans_on_a_phone(url, size):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
         page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-        card = page.locator(".sample-card").filter(
-            has_text="Plate with a hole in plane"
-        )
+        card = page.locator(".sample-card").filter(has_text=sample)
         card.get_by_role("button", name="Open").first.click()
-        page.get_by_role("dialog").get_by_role(
-            "button", name="Open", exact=True
-        ).click()
+        dialog = page.get_by_role("dialog")
+        if sample.startswith("Plate"):
+            dialog.get_by_role("button", name="Open", exact=True).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
         page.get_by_role("button", name="Solve").click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)
@@ -61,9 +63,17 @@ def test_the_toolbar_of_the_results_pans_on_a_phone(url, size):
                     bottom: e.getBoundingClientRect().bottom})"""
             )
 
+        before = row()
+        assert before["bottom"] < view["height"]
+        if sample.startswith("Plate"):
+            # the icons of a model without constraints fit in one row (#530)
+            assert before["all"] <= before["width"]
+            assert before["start"] == "false" and before["end"] == "false"
+            assert errors == []
+            return
+
         # one row, higher than the view is not: cut off at the side, with more
         # behind its end, which it shows
-        before = row()
         assert before["all"] > before["width"]
         assert before["start"] == "false" and before["end"] == "true"
         assert before["bottom"] < view["height"]
