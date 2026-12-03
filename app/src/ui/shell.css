@@ -982,7 +982,9 @@ button {
   color: var(--color-text-secondary);
 }
 
+/* the command of the object, quiet at the right edge, not a second title (#525) */
 .properties-head code {
+  margin-left: auto;
   font-size: var(--text-xs);
 }
 

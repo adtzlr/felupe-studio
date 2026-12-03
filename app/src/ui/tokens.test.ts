@@ -324,3 +324,11 @@ describe("the rows of the browser (#524)", () => {
     );
   });
 });
+
+describe("the head of the properties (#525)", () => {
+  it("puts the command quiet at the right edge, not as a second title", () => {
+    const code = rule(".properties-head code");
+    expect(code).toMatch(/margin-left:\s*auto;/);
+    expect(code).toMatch(/font-size:\s*var\(--text-xs\);/);
+  });
+});
