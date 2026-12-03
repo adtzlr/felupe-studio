@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **A checkbox *All* per group of a step** (#563): the sections, the constraints, the loads and the boundaries of a step each have a checkbox *All* (checked by default: all of the kind, also those added later). Unchecked, the step takes the checked objects, also none of a kind, e.g. a step without the only point load of a model (`loads: []`, `fem.Step(items=[solid_body])`) or without any boundary (`boundaries: []`, `pick(boundaries, [])`). A step still needs a section. `constraints`, `loads` and `boundaries` of `step.add` may be empty lists now; a project with one does not open in v0.15.
+
 ## [0.15.0] - 2026-12-03
 
 Three mesh tools, the inertia of the views and a calmer, clearer look:

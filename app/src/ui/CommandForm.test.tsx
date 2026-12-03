@@ -507,7 +507,12 @@ describe("editing in the properties panel", () => {
     expect(step.properties.textContent).toContain("End 1: Required.");
     fireEvent.click(step.field("Ramp"));
     expect(within(step.properties).queryByLabelText("Increments")).toBeNull();
-    fireEvent.click(step.field("section_soft"));
+    // All of the sections unchecked (#563), then the hard one
+    const sections = within(step.properties).getByRole("group", {
+      name: "Sections",
+    });
+    fireEvent.click(within(sections).getByLabelText("All"));
+    fireEvent.click(step.field("section_hard"));
     fireEvent.click(step.button("Apply"));
     expect(step.store.get("step_1")).toEqual({
       command: "step.add",
@@ -1058,5 +1063,54 @@ describe("an extrusion of meshes (#516)", () => {
     choose("End section (optional)", "");
     fireEvent.click(button("Apply"));
     expect(store.get("bar")).toMatchObject({ inputs: ["section", "arc"] });
+  });
+});
+
+describe("the lists of a step (#563)", () => {
+  const group = (properties: HTMLElement, name: string) =>
+    within(properties).getByRole("group", { name });
+
+  it("has all objects by default, and an empty list for none of a kind", () => {
+    const step = edit("step_1");
+    // the form is drawn anew after Apply: the group of the boundaries anew
+    const boundary = (label: string) =>
+      within(
+        group(step.properties, "Boundaries"),
+      ).getByLabelText<HTMLInputElement>(label);
+    const all = boundary("All");
+    const fixed = boundary("fixed");
+    // All checked: the objects are checked and cannot be changed
+    expect(all.checked).toBe(true);
+    expect(fixed.checked).toBe(true);
+    expect(fixed.disabled).toBe(true);
+    // without the ramp, which ramps both boundaries
+    fireEvent.click(step.field("Ramp"));
+    // unchecked, every object stays chosen until one is unchecked
+    fireEvent.click(all);
+    expect(fixed.checked).toBe(true);
+    expect(fixed.disabled).toBe(false);
+    fireEvent.click(step.button("Apply"));
+    expect(step.store.get("step_1")).toMatchObject({
+      boundaries: ["fixed", "move"],
+    });
+    // none of them: a step without boundaries
+    fireEvent.click(boundary("fixed"));
+    fireEvent.click(boundary("move"));
+    fireEvent.click(step.button("Apply"));
+    expect(step.store.get("step_1")).toMatchObject({ boundaries: [] });
+    expect(step.store.get("step_1")).not.toHaveProperty("ramp");
+    // All again: the list is left out
+    fireEvent.click(boundary("All"));
+    fireEvent.click(step.button("Apply"));
+    expect(step.store.get("step_1")).not.toHaveProperty("boundaries");
+  });
+
+  it("needs a section", () => {
+    const step = edit("step_1");
+    const sections = group(step.properties, "Sections");
+    fireEvent.click(within(sections).getByLabelText("All"));
+    fireEvent.click(within(sections).getByLabelText("section_hard"));
+    fireEvent.click(within(sections).getByLabelText("section_soft"));
+    expect(step.properties.textContent).toContain("Select at least one.");
   });
 });

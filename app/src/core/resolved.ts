@@ -2067,23 +2067,23 @@ export interface StepAdd {
    */
   sections?: [Name, ...Name[]];
   /**
-   * Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out).
+   * Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none (#563).
    *
-   * @minItems 1
+   * @minItems 0
    */
-  constraints?: [Name, ...Name[]];
+  constraints?: Name[];
   /**
-   * Point loads and pressures that are items of the step (default: all).
+   * Point loads and pressures that are items of the step (default: all); an empty list: none (#563).
    *
-   * @minItems 1
+   * @minItems 0
    */
-  loads?: [Name, ...Name[]];
+  loads?: Name[];
   /**
-   * Boundaries, load cases and symmetry planes of the step (default: all). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once.
+   * Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once.
    *
-   * @minItems 1
+   * @minItems 0
    */
-  boundaries?: [Name, ...Name[]];
+  boundaries?: Name[];
   /**
    * The values of the boundaries that the step switches on, those that the step evaluated before it does not have: the displacements of their points at the start of the step (default), or at the start of the job (of a boundary that was on then, its values then). A ramp of such a boundary is relative to these values.
    */

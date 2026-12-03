@@ -220,6 +220,31 @@ def test_a_released_boundary_springs_back():
     assert np.abs(namespace["field"][0].values).max() < 1e-8
 
 
+def test_a_step_without_its_only_load():
+    # the only point load of the model off in a step (#563): an empty list of the
+    # loads, so the bar springs back to its start, held by fixed alone
+    document = bar(
+        step("load", ("push", 0, 1), boundaries=["fixed"]),
+        step("free", boundaries=["fixed"], loads=[]),
+        jobs=[job("job_1", ["load", "free"], curve="push")],
+        push=True,
+    )
+    script = codegen(document)
+    assert "free = fem.Step(\n    items=[solid_body],\n" in script
+    namespace = run(document)
+    displacements = namespace["field"][0].values
+    assert np.abs(namespace["load"].items[1].values).max() > 0
+    assert np.abs(displacements).max() < 1e-8
+
+
+def test_a_step_without_boundaries_and_constraints():
+    # empty lists of a step (#563): none of the kind
+    script = codegen(
+        bar(step("pull", ("move", 0, 0.5)), step("none", boundaries=[], constraints=[]))
+    )
+    assert "    boundaries=pick(boundaries, []),\n" in script
+
+
 def pushed(*clamp_items, **clamp):
     """A bar pushed by the load with the boundary move off, then clamped while the
     load is removed (and move ramped)."""

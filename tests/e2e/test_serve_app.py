@@ -1319,14 +1319,18 @@ def test_a_step_that_releases_a_boundary_solved(url, page):
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Name", exact=True).fill("release")
     boundaries = dialog.get_by_role("group", name="Boundaries")
-    boundaries.get_by_text("all (default)").wait_for()
+    every = boundaries.get_by_role("checkbox", name="All", exact=True)
+    assert every.is_checked()
+    assert boundaries.get_by_role("checkbox", name="pull").is_disabled()
     switched_on = dialog.get_by_label("Switched on")
     assert switched_on.locator("option").all_inner_texts() == [
         "At the start of the step (default)",
         "At the start of the job",
     ]
-    boundaries.get_by_role("checkbox", name="fixed", exact=True).check()
-    assert not boundaries.get_by_role("checkbox", name="pull").is_checked()
+    # unchecked, All keeps every boundary checked, to leave one out (#563)
+    every.uncheck()
+    boundaries.get_by_role("checkbox", name="pull").uncheck()
+    assert boundaries.get_by_role("checkbox", name="fixed", exact=True).is_checked()
     dialog.get_by_role("button", name="Create").click()
     tree = page.get_by_role("navigation", name="Model browser")
     tree.get_by_text("no ramp · off: pull").wait_for()

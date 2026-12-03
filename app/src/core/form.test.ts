@@ -839,7 +839,8 @@ describe("drafts", () => {
       type: "reference",
       kind: ["boundary", "symmetry"],
       multiple: true,
-      minItems: 1,
+      // none of them is a step without boundaries (#563)
+      minItems: 0,
     });
     expect(spec("boundaries").placeholder).toBe("all");
     expect(spec("boundaries").required).toBe(false);
