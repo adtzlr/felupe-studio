@@ -526,6 +526,17 @@ function SequenceReferences({
 /** The hint of a section without volume in the sections of a step (#429). */
 export const OFF_HINT = "no volume (V = 0): off in every step";
 
+/**
+ * The lists of a step whose default is all objects of the kind (#563): a checkbox
+ * *All* leaves the list out, so that objects added later are in the step too.
+ */
+export const STEP_CHOICES: readonly string[] = [
+  "sections",
+  "constraints",
+  "loads",
+  "boundaries",
+];
+
 /** References to several objects: a checkbox per object of the kind. */
 function ReferencesControl({
   form,
@@ -544,6 +555,11 @@ function ReferencesControl({
     form.type === "step.add" && spec.key === "sections"
       ? form.context.withoutVolume
       : undefined;
+  // a checkbox All of a list of a step (#563): checked, the list is left out (all
+  // objects, also those added later); unchecked, the choice is kept, also none
+  const choosesAll =
+    form.type === "step.add" && STEP_CHOICES.includes(spec.key);
+  const every = choosesAll && value === undefined;
   return (
     <div
       {...common}
@@ -552,6 +568,22 @@ function ReferencesControl({
       class="checks"
     >
       {all.length === 0 && <span class="muted">No {kind} yet.</span>}
+      {choosesAll && (all.length > 0 || !every) && (
+        <label class="check all">
+          <input
+            type="checkbox"
+            checked={every}
+            onChange={(event) =>
+              // unchecked, all objects stay chosen until one is unchecked
+              form.change(
+                spec,
+                event.currentTarget.checked ? undefined : [...names],
+              )
+            }
+          />
+          All
+        </label>
+      )}
       {all.map((name) => (
         <label
           key={name}
@@ -560,15 +592,17 @@ function ReferencesControl({
         >
           <input
             type="checkbox"
-            checked={items.includes(name)}
+            checked={every || items.includes(name)}
+            disabled={every}
             onChange={(event) => {
               const on = event.currentTarget.checked;
               const next = all.filter((v) =>
                 v === name ? on : items.includes(v),
               );
+              // a list of a step may be empty: none of the kind (#563)
               form.change(
                 spec,
-                next.length || spec.required ? next : undefined,
+                next.length || spec.required || choosesAll ? next : undefined,
               );
             }}
           />
@@ -576,7 +610,8 @@ function ReferencesControl({
           {off?.has(name) && <small>{OFF_HINT}</small>}
         </label>
       ))}
-      {!spec.required &&
+      {!choosesAll &&
+        !spec.required &&
         items.length === 0 &&
         all.length > 0 &&
         spec.placeholder && (

@@ -1726,6 +1726,13 @@ CHANGES |= {
         find(d, "step_1").update(boundaries=["tension", "half"]),
         find(d, "step_1")["ramp"]["items"][0].update(target="tension"),
     ),
+    # an empty list of a step is none of its kind (#563)
+    "a step without boundaries": lambda d: release(
+        d, ["step_1", "release"], boundaries=[]
+    ),
+    "a step without constraints and loads": lambda d: find(d, "step_1").update(
+        constraints=[], loads=[]
+    ),
 }
 
 

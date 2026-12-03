@@ -3864,27 +3864,27 @@
           }
         },
         "constraints": {
-          "description": "Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out).",
+          "description": "Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none (#563).",
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/Name"
           }
         },
         "loads": {
-          "description": "Point loads and pressures that are items of the step (default: all).",
+          "description": "Point loads and pressures that are items of the step (default: all); an empty list: none (#563).",
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/Name"
           }
         },
         "boundaries": {
-          "description": "Boundaries, load cases and symmetry planes of the step (default: all). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once.",
+          "description": "Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once.",
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "uniqueItems": true,
           "items": {
             "$ref": "#/$defs/Name"

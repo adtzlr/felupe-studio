@@ -1139,6 +1139,18 @@ button {
   cursor: pointer;
 }
 
+/* All of a list of a step (#563): a line of its own above the objects, which are
+   checked and muted while it is checked */
+.check.all {
+  flex-basis: 100%;
+  font-weight: var(--weight-medium);
+}
+
+.check:has(> input:disabled) {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
 /* a section without volume, off in every step (#429): grayed out with its hint */
 .check.off {
   color: var(--color-text-muted);

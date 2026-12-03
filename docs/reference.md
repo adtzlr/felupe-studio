@@ -970,9 +970,9 @@ A step with its items and boundaries (all by default), optionally ramping items,
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
 | `sections` | names of sections (at least 1, unique) |  | Sections whose solid bodies are items of the step (default: all). |
-| `constraints` | names of multi-point constraints, Cartesian constraints, cylindrical constraints or contacts (at least 1, unique) |  | Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out). |
-| `loads` | names of point loads or pressures (at least 1, unique) |  | Point loads and pressures that are items of the step (default: all). |
-| `boundaries` | names of boundaries, load cases or symmetry planes (at least 1, unique) |  | Boundaries, load cases and symmetry planes of the step (default: all). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
+| `constraints` | names of multi-point constraints, Cartesian constraints, cylindrical constraints or contacts (unique) |  | Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none (#563). |
+| `loads` | names of point loads or pressures (unique) |  | Point loads and pressures that are items of the step (default: all); an empty list: none (#563). |
+| `boundaries` | names of boundaries, load cases or symmetry planes (unique) |  | Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
 | `switched_on` | `step` or `job` |  | The values of the boundaries that the step switches on, those that the step evaluated before it does not have: the displacements of their points at the start of the step (default), or at the start of the job (of a boundary that was on then, its values then). A ramp of such a boundary is relative to these values. |
 | `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items. |
 | `ramp.num` | integer ≥ 1 (or an expression) | yes | Increments of the step. |

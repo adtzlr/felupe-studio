@@ -1317,7 +1317,9 @@ const referencesError: FieldError<"reference"> = (
   const names = available(context, input.kind);
   const kind = kindLabel(input.kind);
   const items = Array.isArray(value) ? (value as string[]) : [];
-  const least = Math.max(input.minItems, 1);
+  // an optional list may be empty where the schema allows it, e.g. the loads of a
+  // step without any (#563)
+  const least = spec.required ? Math.max(input.minItems, 1) : input.minItems;
   if (items.length < least) {
     return names.length
       ? `Select at least ${count(least)}.`
