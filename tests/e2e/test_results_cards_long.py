@@ -55,7 +55,9 @@ def test_long_names_and_vectors_stay_in_the_cards(url, size):
         page.get_by_text("0 issues", exact=True).wait_for(timeout=120_000)
         page.get_by_role("button", name="Solve").click()
         page.get_by_role("button", name="Show results").click(timeout=300_000)
-        page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+        page.locator(
+            ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+        ).wait_for(timeout=60_000)
 
         if phone:
             page.get_by_role("button", name="More controls").click()

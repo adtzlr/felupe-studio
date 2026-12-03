@@ -2969,6 +2969,35 @@ button {
   grid-column: 2;
 }
 
+/* the short title of a narrow view (#535), e.g. "Von Mises stress [MPa]" */
+.app-scalar-bar .fv-bar-short {
+  display: none;
+}
+
+/* a narrow view (#535): the scalar bar takes the short title in one line and a
+   smaller font, between the axes and the right edge; the picture export keeps the
+   full title (fv-exporting of snapshot.ts) */
+@container views (max-width: 600px) {
+  .views .viewport .fv .app-scalar-bar.fv-bars {
+    left: var(--axes-space);
+    right: var(--overlay-inset);
+    width: auto;
+    transform: none;
+    font-size: var(--text-xs);
+  }
+
+  .fv:not(.fv-exporting) .app-scalar-bar .fv-bar-full {
+    display: none;
+  }
+
+  .fv:not(.fv-exporting) .app-scalar-bar .fv-bar-short {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .results-controls .scale input {
   width: 72px;
 }

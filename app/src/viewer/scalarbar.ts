@@ -8,6 +8,11 @@ import type { ContourLook } from "../core/contour";
 
 export interface ScalarBar {
   label: string;
+  /**
+   * The short title of a narrow view (#535), e.g. "Von Mises stress [MPa]"; the
+   * picture export has the full label.
+   */
+  short?: string;
   look: ContourLook;
 }
 
@@ -53,7 +58,7 @@ function strip(colors: Uint8Array, className: string): HTMLCanvasElement {
 export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
   root.querySelector(`.${CLASS}`)?.remove();
   if (!bar) return;
-  const { label, look } = bar;
+  const { label, short, look } = bar;
   const [low, high] = look.shown;
   const flat = !(high > low);
 
@@ -64,6 +69,15 @@ export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
   const title = document.createElement("div");
   title.className = "fv-bar-title";
   title.textContent = label;
+  // a narrow view shows the short title in one line instead (#535)
+  const brief =
+    short && short !== label ? document.createElement("div") : undefined;
+  if (brief) {
+    brief.className = "fv-bar-title fv-bar-short";
+    brief.textContent = short ?? "";
+    brief.title = label;
+    title.classList.add("fv-bar-full");
+  }
   const note = look.note ? document.createElement("div") : undefined;
   if (note) {
     note.className = "fv-bar-note";
@@ -103,7 +117,12 @@ export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
     look.above ? swatch("above", high) : document.createElement("span"),
     ticks,
   );
-  element.append(title, ...(note ? [note] : []), scale);
+  element.append(
+    title,
+    ...(brief ? [brief] : []),
+    ...(note ? [note] : []),
+    scale,
+  );
   container.appendChild(element);
   root.appendChild(container);
 }

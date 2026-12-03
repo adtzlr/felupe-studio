@@ -12,7 +12,7 @@ import {
 import {
   type Finished,
   formatValue,
-  QUANTITY_GROUPS,
+  quantityLabel,
   resultModel,
   type ResultView,
   stepOf,
@@ -26,12 +26,6 @@ import { viewColors } from "../viewer/palette";
 import { ContourSettings } from "./ContourSettings";
 import { Icon } from "./icons";
 import { type Player, type Speed, SPEEDS } from "./usePlayer";
-
-/** The label of a quantity, e.g. "Von Mises stress". */
-const quantityLabel = (quantity: Quantity) =>
-  QUANTITY_GROUPS.flatMap((group) => group.options).find(
-    (option) => option.id === quantity,
-  )?.label ?? quantity;
 
 interface Props {
   store: ModelStore;

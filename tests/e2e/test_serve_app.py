@@ -158,7 +158,9 @@ def test_a_sample_solved_with_the_local_python(url, page):
     results.wait_for(timeout=120_000)
     assert "22 substeps" in page.get_by_text("substeps in").first.inner_text()
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
 
     # a reload keeps the session and the runtime
     page.reload()
@@ -269,7 +271,7 @@ def test_the_range_of_the_rubber_beside_the_steel(url, page):
         has=page.locator("option[value=stress_mises]")
     )
     contour.select_option("stress_mises")
-    bar = page.locator(".app-scalar-bar .fv-bar-title", has_text="Von Mises")
+    bar = page.locator(".app-scalar-bar .fv-bar-full", has_text="Von Mises")
     bar.wait_for(timeout=60_000)
     ticks = ".app-scalar-bar .fv-ticks span"
     high = page.locator(ticks).last
@@ -774,6 +776,77 @@ def test_the_compact_layout_of_a_phone(url, page):
     assert page.errors == []
 
 
+def test_the_color_bar_of_a_phone(url, page):
+    """On a narrow view the color bar has the short name of the contour in one line
+    and keeps the space of the axes; the picture of the view has the full title
+    (#535)."""
+    # the texts that the picture export draws
+    page.add_init_script(
+        """(() => {
+          window.drawnTexts = [];
+          const fill = CanvasRenderingContext2D.prototype.fillText;
+          CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+            window.drawnTexts.push(String(text));
+            return fill.call(this, text, ...rest);
+          };
+        })()"""
+    )
+    page.context.add_init_script(RECORD_SAVES)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Show results").click(timeout=120_000)
+    page.get_by_role("combobox", name="Contour").select_option("stress_mises")
+    short = page.locator(".app-scalar-bar .fv-bar-short")
+    page.wait_for_function(
+        "document.querySelector('.app-scalar-bar .fv-bar-short')?.textContent"
+        " === 'Von Mises stress [MPa]'",
+        timeout=60_000,
+    )
+    assert short.is_visible()
+    assert not page.locator(".app-scalar-bar .fv-bar-full").is_visible()
+    assert short.get_attribute("title") == "Von Mises equivalent Cauchy stress [MPa]"
+    # one line, right of the axes, inside the view
+    box = short.bounding_box()
+    assert box["height"] < 20, box
+    bars = page.locator(".app-scalar-bar").bounding_box()
+    axes = page.locator(".app-scalar-bar").locator("xpath=..").locator(".fv-axes")
+    axes = axes.bounding_box()
+    assert bars["x"] >= axes["x"] + axes["width"] - 1, (bars, axes)
+    assert bars["x"] + bars["width"] <= 390, bars
+
+    # the picture has the full title, and the view keeps the short one
+    page.evaluate("window.drawnTexts = []")
+    _, data = saved(
+        page,
+        lambda: (
+            page.get_by_role("button", name="File", exact=True).click(),
+            page.get_by_role("menuitem", name="Picture of the view").click(),
+        ),
+    )
+    assert data.startswith(b"\x89PNG")
+    drawn = page.evaluate("window.drawnTexts")
+    assert "Von Mises equivalent Cauchy stress [MPa]" in drawn, drawn
+    assert "Von Mises stress [MPa]" not in drawn, drawn
+    assert short.is_visible()
+
+    # a wide view keeps the full title
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(300)
+    assert page.locator(".app-scalar-bar .fv-bar-full").is_visible()
+    assert not short.is_visible()
+
+
 def test_the_properties_of_a_phone_as_a_sheet(url, page):
     """On a phone in portrait the properties are a sheet from the bottom over the
     whole width at half the height, the view above it; its handle gives it the full
@@ -919,7 +992,9 @@ def test_a_stacked_profile_revolved_and_solved(url, page):
     summary = page.get_by_text("substeps in").first.inner_text()
     assert "4 substeps" in summary and "Last substep: ux = 0.3" in summary
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1279,7 +1354,9 @@ def test_a_step_that_releases_a_boundary_solved(url, page):
     ux, fx = (float(part.split(" = ")[1]) for part in last.split(", "))
     assert abs(ux) < 1e-8 and abs(fx) < 1e-8
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1341,7 +1418,9 @@ def test_a_section_switched_to_the_three_field_variation_solved(url, page):
     summary = page.get_by_text("substeps in").first.inner_text()
     assert "4 substeps" in summary and "Last substep: ux = 0.3" in summary
     results.click()
-    page.wait_for_selector("text=/Displacement magnitude/", timeout=60_000)
+    page.locator(
+        ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"
+    ).wait_for(timeout=60_000)
     assert page.errors == []
 
 
@@ -1432,7 +1511,7 @@ def test_a_cut_of_the_results(url, page):
     page.locator(".results-controls select").filter(
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")
-    page.locator(".app-scalar-bar .fv-bar-title", has_text="Von Mises").wait_for(
+    page.locator(".app-scalar-bar .fv-bar-full", has_text="Von Mises").wait_for(
         timeout=60_000
     )
     view = page.get_by_role("main", name="Results")
@@ -1529,7 +1608,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")
     # the units of the file
-    page.locator(".app-scalar-bar .fv-bar-title", has_text="[MPa]").wait_for(
+    page.locator(".app-scalar-bar .fv-bar-full", has_text="[MPa]").wait_for(
         timeout=60_000
     )
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)

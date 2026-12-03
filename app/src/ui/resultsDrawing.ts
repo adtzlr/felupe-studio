@@ -37,6 +37,8 @@ export interface Drawing {
   view?: ResultView;
   /** The scene with the unit in its label (#132). */
   titled?: ResultScene;
+  /** The short title of the scalar bar of a narrow view (#535). */
+  short?: string;
   look?: ContourLook;
   edges: boolean;
   nodes: boolean;
@@ -230,6 +232,7 @@ export function drawResults(viewer: Viewer, drawing: Drawing) {
     undeformed: view.undeformed,
     edges: drawing.edges,
     look: drawing.look,
+    short: drawing.short,
   });
   viewer.setNodes(drawing.nodes);
   const scale = view.scale;

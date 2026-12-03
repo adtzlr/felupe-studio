@@ -64,4 +64,31 @@ describe("scalar bar of a contour (#139)", () => {
     renderScalarBar(root, { label: "Von Mises [MPa]", look });
     expect(root.querySelector(".fv-bar-note")).toBeNull();
   });
+
+  it("has a short title of a narrow view, the full one as its tooltip (#535)", () => {
+    const root = document.createElement("div");
+    const look = contourLook(DEFAULT_CONTOUR, [0, 1], [0, 1]);
+    renderScalarBar(root, {
+      label: "Von Mises equivalent Cauchy stress [MPa]",
+      short: "Von Mises stress [MPa]",
+      look,
+    });
+    const titles = [...root.querySelectorAll(".fv-bar-title")];
+    expect(titles.map((t) => [t.className, t.textContent])).toEqual([
+      ["fv-bar-title fv-bar-full", "Von Mises equivalent Cauchy stress [MPa]"],
+      ["fv-bar-title fv-bar-short", "Von Mises stress [MPa]"],
+    ]);
+    expect(titles[1].getAttribute("title")).toBe(
+      "Von Mises equivalent Cauchy stress [MPa]",
+    );
+    // a short title like the full one is no second title
+    renderScalarBar(root, {
+      label: "Displacement [mm]",
+      short: "Displacement [mm]",
+      look,
+    });
+    expect(
+      [...root.querySelectorAll(".fv-bar-title")].map((t) => t.className),
+    ).toEqual(["fv-bar-title"]);
+  });
 });

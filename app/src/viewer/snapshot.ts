@@ -27,8 +27,10 @@ function textElements(root: Element): HTMLElement[] {
     ),
   ].filter(
     (e) =>
-      // not hidden, e.g. a label behind the camera
+      // not hidden, e.g. a label behind the camera, or the short title of the
+      // scalar bar (#535)
       !e.closest("[hidden]") &&
+      e.getClientRects().length > 0 &&
       e.childNodes.length > 0 &&
       [...e.childNodes].every((n) => n.nodeType === Node.TEXT_NODE) &&
       (e.textContent ?? "").trim() !== "",
@@ -54,6 +56,29 @@ export async function snapshot(
   // this frame callback runs after the one of the viewer that draws the scene
   await nextFrame();
 
+  // the picture has the full title of the scalar bar, also of a narrow view (#535)
+  // while it is drawn, at once, so the view does not show it
+  root.classList.add(EXPORTING);
+  let out: HTMLCanvasElement;
+  try {
+    out = draw(root, gl);
+  } finally {
+    root.classList.remove(EXPORTING);
+  }
+  return new Promise<Blob>((resolve, reject) =>
+    out.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error("The PNG was not created.")),
+      "image/png",
+    ),
+  );
+}
+
+/** The class of the root of the viewer while its picture is drawn (#535). */
+export const EXPORTING = "fv-exporting";
+
+/** The canvas of the viewer with its overlays drawn onto it. */
+function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
   const out = document.createElement("canvas");
   out.width = gl.width;
   out.height = gl.height;
@@ -123,12 +148,5 @@ export async function snapshot(
     context.fillText(text, left, y + h / 2);
   }
   context.globalAlpha = 1;
-
-  return new Promise<Blob>((resolve, reject) =>
-    out.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new Error("The PNG was not created.")),
-      "image/png",
-    ),
-  );
+  return out;
 }

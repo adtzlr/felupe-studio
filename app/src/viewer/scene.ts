@@ -102,6 +102,12 @@ export interface ResultContent {
    * scene with its own scalar bar.
    */
   look?: ContourLook;
+  /**
+   * The short title of the scalar bar of a narrow view (#535): the label of the
+   * quantity of the select of the contour with its unit, e.g. "Von Mises stress
+   * [MPa]"; the label of the scene is the full one.
+   */
+  short?: string;
 }
 
 export interface SceneContent {
