@@ -630,7 +630,8 @@ button {
   box-sizing: border-box;
   flex-shrink: 0;
   min-width: 72px;
-  max-width: 144px;
+  /* two lines of the longest label of 13 px, also in a wider fallback font */
+  max-width: 160px;
   min-height: var(--ribbon-button-height);
   padding: var(--space-6) var(--space-8);
   border: 1px solid transparent;
