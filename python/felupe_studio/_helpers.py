@@ -735,21 +735,17 @@ def recomputed_results(objects):
     """Yield the results of the items of a dict of objects that their next assembly
     computes again (#576), as pairs of the results of an item and the name of an
     attribute: the forces, the stiffness matrices, the kinematics, the stresses and
-    the elasticity tensors, by far the largest part of a model. A rigid contact takes
-    its penalty from the stiffness matrices of its items at the end of the last
-    substep, so these are not part of them."""
+    the elasticity tensors, by far the largest part of a model. A rigid contact keeps
+    its penalty in its own state (``multipliers``, FElupe 12.2), so it does not need
+    the stiffness matrices of its items either."""
     names = ("force", "_force", "force_values", "_force_values", "stiffness")
     names += ("stiffness_values", "_stiffness_values", "kinematics", "gradient")
     names += ("hessian", "stress", "elasticity")
-    contacts = [v for v in objects.values() if hasattr(v, "multipliers")]
-    stiff = {id(item) for c in contacts for item in getattr(c, "items", None) or ()}
     for value in objects.values():
         results = getattr(value, "results", None)
         if not isinstance(results, fem.mechanics.Results):
             continue
         for name in names:
-            if name == "stiffness" and id(value) in stiff:
-                continue
             if getattr(results, name, None) is not None:
                 yield results, name
 
