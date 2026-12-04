@@ -5,6 +5,8 @@ steps and their evaluation with the settings of the Newton-Raphson method and of
 linear solver.
 """
 
+from typing import NamedTuple
+
 from .directions import components
 from .formatting import (
     LINE_LENGTH,
@@ -472,22 +474,104 @@ def steps(context):
     return lines
 
 
-# the comment of the evaluation of several jobs (#564)
-ORDER = (
-    "# the jobs one after another, each from the end of the one before it: its"
-    "\n# displacements and the state variables of its materials"
+# the key of the state of the undeformed model among the states of the jobs (#572),
+# not a name of a job
+UNDEFORMED = "undeformed model"
+
+
+class Start(NamedTuple):
+    """The start of a job in the evaluation of the jobs (#572): its ``job``, the
+    ``state`` to restore before it (None if it continues from the state before it:
+    the first job from the undeformed model, another one from the end of the job
+    before it) and whether to ``keep`` the state at its end for a later job."""
+
+    job: dict
+    state: str | None
+    keep: bool
+
+
+def starts(jobs):
+    """Return the starts of the jobs, in the order of their evaluation (#572), and
+    whether the state of the undeformed model is kept before the first job. A job
+    starts from the end of its ``start``, or from the undeformed model.
+
+    Examples
+    --------
+    >>> plan, undeformed = starts([
+    ...     {"name": "assembly"},
+    ...     {"name": "compression", "start": "assembly"},
+    ...     {"name": "shear", "start": "assembly"},
+    ...     {"name": "single"},
+    ... ])
+    >>> [(s.job["name"], s.state, s.keep) for s in plan]
+    ... # doctest: +NORMALIZE_WHITESPACE
+    [('assembly', None, True), ('compression', None, False),
+     ('shear', 'assembly', False), ('single', 'undeformed model', False)]
+    >>> undeformed
+    True
+    """
+    states, before = [], UNDEFORMED
+    for job in jobs:
+        wanted = job.get("start", UNDEFORMED)
+        states.append(None if wanted == before else wanted)
+        before = job["name"]
+    kept = set(states) - {None}
+    plan = [
+        Start(job, state, job["name"] in kept)
+        for job, state in zip(jobs, states, strict=True)
+    ]
+    return plan, UNDEFORMED in kept
+
+
+def restarts(jobs):
+    """Whether a job does not continue from the state before it (#572): it starts
+    from the end of a job other than the one before it, or it is not the first job and
+    starts from the undeformed model."""
+    return any(start.state is not None for start in starts(jobs)[0])
+
+
+def origin(job):
+    """The origin of a job in a comment (#572), e.g. ``from the end of assembly``."""
+    if "start" in job:
+        return f"from the end of {job['start']}"
+    return "from the undeformed model"
+
+
+# the comment of the states of the jobs (#572)
+STATES = (
+    "# the states that jobs start from (#572): copies of the objects of the model,"
+    "\n# of the undeformed model or at the end of a job"
 )
 
 
 def jobs(context):
-    """The part of the jobs, and of their evaluation."""
+    """The part of the jobs, and of their evaluation: a job continues from the state
+    before it, or the state that it starts from is restored, a copy of the undeformed
+    model or of the end of a job (#572)."""
     lines = context.emit(JOBS, "# jobs")
-    if lines and context.evaluate:
-        jobs = context.get("job.add")
-        lines.append("")
-        if len(jobs) > 1:
-            # one field for all jobs: a job starts from the end of the one before it
-            # (#564)
-            lines.append(ORDER)
-        lines += [evaluation(job) for job in jobs]
+    if not (lines and context.evaluate):
+        return lines
+    plan, undeformed = starts(context.get("job.add"))
+    lines.append("")
+    if restarts(context.get("job.add")):
+        lines.append(STATES)
+        state = f'{{"{UNDEFORMED}": state_of(globals())}}' if undeformed else "{}"
+        lines.append(f"states = {state}")
+    for index, start in enumerate(plan):
+        name = start.job["name"]
+        if index > 0:
+            lines.append(f"# {name} {origin(start.job)}")
+        if start.state is not None:
+            # the jobs evaluated before keep their curves
+            evaluated = [f'"{s.job["name"]}"' for s in plan[:index]]
+            state = f'states["{start.state}"]'
+            lines.append(
+                wrap(
+                    "globals().update",
+                    [f"restored({state}, exclude={List(evaluated)})"],
+                )
+            )
+        lines.append(evaluation(start.job))
+        if start.keep:
+            lines.append(f'states["{name}"] = state_of(globals())')
     return lines

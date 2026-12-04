@@ -145,7 +145,7 @@ def document(**changes):
     ]
     for name, fields_ in changes.items():
         next(c for c in commands if c["name"] == name).update(fields_)
-    return {"schema_version": 3, "commands": commands}
+    return {"schema_version": 4, "commands": commands}
 
 
 def test_resolve():
@@ -242,7 +242,7 @@ def test_derived_parameters_in_the_order_of_their_dependencies():
     assert isinstance(parameters.values["d"], int)
     assert parameter_values(commands) == parameters.values
     # the resolved values know their expression, for the script
-    resolved, problems = resolve({"schema_version": 3, "commands": commands})
+    resolved, problems = resolve({"schema_version": 4, "commands": commands})
     assert problems == []
     value = resolved["commands"][0]["value"]
     assert (float(value), repr(value), value.text) == (12.0, "(b + a)", "b + a")

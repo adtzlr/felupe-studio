@@ -29,7 +29,31 @@ type SchemaNode = {
 export const MIGRATIONS: Record<
   number,
   (document: Record<string, unknown>) => Record<string, unknown>
-> = { 1: rampItems, 2: cutbackSettings };
+> = { 1: rampItems, 2: cutbackSettings, 3: jobStarts };
+
+/**
+ * Schema version 3 → 4: a job starts from the undeformed model, unless it has the
+ * job that it starts from (`start`, #572). Before, every job started from the end of
+ * the job before it, so every job but the first gets that one as its start: the
+ * project runs as before.
+ */
+function jobStarts(document: Record<string, unknown>): Record<string, unknown> {
+  const commands = Array.isArray(document.commands) ? document.commands : [];
+  let last: unknown = undefined;
+  return {
+    ...document,
+    schema_version: 4,
+    commands: commands.map((command: unknown) => {
+      if (typeof command !== "object" || command === null) return command;
+      const cmd = command as Record<string, unknown>;
+      if (cmd.command !== "job.add") return cmd;
+      const migrated =
+        last !== undefined && !("start" in cmd) ? { ...cmd, start: last } : cmd;
+      last = cmd.name;
+      return migrated;
+    }),
+  };
+}
 
 /**
  * Schema version 2 → 3: the cutback of a job has settings (#133), `"cutback": true`

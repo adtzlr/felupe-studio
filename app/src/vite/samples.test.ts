@@ -88,14 +88,14 @@ function driver() {
 describe("the plugin of the samples (#350)", () => {
   const files = {
     "02_plate/model.felupe.json": JSON.stringify({
-      schema_version: 3,
+      schema_version: 4,
       commands: [{ command: "mesh.script", name: "plate", file: "plate.py" }],
     }),
     "02_plate/plate.py": "mesh = None",
     "02_plate/sample.json": JSON.stringify({ title: "Plate" }),
     "02_plate/notes.txt": "not a file of the project",
     "01_ring/model.felupe.json": JSON.stringify({
-      schema_version: 3,
+      schema_version: 4,
       commands: [],
     }),
     "01_ring/thumbnail.svg": "<svg/>",

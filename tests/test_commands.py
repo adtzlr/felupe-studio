@@ -102,7 +102,7 @@ def test_own_color_of_a_section_and_a_cell_set(document):
 @pytest.mark.parametrize(
     "change",
     [
-        lambda d: d.update(schema_version=4),
+        lambda d: d.update(schema_version=5),
         lambda d: d["commands"].append({"command": "mesh.delete", "name": "a"}),
         lambda d: find(d, "hard").update(name="1hard"),
         lambda d: find(d, "hard").update(name="h" * 25),

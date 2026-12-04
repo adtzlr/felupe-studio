@@ -5,13 +5,13 @@
 
 Every command of a project creates one named object. The [user guide](guide.md) shows how the commands work together, [commands.md](commands.md) how they become a FElupe script.
 
-A project file is a JSON document `{"schema_version": 3, "commands": [...]}`. Every command has the key `command` and a unique `name`; other commands reference the object by its name. Older project files are migrated when they are opened.
+A project file is a JSON document `{"schema_version": 4, "commands": [...]}`. Every command has the key `command` and a unique `name`; other commands reference the object by its name. Older project files are migrated when they are opened.
 
 ## Names
 
 Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
 
-A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `embed`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `surface_points`, `tags_of`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
+A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `embed`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `restored`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `state_of`, `states`, `surface_points`, `tags_of`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
 
 ## Expressions
 
@@ -45,7 +45,7 @@ A number of a command (*or an expression* below) may be an expression of the par
 - [`load.add`](#loadadd): A point load (fem.PointLoad): a force at every point of a point set or at a control point, an item of the steps.
 - [`pressure.add`](#pressureadd): A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the steps: a force per deformed area, normal to the faces.
 - [`step.add`](#stepadd): A step with its items and boundaries (all by default), optionally ramping items, each with its own values (fem.Step).
-- [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job).
+- [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572).
 
 ### `model.settings`
 
@@ -983,11 +983,12 @@ A step with its items and boundaries (all by default), optionally ramping items,
 
 ### `job.add`
 
-A job evaluating steps one after another (fem.Job). The jobs run in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials; the first one from the undeformed model (#564). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
+A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
+| `start` | name of a job |  | The job that this job starts from (a restart, #572): an earlier job, whose end state it takes, with its displacements, the state variables of its materials and the values of its boundaries. Without it, the job starts from the undeformed, unloaded model. Jobs that start from the same job are independent of each other. |
 | `steps` | names of steps (at least 1) | yes | Steps evaluated one after another, in this order; a step may be repeated, e.g. load, unload, load. |
 | `curve` | name of a boundary, load case, point load, Cartesian constraint or cylindrical constraint |  | The boundary, load case, Cartesian or cylindrical constraint or point load of the force-displacement curve. Of a Cartesian constraint, the displacement of its first point and the force of the solid bodies at its points, in its directions 1, 2 and 3. Of a cylindrical constraint, the displacement of its first point in its directions r, theta (the arc length on its undeformed radius) and z, and the sum of the forces of the solid bodies at its points, each in the directions r, theta and z of its point: of points on one radius R, the moment about the axis is R times the force around it. |
 | `tol` | number > 0 (or an expression) |  | Tolerance of the Newton-Raphson method: the norm of the residual forces relative to a reference force, the reaction forces or the forces between the items (e.g. of a pressure on a solid body), if they are larger (default 0.01, like commercial codes). |

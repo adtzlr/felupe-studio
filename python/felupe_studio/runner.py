@@ -26,7 +26,7 @@ import felupe as fem
 import numpy as np
 
 from . import results as results_
-from ._helpers import SCRIPT_RUNS
+from ._helpers import SCRIPT_RUNS, restored, state_of
 from .capabilities import capability_errors
 from .cartesian import base_vectors
 from .codegen import (
@@ -38,6 +38,7 @@ from .codegen import (
 )
 from .commands import ValidationError
 from .expressions import resolve
+from .jobs import UNDEFORMED, starts
 from .materials import models
 
 # the namespace of the last run, e.g. its field for results
@@ -497,7 +498,20 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
     local = frames(document["commands"])
     report({"event": "start", "jobs": jobs, "substeps": substeps})
     results = {}
-    for name in jobs:
+    # the states that jobs start from (#572), like those of the script: of the
+    # undeformed model and at the end of jobs, without the jobs evaluated before
+    plan, undeformed = starts(list(commands.values()))
+    states = {UNDEFORMED: state_of(namespace)} if undeformed else {}
+    last = {s.state: i for i, s in enumerate(plan) if s.state is not None}
+    for index, start in enumerate(plan):
+        name = start.job["name"]
+        if start.state is not None:
+            evaluated = jobs[:index]
+            state = states[start.state]
+            if last[start.state] == index:
+                # the last job from this state: no copy of it is kept
+                del states[start.state]
+            namespace.update(restored(state, exclude=evaluated))
         job = namespace[name]
         job.dispatcher.add_plugin(Progress(report, name, substeps[name]))
         job.dispatcher.add_plugin(results_.Recorder(name, namespace["field"]))
@@ -539,6 +553,8 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
         if roundoff:
             result["roundoff"] = _number(roundoff.estimate())
         results[name] = result
+        if start.keep:
+            states[name] = state_of(namespace, exclude=jobs[: index + 1])
         report({"event": "finished", "job": name, "time": result["time"]})
     return results
 

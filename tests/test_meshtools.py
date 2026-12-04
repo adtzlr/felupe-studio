@@ -74,7 +74,7 @@ def test_the_lines_of_the_script():
         "",
     )
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "parameter.add", "name": "width", "value": 2.0},
             made("Rectangle", "face", a=[0, 0], b=["width", 1], n=[3, 2]),
@@ -114,7 +114,7 @@ def test_the_values_of_the_tools():
 )
 def test_a_circle_and_a_triangle_are_those_of_felupe(command, felupe, line):
     # the line of the script makes the mesh of FElupe called directly (#394)
-    document = {"schema_version": 3, "commands": [command]}
+    document = {"schema_version": 4, "commands": [command]}
     assert errors(document) == []
     assert line in codegen(document, evaluate=False)
     mesh = meshtools.generate([command])["mesh"]
@@ -147,7 +147,7 @@ def test_the_values_of_a_circle_and_a_triangle():
     assert triangle([1, 1], [2, 2]) == ["a, b and c lie on a line."]
     # n = 1 would be one triangle cell in FElupe: at least 2 points, as of the others
     single = {**TRIANGLE, "parameters": {**TRIANGLE["parameters"], "n": 1}}
-    assert errors({"schema_version": 3, "commands": [single]}) != []
+    assert errors({"schema_version": 4, "commands": [single]}) != []
 
 
 def test_a_cube_made_by_a_tool_is_checked_like_a_file(tmp_path):
@@ -303,7 +303,7 @@ def operation(tool, inputs, **parameters):
 )
 def test_the_dimensions_of_the_operations_are_those_of_felupe(chain):
     # known from the commands, and the same as of the mesh that FElupe makes
-    assert errors({"schema_version": 3, "commands": chain}) == []
+    assert errors({"schema_version": 4, "commands": chain}) == []
     known = meshtools.dimensions(chain)["made"]
     mesh = meshtools.generate(chain)["made"]
     assert mesh.points.shape[1] == known["points"]
@@ -317,7 +317,7 @@ def test_the_lines_of_the_operations():
         {**operation("expand", ["made"], n=3, z=10), "name": "face"},
         {**operation("mirror", ["face"], axis="y", value=0.5), "name": "flipped"},
     ]
-    script = codegen({"schema_version": 3, "commands": chain}, evaluate=False)
+    script = codegen({"schema_version": 4, "commands": chain}, evaluate=False)
     assert "made = embed(line, value=30.0)" in script
     assert "face = made.expand(n=3, z=10)" in script
     assert "flipped = face.mirror(normal=[0, 1, 0], centerpoint=[0, 0.5, 0])" in script
@@ -332,11 +332,11 @@ def test_the_lines_of_the_operations():
             "name": "runouts",
         },
     ]
-    script = codegen({"schema_version": 3, "commands": filled}, evaluate=False)
+    script = codegen({"schema_version": 4, "commands": filled}, evaluate=False)
     assert "face = fem.mesh.fill_between(bottom_2d, top_2d, n=4)" in script
     assert "runouts = face.add_runouts(values=[0.2], axis=1, normalize=True)" in script
     # the helper only in scripts with embedded meshes
-    assert "def embed" not in codegen({"schema_version": 3, "commands": [LINE]})
+    assert "def embed" not in codegen({"schema_version": 4, "commands": [LINE]})
 
 
 def pieces(x=(0, 1, 2)):
@@ -356,7 +356,7 @@ PROFILE = {
 
 def test_a_stack_is_that_of_felupe():
     # the line of the script makes the mesh of FElupe called directly (#394)
-    document = {"schema_version": 3, "commands": [*pieces(), PROFILE]}
+    document = {"schema_version": 4, "commands": [*pieces(), PROFILE]}
     assert errors(document) == []
     line = (
         "profile = fem.MeshContainer([left, middle, right], merge=True, decimals=10)"
@@ -378,7 +378,7 @@ def test_the_inputs_of_a_stack():
     # two or more meshes, each once, of the same cells and points (#394)
     def stack(*inputs, before=()):
         commands = [*pieces(), *before, {**PROFILE, "inputs": list(inputs)}]
-        return errors({"schema_version": 3, "commands": commands})
+        return errors({"schema_version": 4, "commands": commands})
 
     assert stack("left", "right") == []
     assert stack("left") != []
@@ -663,7 +663,7 @@ def test_the_tags_of_a_made_mesh_are_of_its_inputs():
 
 
 def test_the_tags_of_a_made_mesh_in_the_script():
-    document = {"schema_version": 3, "commands": [TAGGED, *PLANES, BODY]}
+    document = {"schema_version": 4, "commands": [TAGGED, *PLANES, BODY]}
     script = codegen(document, evaluate=False)
     assert "def tags_of(mesh, *inputs, per_cell=False):" in script
     assert "body = profile.expand(n=3, z=1)\nbody.tags = tags_of(body, profile)\n" in (
@@ -673,7 +673,7 @@ def test_the_tags_of_a_made_mesh_in_the_script():
     # no helper and no line of tags without tags
     untagged = {k: v for k, v in TAGGED.items() if k != "tag"}
     script = codegen(
-        {"schema_version": 3, "commands": [untagged, BODY]}, evaluate=False
+        {"schema_version": 4, "commands": [untagged, BODY]}, evaluate=False
     )
     assert "tags_of" not in script
 
@@ -776,7 +776,7 @@ TAPER = step("bar", "extrude", ["section", "arc", "end"])
     ids=["arc", "taper", "plane", "straight"],
 )
 def test_the_dimensions_of_an_extrusion_are_those_of_felupe(chain, cells, points):
-    assert errors({"schema_version": 3, "commands": chain}) == []
+    assert errors({"schema_version": 4, "commands": chain}) == []
     last = chain[-1]["name"]
     known = meshtools.dimensions(chain)
     assert (known[last]["cell_type"], known[last]["points"]) == (cells, points)
@@ -802,9 +802,9 @@ def test_an_extrusion_is_that_of_felupe():
 
 
 def test_the_lines_of_an_extrusion():
-    script = codegen({"schema_version": 3, "commands": [*SECTION, *ARC, BAR]})
+    script = codegen({"schema_version": 4, "commands": [*SECTION, *ARC, BAR]})
     assert "bar = section.extrude(arc)" in script
-    script = codegen({"schema_version": 3, "commands": [*SECTION, *ARC, *END, TAPER]})
+    script = codegen({"schema_version": 4, "commands": [*SECTION, *ARC, *END, TAPER]})
     assert "bar = section.extrude(arc, other_mesh=end)" in script
 
 
@@ -929,7 +929,7 @@ def test_a_triangulation_is_that_of_felupe():
 
 
 def test_the_line_of_a_triangulation():
-    document = {"schema_version": 3, "commands": [FACE, TRIANGLES]}
+    document = {"schema_version": 4, "commands": [FACE, TRIANGLES]}
     script = codegen(document, evaluate=False)
     assert "triangles = face.triangulate(mode=3)" in script
 
@@ -1033,7 +1033,7 @@ def test_a_subdivision_is_that_of_felupe():
 
 
 def test_the_line_of_a_subdivision():
-    script = codegen({"schema_version": 3, "commands": [FACE, FINE]}, evaluate=False)
+    script = codegen({"schema_version": 4, "commands": [FACE, FINE]}, evaluate=False)
     assert "fine = face.subdivide()" in script
 
 

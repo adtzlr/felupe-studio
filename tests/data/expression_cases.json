@@ -1821,6 +1821,7 @@
       "command": {
         "command": "job.add",
         "name": "job_2",
+        "start": "job_1",
         "steps": [
           "release",
           "back"
@@ -11658,6 +11659,7 @@
       "command": {
         "command": "job.add",
         "name": "twist",
+        "start": "cycle",
         "steps": [
           "loading"
         ],
@@ -12063,6 +12065,7 @@
       "command": {
         "command": "job.add",
         "name": "horizontal",
+        "start": "vertical",
         "steps": [
           "there",
           "back",

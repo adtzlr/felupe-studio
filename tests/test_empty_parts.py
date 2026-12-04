@@ -142,7 +142,7 @@ def model(metal=True):
         step,
         {"command": "job.add", "name": "job", "steps": ["pull"], "curve": "move"},
     ]
-    return {"schema_version": 3, "commands": commands}
+    return {"schema_version": 4, "commands": commands}
 
 
 def run(document):

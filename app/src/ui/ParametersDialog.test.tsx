@@ -49,7 +49,7 @@ async function setup(
   base: Command[] = commands,
 ) {
   const store = new ModelStore({
-    schema_version: 3,
+    schema_version: 4,
     commands: [...base, ...more],
   });
   const files = new MeshFiles(undefined, { write: async () => {} });

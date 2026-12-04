@@ -204,7 +204,7 @@ def model(sheets=0, kind="u", metal=True, steps=None, load=False):
         step,
         {"command": "job.add", "name": "job", "steps": ["pull"], "curve": curve},
     ]
-    return {"schema_version": 3, "commands": commands}
+    return {"schema_version": 4, "commands": commands}
 
 
 def ramp(target):

@@ -1367,6 +1367,8 @@ def bushing_tools():
         {
             "command": "job.add",
             "name": "twist",
+            # in the softened rubber: from the end of the load cycle (#572)
+            "start": "cycle",
             "steps": ["loading"],
             "curve": "torsion",
         },
@@ -2062,6 +2064,8 @@ def engine_mount():
         {
             "command": "job.add",
             "name": "horizontal",
+            # from the vertical shift (#572)
+            "start": "vertical",
             "steps": ["there", "back", "home"],
             "curve": "move_x",
         },

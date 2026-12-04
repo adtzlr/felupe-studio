@@ -230,7 +230,7 @@ export interface CommandList {
   /**
    * Version of this schema.
    */
-  schema_version: 3;
+  schema_version: 4;
   commands: Command[];
 }
 /**
@@ -2131,7 +2131,7 @@ export interface RampItem {
   end: number | [number] | [number, number] | [number, number, number];
 }
 /**
- * A job evaluating steps one after another (fem.Job). The jobs run in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials; the first one from the undeformed model (#564). With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
+ * A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "JobAdd".
@@ -2139,6 +2139,10 @@ export interface RampItem {
 export interface JobAdd {
   command: "job.add";
   name: Name;
+  /**
+   * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
+   */
+  start?: string;
   /**
    * Steps evaluated one after another, in this order; a step may be repeated, e.g. load, unload, load.
    *

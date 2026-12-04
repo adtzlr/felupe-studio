@@ -2,7 +2,7 @@
   {
     "name": "a command type",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -24,7 +24,7 @@
   {
     "name": "a property of a command",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -42,7 +42,7 @@
   {
     "name": "a tool of mesh.generate",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",
@@ -62,7 +62,7 @@
   {
     "name": "a material model",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "material.add",
@@ -82,7 +82,7 @@
   {
     "name": "a value of an enumeration",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "step.add",
@@ -118,7 +118,7 @@
   {
     "name": "a value of an enumeration of a command",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -143,7 +143,7 @@
   {
     "name": "a property of a nested object",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "step.add",
@@ -169,7 +169,7 @@
   {
     "name": "a property of a select",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "pointset.add",
@@ -193,7 +193,7 @@
   {
     "name": "a property of the project",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -211,7 +211,7 @@
   {
     "name": "several, once each",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -244,7 +244,7 @@
   {
     "name": "an invalid value",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -260,7 +260,7 @@
   {
     "name": "a missing property",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.import",
@@ -274,7 +274,7 @@
   {
     "name": "a tool that is no string",
     "document": {
-      "schema_version": 3,
+      "schema_version": 4,
       "commands": [
         {
           "command": "mesh.generate",

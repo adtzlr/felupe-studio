@@ -31,6 +31,7 @@ KIND_NAMES = {
     "load": "point load",
     "pressure": "pressure",
     "step": "step",
+    "job": "job",
 }
 
 # headings of the variants of the selection of a point set

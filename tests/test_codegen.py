@@ -143,7 +143,7 @@ def single_body(tmp_path, monkeypatch):
     mesh, _ = bar()
     write(tmp_path / "bar.vtu", mesh)
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "specimen", "file": "bar.vtu"},
             {"command": "cellset.from_file", "name": "all_cells", "mesh": "specimen"},
@@ -179,7 +179,7 @@ def volumetric_bar(volumetric):
     if volumetric is not None:
         upj["volumetric"] = volumetric
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "specimen", "file": "bar.vtu"},
             {"command": "cellset.from_file", "name": "all_cells", "mesh": "specimen"},
@@ -251,7 +251,7 @@ def test_sections_from_tags_and_files_match_single_body(tmp_path, monkeypatch):
     mesh, tag = bar()
     write(tmp_path / "tagged.vtu", mesh, tag)
     tagged = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {
                 "command": "mesh.import",
@@ -273,7 +273,7 @@ def test_sections_from_tags_and_files_match_single_body(tmp_path, monkeypatch):
     write(tmp_path / "left.vtu", fem.Cube(b=(1.5, 1, 1), n=(7, 5, 5)))
     write(tmp_path / "right.vtu", fem.Cube(a=(1.5, 0, 0), b=(3, 1, 1), n=(7, 5, 5)))
     files = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "ml", "file": "left.vtu"},
             {"command": "mesh.import", "name": "mr", "file": "right.vtu"},
@@ -318,7 +318,7 @@ def test_lower_dimensional_and_split_cell_blocks(tmp_path, monkeypatch):
     ).write(tmp_path / "tetra.vtu")
 
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {
                 "command": "mesh.import",
@@ -575,10 +575,10 @@ def test_longest_names_are_wrapped(two_sections, tmp_path, monkeypatch):
 
 def test_invalid_documents(two_sections):
     with pytest.raises(ValidationError):
-        codegen({"schema_version": 3, "commands": [{"command": "mesh.import"}]})
+        codegen({"schema_version": 4, "commands": [{"command": "mesh.import"}]})
 
     without_sections = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {
                 "command": "pointset.add",
@@ -601,7 +601,7 @@ def test_mooney_rivlin_like_neo_hooke(tmp_path, monkeypatch):
         ("MooneyRivlin", {"C10": 0.5, "C01": 0.0}),
     ]:
         document = {
-            "schema_version": 3,
+            "schema_version": 4,
             "commands": [
                 {"command": "mesh.import", "name": "m", "file": "bar.vtu"},
                 {"command": "cellset.from_file", "name": "all", "mesh": "m"},
@@ -657,7 +657,7 @@ def test_every_cell_type_and_formulation(cell_type, formulation, tmp_path, monke
         umat["parameters"] = {"mu": 1.0}
         body.update(formulation="u-p-J", bulk=5.0)
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "m", "file": "bar.vtu"},
             {"command": "cellset.from_file", "name": "all", "mesh": "m"},
@@ -745,7 +745,7 @@ def test_mixed_sections_of_one_mesh(cell_type, formulations, tmp_path, monkeypat
         },
         {"command": "job.add", "name": "job_1", "steps": ["step_1"], "curve": "move"},
     ]
-    namespace = run({"schema_version": 3, "commands": commands}, tmp_path, monkeypatch)
+    namespace = run({"schema_version": 4, "commands": commands}, tmp_path, monkeypatch)
     force = namespace["job_1"].y[-1][0]
     # the force of the linear hexahedra with the same formulations (the quadratic
     # tetrahedra are softer and closer to the quadratic hexahedra, about 0.283)
@@ -1159,7 +1159,7 @@ def test_object_lines_of_the_glued_plate():
 
 def test_object_lines_of_load_cases_and_merged_fields():
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "bar", "file": "bar.vtu"},
             {"command": "mesh.merge", "name": "merge", "decimals": 6},
@@ -1367,7 +1367,7 @@ def test_point_sets_at_bounds_and_on_cylinders(tmp_path, monkeypatch):
         "origin": {"radius": 25, "axis": "x"},
     }
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "pipe", "file": "tube.vtu"},
             {"command": "cellset.from_file", "name": "all_cells", "mesh": "pipe"},
@@ -1458,7 +1458,7 @@ def test_mesh_script(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "parameter.add", "name": "length", "value": 1.5},
             {"command": "parameter.add", "name": "cells", "value": 3, "integer": True},
@@ -1610,7 +1610,7 @@ def test_every_command_type_has_its_emitter():
 def test_parts_of_a_script_without_commands():
     """A script of no commands has its header, its helpers and no boundaries; the
     other parts have no lines."""
-    script = codegen({"schema_version": 3, "commands": []})
+    script = codegen({"schema_version": 4, "commands": []})
     assert script.startswith('"""FElupe script generated by FElupe Studio')
     assert script.endswith("# boundaries\nboundaries = {}\n")
     assert PARTS[0].__name__ == "header" and PARTS[-1].__name__ == "jobs"

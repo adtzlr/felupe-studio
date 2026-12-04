@@ -6,8 +6,12 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Added
 
-- **The order of the jobs is shown** (#564): *Solve* runs the jobs in the order of their creation, each from the end of the one before it, with its displacements and the state variables of its materials, as before. The browser says so in the detail of every job but the first, e.g. *from end of cycle*, and so do the exported script (a comment before the evaluations of several jobs), the guide, `docs/commands.md` and the description of `job.add`.
+- **Start from a job** (#572, after #564): a job starts from the undeformed model or, with *Start from* (`start` of `job.add`), from the end of an earlier job, with its displacements, the state variables of its materials (e.g. the plastic strain or the Mullins effect) and the values of its boundaries. So the jobs are a tree, e.g. `compression` and `shear` both from the end of `assembly`, not one after the other. *Solve* runs the jobs in the order of their creation and restores the state that a job starts from, a copy of the undeformed model or of the end of a job; the exported script does the same with the helpers `state_of()` and `restored()` (`states["assembly"] = state_of(globals())`, `globals().update(restored(states["assembly"], exclude=[...]))`), and a job that continues from the job before it needs no copy. The browser shows the start, e.g. *from end of cycle*. *Switched on: At the start of the job* takes the values of a boundary at the end of the job that the job starts from. The samples *Bushing made with mesh tools* (`twist` from `cycle`) and *Engine mount* (`horizontal` from `vertical`) start their second job from the first.
 - **A checkbox *All* per group of a step** (#563): the sections, the constraints, the loads and the boundaries of a step each have a checkbox *All* (checked by default: all of the kind, also those added later). Unchecked, the step takes the checked objects, also none of a kind, e.g. a step without the only point load of a model (`loads: []`, `fem.Step(items=[solid_body])`) or without any boundary (`boundaries: []`, `pick(boundaries, [])`). A step still needs a section. `constraints`, `loads` and `boundaries` of `step.add` may be empty lists now; a project with one does not open in v0.15.
+
+### Changed
+
+- **Schema version 4** (#572): a job without `start` starts from the undeformed model. A project of an earlier version is migrated when it is opened: every job but the first starts from the end of the job before it, so it runs as before. A project of v0.16 does not open in v0.15 (*Please update FElupe Studio*). The names `state_of`, `restored` and `states` are reserved for the script.
 
 ## [0.15.0] - 2026-12-03
 

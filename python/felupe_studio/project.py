@@ -52,8 +52,23 @@ def _cutback_settings(document):
     return {**document, "schema_version": 3, "commands": commands}
 
 
+def _job_starts(document):
+    """Schema version 3 → 4: a job starts from the undeformed model, unless it has
+    the job that it starts from (``start``, #572). Before, every job started from the
+    end of the job before it, so every job but the first gets that one as its start:
+    the project runs as before."""
+    commands, last = [], None
+    for command in document["commands"]:
+        if command.get("command") == "job.add":
+            if last is not None and "start" not in command:
+                command = {**command, "start": last}
+            last = command.get("name")
+        commands.append(command)
+    return {**document, "schema_version": 4, "commands": commands}
+
+
 # migrations from a schema version to the next one: {version: function(document)}
-MIGRATIONS = {1: _ramp_items, 2: _cutback_settings}
+MIGRATIONS = {1: _ramp_items, 2: _cutback_settings, 3: _job_starts}
 
 
 class ProjectError(ValueError):

@@ -272,7 +272,7 @@ def test_meshes_of_scripts(tmp_path):
         "parameters": {"mu": 1.0, "lmbda": 2.0},
     }
     document = {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "parameter.add", "name": "length", "value": 1.5},
             {"command": "parameter.add", "name": "cells", "value": 3, "integer": True},

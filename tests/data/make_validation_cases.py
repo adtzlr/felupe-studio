@@ -143,6 +143,16 @@ CHANGES = {
         target="left"
     ),
     "unknown curve": lambda d: find(d, "job_1").update(curve="fixed2"),
+    # the start of a job (#572): an earlier job, not a later one, itself or a step
+    "a job from the end of another one": lambda d: d["commands"].append(
+        {**find(d, "job_1"), "name": "job_2", "start": "job_1"}
+    ),
+    "a job from a later one": lambda d: (
+        d["commands"].append({**find(d, "job_1"), "name": "job_2", "start": "job_1"})
+        or find(d, "job_1").update(start="job_2")
+    ),
+    "a job from itself": lambda d: find(d, "job_1").update(start="job_1"),
+    "a job from a step": lambda d: find(d, "job_1").update(start="step_1"),
     "ramp of two items": lambda d: find(d, "step_1")["ramp"]["items"].append(
         {"target": "fixed", "end": 0}
     ),

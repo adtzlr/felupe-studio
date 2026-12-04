@@ -196,7 +196,7 @@ describe("App shell", () => {
     const files = new MeshFiles(undefined, { write: async () => {}, make });
     render(<App store={store} files={files} />);
     const project = JSON.stringify({
-      schema_version: 3,
+      schema_version: 4,
       commands: [
         {
           command: "parameter.add",
@@ -1107,7 +1107,7 @@ describe("solve", () => {
     const exportMesh = vi.fn(async () => new Uint8Array([1]));
     const download = vi.fn();
     const store = new ModelStore({
-      schema_version: 3,
+      schema_version: 4,
       commands: [
         { command: "parameter.add", name: "width", value: 2 },
         { command: "parameter.add", name: "cells", value: 3, integer: true },
@@ -1196,7 +1196,7 @@ describe("solve", () => {
     const exportMesh = vi.fn(async () => new Uint8Array([1]));
     const download = vi.fn();
     const store = new ModelStore({
-      schema_version: 3,
+      schema_version: 4,
       commands: [
         { command: "parameter.add", name: "width", value: 2 },
         {

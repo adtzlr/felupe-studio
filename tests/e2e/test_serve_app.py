@@ -2025,3 +2025,69 @@ def test_a_strain_based_function_of_a_script_solved(url, page, tmp_path):
     # the force of the golden case bar_material_strain, that of LinearElastic
     assert "Last substep: ux = 0.03, Fx = 2161" in summary
     assert page.errors == []
+
+
+def test_a_job_from_the_end_of_another_one_solved(url, page):
+    """A job that starts from the end of another one (#572): the browser shows its
+    start, its properties choose it with *Start from*, the script restores the state
+    of the first job for a third one from it, and the jobs solve."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+
+    def command(text):
+        name = text.split('"name": "')[1].split('"')[0]
+        line = command_line(page)
+        line.fill(text)
+        line.press("Enter")
+        page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
+
+    for text in [
+        'mesh.generate {"name": "bar", "tool": "Cube", '
+        '"parameters": {"a": [0, 0, 0], "b": [3, 1, 1], "n": [4, 2, 2]}}',
+        'cellset.from_file {"name": "cells", "mesh": "bar"}',
+        'material.add {"name": "rubber", "model": "NeoHooke", "parameters": {"mu": 1}}',
+        'section.add {"name": "solid", "cellset": "cells", "material": "rubber", '
+        '"formulation": "u-p-J", "bulk": 5000}',
+        'pointset.add {"name": "start", "select": {"axis": "x", "value": 0}}',
+        'pointset.add {"name": "end", "select": {"axis": "x", "value": 3}}',
+        'boundary.add {"name": "fixed", "pointset": "start", '
+        '"constrained": ["x", "y", "z"]}',
+        'boundary.add {"name": "pull", "pointset": "end", "constrained": ["x"]}',
+        'step.add {"name": "tension", "ramp": {"num": 2, '
+        '"items": [{"target": "pull", "end": 0.3}]}}',
+        'step.add {"name": "further", "ramp": {"num": 2, '
+        '"items": [{"target": "pull", "start": 0.3, "end": 0.6}]}}',
+        'job.add {"name": "first", "steps": ["tension"], "curve": "pull"}',
+        'job.add {"name": "second", "start": "first", "steps": ["further"], '
+        '"curve": "pull"}',
+        'job.add {"name": "third", "steps": ["further"], "curve": "pull"}',
+    ]:
+        command(text)
+
+    tree = page.get_by_role("navigation", name="Model browser")
+    tree.get_by_text("further · curve pull · from end of first").wait_for()
+    # third from the undeformed model, then from the end of first by its properties
+    tree.get_by_text("third", exact=True).click()
+    properties = page.get_by_role("region", name="Properties")
+    start = properties.get_by_label("Start from")
+    assert start.input_value() == ""
+    assert start.locator("option").all_inner_texts() == [
+        "undeformed model",
+        "first",
+        "second",
+    ]
+    start.select_option("first")
+    properties.get_by_role("button", name="Apply").click()
+    expect = "further · curve pull · from end of first"
+    tree.get_by_text(expect).nth(1).wait_for()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+
+    page.get_by_role("tab", name="Script", exact=True).click()
+    page.get_by_text("# third from the end of first").wait_for(timeout=60_000)
+    page.get_by_text(
+        'restored(states["first"], exclude=["first", "second"])'
+    ).wait_for()
+
+    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
+    assert page.errors == []

@@ -15,7 +15,7 @@ from felupe_studio.loadcases import symmetry_call, symmetry_planes
 def model(*extra):
     """A box 0 <= x, y, z <= 1, its left end fixed in x and pulled at the right."""
     return {
-        "schema_version": 3,
+        "schema_version": 4,
         "commands": [
             {"command": "mesh.import", "name": "box", "file": "box.vtu"},
             {"command": "cellset.from_file", "name": "all", "mesh": "box"},

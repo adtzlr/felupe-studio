@@ -81,7 +81,7 @@ def test_the_script_of_a_function_with_an_expression():
     commands = document()["commands"]
     [i] = [i for i, c in enumerate(commands) if c["command"] == "material.script"]
     commands[i] = {**commands[i], "arguments": {"mu": "mu", "k": "mu / 10"}}
-    script = codegen({"schema_version": 3, "commands": commands})
+    script = codegen({"schema_version": 4, "commands": commands})
     assert (
         "rubber = fem.Hyperelastic(\n"
         '    material_function("material_hyperelastic.py", "strain_energy"), '
@@ -98,7 +98,7 @@ def test_the_script_of_a_function_with_the_mullins_effect():
     commands = document()["commands"]
     [i] = [i for i, c in enumerate(commands) if c["command"] == "material.script"]
     commands[i] = {**commands[i], "mullins": {"r": 3, "m": 1, "beta": 0.1}}
-    script = codegen({"schema_version": 3, "commands": commands})
+    script = codegen({"schema_version": 4, "commands": commands})
     assert script.count("import functools\n") == 1
     assert (
         "functools.partial(\n"
