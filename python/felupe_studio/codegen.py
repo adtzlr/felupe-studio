@@ -535,6 +535,10 @@ PARTS = (
     jobs.jobs,
 )
 
+# the parts of the end of the script: the steps and the jobs, which the runner runs
+# again with the objects of a kept state (#576)
+STEPS_AND_JOBS = PARTS[-2:]
+
 
 def codegen(document, evaluate=True, check_schema=True):
     """Return the FElupe script of a command list as a string.
@@ -561,4 +565,15 @@ def codegen(document, evaluate=True, check_schema=True):
     if context.pointsets and not context.sections:
         raise ValidationError(["Point sets need at least one section (a field)."])
     lines = [line for part in PARTS for line in part(context)]
+    return dedent("\n".join(lines)).strip() + "\n"
+
+
+def steps_and_jobs(document):
+    """Return the end of the script of a command list without the evaluation of its
+    jobs (``codegen(document, evaluate=False)``): its steps and its jobs. The runner
+    runs it again with the objects of a state that it kept from a run before (#576),
+    so that the steps and the jobs have those objects. The command list is not
+    validated (see :func:`codegen`)."""
+    context = Context(resolve(document)[0]["commands"], evaluate=False)
+    lines = [line for part in STEPS_AND_JOBS for line in part(context)]
     return dedent("\n".join(lines)).strip() + "\n"
