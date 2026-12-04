@@ -6,6 +6,7 @@ import {
   type ShortcutId,
 } from "../core/shortcuts";
 import { VIEWS, type Viewer } from "../viewer/viewer";
+import { toggleTurn } from "./TurnButton";
 import type { JobRun, JobRunner } from "../core/jobs";
 import type { MeshFiles } from "../core/meshfiles";
 import type { ModelStore } from "../core/store";
@@ -142,8 +143,8 @@ export function runtimeError(
 
 /**
  * The keys of a view (#129): F fits the model, 1 to 4 set the views, N shows or hides
- * the nodes, C the constraints of the results (#335); only in the shown view, not
- * while typing, in a menu or in a dialog.
+ * the nodes, C the constraints of the results (#335), T turns the view (#585) and
+ * Esc stops it; only in the shown view, not while typing, in a menu or in a dialog.
  */
 export function useViewKeys(
   active: boolean,
@@ -168,14 +169,35 @@ export function useViewKeys(
       const view = VIEWS.find((v) => matches(event, v.shortcut as ShortcutId));
       if (matches(event, "fit")) viewer.current?.fit();
       else if (view) viewer.current?.setView(view.id);
+      else if (matches(event, "turn")) toggleTurn(viewer.current);
       else if (matches(event, "nodes")) toggle.current();
       else if (matches(event, "constraints") && constraints.current)
         constraints.current();
       else return;
       event.preventDefault();
     };
+    // Esc stops a turn (#585) before it closes a drawer or clears the selection
+    const onEscape = (event: KeyboardEvent) => {
+      if (
+        matches(event, "escape") &&
+        viewer.current?.turning &&
+        !dialogOpen() &&
+        !isTyping(event.target) &&
+        !(
+          event.target instanceof Element &&
+          event.target.closest('[role="menu"]')
+        )
+      ) {
+        viewer.current.stopTurn();
+        event.preventDefault();
+      }
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onEscape, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keydown", onEscape, true);
+    };
   }, [active, viewer]);
 }
 

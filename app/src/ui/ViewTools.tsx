@@ -5,7 +5,7 @@
 import { ariaKeys, hint, withHint } from "../core/shortcuts";
 import { VIEWS, type Viewer } from "../viewer/viewer";
 import { Icon, type IconName } from "./icons";
-import { Menu } from "./Menu";
+import { Menu, type MenuSection } from "./Menu";
 
 type ViewerRef = { current: Viewer | null };
 
@@ -69,8 +69,17 @@ export interface CameraSetting {
   toggle: () => void;
 }
 
-/** The settings of the camera that are used less often, e.g. Perspective. */
-export function CameraMenu({ settings }: { settings: CameraSetting[] }) {
+/**
+ * The settings of the camera that are used less often, e.g. Perspective, and more
+ * sections, e.g. the axis of the turntable (#585).
+ */
+export function CameraMenu({
+  settings,
+  more = [],
+}: {
+  settings: CameraSetting[];
+  more?: MenuSection[];
+}) {
   return (
     <Menu
       kind="toolbar"
@@ -94,6 +103,7 @@ export function CameraMenu({ settings }: { settings: CameraSetting[] }) {
             onSelect: setting.toggle,
           })),
         },
+        ...more,
       ]}
     />
   );

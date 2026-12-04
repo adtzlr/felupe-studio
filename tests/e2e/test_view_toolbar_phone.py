@@ -1,8 +1,8 @@
 """The toolbar of the view on a phone in portrait (#502): one row that is not cut off
-at the screen. With its icons (#530) it fits for a model without constraints; with
-more toggles, a finger pans it sideways, and its edge fades while there is more
-behind it, so the last button is reached. Needs the built app, like
-``test_serve_app.py``."""
+at the screen. With its icons (#530) it fits for a model without constraints on a
+phone of 390 px; with more toggles or on a narrower phone, a finger pans it
+sideways, and its edge fades while there is more behind it, so the last button is
+reached. Needs the built app, like ``test_serve_app.py``."""
 
 import os
 
@@ -68,8 +68,9 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
 
         before = row()
         assert before["bottom"] < view["height"]
-        if sample.startswith("Elastic"):
-            # the icons of a model without constraints fit in one row (#530)
+        if sample.startswith("Elastic") and size[0] >= 390:
+            # the icons of a model without constraints fit in one row (#530), with
+            # Turn (#585) on a phone of 390 px; a narrower one pans them
             assert before["all"] <= before["width"]
             assert before["start"] == "false" and before["end"] == "false"
             assert errors == []

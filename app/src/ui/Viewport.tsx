@@ -31,6 +31,7 @@ import { boundsOf, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useMeshFiles, useViewKeys } from "./hooks";
 import { useShowNodes } from "./NodesButton";
 import { useInertia } from "./InertiaButton";
+import { useTurning } from "./TurnButton";
 import { usePerspective } from "./PerspectiveButton";
 import { useOverlays } from "./useOverlays";
 import { usePicking } from "./usePicking";
@@ -128,6 +129,8 @@ export function Viewport({
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   useViewKeys(active, viewer, toggleNodes);
+  // the turntable of the view (#585)
+  const turn = useTurning(viewer, active);
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
   }
@@ -213,6 +216,7 @@ export function Viewport({
       viewer.current = new Viewer(host.current, createViewer);
       viewer.current.setPerspective(perspective);
       viewer.current.setInertia(inertia);
+      turn.watch(viewer.current);
       viewer.current.onPick((pick, click) =>
         latest.current.onPick(uncutPick(pick, latest.current.meshes), click),
       );
@@ -288,6 +292,7 @@ export function Viewport({
           viewer={viewer}
           nodesShown={nodesShown}
           onToggleNodes={toggleNodes}
+          turning={turn.turning}
           colorBy={colorBy}
           onColorBy={setChosen}
           cut={cutView.toolbar}
