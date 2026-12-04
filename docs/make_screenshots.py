@@ -461,7 +461,8 @@ def shot_torsion(page, shot, solve):
     of its multi-point constraint: the von Mises stress of the rubber cut through the
     axis, the sleeves in one color, and the curve of the force around the axis over
     the arc length on the radius 25 of the sleeve."""
-    jobs = ["cycle", "twist"]
+    # twist first: it starts from the end of cycle (#572)
+    jobs = ["twist", "cycle"]
     steps = ["load", "unload", "further", "release", "loading"]
     boundaries = ["radial", "hold", "torsion", "cardanic", "lock"]
     for name in jobs + steps + boundaries:
