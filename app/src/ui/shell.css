@@ -3103,13 +3103,26 @@ button {
 }
 
 .readout output {
-  display: flex;
+  display: grid;
   align-items: center;
   min-height: var(--control-height-sm);
   color: var(--color-text);
   font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* the longest text of a readout over all substeps (#577), hidden in the same cell,
+   gives it a width of its own: the controls after it do not move while the
+   substeps are played */
+.readout output > span,
+.readout output[data-widest]::after {
+  grid-area: 1 / 1;
+}
+
+.readout output[data-widest]::after {
+  content: attr(data-widest);
+  visibility: hidden;
 }
 
 .results-controls .warning {

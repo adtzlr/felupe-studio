@@ -377,10 +377,11 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     text = panel.inner_text()
     assert "cycle:" in text and "twist:" not in text, text
 
-    # twist again: from the end of cycle, kept from the runs before (#576)
+    # twist again: from the end of cycle, kept from the runs before (#576); the app
+    # asks for the kept jobs a moment after a run, the open menu follows
     page.get_by_role("button", name="Solve a job", exact=True).click()
     menu = page.get_by_role("menu", name="Solve a job")
-    assert "From the kept end of cycle" in menu.inner_text()
+    menu.get_by_text("From the kept end of cycle").wait_for(timeout=30_000)
     menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
     panel.get_by_text("Solving twist", exact=True).wait_for(timeout=60_000)
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
@@ -1605,10 +1606,15 @@ def test_a_cut_of_the_results(url, page):
     assert any(w.endswith("_steel") for _, w in inside.values()), inside
     assert all(v.startswith("Von Mises") for v, _ in inside.values())
 
+    # the controls after the readouts stay in place from substep to substep (#577)
+    undeformed = page.get_by_role("button", name="Undeformed", exact=True)
+    left = undeformed.bounding_box()["x"]
+
     # an earlier substep: the cut face moved with the material
     substep = page.get_by_role("slider", name=re.compile("^Substep"))
     substep.fill("3")
     page.get_by_text("Substep 3 of 7").wait_for()
+    assert abs(undeformed.bounding_box()["x"] - left) < 1
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
     earlier = picture()
     assert page.evaluate(DIFFERENT, [last, earlier]) > 1000
@@ -1621,6 +1627,9 @@ def test_a_cut_of_the_results(url, page):
     cut.select_option("z")
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
     assert page.evaluate(DIFFERENT, [earlier, picture()]) == 0
+    substep.fill("1")
+    page.get_by_text("Substep 1 of 7").wait_for()
+    assert abs(undeformed.bounding_box()["x"] - left) < 1
     assert page.errors == []
 
 
