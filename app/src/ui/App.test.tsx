@@ -1625,12 +1625,19 @@ describe("solve", () => {
       ["Step", "step_1: 6 of 6"],
       ["Curve values", "ux = 0.5, Fx = 5"],
     ]);
+    // the readouts take the width of their longest texts over all substeps (#577)
+    const widest = () =>
+      [...panel.querySelectorAll(".readout output")].map((o) =>
+        o.getAttribute("data-widest"),
+      );
+    expect(widest()).toEqual(["step_1: 1 of 6", "ux = 0.1, Fx = 1"]);
 
     // the latest substep wins while a scene is loading
     const slider = within(panel).getByRole("slider") as HTMLInputElement;
     fireEvent.input(slider, { target: { value: "2" } });
     fireEvent.input(slider, { target: { value: "3" } });
     expect(panel.textContent).toContain("ux = 0.2, Fx = 2");
+    expect(widest()).toEqual(["step_1: 1 of 6", "ux = 0.1, Fx = 1"]);
     await act(async () => resolveScene(scene("Displacement")));
     await waitFor(() => expect(scenes).toHaveLength(2));
     expect(scenes[1]).toEqual(["job_1", 3, "displacement"]);

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import type { ContourSettings as ContourSettingsType } from "../core/contour";
 import { hint, withHint } from "../core/shortcuts";
 import {
@@ -359,43 +359,95 @@ function SpeedField({
 }
 
 /** The step of the substep, and the values of the curve at it (#98, #132, #197). */
-function ResultsInfo({ run, view }: Shown) {
-  // a file has neither steps nor a curve (#414)
-  if (run.imported) return null;
-  const step = stepOf(run, view.job, view.substep);
+/** The values of the shown curve of a job at a substep, as labels and values. */
+function curveValues(run: Finished, view: ResultView, substep: number) {
   const result = run.results[view.job];
   const selected = selectCurve(result, view.curveOf);
   const q = curveQuantities(run.commands, view.job, selected);
   const [defaultX, defaultY] = selected
     ? defaultSeries(selected.result, q)
     : [];
-  const values = seriesValues(
+  return seriesValues(
     selected?.result,
-    view.substep,
+    substep,
     [view.curveX ?? defaultX, view.curveY ?? defaultY].filter((s) => !!s),
     q,
   );
+}
+
+/**
+ * The texts of the readouts of the step and of the curve values at a substep, as
+ * plain text (a component of a symbol without its subscript).
+ */
+function readoutTexts(run: Finished, view: ResultView, substep: number) {
+  const step = stepOf(run, view.job, substep);
+  const values = curveValues(run, view, substep)
+    .map(
+      ({ label, value }) =>
+        `${label.symbol}${label.component} = ${valueWithUnit(formatValue(value), label.unit)}`,
+    )
+    .join(", ");
+  return {
+    step: `${step.name}: ${step.substep} of ${step.substeps}`,
+    values,
+  };
+}
+
+/**
+ * The longest texts of the readouts over all substeps of the shown job (#577): the
+ * readouts take their width, so that the controls after them do not move while
+ * the substeps are played or the slider is dragged.
+ */
+export function widestReadouts(
+  run: Finished,
+  view: ResultView,
+): { step: string; values: string } {
+  const widest = { step: "", values: "" };
+  const total = substepsOf(run, view.job);
+  for (let substep = 1; substep <= total; substep++) {
+    const texts = readoutTexts(run, view, substep);
+    if (texts.step.length > widest.step.length) widest.step = texts.step;
+    if (texts.values.length > widest.values.length)
+      widest.values = texts.values;
+  }
+  return widest;
+}
+
+function ResultsInfo({ run, view }: Shown) {
+  // the widths of the readouts over all substeps of the job (#577)
+  const widest = useMemo(
+    () => (run.imported ? undefined : widestReadouts(run, view)),
+    [run, view.job, view.curveOf, view.curveX, view.curveY],
+  );
+  // a file has neither steps nor a curve (#414)
+  if (run.imported || !widest) return null;
+  const step = stepOf(run, view.job, view.substep);
+  const values = curveValues(run, view, view.substep);
   // readouts with a small label, aligned with the labels of the fields (#529)
   return (
     <div class="results-info" aria-live="polite">
       <div class="field readout">
         <span>Step</span>
-        <output>
-          {step.name}: {step.substep} of {step.substeps}
+        <output data-widest={widest.step}>
+          <span>
+            {step.name}: {step.substep} of {step.substeps}
+          </span>
         </output>
       </div>
       {values.length > 0 && (
         <div class="field readout">
           <span>Curve values</span>
-          <output>
-            {values.map(({ label, value }, i) => (
-              <span key={i}>
-                {i > 0 && ", "}
-                {label.symbol}
-                <sub>{label.component}</sub> ={" "}
-                {valueWithUnit(formatValue(value), label.unit)}
-              </span>
-            ))}
+          <output data-widest={widest.values}>
+            <span>
+              {values.map(({ label, value }, i) => (
+                <span key={i}>
+                  {i > 0 && ", "}
+                  {label.symbol}
+                  <sub>{label.component}</sub> ={" "}
+                  {valueWithUnit(formatValue(value), label.unit)}
+                </span>
+              ))}
+            </span>
           </output>
         </div>
       )}
