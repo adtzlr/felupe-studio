@@ -119,7 +119,8 @@ DESCRIPTIONS = {
     ),
     "script": ("The FElupe script of the model, as the app exports it."),
     "solve": (
-        "Solve the jobs (up to and including `job`) with FElupe. Returns per job the "
+        "Solve the jobs with FElupe, or only `job` with the jobs that it starts from "
+        "(its `start`, and theirs). Returns per job that ran the "
         "substeps, the time and the curve: displacements x and forces y (x, y, z each, "
         "of a Cartesian constraint its directions 1, 2, 3, of a cylindrical constraint "
         "r, theta, z) per substep, and `points`: the same for every control point by "
@@ -512,13 +513,8 @@ class Session:
         jobs = [c["name"] for c in self.commands if c["command"] == "job.add"]
         if not jobs:
             raise ToolError("The project has no job (job.add).")
-        if job is not None:
-            if job not in jobs:
-                raise ToolError(f"No job '{job}'. Jobs: {', '.join(jobs)}.")
-            # the jobs before it run too: a job starts from the state of the last one
-            later = set(jobs[jobs.index(job) + 1 :])
-            commands = [c for c in self.commands if c["name"] not in later]
-            document = {**self.document, "commands": commands}
+        if job is not None and job not in jobs:
+            raise ToolError(f"No job '{job}'. Jobs: {', '.join(jobs)}.")
         # the warnings of the run, e.g. of a contact between bodies (#462)
         warned = []
 
@@ -529,7 +525,9 @@ class Session:
 
         with self.lock, contextlib.chdir(self.folder):
             try:
-                results = runner.run(document, reporter)
+                # a job with the jobs that it starts from (#572, #574)
+                chosen = None if job is None else [job]
+                results = runner.run(document, reporter, jobs=chosen)
             except Exception as error:
                 trace = traceback.format_exc(limit=-6)
                 self.solved = None

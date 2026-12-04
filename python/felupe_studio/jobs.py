@@ -523,6 +523,36 @@ def starts(jobs):
     return plan, UNDEFORMED in kept
 
 
+def with_starts(jobs, chosen):
+    """Return the jobs that run for the chosen ones (#574): each with the jobs that it
+    starts from (its chain of ``start``), once each and in the order of their
+    creation. A name that is not a job raises a ValueError.
+
+    Examples
+    --------
+    >>> jobs = [
+    ...     {"name": "assembly"},
+    ...     {"name": "compression", "start": "assembly"},
+    ...     {"name": "shear", "start": "assembly"},
+    ...     {"name": "creep", "start": "shear"},
+    ... ]
+    >>> [job["name"] for job in with_starts(jobs, ["creep"])]
+    ['assembly', 'shear', 'creep']
+    >>> [job["name"] for job in with_starts(jobs, ["compression", "assembly"])]
+    ['assembly', 'compression']
+    """
+    named = {job["name"]: job for job in jobs}
+    needed = set()
+    for name in chosen:
+        if name not in named:
+            known = ", ".join(named) or "none"
+            raise ValueError(f"No job '{name}'. Jobs: {known}.")
+        while name is not None and name not in needed:
+            needed.add(name)
+            name = named[name].get("start")
+    return [job for job in jobs if job["name"] in needed]
+
+
 def restarts(jobs):
     """Whether a job does not continue from the state before it (#572): it starts
     from the end of a job other than the one before it, or it is not the first job and

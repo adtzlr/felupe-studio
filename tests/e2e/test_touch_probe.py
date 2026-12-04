@@ -43,7 +43,7 @@ def test_a_long_press_reads_the_value_under_a_finger(url):
             "button", name="Open", exact=True
         ).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-        page.get_by_role("button", name="Solve").click()
+        page.get_by_role("button", name="Solve", exact=True).click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)
         page.locator(
             ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"

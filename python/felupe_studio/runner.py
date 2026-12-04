@@ -38,7 +38,7 @@ from .codegen import (
 )
 from .commands import ValidationError
 from .expressions import resolve
-from .jobs import UNDEFORMED, starts
+from .jobs import UNDEFORMED, starts, with_starts
 from .materials import models
 
 # the namespace of the last run, e.g. its field for results
@@ -406,7 +406,13 @@ def _number(value):
     return value if value == value and abs(value) != float("inf") else None
 
 
-def run(document, report=lambda event: None, live=None, clock=time.perf_counter):
+def run(
+    document,
+    report=lambda event: None,
+    live=None,
+    clock=time.perf_counter,
+    jobs=None,
+):
     """Run the jobs of a command list.
 
     Parameters
@@ -424,6 +430,9 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
         events have only the points of the curves of characteristic curves.
     clock : callable, optional
         The time in seconds, e.g. a fake clock for tests of the live scenes.
+    jobs : list of str or None, optional
+        The jobs to run (#574), each with the jobs that it starts from (#572); all
+        jobs of the command list by default. The results have the jobs that ran.
 
     Returns
     -------
@@ -436,6 +445,14 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
     """
     if isinstance(document, str):
         document = json.loads(document)
+    # the chosen jobs with their starts (#574), before the results of the last run
+    # are replaced
+    chosen = [c for c in document["commands"] if c["command"] == "job.add"]
+    if jobs is not None:
+        try:
+            chosen = with_starts(chosen, jobs)
+        except ValueError as error:
+            raise ValidationError([str(error)]) from error
     if uses_tensortrax(document):
         load_tensortrax()
 
@@ -489,7 +506,7 @@ def run(document, report=lambda event: None, live=None, clock=time.perf_counter)
     ]
     results_.reset(namespace, sections, points, units, mullins, contacts)
 
-    commands = {c["name"]: c for c in document["commands"] if c["command"] == "job.add"}
+    commands = {c["name"]: c for c in chosen}
     jobs = list(commands)
     substeps = {
         name: [step.nsubsteps for step in namespace[name].steps] for name in jobs
@@ -575,12 +592,12 @@ def script_view(text):
     return json.dumps({"script": source, "lines": object_lines(source, document)})
 
 
-def run_json(text, report, live=None, report_scene=None):
+def run_json(text, report, live=None, report_scene=None, jobs=None):
     """:func:`run` with JSON texts for the worker: the command list, the events (given
-    to ``report``), the settings of the live scenes (#207) and the results. A live
-    event with a scene is given to ``report_scene`` instead: the event without the
-    scene as JSON text, the label of the scene as JSON text and its surfaces (the
-    worker transfers their bytes)."""
+    to ``report``), the settings of the live scenes (#207), the jobs to run (#574)
+    and the results. A live event with a scene is given to ``report_scene`` instead:
+    the event without the scene as JSON text, the label of the scene as JSON text
+    and its surfaces (the worker transfers their bytes)."""
 
     def send(event):
         scene = event.pop("scene", None)
@@ -590,5 +607,6 @@ def run_json(text, report, live=None, report_scene=None):
             report(json.dumps(event))
 
     settings = json.loads(live) if live else None
-    results = run(text, send, settings)
+    chosen = json.loads(jobs) if jobs else None
+    results = run(text, send, settings, jobs=chosen)
     return json.dumps(results)

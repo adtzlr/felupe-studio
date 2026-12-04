@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { mediaType } from "../core/files";
 import type { SavePicker } from "../core/save";
-import { JobRunner, solveBlocker } from "../core/jobs";
+import { JobRunner, solveBlocker, withStarts } from "../core/jobs";
 import {
   contactNotes,
   faceSetNotes,
@@ -43,7 +43,12 @@ import { REFUSED, useSaver } from "./useSaver";
 import { useResults } from "./useResults";
 import { useResultsFile } from "./useResultsFile";
 import { useSamples } from "./useSamples";
-import { groupMenu, objectMenu, useSelection } from "./useSelection";
+import {
+  groupMenu,
+  objectMenu,
+  type SolveJob,
+  useSelection,
+} from "./useSelection";
 import { useShortcuts } from "./useShortcuts";
 import { useTheme } from "./useTheme";
 import { Viewport } from "./Viewport";
@@ -252,6 +257,13 @@ export function App({
     notes: meshNotes.size,
     runtime: runtime.state,
   });
+  // Solve this job (#574), in the browser and the properties
+  const solveJob: SolveJob = {
+    blocker:
+      blocker ??
+      (run.state === "running" ? "The jobs are running." : undefined),
+    onSolve: (job) => void results.solve(job),
+  };
 
   // the agent bridge of felupe-studio serve --agent (#258)
   const [agentAvailable] = useState(() => Boolean(client?.local) && hasAgent());
@@ -354,7 +366,13 @@ export function App({
         solve={{
           blocker,
           running: run.state === "running",
-          onSolve: () => void results.solve(),
+          jobs: store.resolved
+            .filter((c) => c.command === "job.add")
+            .map((c) => ({
+              name: c.name,
+              runs: withStarts(store.resolved, c.name),
+            })),
+          onSolve: (job) => void results.solve(job),
           onCancel: () => jobs?.cancel(),
         }}
       />
@@ -454,6 +472,7 @@ export function App({
                       project: fileName,
                       opening: false,
                     }),
+                  solve: solveJob,
                 })
           }
         />
@@ -542,6 +561,7 @@ export function App({
             onSelect={select}
             onClose={selection.closeInspector}
             save={save}
+            solveJob={solveJob}
           />
         )}
       </div>

@@ -153,7 +153,7 @@ def test_a_sample_solved_with_the_local_python(url, page):
     page.get_by_text("14 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     assert "22 substeps" in page.get_by_text("substeps in").first.inner_text()
@@ -202,7 +202,7 @@ def test_pardiso_of_the_local_python(url, page):
     about.wait_for(state="hidden")
     if installed:
         page.get_by_text("0 issues", exact=True).wait_for()
-        page.get_by_role("button", name="Solve").click()
+        page.get_by_role("button", name="Solve", exact=True).click()
         page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
         assert "PARDISO" in page.locator("body").inner_text()
     else:
@@ -262,7 +262,7 @@ def test_the_range_of_the_rubber_beside_the_steel(url, page):
         "button", name="Open", exact=True
     ).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     results.click()
@@ -341,6 +341,41 @@ DIFFERENT = """async ([a, b]) => {
             count += 1;
     return count;
 }"""
+
+
+def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
+    """Solve a job of the menu of Solve and of its properties (#574): twist of the
+    bushing runs with cycle, which it starts from, and cycle runs alone."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    samples = page.get_by_role("dialog")
+    title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
+    samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
+    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
+        "button", name="Open", exact=True
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+
+    page.get_by_role("button", name="Solve a job", exact=True).click()
+    menu = page.get_by_role("menu", name="Solve a job")
+    assert "With cycle, which it starts from" in menu.inner_text()
+    menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
+    panel = page.get_by_role("region", name="Job")
+    panel.get_by_text("Solving cycle (start of twist)").wait_for(timeout=60_000)
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+    text = panel.inner_text()
+    assert "cycle:" in text and "twist:" in text, text
+
+    # Solve this job in the properties of cycle: cycle alone
+    page.get_by_role("treeitem", name=re.compile("^cycle")).click()
+    page.get_by_role("button", name="Solve this job", exact=True).click()
+    panel.get_by_text("Solving cycle", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+    text = panel.inner_text()
+    assert "cycle:" in text and "twist:" not in text, text
+    assert page.errors == []
 
 
 def test_a_light_app_does_not_start_dark(url, page):
@@ -720,7 +755,7 @@ def test_the_compact_layout_of_a_phone(url, page):
     # the results: the contour and the substep in one row, the other controls behind
     # a button, the toolbar of the view in one row, the curve below or beside the view
     page.set_viewport_size({"width": 390, "height": 844})
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").click(timeout=120_000)
     page.get_by_role("toolbar", name="View").wait_for(timeout=60_000)
     for width, height, compact in [
@@ -804,7 +839,7 @@ def test_the_color_bar_of_a_phone(url, page):
         "button", name="Open"
     ).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").click(timeout=120_000)
     page.get_by_role("combobox", name="Contour").select_option("stress_mises")
     short = page.locator(".app-scalar-bar .fv-bar-short")
@@ -986,7 +1021,7 @@ def test_a_stacked_profile_revolved_and_solved(url, page):
         command(text, f"Created {name}.")
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1142,7 +1177,7 @@ def test_an_imported_half_mirrored_stacked_and_solved(url, page):
         command(text, f"Created {name}.")
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1211,7 +1246,7 @@ def test_the_cell_sets_of_a_half_moved_to_the_whole_and_solved(url, page):
         command(text)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1274,7 +1309,7 @@ def test_a_profile_of_a_file_revolved_and_solved(url, page):
         command(text)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1348,7 +1383,7 @@ def test_a_step_that_releases_a_boundary_solved(url, page):
         "its force is zero there."
     ).wait_for()
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1416,7 +1451,7 @@ def test_a_section_switched_to_the_three_field_variation_solved(url, page):
         "solid_solid = fem.SolidBody(fem.ThreeFieldVariation(rubber), field_solid)"
     ).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1507,7 +1542,7 @@ def test_a_cut_of_the_results(url, page):
         == "0"
     )
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     shown = page.get_by_role("button", name="Show results")
     shown.wait_for(timeout=120_000)
     shown.click()
@@ -1590,7 +1625,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
     card.get_by_role("button", name="Open").click()
     page.get_by_role("dialog").get_by_role("button", name="Open", exact=True).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     name, data = saved(page, lambda: export(page, re.compile("Results of the job")))
     assert name.endswith("-job.xdmf") and b'Name="felupe-studio"' in data
@@ -1677,7 +1712,7 @@ def test_a_cartesian_constraint_ramped_and_recorded(url, page):
     page.get_by_role("tab", name="Script", exact=True).click()
     page.get_by_text("slide = fem.CartesianConstraint(").wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1739,7 +1774,7 @@ def test_a_cylindrical_constraint_turned_and_recorded(url, page):
     page.get_by_text("twist = fem.CylindricalConstraint(").wait_for(timeout=60_000)
     page.get_by_text("job = CylindricalCurve(").wait_for()
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1836,7 +1871,7 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
         "bulk})"
     ).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     results = page.get_by_role("button", name="Show results")
     results.wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
@@ -1922,7 +1957,7 @@ def test_a_strain_energy_function_of_a_script_solved(url, page):
         command(text)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
     # the force of the golden case bar_material_function, that of NeoHooke
@@ -2019,7 +2054,7 @@ def test_a_strain_based_function_of_a_script_solved(url, page, tmp_path):
         command(text)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     summary = page.get_by_text("substeps in").first.inner_text()
     # the force of the golden case bar_material_strain, that of LinearElastic
@@ -2088,6 +2123,6 @@ def test_a_job_from_the_end_of_another_one_solved(url, page):
         'restored(states["first"], exclude=["first", "second"])'
     ).wait_for()
 
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     assert page.errors == []

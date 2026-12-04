@@ -375,6 +375,21 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       [1, 2, "job_1: 1 of 2 substeps"],
       [2, 2, "job_1: 2 of 2 substeps"],
     ]);
+    // a job runs with the jobs that it starts from, in the app (#574)
+    const chosen: (string | undefined)[] = [];
+    const one = setup({
+      jobs,
+      solve: async (job) => {
+        chosen.push(job);
+        await solve();
+      },
+    });
+    await one.call("solve", { job: "job_1" });
+    await one.call("solve");
+    expect(chosen).toEqual(["job_1", undefined]);
+    await expect(one.call("solve", { job: "none" })).rejects.toThrow(
+      "No job named 'none'.",
+    );
     const blocked = setup({ jobs, solveBlocker: () => "Add a job first." });
     await expect(blocked.call("solve")).rejects.toThrow(
       "Not solved: Add a job first.",

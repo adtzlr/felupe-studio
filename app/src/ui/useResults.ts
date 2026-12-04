@@ -153,7 +153,8 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     return shownView;
   };
 
-  const solve = async () => {
+  /** Solve all jobs, or a job with the jobs that it starts from (#574). */
+  const solve = async (job?: string) => {
     if (!jobs) return;
     const { serialize } = await import("../core/project");
     setLiveChoice(undefined);
@@ -172,6 +173,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
             ...(liveCut ? { cut: liveCut } : {}),
           }
         : undefined,
+      job,
     );
   };
 

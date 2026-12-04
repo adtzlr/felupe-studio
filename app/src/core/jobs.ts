@@ -199,6 +199,8 @@ export type JobRun =
       commands: readonly Command[];
       /** The live results of the jobs (#207). */
       live: Live;
+      /** The chosen job of the run, without it all jobs run (#574). */
+      chosen?: string;
     }
   | {
       state: "finished";
@@ -236,6 +238,25 @@ export function exceptionOf(message: string): string {
   return lines[lines.length - 1].trim().replace(/^(?:\w+\.)+(\w+:)/, "$1");
 }
 
+/**
+ * The jobs that run for a job (#574): the job with the jobs that it starts from (its
+ * chain of starts, #572), in the order of their creation.
+ */
+export function withStarts(
+  commands: readonly Command[],
+  job: string,
+): string[] {
+  const jobs = commands.filter((c) => c.command === "job.add");
+  const needed = new Set<string>();
+  let name: string | undefined = job;
+  while (name !== undefined && !needed.has(name)) {
+    needed.add(name);
+    const command = jobs.find((c) => c.name === name);
+    name = command?.command === "job.add" ? command.start : undefined;
+  }
+  return jobs.filter((c) => needed.has(c.name)).map((c) => c.name);
+}
+
 /** The reason why the jobs of the model cannot be run, if any. */
 export function solveBlocker({
   commands,
@@ -268,6 +289,7 @@ export interface JobClient {
     document: string,
     onEvent: (event: JobEvent) => void,
     live?: LiveSettings,
+    jobs?: string[],
   ): Promise<Record<string, JobResult>>;
   /** Read the results of a file, which replace those of the last run (#414). */
   importResults(name: string, data: ArrayBuffer): Promise<ResultFile>;
@@ -319,12 +341,14 @@ export class JobRunner {
   /**
    * Run the jobs of a command list (with its JSON text), with live scenes of a
    * quantity (#207); without live settings, the live results have the points of
-   * the curves only.
+   * the curves only. With a job, only it runs, with the jobs that it starts from
+   * (#574).
    */
   async solve(
     commands: readonly Command[],
     document: string,
     settings?: LiveSettings,
+    job?: string,
   ): Promise<void> {
     if (this.running) return;
     this.count++;
@@ -332,7 +356,8 @@ export class JobRunner {
     this.last = undefined;
     let progress = startProgress();
     let live: Live = { quantity: settings?.quantity, jobs: {} };
-    this.set({ state: "running", progress, commands, live });
+    const chosen = job === undefined ? {} : { chosen: job };
+    this.set({ state: "running", progress, commands, live, ...chosen });
     try {
       const results = await this.client.run(
         document,
@@ -340,9 +365,10 @@ export class JobRunner {
           if (this.current.state !== "running") return;
           if (event.event === "live") live = advanceLive(live, event);
           else progress = advance(progress, event);
-          this.set({ state: "running", progress, commands, live });
+          this.set({ state: "running", progress, commands, live, ...chosen });
         },
         settings,
+        job === undefined ? undefined : [job],
       );
       this.last = { state: "finished", progress, results, commands };
       this.set(this.last);

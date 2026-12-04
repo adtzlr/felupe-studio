@@ -88,6 +88,11 @@ def test_the_requests_of_the_app(answers, tmp_path, monkeypatch):
     assert scenes and isinstance(scenes[0]["surfaces"][0]["values"], bytes)
     assert run[-1]["type"] == "job-result"
     assert run[-1]["results"]["job_1"]["substeps"] == 6
+    # the chosen jobs (#574): an unknown one is an error of the request
+    chosen = {"type": "run", "id": 7, "document": DOCUMENT, "jobs": ["job_1"]}
+    assert list(answers(chosen)[-1]["results"]) == ["job_1"]
+    [error] = answers({**chosen, "jobs": ["none"]})
+    assert error["type"] == "error" and "No job 'none'" in error["message"]
 
     [scene] = answers(
         {

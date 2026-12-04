@@ -571,7 +571,14 @@ export type ToWorker =
        */
       material?: Record<string, unknown>;
     }
-  | { type: "run"; id: number; document: string; live?: LiveSettings }
+  | {
+      type: "run";
+      id: number;
+      document: string;
+      live?: LiveSettings;
+      /** The chosen jobs, each with the jobs that it starts from (#574); all without. */
+      jobs?: string[];
+    }
   | { type: "script"; id: number; document: string }
   /** The checks of the mesh data (`felupe_studio.checks`), local runtime only. */
   | { type: "check"; id: number; document: string }

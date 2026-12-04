@@ -333,7 +333,7 @@ describe("App shell", () => {
     expect(status.textContent).toContain("Loading Python and FElupe");
     expect(
       screen
-        .getByRole("button", { name: /Solve/ })
+        .getByRole("button", { name: /^Solve$/ })
         .getAttribute("aria-disabled"),
     ).toBe("true");
     await act(async () => resolve(readyValue));
@@ -1016,6 +1016,7 @@ describe("solve", () => {
         document: string,
         onEvent: (event: JobEvent) => void,
         live?: LiveSettings,
+        jobs?: string[],
       ) => Promise<Record<string, JobResult>>
     >((_document: string, onEvent: (event: JobEvent) => void) => {
       emit = onEvent;
@@ -1036,7 +1037,7 @@ describe("solve", () => {
     };
   }
 
-  const solveButton = () => screen.getByRole("button", { name: /Solve/ });
+  const solveButton = () => screen.getByRole("button", { name: /^Solve$/ });
 
   it("exports a mesh from the browser (#230)", async () => {
     const exportMesh = vi.fn(async () => new Uint8Array([1, 2, 3]));
@@ -1367,6 +1368,102 @@ describe("solve", () => {
     });
     expect(jobs.restart).toHaveBeenCalledTimes(1);
     expect(panel.textContent).toContain("Cancelled");
+  });
+
+  it("solves a job with the jobs that it starts from (#574)", async () => {
+    const jobs = runner();
+    const list = fixture as CommandList;
+    const job = (name: string, start?: string) => ({
+      command: "job.add",
+      name,
+      steps: ["step_1"],
+      curve: "move",
+      ...(start ? { start } : {}),
+    });
+    const store = new ModelStore({
+      ...list,
+      commands: [
+        ...list.commands,
+        job("job_2", "job_1"),
+        job("job_3"),
+      ] as Command[],
+    });
+    render(
+      <App
+        store={store}
+        files={await files()}
+        client={client(Promise.resolve(readyValue), jobs)}
+      />,
+    );
+    await waitFor(() =>
+      expect(solveButton().getAttribute("aria-disabled")).toBeNull(),
+    );
+    const result = { substeps: 4, time: 0.1 };
+
+    // the menu of Solve: all jobs, or one job with the jobs that it starts from
+    fireEvent.click(screen.getByRole("button", { name: "Solve a job" }));
+    const menu = screen.getByRole("menu", { name: "Solve a job" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual([
+      expect.stringContaining("Solve all jobs"),
+      expect.stringContaining("Solve job_1"),
+      expect.stringContaining("Solve job_2"),
+      expect.stringContaining("Solve job_3"),
+    ]);
+    expect(items[1].textContent).toContain("From the undeformed model");
+    expect(items[2].textContent).toContain("With job_1, which it starts from");
+    fireEvent.click(items[2]);
+    await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(1));
+    expect(jobs.run.mock.calls[0][3]).toEqual(["job_2"]);
+    // a start of the chosen job is marked in the job panel
+    jobs.emit({
+      event: "start",
+      jobs: ["job_1", "job_2"],
+      substeps: { job_1: [4], job_2: [4] },
+    });
+    jobs.emit({
+      event: "substep",
+      job: "job_1",
+      step: 0,
+      steps: 1,
+      substep: 1,
+      substeps: 4,
+    });
+    const panel = screen.getByRole("region", { name: "Job" });
+    expect(panel.textContent).toContain("Solving job_1 (start of job_2)");
+    jobs.emit({
+      event: "substep",
+      job: "job_2",
+      step: 0,
+      steps: 1,
+      substep: 1,
+      substeps: 4,
+    });
+    expect(panel.textContent).toContain("Solving job_2");
+    expect(panel.textContent).not.toContain("(start of");
+    await act(async () =>
+      jobs.settle().resolve({ job_1: result, job_2: result }),
+    );
+    expect(panel.textContent).toContain("job_2: 4 substeps");
+    expect(panel.textContent).not.toContain("job_3:");
+
+    // Solve this job in the context menu of a job of the browser
+    fireEvent.click(screen.getByRole("button", { name: "Actions of job_3" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Solve this job/ }));
+    await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(2));
+    expect(jobs.run.mock.calls[1][3]).toEqual(["job_3"]);
+    await act(async () => jobs.settle().resolve({ job_3: result }));
+
+    // and in the properties of a job
+    fireEvent.click(screen.getByRole("treeitem", { name: /^job_1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Solve this job" }));
+    await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(3));
+    expect(jobs.run.mock.calls[2][3]).toEqual(["job_1"]);
+    // the main button solves all jobs
+    await act(async () => jobs.settle().resolve({ job_1: result }));
+    fireEvent.click(solveButton());
+    await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(4));
+    expect(jobs.run.mock.calls[3][3]).toBeUndefined();
   });
 
   it("shows the results of the substeps", async () => {
@@ -3003,7 +3100,7 @@ describe("project archives (#149, #150)", () => {
     fireEvent.change(screen.getByTestId("open-file"), {
       target: { files: list },
     });
-  const solve = () => screen.getByRole("button", { name: /Solve/ });
+  const solve = () => screen.getByRole("button", { name: /^Solve$/ });
 
   it("opens an archive with its mesh files and saves it again", async () => {
     const store = new ModelStore();

@@ -177,8 +177,16 @@ export function JobPanel({
   const ref = useRef<HTMLElement>(null);
   useHeightOnParent(ref, run.state !== "idle");
   if (run.state === "idle") return null;
+  // a job that runs as the start of the chosen one (#574)
+  const chosen = run.state === "running" ? run.chosen : undefined;
+  const asStart =
+    chosen && run.progress.job && run.progress.job !== chosen
+      ? `(start of ${chosen})`
+      : "";
   const titles = {
-    running: `Solving ${run.progress.job ?? ""}`.trim(),
+    running: [`Solving ${run.progress.job ?? ""}`.trim(), asStart]
+      .filter(Boolean)
+      .join(" "),
     finished: "Solved",
     failed: "Solving failed",
     cancelled: "Cancelled",

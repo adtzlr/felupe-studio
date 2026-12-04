@@ -121,9 +121,14 @@ def _run(request, send):
         event = {**json.loads(text), "scene": _scene(meta, surfaces)}
         send({"type": "job-progress", "id": id, "event": event})
 
-    live = request.get("live")
+    live, jobs = request.get("live"), request.get("jobs")
     results = runner.run_json(
-        request["document"], report, json.dumps(live) if live else None, report_scene
+        request["document"],
+        report,
+        json.dumps(live) if live else None,
+        report_scene,
+        # the chosen jobs with their starts (#574), or all
+        json.dumps(jobs) if jobs else None,
     )
     send({"type": "job-result", "id": id, "results": json.loads(results)})
 

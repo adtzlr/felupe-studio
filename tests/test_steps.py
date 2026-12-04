@@ -498,3 +498,21 @@ def test_a_chain_of_jobs_has_no_states():
     script = codegen(document)
     assert "states" not in script and "def state_of" not in script
     assert "# job_2 from the end of job_1\njob_2.evaluate(" in script
+
+
+def test_a_job_with_the_jobs_that_it_starts_from():
+    # Solve this job (#574): a job runs with its chain of starts, not the other jobs
+    from felupe_studio import runner
+    from felupe_studio.commands import ValidationError
+
+    document = branches()
+    with contextlib.redirect_stdout(io.StringIO()):
+        again = runner.run(document, jobs=["again"])
+        fresh = runner.run(document, jobs=["fresh"])
+        everything = runner.run(document)
+    assert list(again) == ["pull_job", "again"]
+    assert list(fresh) == ["fresh"]
+    for name, results in (("again", again), ("fresh", fresh)):
+        np.testing.assert_allclose(results[name]["y"], everything[name]["y"])
+    with pytest.raises(ValidationError, match="No job 'none'"):
+        runner.run(document, jobs=["none"])

@@ -1,3 +1,4 @@
+import type { SolveJob } from "./useSelection";
 import type { Draft } from "../core/form";
 import { argumentFields } from "../core/functions";
 import {
@@ -23,6 +24,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** Saves a file, e.g. the template of the script of a material (#423). */
   save: Save;
+  /** Solve the job with the jobs that it starts from (#574). */
+  solveJob?: SolveJob;
 }
 
 export function Properties({
@@ -32,6 +35,7 @@ export function Properties({
   selected,
   onSelect,
   save,
+  solveJob,
 }: Props) {
   const command = selected ? store.get(selected) : undefined;
   if (!command) return <p class="muted">Select an object in the browser.</p>;
@@ -140,6 +144,21 @@ export function Properties({
           <Icon name="trash" size={14} />
           Delete
         </button>
+        {command.command === "job.add" && solveJob && (
+          <button
+            type="button"
+            class="button"
+            aria-disabled={solveJob.blocker ? true : undefined}
+            title={
+              solveJob.blocker ??
+              `Solve ${command.name} with the jobs that it starts from`
+            }
+            onClick={() => !solveJob.blocker && solveJob.onSolve(command.name)}
+          >
+            <Icon name="play" size={14} />
+            Solve this job
+          </button>
+        )}
       </CommandForm>
       {rotation && (
         <p class="muted note">
