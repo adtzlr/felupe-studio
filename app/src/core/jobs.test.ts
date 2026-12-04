@@ -16,6 +16,7 @@ import {
   JobRunner,
   solveBlocker,
   startProgress,
+  runsOf,
   withStarts,
 } from "./jobs";
 
@@ -362,6 +363,67 @@ describe("the jobs that run for a job (#574)", () => {
     expect(withStarts(commands, "shear")).toEqual(["assembly", "shear"]);
     expect(withStarts(commands, "fresh")).toEqual(["fresh"]);
     expect(withStarts(commands, "none")).toEqual([]);
+  });
+
+  it("stop at the nearest start whose end state is kept (#576)", () => {
+    expect(runsOf(commands, "again")).toEqual({
+      runs: ["assembly", "shear", "again"],
+    });
+    expect(runsOf(commands, "again", new Set(["shear"]))).toEqual({
+      runs: ["again"],
+      kept: "shear",
+    });
+    expect(runsOf(commands, "again", new Set(["assembly"]))).toEqual({
+      runs: ["shear", "again"],
+      kept: "assembly",
+    });
+    expect(runsOf(commands, "again", new Set(["assembly", "shear"]))).toEqual({
+      runs: ["again"],
+      kept: "shear",
+    });
+    // a chosen job runs, also if its own end state is kept
+    expect(runsOf(commands, "shear", new Set(["shear"]))).toEqual({
+      runs: ["assembly", "shear"],
+    });
+    expect(runsOf(commands, "fresh", new Set(["assembly"]))).toEqual({
+      runs: ["fresh"],
+    });
+  });
+});
+
+describe("the kept end states of jobs (#576)", () => {
+  it("are named by the start event", () => {
+    const progress = advance(startProgress(), {
+      event: "start",
+      jobs: ["twist"],
+      substeps: { twist: [2] },
+      kept: ["cycle"],
+    });
+    expect(progress.kept).toEqual(["cycle"]);
+    const all = advance(progress, {
+      event: "start",
+      jobs: ["cycle", "twist"],
+      substeps: { cycle: [2], twist: [2] },
+    });
+    expect(all.kept).toEqual([]);
+  });
+
+  it("are asked from the runtime, none if it cannot tell", async () => {
+    const client = {
+      run: vi.fn(),
+      importResults: vi.fn(),
+      restart: vi.fn(),
+    };
+    expect(await new JobRunner(client).kept("{}")).toEqual([]);
+    const kept = vi.fn().mockResolvedValue(["cycle"]);
+    expect(await new JobRunner({ ...client, kept }).kept("{}")).toEqual([
+      "cycle",
+    ]);
+    expect(kept).toHaveBeenCalledWith("{}");
+    const failing = vi.fn().mockRejectedValue(new Error("restarted"));
+    expect(
+      await new JobRunner({ ...client, kept: failing }).kept("{}"),
+    ).toEqual([]);
   });
 });
 

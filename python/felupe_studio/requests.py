@@ -155,6 +155,14 @@ def _check(request, send):
     send({"type": "text", "id": request["id"], "text": json.dumps(report)})
 
 
+def _kept(request, send):
+    # the jobs whose end state is kept from a run before (#576)
+    from .runner import kept_jobs
+
+    text = json.dumps(kept_jobs(request["document"]))
+    send({"type": "text", "id": request["id"], "text": text})
+
+
 def _result(request, send):
     from . import results
 
@@ -246,6 +254,7 @@ HANDLERS = {
     "script": _script,
     "script-view": _script,
     "check": _check,
+    "kept": _kept,
     "result": _result,
     "result-ranges": _result_ranges,
     "export-results": _export_results,

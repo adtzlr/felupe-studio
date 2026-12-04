@@ -1370,6 +1370,61 @@ describe("solve", () => {
     expect(panel.textContent).toContain("Cancelled");
   });
 
+  it("solves a job from the kept end state of its start (#576)", async () => {
+    const jobs = runner();
+    const kept = vi.fn().mockResolvedValue(["job_1"]);
+    const list = fixture as CommandList;
+    const store = new ModelStore({
+      ...list,
+      commands: [
+        ...list.commands,
+        {
+          command: "job.add",
+          name: "job_2",
+          steps: ["step_1"],
+          curve: "move",
+          start: "job_1",
+        },
+      ] as Command[],
+    });
+    render(
+      <App
+        store={store}
+        files={await files()}
+        client={client(Promise.resolve(readyValue), { ...jobs, kept })}
+      />,
+    );
+    await waitFor(() => expect(kept).toHaveBeenCalled());
+    // the runtime tells which end states it kept, for the hints of the menu
+    const document = JSON.parse(kept.mock.calls[0][0] as string) as {
+      commands: { name?: string }[];
+    };
+    expect(document.commands.some((c) => c.name === "job_2")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Solve a job" }));
+    const menu = screen.getByRole("menu", { name: "Solve a job" });
+    const items = within(menu).getAllByRole("menuitem");
+    expect(items[1].textContent).toContain("From the undeformed model");
+    expect(items[2].textContent).toContain("From the kept end of job_1");
+    fireEvent.click(items[2]);
+    await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(1));
+    expect(jobs.run.mock.calls[0][3]).toEqual(["job_2"]);
+    // the job panel says that job_1 did not run again
+    jobs.emit({
+      event: "start",
+      jobs: ["job_2"],
+      substeps: { job_2: [4] },
+      kept: ["job_1"],
+    });
+    const panel = screen.getByRole("region", { name: "Job" });
+    const note = "From the kept end of job_1, which did not run again.";
+    expect(panel.textContent).toContain(note);
+    await act(async () =>
+      jobs.settle().resolve({ job_2: { substeps: 4, time: 0.1 } }),
+    );
+    expect(panel.textContent).toContain("job_2: 4 substeps");
+    expect(panel.textContent).toContain(note);
+  });
+
   it("solves a job with the jobs that it starts from (#574)", async () => {
     const jobs = runner();
     const list = fixture as CommandList;

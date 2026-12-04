@@ -338,6 +338,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
         return () => listeners.delete(listener);
       },
     } as unknown as AgentHost["jobs"];
+    let kept: string[] = [];
     const progress = { jobs: ["job_1"], plan: { job_1: [2] }, job: "job_1" };
     const solve = async () => {
       for (const done of [0, 1, 2]) {
@@ -346,7 +347,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       }
       run = {
         state: "finished",
-        progress: { ...progress, done: 2 },
+        progress: { ...progress, done: 2, kept },
         results: {
           job_1: {
             substeps: 2,
@@ -387,6 +388,13 @@ describe("the tools of the agent bridge in the app (#258)", () => {
     await one.call("solve", { job: "job_1" });
     await one.call("solve");
     expect(chosen).toEqual(["job_1", undefined]);
+    // the jobs that did not run again, from their kept end states (#576)
+    kept = ["assembly"];
+    expect(await one.call("solve", { job: "job_1" })).toMatchObject({
+      kept: ["assembly"],
+      job_1: { substeps: 2 },
+    });
+    kept = [];
     await expect(one.call("solve", { job: "none" })).rejects.toThrow(
       "No job named 'none'.",
     );

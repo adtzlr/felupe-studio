@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { mediaType } from "../core/files";
 import type { SavePicker } from "../core/save";
-import { JobRunner, solveBlocker, withStarts } from "../core/jobs";
+import { JobRunner, runsOf, solveBlocker } from "../core/jobs";
 import {
   contactNotes,
   faceSetNotes,
@@ -370,7 +370,7 @@ export function App({
             .filter((c) => c.command === "job.add")
             .map((c) => ({
               name: c.name,
-              runs: withStarts(store.resolved, c.name),
+              ...runsOf(store.resolved, c.name, results.kept),
             })),
           onSolve: (job) => void results.solve(job),
           onCancel: () => jobs?.cancel(),

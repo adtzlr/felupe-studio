@@ -74,6 +74,9 @@ def test_build_solve_and_save(tmp_path):
         assert session.add_command(added)["errors"] == []
     assert list(session.solve("again")) == ["job_1", "again"]
     assert list(session.solve("other")) == ["other"]
+    # again starts from the end of job_1 kept from the run before (#576)
+    assert list(session.solve("again")) == ["again", "kept"]
+    assert session.solve("again")["kept"] == ["job_1"]
     with pytest.raises(ToolError, match="No job 'none'"):
         session.solve("none")
     for name in ("again", "other"):

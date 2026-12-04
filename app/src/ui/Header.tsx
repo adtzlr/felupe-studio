@@ -54,9 +54,10 @@ interface Props {
     running: boolean;
     /**
      * The jobs of the model, each with the jobs that run for it: its chain of
-     * starts and itself (#574).
+     * starts and itself (#574), up to the job whose end state the runtime kept
+     * from a run before (`kept`, #576).
      */
-    jobs: readonly { name: string; runs: readonly string[] }[];
+    jobs: readonly { name: string; runs: readonly string[]; kept?: string }[];
     /** Solve all jobs, or a job with the jobs that it starts from (#574). */
     onSolve: (job?: string) => void;
     onCancel: () => void;
@@ -208,6 +209,25 @@ function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
   }));
 }
 
+/**
+ * The hint of a job in the menu of *Solve*: the jobs that run with it (#574), and
+ * the job whose kept end state it starts from (#576), which does not run again.
+ */
+export function solveHint(
+  name: string,
+  runs: readonly string[],
+  kept?: string,
+): string {
+  const others = runs.filter((r) => r !== name).join(", ");
+  if (kept !== undefined)
+    return others
+      ? `With ${others}, from the kept end of ${kept}`
+      : `From the kept end of ${kept}`;
+  return others
+    ? `With ${others}, which it starts from`
+    : "From the undeformed model";
+}
+
 /** The menu of the theme (#375), with the icon of the choice. */
 /**
  * The menu of *Solve* (#574): all jobs, or one job with the jobs that it starts
@@ -216,13 +236,10 @@ function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
 function SolveMenu({ solve }: { solve: Props["solve"] }) {
   if (solve.jobs.length < 2) return null;
   const blocker = solve.blocker ? { blocker: solve.blocker } : {};
-  const one = solve.jobs.map(({ name, runs }) => ({
+  const one = solve.jobs.map(({ name, runs, kept }) => ({
     id: `solve-${name}`,
     label: `Solve ${name}`,
-    hint:
-      runs.length > 1
-        ? `With ${runs.filter((r) => r !== name).join(", ")}, which it starts from`
-        : "From the undeformed model",
+    hint: solveHint(name, runs, kept),
     ...blocker,
     onSelect: () => solve.onSolve(name),
   }));

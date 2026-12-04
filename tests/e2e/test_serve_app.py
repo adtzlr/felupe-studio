@@ -379,13 +379,14 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
 
     # twist again: from the end of cycle, kept from the runs before (#576)
     page.get_by_role("button", name="Solve a job", exact=True).click()
-    page.get_by_role("menu", name="Solve a job").get_by_role(
-        "menuitem", name=re.compile("^Solve twist")
-    ).click()
+    menu = page.get_by_role("menu", name="Solve a job")
+    assert "From the kept end of cycle" in menu.inner_text()
+    menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
     panel.get_by_text("Solving twist", exact=True).wait_for(timeout=60_000)
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
     text = panel.inner_text()
     assert "twist:" in text and "cycle:" not in text, text
+    assert "From the kept end of cycle, which did not run again." in text, text
     assert page.errors == []
 
 

@@ -148,7 +148,10 @@ export function agentTools(host: AgentHost): Handler {
     const jobs = run.progress.jobs.length
       ? run.progress.jobs
       : Object.keys(run.results);
-    return Object.fromEntries(
+    // the jobs that did not run, as the chosen job starts from their kept end
+    // states (#576)
+    const kept = run.progress.kept.length ? { kept: run.progress.kept } : {};
+    const results = Object.fromEntries(
       jobs.map((name) => {
         const result = run.results[name];
         return [
@@ -162,6 +165,7 @@ export function agentTools(host: AgentHost): Handler {
         ];
       }),
     );
+    return { ...results, ...kept };
   };
 
   const tools: Record<

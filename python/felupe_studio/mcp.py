@@ -127,8 +127,9 @@ DESCRIPTIONS = {
         "its name (of a rotation point the rotations and the moments about z), also "
         "of a job without a curve boundary, and of every body of a contact between "
         "bodies (`body`: true): its mean displacement and the resultant contact "
-        "force on it. A failure returns the message and the "
-        "traceback."
+        "force on it. With `job`, a job that it starts from does not run again if "
+        "its end state is kept from a run before of the same model (`kept`: their "
+        "names). A failure returns the message and the traceback."
     ),
     "results": (
         "The result of a quantity at a substep (the last one by default): its range, "
@@ -517,10 +518,15 @@ class Session:
             raise ToolError(f"No job '{job}'. Jobs: {', '.join(jobs)}.")
         # the warnings of the run, e.g. of a contact between bodies (#462)
         warned = []
+        # the jobs that did not run, as the chosen job starts from their kept end
+        # states (#576)
+        kept = []
 
         def reporter(event):
             if event["event"] == "warning":
                 warned.append(event["message"])
+            if event["event"] == "start":
+                kept.extend(event.get("kept", []))
             report(event)
 
         with self.lock, contextlib.chdir(self.folder):
@@ -544,7 +550,9 @@ class Session:
             }
             for name, r in results.items()
         }
-        return {**solved, "warnings": warned} if warned else solved
+        extra = {"kept": kept} if kept else {}
+        extra |= {"warnings": warned} if warned else {}
+        return {**solved, **extra}
 
     def _need_results(self, job):
         if not self.solved:

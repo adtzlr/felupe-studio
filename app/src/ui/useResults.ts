@@ -50,6 +50,12 @@ function blockerOf(
   return !finished || !view ? "Solve the model first." : undefined;
 }
 
+/** No jobs with kept end states. */
+const NONE: ReadonlySet<string> = new Set();
+
+/** The pause after a change of the model before the kept jobs are asked (ms). */
+const KEPT_DELAY = 300;
+
 interface Options {
   store: ModelStore;
   jobs?: JobRunner;
@@ -93,6 +99,31 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     lastView.current = view;
     setLiveBase(view);
   };
+  // the jobs whose end states the runtime kept from a run before (#576), for the
+  // hints of the menu of Solve: asked after a run and after a change of the model
+  const [kept, setKept] = useState<ReadonlySet<string>>(NONE);
+  const starts = store.resolved.some(
+    (c) => c.command === "job.add" && c.start !== undefined,
+  );
+  useEffect(() => {
+    if (!jobs || run.state === "running") return;
+    if (!starts) {
+      setKept(NONE);
+      return;
+    }
+    let current = true;
+    const timer = setTimeout(() => {
+      void (async () => {
+        const { serialize } = await import("../core/project");
+        const names = await jobs.kept(serialize(store.document));
+        if (current) setKept(new Set(names));
+      })();
+    }, KEPT_DELAY);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [jobs, run.state, store.resolved, starts]);
   // play the substeps (#141): the next one follows once the current one is shown
   const [shown, setShown] = useState<{ view: ResultView; ok: boolean }>();
   const substeps = finished && view ? substepsOf(finished, view.job) : 0;
@@ -213,6 +244,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     showJob,
     showView,
     solve,
+    kept,
     importResults,
     controlled: controlledOf(finished, view, live, lastView.current),
     /** Why the results cannot be exported now, if so. */
