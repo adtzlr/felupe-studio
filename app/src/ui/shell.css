@@ -447,17 +447,35 @@ button {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
   margin-right: var(--space-10);
   font-weight: var(--weight-semibold);
   font-size: var(--text-lg);
 }
 
-/* the logo of the brand (ADR 0020) */
+/* the logo of the brand (ADR 0020), the toggle of the browser (#579) */
 .brand-logo {
   display: block;
   width: 20px;
   height: 20px;
+}
+
+/* a hidden browser of a wide window: the logo is marked, like a pressed button */
+.brand-toggle[aria-expanded="false"] {
+  background: var(--color-selected);
+}
+
+/* the browser of a wide window hidden (#579): the views take its column */
+.shell > .body.browser-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shell > .body.browser-hidden.inspecting {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+}
+
+.shell > .body.browser-hidden > .sidebar {
+  display: none;
 }
 
 .project-name {
@@ -850,8 +868,7 @@ button {
   margin: 0;
 }
 
-/* the toggle and the close button of a drawer, in narrow windows only (#131) */
-.drawer-toggle,
+/* the close button of a drawer, in narrow windows only (#131) */
 .drawer-close {
   display: none;
 }
@@ -1889,14 +1906,17 @@ button {
     border-left: 1px solid var(--color-border-strong);
   }
 
-  .drawer-toggle,
   .drawer-close {
     display: inline-flex;
   }
 
-  .drawer-toggle[aria-expanded="true"] {
+  /* the logo marks an open drawer, and not a closed one (#131, #579) */
+  .brand-toggle[aria-expanded="false"] {
+    background: transparent;
+  }
+
+  .brand-toggle[aria-expanded="true"] {
     background: var(--color-selected);
-    color: var(--color-accent);
   }
 
   .ribbon-panel {

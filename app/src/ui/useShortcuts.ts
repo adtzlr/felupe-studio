@@ -37,6 +37,8 @@ export interface Keys {
   duplicate(name: string): void;
   toggleVisible(name: string): void;
   closeDrawer(): void;
+  /** Show or hide the browser, or open or close its drawer (#579). */
+  toggleBrowser(): void;
   deselect(): void;
   moveSubstep(to: "previous" | "next" | "first" | "last"): void;
   play(): void;
@@ -69,6 +71,7 @@ const MODEL: readonly Shortcut[] = [
   { id: "undo", run: (keys) => keys.undo() },
   { id: "redo", run: (keys) => keys.redo() },
   { id: "help", run: (keys) => keys.help() },
+  { id: "browser", run: (keys) => keys.toggleBrowser() },
   {
     id: "delete",
     when: (keys) => keys.object !== undefined,

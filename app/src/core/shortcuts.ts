@@ -27,6 +27,7 @@ export type ShortcutId =
   | "redo"
   | "help"
   | "command-line"
+  | "browser"
   | "escape"
   | "delete"
   | "rename"
@@ -75,6 +76,11 @@ export const SHORTCUTS: ShortcutGroup[] = [
         id: "command-line",
         keys: [["Mod", "K"]],
         action: "Open the command line and type a command",
+      },
+      {
+        id: "browser",
+        keys: [["Mod", "B"]],
+        action: "Show or hide the browser of the model (a click on the logo)",
       },
       {
         id: "escape",
