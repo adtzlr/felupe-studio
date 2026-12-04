@@ -239,3 +239,20 @@ def test_the_steps_and_the_jobs_are_the_end_of_the_script():
     names = kept.defined(tail)
     assert {"load", "on", "twist", "boundary_switch"} <= names
     assert "field" not in names and "boundaries" not in names
+
+
+def test_the_jobs_whose_end_states_are_kept():
+    # for the hints of the menu of Solve of the app, by the request kept
+    import json
+
+    from felupe_studio.requests import handle
+
+    document = cycle()
+    assert runner.kept_jobs(document) == []
+    solve(document)
+    assert runner.kept_jobs(document) == ["cycle"]
+    assert runner.kept_jobs(json.dumps(cycle(further=0.3))) == ["cycle"]
+    assert runner.kept_jobs(cycle(mu=2.0)) == []
+    sent = []
+    handle({"type": "kept", "id": 7, "document": json.dumps(document)}, sent.append)
+    assert sent == [{"type": "text", "id": 7, "text": '["cycle"]'}]

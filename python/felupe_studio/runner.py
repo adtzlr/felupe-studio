@@ -681,6 +681,22 @@ def script_view(text):
     return json.dumps({"script": source, "lines": object_lines(source, document)})
 
 
+def kept_jobs(document):
+    """Return the jobs of a command list (or its JSON text) whose end state is kept
+    from a run before (#576), in the order of their creation: a chosen job that
+    starts from one of them does not run it again (the hints of the menu of *Solve*
+    of the app)."""
+    if isinstance(document, str):
+        document = json.loads(document)
+    commands = resolve(document)[0]["commands"]
+    every = [c for c in commands if c["command"] == "job.add"]
+    starters = [
+        c["name"] for c in every if c["name"] in {j.get("start") for j in every}
+    ]
+    keys = kept_.keys_of(commands, starters)
+    return [name for name in starters if keys[name] in kept_.KEPT]
+
+
 def run_json(text, report, live=None, report_scene=None, jobs=None):
     """:func:`run` with JSON texts for the worker: the command list, the events (given
     to ``report``), the settings of the live scenes (#207), the jobs to run (#574)

@@ -41,6 +41,11 @@ export interface JobProgress {
   warnings: string[];
   /** Times of the finished jobs, in seconds. */
   times: Record<string, number>;
+  /**
+   * The jobs that did not run, as the chosen job starts from their end states kept
+   * from a run before (#576).
+   */
+  kept: string[];
 }
 
 export const startProgress = (): JobProgress => ({
@@ -57,6 +62,7 @@ export const startProgress = (): JobProgress => ({
   failed: [],
   warnings: [],
   times: {},
+  kept: [],
 });
 
 /** The progress after an event of the runner. */
@@ -69,6 +75,7 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
         warnings: progress.warnings,
         jobs: event.jobs,
         plan: event.substeps,
+        kept: event.kept ?? [],
       };
     case "substep": {
       const substeps = progress.plan[event.job] ?? [event.substeps];
@@ -257,6 +264,34 @@ export function withStarts(
   return jobs.filter((c) => needed.has(c.name)).map((c) => c.name);
 }
 
+/**
+ * The jobs that run for a job (#574) when the runtime kept the end states of some
+ * jobs from a run before (#576, `kept_starts()` of the runner): a job that the job
+ * starts from does not run if its end state is kept, nor do the jobs before it. The
+ * kept start, if any, is the state that the first of the jobs starts from.
+ */
+export function runsOf(
+  commands: readonly Command[],
+  job: string,
+  kept: ReadonlySet<string> = new Set(),
+): { runs: string[]; kept?: string } {
+  const jobs = commands.filter((c) => c.command === "job.add");
+  const needed = new Set<string>();
+  let from: string | undefined;
+  let name: string | undefined = job;
+  while (name !== undefined && !needed.has(name)) {
+    needed.add(name);
+    const command = jobs.find((c) => c.name === name);
+    name = command?.command === "job.add" ? command.start : undefined;
+    if (name !== undefined && !needed.has(name) && kept.has(name)) {
+      from = name;
+      break;
+    }
+  }
+  const runs = jobs.filter((c) => needed.has(c.name)).map((c) => c.name);
+  return from === undefined ? { runs } : { runs, kept: from };
+}
+
 /** The reason why the jobs of the model cannot be run, if any. */
 export function solveBlocker({
   commands,
@@ -293,6 +328,8 @@ export interface JobClient {
   ): Promise<Record<string, JobResult>>;
   /** Read the results of a file, which replace those of the last run (#414). */
   importResults(name: string, data: ArrayBuffer): Promise<ResultFile>;
+  /** The jobs whose end states the runtime kept from a run before (#576). */
+  kept?(document: string): Promise<string[]>;
   restart(): void;
 }
 
@@ -319,6 +356,19 @@ export class JobRunner {
   private count = 0;
 
   constructor(private client: JobClient) {}
+
+  /**
+   * The jobs of a command list (JSON text) whose end states the runtime kept from
+   * a run before (#576), none if it cannot tell, e.g. after a restart.
+   */
+  async kept(document: string): Promise<string[]> {
+    if (!this.client.kept) return [];
+    try {
+      return await this.client.kept(document);
+    } catch {
+      return [];
+    }
+  }
 
   get run(): JobRun {
     return this.current;

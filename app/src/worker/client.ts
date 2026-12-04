@@ -248,6 +248,17 @@ export class RuntimeClient {
     ) as CheckReport;
   }
 
+  /**
+   * The jobs of a command list whose end states the runtime kept from a run before
+   * (#576): a job that starts from one of them does not run it again.
+   */
+  async kept(document: string): Promise<string[]> {
+    const message = await this.request({ type: "kept", document }, "text");
+    return JSON.parse(
+      (message as Extract<FromWorker, { type: "text" }>).text,
+    ) as string[];
+  }
+
   /** The FElupe script of a command list (JSON text). */
   async script(document: string): Promise<string> {
     const message = await this.request({ type: "script", document }, "text");

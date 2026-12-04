@@ -128,6 +128,18 @@ function Warnings({ progress }: { progress: JobProgress }) {
   );
 }
 
+/**
+ * The jobs that did not run again, as the chosen job starts from their end states
+ * kept from a run before (#576).
+ */
+function Kept({ progress }: { progress: JobProgress }) {
+  if (!progress.kept.length) return null;
+  const names = progress.kept.join(", ");
+  return (
+    <p class="muted">From the kept end of {names}, which did not run again.</p>
+  );
+}
+
 /** Failed attempts of substeps, retried with smaller increments (cutback). */
 function Cutbacks({ progress }: { progress: JobProgress }) {
   const n = progress.failed.length;
@@ -207,6 +219,9 @@ export function JobPanel({
         )}
       </div>
       <Warnings progress={run.progress} />
+      {(run.state === "running" || run.state === "finished") && (
+        <Kept progress={run.progress} />
+      )}
       {run.state === "running" && (
         <Running
           progress={run.progress}

@@ -252,6 +252,11 @@ export type JobEvent =
       jobs: string[];
       /** The substeps of every step, by job. */
       substeps: Record<string, number[]>;
+      /**
+       * The jobs that do not run again, as a chosen job starts from their end
+       * states kept from a run before (#576).
+       */
+      kept?: string[];
     }
   | {
       event: "substep";
@@ -582,6 +587,8 @@ export type ToWorker =
   | { type: "script"; id: number; document: string }
   /** The checks of the mesh data (`felupe_studio.checks`), local runtime only. */
   | { type: "check"; id: number; document: string }
+  /** The jobs whose end states are kept from a run before (#576), as JSON text. */
+  | { type: "kept"; id: number; document: string }
   /** The script and the lines of its objects, as JSON text (#130). */
   | { type: "script-view"; id: number; document: string }
   | {
