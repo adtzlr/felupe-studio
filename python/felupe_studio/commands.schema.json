@@ -102,6 +102,7 @@
           "points_at",
           "present",
           "pypardiso",
+          "recomputed_results",
           "restored",
           "run_material_script",
           "run_mesh_script",

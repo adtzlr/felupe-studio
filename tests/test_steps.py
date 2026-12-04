@@ -500,6 +500,52 @@ def test_a_chain_of_jobs_has_no_states():
     assert "# job_2 from the end of job_1\njob_2.evaluate(" in script
 
 
+def test_a_state_leaves_out_what_the_next_assembly_computes_again():
+    # a lean state (#576): the displacements, the state variables and the values of
+    # the boundaries, not the stresses, elasticity tensors and stiffness matrices
+    from felupe_studio._helpers import restored, state_of
+
+    def model():
+        mesh = fem.Cube(n=4)
+        region = fem.RegionHexahedron(mesh)
+        field = fem.FieldContainer([fem.Field(region, dim=3)])
+        umat = fem.OgdenRoxburgh(fem.NeoHooke(mu=1), r=3, m=1, beta=0)
+        solid = fem.SolidBody(fem.CompositeMaterial(umat, fem.Volumetric(50)), field)
+        boundaries = fem.dof.uniaxial(field, clamped=True)
+        return {"field": field, "solid": solid, "boundaries": boundaries}
+
+    def pull(objects, start, end):
+        move = objects["boundaries"]["move"]
+        step = fem.Step(
+            items=[objects["solid"]],
+            ramp={move: np.linspace(start, end, 3)},
+            boundaries=objects["boundaries"],
+        )
+        job = fem.CharacteristicCurve(steps=[step], boundary=move)
+        job.evaluate(x0=objects["field"], verbose=False)
+        return np.array(job.y)
+
+    objects = model()
+    pull(objects, 0, 0.3)
+    results = objects["solid"].results
+    assert results.elasticity is not None and results.stiffness is not None
+    lean, _ = state_of(objects)
+    copied = lean["solid"].results
+    assert copied.elasticity is None and copied.stiffness is None
+    # the state variables of the Mullins effect are kept, not shared
+    np.testing.assert_array_equal(copied.statevars, results.statevars)
+    assert copied.statevars is not results.statevars
+    np.testing.assert_array_equal(lean["field"][0].values, objects["field"][0].values)
+    np.testing.assert_allclose(lean["boundaries"]["move"].value, 0.3)
+    # unloading from the state is the same as unloading the model itself
+    again = pull(restored((lean, {})), 0.3, 0)
+    np.testing.assert_array_equal(again, pull(objects, 0.3, 0))
+    # of the results, only the state variables are left: a fraction of the size
+    left = {k: v for k, v in vars(copied).items() if v is not None}
+    assert set(left) <= {"statevars", "_statevars"}
+    assert copied.statevars.nbytes < 0.05 * results.elasticity[0].nbytes
+
+
 def test_a_job_with_the_jobs_that_it_starts_from():
     # Solve this job (#574): a job runs with its chain of starts, not the other jobs
     from felupe_studio import runner

@@ -731,13 +731,38 @@ def present(*items):
 
 
 # --- embedded in generated scripts with jobs that start from another one ---
+def recomputed_results(objects):
+    """Yield the results of the items of a dict of objects that their next assembly
+    computes again (#576), as pairs of the results of an item and the name of an
+    attribute: the forces, the stiffness matrices, the kinematics, the stresses and
+    the elasticity tensors, by far the largest part of a model. A rigid contact takes
+    its penalty from the stiffness matrices of its items at the end of the last
+    substep, so these are not part of them."""
+    names = ("force", "_force", "force_values", "_force_values", "stiffness")
+    names += ("stiffness_values", "_stiffness_values", "kinematics", "gradient")
+    names += ("hessian", "stress", "elasticity")
+    contacts = [v for v in objects.values() if hasattr(v, "multipliers")]
+    stiff = {id(item) for c in contacts for item in getattr(c, "items", None) or ()}
+    for value in objects.values():
+        results = getattr(value, "results", None)
+        if not isinstance(results, fem.mechanics.Results):
+            continue
+        for name in names:
+            if name == "stiffness" and id(value) in stiff:
+                continue
+            if getattr(results, name, None) is not None:
+                yield results, name
+
+
 def state_of(namespace, exclude=()):
     """Return the state of a model, e.g. at the end of a job for the jobs that start
     from it (#572): a copy of the objects of the script with their displacements, the
     state variables of the solid bodies and the values of the boundaries. The copy
-    shares the meshes and the regions, which a job does not change; the modules, the
-    classes, the functions and the constants of the script (in upper case) are not
-    part of it, and neither are the names of ``exclude``."""
+    shares the meshes and the regions, which a job does not change, and leaves out
+    the results of the items that their next assembly computes again
+    (:func:`recomputed_results`, #576); the modules, the classes, the functions and
+    the constants of the script (in upper case) are not part of it, and neither are
+    the names of ``exclude``."""
     import copy
     import types
 
@@ -751,7 +776,9 @@ def state_of(namespace, exclude=()):
         objects[name] = value
         if isinstance(value, (fem.Mesh, fem.MeshContainer, fem.Region)):
             shared[id(value)] = value
-    return copy.deepcopy(objects, dict(shared)), shared
+    # a copy of the results has None instead of what is computed again
+    memo = {id(getattr(r, name)): None for r, name in recomputed_results(objects)}
+    return copy.deepcopy(objects, {**memo, **shared}), shared
 
 
 def restored(state, exclude=()):
