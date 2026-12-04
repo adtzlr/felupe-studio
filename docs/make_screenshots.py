@@ -40,6 +40,10 @@ One of version 0.15: on a phone the properties of the constraint of the first
 sample as a sheet over the view, and the history of the commands as a sheet, side by
 side (``sheets.png``, needs Pillow); ``--only v0.15`` makes only it.
 
+One of version 0.16: the bushing made with mesh tools after *Solve twist* ran its
+two jobs and ``twist`` again from the kept end of ``cycle``, with the menu of *Solve*
+beside the job panel (``jobs.png``); ``--only v0.16`` makes only it.
+
 One of version 0.13: the curve card of the bushing made with mesh tools with its
 choice *Curve of* at a control point (``point-curve.png``). ``--only v0.13`` makes
 only it, e.g. to leave the other pictures as they are.
@@ -875,6 +879,45 @@ def capture_sheets(context, url, out, theme="dark"):
     report(path)
 
 
+def capture_jobs(context, url, out, theme="dark"):
+    """The jobs of v0.16 (#572, #574, #576): the bushing made with mesh tools after
+    *Solve twist* ran ``cycle`` and ``twist``, and ``twist`` again from the kept end
+    of ``cycle``: the menu of *Solve* with its jobs and their starts, beside the job
+    panel (``jobs.png``)."""
+    out.mkdir(parents=True, exist_ok=True)
+    prepare(context, theme)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.wait_for_selector(READY, timeout=300_000)
+    open_sample(page, "Bushing made with mesh tools", "bushing-tools.felupe.zip")
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    panel = page.get_by_role("region", name="Job")
+    for note in ("Solving cycle (start of twist)", "Solving twist"):
+        page.get_by_role("button", name="Solve a job", exact=True).click()
+        menu = page.get_by_role("menu", name="Solve a job")
+        if note == "Solving twist":
+            # the app asks for the kept jobs a moment after a run
+            menu.get_by_text("From the kept end of cycle").wait_for(timeout=60_000)
+        menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
+        panel.get_by_text(note, exact=True).wait_for(timeout=60_000)
+        page.get_by_role("button", name="Show results").wait_for(timeout=600_000)
+    # the job twist selected, with its start in its properties, and the menu with
+    # the kept start over the model beside the job panel
+    page.get_by_role("treeitem", name=re.compile("^twist")).click()
+    page.get_by_role("button", name="Solve a job", exact=True).click()
+    menu = page.get_by_role("menu", name="Solve a job")
+    menu.get_by_text("From the kept end of cycle").wait_for(timeout=60_000)
+    page.wait_for_timeout(800)
+    path = out / "jobs.png"
+    page.screenshot(path=str(path))
+    shrink(path)
+    report(path)
+    if errors:
+        raise RuntimeError(f"Errors of the page: {errors}")
+
+
 def capture_agent(browser, dist, out, port, theme="dark"):
     """An agent on the open app (v0.6): ``felupe-studio serve --agent`` with the
     built app, a tab connected by *Help ▸ Connect an agent*, and an MCP client as the
@@ -993,7 +1036,7 @@ def main():
     )
     parser.add_argument(
         "--only",
-        choices=["v0.13", "v0.14", "v0.15"],
+        choices=["v0.13", "v0.14", "v0.15", "v0.16"],
         help="make only the pictures of this version",
     )
     parser.add_argument(
@@ -1042,6 +1085,8 @@ def main():
                 capture_toolbar(phone(), url, args.out, args.theme)
             if args.only in (None, "v0.15"):
                 capture_sheets(phone(), url, args.out, args.theme)
+            if args.only in (None, "v0.16"):
+                capture_jobs(context(viewport=SIZE), url, args.out, args.theme)
             browser.close()
     finally:
         server.shutdown()
