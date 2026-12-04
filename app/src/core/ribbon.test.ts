@@ -77,12 +77,13 @@ describe("ribbonGroups", () => {
     // the ways of u-p-J in the menu Nearly incompressible (#420)
     expect(
       ribbonEntries(ribbonGroups("sections")[0]).map((e) =>
-        e.kind === "menu" ? `${e.group} ▾` : e.item.label,
+        e.kind === "menu" ? `${e.group} ▾` : e.label,
       ),
     ).toEqual([
-      "Displacement (u)",
+      // the button of a group of one item shows the group, like a menu (#578)
+      "Displacement",
       "Nearly incompressible ▾",
-      "Isochoric part only (third medium)",
+      "Third medium",
     ]);
     expect(labels("sections")).toEqual([
       [
@@ -247,9 +248,27 @@ describe("ribbonGroups", () => {
         "Third-order deformation, Ogden, Arruda-Boyce, Extended tube",
       "Strain-based elasticity: Linear elastic, Elastic-plastic, isotropic hardening",
     ]);
-    // a group of one item is a button
-    const [one] = ribbonEntries([{ ...materials[0], group: "Solo" }]);
-    expect(one.kind).toBe("button");
+    // a group of one item is a button with the name of the group (#578)
+    const solo = { ...materials[0], group: "Solo" };
+    expect(ribbonEntries([solo])).toEqual([
+      { kind: "button", item: solo, label: "Solo" },
+    ]);
+  });
+
+  it("has labels of one line on the buttons of every tab (#578)", () => {
+    // a label of a ribbon button fits into one line of the button, also with the
+    // chevron of a menu; the details are in its title or in the menu
+    const tabs = ["mesh", "materials", "sections", "loads", "steps"] as const;
+    const buttons = tabs.flatMap((tab) =>
+      ribbonGroups(tab).flatMap((group) =>
+        ribbonEntries(group).map((e) =>
+          e.kind === "menu" ? e.group : e.label,
+        ),
+      ),
+    );
+    expect(buttons).toHaveLength(28);
+    const long = buttons.filter((label) => label.length > 23);
+    expect(long).toEqual([]);
   });
 
   it("covers every command exactly once", () => {

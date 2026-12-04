@@ -22,15 +22,20 @@ export interface RibbonItem {
   group?: string;
 }
 
-/** Items of a ribbon group: a button, or a menu of the items of one group. */
+/**
+ * Items of a ribbon group: a button, or a menu of the items of one group. The label
+ * of a button is its group if it is the only item of the group (#578).
+ */
 export type RibbonEntry =
-  | { kind: "button"; item: RibbonItem }
+  | { kind: "button"; item: RibbonItem; label: string }
   | { kind: "menu"; group: string; items: RibbonItem[] };
 
 /**
  * The entries of the items of a command: consecutive items of the same group form a
  * menu (e.g. *Polynomial* with Mooney-Rivlin, Yeoh and third-order deformation), so
- * the ribbon stays one row. A group of one item is a button.
+ * the ribbon stays one row. A group of one item is a button with the name of the
+ * group, like a menu, e.g. *Third medium* for *Isochoric part only (third medium)*:
+ * the label of a ribbon button fits into one line (#578), the full name is its title.
  */
 export function ribbonEntries(items: readonly RibbonItem[]): RibbonEntry[] {
   const entries: RibbonEntry[] = [];
@@ -41,12 +46,12 @@ export function ribbonEntries(items: readonly RibbonItem[]): RibbonEntry[] {
     } else if (item.group) {
       entries.push({ kind: "menu", group: item.group, items: [item] });
     } else {
-      entries.push({ kind: "button", item });
+      entries.push({ kind: "button", item, label: item.label });
     }
   }
   return entries.map((e) =>
     e.kind === "menu" && e.items.length === 1
-      ? { kind: "button", item: e.items[0] }
+      ? { kind: "button", item: e.items[0], label: e.group }
       : e,
   );
 }

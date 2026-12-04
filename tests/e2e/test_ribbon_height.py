@@ -1,6 +1,6 @@
-"""The ribbon keeps its height in every tab (#474): its buttons have room for two
-lines of a label, so the workspace below does not move when the tab changes, on the
-desktop and on a phone. Needs the built app, like ``test_serve_app.py``."""
+"""The ribbon keeps its height in every tab (#474): its buttons have room for one
+line of a label (#578), so the workspace below does not move when the tab changes, on
+the desktop and on a phone. Needs the built app, like ``test_serve_app.py``."""
 
 import os
 
@@ -31,18 +31,32 @@ def launch(playwright):
     )
 
 
+# the labels that need more than one line: clamped, which would hide a part of them,
+# or higher than one line
 CLAMPED = """[...document.querySelectorAll('.ribbon-button > span')]
-    .filter((label) => label.scrollHeight > label.clientHeight + 1)
+    .filter((label) => {
+      const line = parseFloat(getComputedStyle(label).lineHeight);
+      return label.scrollHeight > label.clientHeight + 1 ||
+        label.getBoundingClientRect().height > line + 1;
+    })
     .map((label) => label.textContent)"""
+
+# the buttons higher than their least height of one line of a label
+HIGHER = """[...document.querySelectorAll('.ribbon-button')]
+    .filter((button) => button.getBoundingClientRect().height >
+      parseFloat(getComputedStyle(button).minHeight) + 1)
+    .map((button) => button.textContent)"""
 
 
 def heights(page):
-    """The height of the ribbon and the top of the view below it, per tab; a label
-    that needs a third line is clamped, which would hide a part of it."""
+    """The height of the ribbon and the top of the view below it, per tab; every
+    label of a ribbon button is one line (#578)."""
     result = {}
     for tab in TABS:
         page.get_by_role("tab", name=tab).click()
         assert page.evaluate(CLAMPED) == [], tab
+        # every button has the height of the icon and one line, no more
+        assert page.evaluate(HIGHER) == [], tab
         ribbon = page.locator(".ribbon")
         result[tab] = (
             ribbon.bounding_box()["height"],
