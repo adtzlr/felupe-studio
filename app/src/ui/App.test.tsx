@@ -37,7 +37,7 @@ import type {
 } from "../worker/protocol";
 import { readSamples } from "../vite/samples";
 import { storageKey } from "../brand";
-import { App, COMPACT, NARROW } from "./App";
+import { App, BROWSER, COMPACT, NARROW } from "./App";
 import { commandLine } from "./Footer";
 
 afterEach(cleanup);
@@ -378,7 +378,11 @@ describe("App shell", () => {
 });
 
 describe("narrow windows (#131)", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    BROWSER.reset();
+  });
 
   it("show the browser as a drawer, which closes after a selection", () => {
     // a window that matches the media query of the drawers
@@ -408,6 +412,62 @@ describe("narrow windows (#131)", () => {
     fireEvent.click(toggle);
     fireEvent.click(screen.getByRole("button", { name: "Close the browser" }));
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("hide the browser of a wide window with the logo or Ctrl+B (#579)", () => {
+    render(<App store={new ModelStore(fixture as CommandList)} />);
+    const logo = screen.getByRole("button", { name: "Browser" });
+    const body = document.querySelector(".body")!;
+    expect(logo.getAttribute("aria-expanded")).toBe("true");
+    expect(logo.getAttribute("title")).toBe(
+      "Hide the browser of the model (Ctrl+B)",
+    );
+    expect(screen.getByRole("tree")).toBeTruthy();
+
+    fireEvent.click(logo);
+    expect(logo.getAttribute("aria-expanded")).toBe("false");
+    expect(logo.getAttribute("title")).toBe(
+      "Show the browser of the model (Ctrl+B)",
+    );
+    expect(body.classList.contains("browser-hidden")).toBe(true);
+    expect(localStorage.getItem(storageKey("browser"))).toBe("off");
+    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+    expect(logo.getAttribute("aria-expanded")).toBe("true");
+    expect(body.classList.contains("browser-hidden")).toBe(false);
+    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+    expect(body.classList.contains("browser-hidden")).toBe(true);
+
+    // kept after a reload
+    cleanup();
+    BROWSER.reset();
+    render(<App store={new ModelStore(fixture as CommandList)} />);
+    expect(
+      screen
+        .getByRole("button", { name: "Browser" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+    expect(
+      document.querySelector(".body")!.classList.contains("browser-hidden"),
+    ).toBe(true);
+  });
+
+  it("open the drawer of a narrow window whatever the setting is (#579)", () => {
+    BROWSER.set(false);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === NARROW,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    render(<App store={new ModelStore(fixture as CommandList)} />);
+    const logo = screen.getByRole("button", { name: "Browser" });
+    const body = document.querySelector(".body")!;
+    expect(logo.getAttribute("aria-expanded")).toBe("false");
+    expect(body.classList.contains("browser-hidden")).toBe(false);
+    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+    expect(logo.getAttribute("aria-expanded")).toBe("true");
+    expect(body.classList.contains("browser-open")).toBe(true);
+    // the setting of a wide window stays
+    expect(localStorage.getItem(storageKey("browser"))).toBe("off");
   });
 
   it("keep the browser in wide windows", () => {

@@ -694,6 +694,41 @@ def test_the_menus_of_the_header_stay_in_the_window(url, page):
         page.get_by_role("menu", name=name, exact=True).wait_for(state="detached")
 
 
+def test_the_logo_hides_the_browser_of_the_desktop(url, page):
+    """The logo of the header shows or hides the browser of a wide window (#579),
+    also with Ctrl+B: the viewport takes its width, and the choice is kept after a
+    reload. In a narrow window, the logo opens the drawer of the browser."""
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    logo = page.get_by_role("button", name="Browser", exact=True)
+    viewport = page.locator("main[aria-label='Viewport']")
+    browser = page.locator("#browser")
+    wide = viewport.bounding_box()["width"]
+    assert browser.is_visible() and logo.get_attribute("aria-expanded") == "true"
+
+    logo.click()
+    assert not browser.is_visible()
+    assert viewport.bounding_box()["width"] > wide + 200
+    page.reload()
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    assert not browser.is_visible()
+    assert logo.get_attribute("aria-expanded") == "false"
+    page.locator("body").press("Control+b")
+    assert browser.is_visible()
+    assert abs(viewport.bounding_box()["width"] - wide) < 1
+
+    # a narrow window: the logo opens and closes the drawer
+    page.set_viewport_size({"width": 900, "height": 700})
+    page.wait_for_timeout(300)
+    assert not browser.is_visible()
+    logo.click()
+    assert browser.is_visible()
+    logo.click()
+    assert not browser.is_visible()
+    assert page.errors == []
+
+
 def test_the_compact_layout_of_a_phone(url, page):
     """The compact layout of phones and short windows (#378): the page does not
     scroll, the footer is below the viewport, which has at least 70 % of the height
@@ -740,7 +775,8 @@ def test_the_compact_layout_of_a_phone(url, page):
             assert share >= 0.7, (width, height, share)
         # Help and the theme of a phone are in File (#533)
         menus = ["File"] if compact else ["File", "Help", "Theme"]
-        for name in ["Solve", *menus, "Model", "Results"]:
+        # the logo opens the drawer of the browser (#579)
+        for name in ["Browser", "Solve", *menus, "Model", "Results"]:
             inside(name, width, height)
         # every tab, in a row that scrolls; a compact one opens its commands
         for name in tabs:

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { APP_NAME, BRAND, formatVersion, LINKS } from "../app";
+import { APP_NAME, BRAND, LINKS } from "../app";
 import { projectNameProblem, stemOf, suffixOf } from "../core/files";
 import { ariaKeys, hint, withHint } from "../core/shortcuts";
 import type { ModelStore } from "../core/store";
@@ -37,7 +37,10 @@ interface Props {
     onConnect: () => void;
     onDisconnect: () => void;
   };
-  /** The browser is open as a drawer (narrow windows, #131), and its toggle. */
+  /**
+   * The browser is shown: in a narrow window as a drawer (#131), else as a column
+   * that can be hidden (#579); and its toggle, the logo.
+   */
   browserOpen: boolean;
   onBrowser: () => void;
   exports: ExportItem[];
@@ -182,11 +185,41 @@ function ProjectName({
   );
 }
 
-/** The logo and the name of the brand (ADR 0020), with the version as its title. */
-function BrandMark() {
+/**
+ * The logo and the name of the brand (ADR 0020). The logo shows or hides the
+ * browser of the model (#579), also its drawer in a narrow window (#131); the
+ * version is in *Help ▸ About*.
+ */
+function BrandMark({
+  open,
+  onToggle,
+}: {
+  open: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <span class="brand" title={`Version ${formatVersion(__APP_VERSION__)}`}>
-      <img class="brand-logo" src={BRAND.logo} alt="" width={20} height={20} />
+    <span class="brand">
+      <button
+        type="button"
+        class="icon-button brand-toggle"
+        aria-label="Browser"
+        aria-controls="browser"
+        aria-expanded={open}
+        aria-keyshortcuts={ariaKeys("browser")}
+        title={withHint(
+          `${open ? "Hide" : "Show"} the browser of the model`,
+          "browser",
+        )}
+        onClick={onToggle}
+      >
+        <img
+          class="brand-logo"
+          src={BRAND.logo}
+          alt=""
+          width={20}
+          height={20}
+        />
+      </button>
       <span class="brand-name">{APP_NAME}</span>
     </span>
   );
@@ -411,18 +444,7 @@ export function Header({
   return (
     <header class="header">
       <div class="header-group">
-        <button
-          type="button"
-          class="icon-button drawer-toggle"
-          aria-label="Browser"
-          aria-controls="browser"
-          aria-expanded={browserOpen}
-          title="Show the browser of the model"
-          onClick={onBrowser}
-        >
-          <Icon name="browser" />
-        </button>
-        <BrandMark />
+        <BrandMark open={browserOpen} onToggle={onBrowser} />
         <div class="menubar">
           <Menu
             kind="text"

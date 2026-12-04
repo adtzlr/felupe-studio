@@ -49,6 +49,7 @@ import {
   type SolveJob,
   useSelection,
 } from "./useSelection";
+import { createSetting } from "./useSetting";
 import { useShortcuts } from "./useShortcuts";
 import { useTheme } from "./useTheme";
 import { Viewport } from "./Viewport";
@@ -104,6 +105,9 @@ export function saveHint(into: string | undefined, dialog: boolean): string {
 
 /** The windows in which the browser and the properties are drawers (#131). */
 export const NARROW = "(max-width: 1000px)";
+
+/** The browser of a wide window is shown (#579), a setting of the browser. */
+export const BROWSER = createSetting("browser", true);
 
 /**
  * The windows of the compact layout (#378): phones in portrait and short windows,
@@ -220,6 +224,11 @@ export function App({
   // narrow windows show the browser and the properties as drawers (#131)
   const narrow = useMedia(NARROW);
   const [browserOpen, setBrowserOpen] = useState(false);
+  // the browser of a wide window can be hidden (#579), a setting of the browser;
+  // the drawer of a narrow window starts closed whatever it is
+  const [browserShown, toggleBrowserShown] = BROWSER.use();
+  const toggleBrowser = () =>
+    narrow ? setBrowserOpen(!browserOpen) : toggleBrowserShown();
   // dark or light (#375), a setting of the browser
   const theme = useTheme();
   // the script view replaces the viewport while its ribbon tab is open (#130)
@@ -308,6 +317,7 @@ export function App({
     duplicate: selection.duplicate,
     toggleVisible: selection.toggleVisible,
     closeDrawer: () => setBrowserOpen(false),
+    toggleBrowser,
     deselect: () => select(undefined),
     moveSubstep: results.moveSubstep,
     play: () => results.player.toggle(),
@@ -358,8 +368,8 @@ export function App({
               }
             : undefined
         }
-        browserOpen={narrow && browserOpen}
-        onBrowser={() => setBrowserOpen(!browserOpen)}
+        browserOpen={narrow ? browserOpen : browserShown}
+        onBrowser={toggleBrowser}
         exports={exports.exports}
         theme={{ choice: theme.choice, onChoose: theme.choose }}
         compact={compact}
@@ -443,6 +453,7 @@ export function App({
           "body",
           selection.showInspector && "inspecting",
           narrow && browserOpen && "browser-open",
+          !narrow && !browserShown && "browser-hidden",
         ]
           .filter(Boolean)
           .join(" ")}
