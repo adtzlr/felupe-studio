@@ -25,6 +25,7 @@ import warnings
 import felupe as fem
 import numpy as np
 
+from . import kept as kept_
 from . import results as results_
 from ._helpers import SCRIPT_RUNS, restored, state_of
 from .capabilities import capability_errors
@@ -35,6 +36,7 @@ from .codegen import (
     evaluate_options,
     object_lines,
     solver_source,
+    steps_and_jobs,
 )
 from .commands import ValidationError
 from .expressions import resolve
@@ -406,6 +408,77 @@ def _number(value):
     return value if value == value and abs(value) != float("inf") else None
 
 
+def kept_starts(jobs, chosen, keys):
+    """Return the jobs that run for the chosen ones and the kept states that they start
+    from (#576), by the names of their jobs: a job that a chosen job starts from, but
+    which is not chosen itself, runs only if no state of its key is kept, and so do
+    the jobs that it starts from."""
+    named = {job["name"]: job for job in jobs}
+    needed, hits = set(), {}
+    for name in chosen:
+        while name is not None and name not in needed:
+            needed.add(name)
+            name = named[name].get("start")
+            if name in hits:
+                break
+            if name is not None and name not in chosen and name not in needed:
+                hit = kept_.kept(keys.get(name))
+                if hit is not None:
+                    hits[name] = hit
+                    break
+    return needed, hits
+
+
+def kept_plan(commands, chosen, jobs):
+    """Return the jobs that run (#576): the chosen ones and the jobs that they start
+    from without a kept state; the keys of the jobs that other jobs start from and the
+    kept states that the jobs start from, by their names (:func:`kept_starts`)."""
+    every = [c for c in commands if c["command"] == "job.add"]
+    starters = {c["start"] for c in every if "start" in c}
+    names = [c["name"] for c in chosen if c["name"] in starters]
+    keys = kept_.keys_of(commands, names)
+    if jobs is None:
+        return chosen, keys, {}
+    needed, hits = kept_starts(every, jobs, keys)
+    return [c for c in chosen if c["name"] in needed], keys, hits
+
+
+def from_kept(namespace, kept, tail, evaluated):
+    """Restore a kept state of a run before (#576): its objects, then the steps and
+    the jobs of this run with them (the ``tail`` of the script). The jobs evaluated
+    before keep their objects."""
+    jobs = {name: namespace[name] for name in evaluated}
+    namespace.update(restored(kept.state))
+    exec(compile(tail, "model.py", "exec"), namespace)  # noqa: S102
+    namespace.update(jobs)
+    if kept.last is not None and "boundary_switch" in namespace:
+        namespace["boundary_switch"].last = set(kept.last)
+
+
+def keep(key, name, namespace, redefined, report):
+    """Keep the state at the end of a job for later runs (#576): without the steps
+    and the jobs (the ``redefined`` names), which a later run makes again, and with
+    the boundaries of the last step of the plugin of the boundaries that steps switch
+    on (#393). A state larger than the budget is not kept, with a warning. No state
+    is kept without a key, e.g. of a job that no job starts from."""
+    if key is None:
+        return
+    state = state_of(namespace, exclude=redefined)
+    last = getattr(namespace.get("boundary_switch"), "last", None)
+    size, kept = kept_.keep(key, state, last)
+    if not kept:
+        report(
+            {
+                "event": "warning",
+                "message": (
+                    f"The end state of {name} needs {size / 2**20:.0f} MB, more than "
+                    f"the {kept_.BUDGET / 2**20:.0f} MB for kept states: a later run "
+                    f"of a job that starts from it runs {name} again."
+                ),
+            }
+        )
+
+
 def run(
     document,
     report=lambda event: None,
@@ -432,7 +505,11 @@ def run(
         The time in seconds, e.g. a fake clock for tests of the live scenes.
     jobs : list of str or None, optional
         The jobs to run (#574), each with the jobs that it starts from (#572); all
-        jobs of the command list by default. The results have the jobs that ran.
+        jobs of the command list by default. A job that another one starts from
+        keeps its end state for later runs (#576, :mod:`felupe_studio.kept`): a
+        chosen job starts from a kept state of the same model instead of running the
+        jobs that it starts from again, and the ``start`` event names these jobs
+        (``kept``). The results have the jobs that ran.
 
     Returns
     -------
@@ -447,12 +524,14 @@ def run(
         document = json.loads(document)
     # the chosen jobs with their starts (#574), before the results of the last run
     # are replaced
-    chosen = [c for c in document["commands"] if c["command"] == "job.add"]
+    every = [c for c in document["commands"] if c["command"] == "job.add"]
+    chosen = every
     if jobs is not None:
         try:
-            chosen = with_starts(chosen, jobs)
+            chosen = with_starts(every, jobs)
         except ValueError as error:
             raise ValidationError([str(error)]) from error
+    source = document
     if uses_tensortrax(document):
         load_tensortrax()
 
@@ -462,6 +541,11 @@ def run(
     # the values of the expressions of the parameters (#242), which the script shows
     # as written
     document = resolve(document)[0]
+    # the jobs that other jobs start from keep their end states for later runs (#576)
+    chosen, keys, hits = kept_plan(document["commands"], chosen, jobs)
+    # the end of the script, which a kept state runs again for its steps and jobs
+    tail = steps_and_jobs(source)
+    redefined = kept_.defined(tail)
     # the linear solvers of the jobs that this runtime has (#308), e.g. PARDISO
     unavailable = capability_errors(document["commands"])
     if unavailable:
@@ -513,22 +597,26 @@ def run(
     }
     rotations = rotation_curves(document["commands"])
     local = frames(document["commands"])
-    report({"event": "start", "jobs": jobs, "substeps": substeps})
+    begin = {"event": "start", "jobs": jobs, "substeps": substeps}
+    report({**begin, "kept": list(hits)} if hits else begin)
     results = {}
     # the states that jobs start from (#572), like those of the script: of the
     # undeformed model and at the end of jobs, without the jobs evaluated before
     plan, undeformed = starts(list(commands.values()))
     states = {UNDEFORMED: state_of(namespace)} if undeformed else {}
     last = {s.state: i for i, s in enumerate(plan) if s.state is not None}
+    # the kept states with the meshes and the regions of this run
+    hits = {n: kept_.renewed(keys[n], hit, namespace) for n, hit in hits.items()}
     for index, start in enumerate(plan):
         name = start.job["name"]
-        if start.state is not None:
-            evaluated = jobs[:index]
-            state = states[start.state]
-            if last[start.state] == index:
-                # the last job from this state: no copy of it is kept
-                del states[start.state]
-            namespace.update(restored(state, exclude=evaluated))
+        if start.state in hits:
+            # a state of a run before (#576), with the steps and the jobs of this run
+            from_kept(namespace, hits[start.state], tail, evaluated=jobs[:index])
+        elif start.state is not None:
+            # the last job from a state: no copy of it is kept
+            final = last[start.state] == index
+            state = states.pop(start.state) if final else states[start.state]
+            namespace.update(restored(state, exclude=jobs[:index]))
         job = namespace[name]
         job.dispatcher.add_plugin(Progress(report, name, substeps[name]))
         job.dispatcher.add_plugin(results_.Recorder(name, namespace["field"]))
@@ -572,6 +660,7 @@ def run(
         results[name] = result
         if start.keep:
             states[name] = state_of(namespace, exclude=jobs[: index + 1])
+        keep(keys.get(name), name, namespace, redefined, report)
         report({"event": "finished", "job": name, "time": result["time"]})
     return results
 

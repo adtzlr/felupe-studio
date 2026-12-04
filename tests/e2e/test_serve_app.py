@@ -345,7 +345,8 @@ DIFFERENT = """async ([a, b]) => {
 
 def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     """Solve a job of the menu of Solve and of its properties (#574): twist of the
-    bushing runs with cycle, which it starts from, and cycle runs alone."""
+    bushing runs with cycle, which it starts from, and cycle runs alone. Then twist
+    runs alone, from the end of cycle kept from the runs before (#576)."""
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
@@ -375,6 +376,16 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
     text = panel.inner_text()
     assert "cycle:" in text and "twist:" not in text, text
+
+    # twist again: from the end of cycle, kept from the runs before (#576)
+    page.get_by_role("button", name="Solve a job", exact=True).click()
+    page.get_by_role("menu", name="Solve a job").get_by_role(
+        "menuitem", name=re.compile("^Solve twist")
+    ).click()
+    panel.get_by_text("Solving twist", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+    text = panel.inner_text()
+    assert "twist:" in text and "cycle:" not in text, text
     assert page.errors == []
 
 
