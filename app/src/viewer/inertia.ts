@@ -247,7 +247,7 @@ function unchanged(camera: Camera, basis: Basis, zoom: number): boolean {
 }
 
 /** The preference of the person for no motion, read when the pointer is released. */
-function reducedMotion(): boolean {
+export function reducedMotion(): boolean {
   return (
     typeof matchMedia === "function" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -300,6 +300,11 @@ export class Inertia {
     this.frame = undefined;
     this.velocity = REST_VELOCITY;
     this.left = undefined;
+  }
+
+  /** Whether the inertia is on. */
+  get on(): boolean {
+    return this.enabled;
   }
 
   /** Whether the camera moves on after a release. */

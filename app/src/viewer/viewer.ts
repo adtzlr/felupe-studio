@@ -40,7 +40,7 @@ import { snapshot } from "./snapshot";
 import { LabelLayer, type ViewLabel } from "./labels";
 import { VIEW_COLORS, type ViewColors } from "./palette";
 import { renderScalarBar } from "./scalarbar";
-import { Inertia } from "./inertia";
+import { Inertia, reducedMotion } from "./inertia";
 import { Turntable, type TurnAxis } from "./turntable";
 
 export type CreateViewer = typeof createViewer;
@@ -639,9 +639,12 @@ export class Viewer {
     this.turntable.start(axis);
   }
 
-  /** Stop the turn of the camera, if it turns. */
-  stopTurn(): void {
-    this.turntable.stop();
+  /**
+   * Stop the turn of the camera, if it turns: with *Inertia* on, it slows down to
+   * rest (`smooth`, the default), else at once, like a drag stops with the pointer.
+   */
+  stopTurn(smooth = true): void {
+    this.turntable.stop(smooth && this.inertia.on && !reducedMotion());
   }
 
   /** Whether the camera turns (#585). */

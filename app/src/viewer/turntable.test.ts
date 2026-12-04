@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   aligned,
   axisOf,
+  eased,
   MAX_STEP,
   PERIOD,
+  RAMP,
   SPEED,
   turned,
   Turntable,
@@ -144,30 +146,99 @@ describe("Turntable", () => {
     vi.unstubAllGlobals();
   });
 
+  /** The angle (rad) between the direction of view and a basis. */
+  const angleFrom = (basis: Basis) =>
+    Math.acos(Math.min(dot(cam.basis[2] as Vec3, basis[2]), 1));
+  const now = () => cam.basis.map((row) => [...row]) as Basis;
+
   it("turns the camera steadily about the up of the view", () => {
     table.start("up");
     expect(table.turning).toBe(true);
     expect(changes).toEqual([true]);
-    play(1000, 2000);
-    expect(redraws).toBeGreaterThan(50);
-    // the up stays, the view turned by the speed over the time
+    play(1000, 4000);
+    expect(redraws).toBeGreaterThan(150);
+    // the up stays; the view turned by the speed over the time, less the half of
+    // the time in which it sped up
     close(cam.basis[1], OBLIQUE[1]);
-    const angle = Math.acos(dot(cam.basis[2] as Vec3, OBLIQUE[2]));
-    expect(angle).toBeCloseTo(SPEED * 1000, 2);
+    expect(angleFrom(OBLIQUE)).toBeCloseTo(SPEED * (3000 - RAMP / 2), 2);
+    // at full speed
+    const before = now();
+    // the last frame was at 3992
+    play(4008, 4008);
+    expect(angleFrom(before)).toBeCloseTo(SPEED * 16, 8);
+  });
+
+  it("starts smoothly, without a jerk", () => {
+    expect(eased(0)).toBe(0);
+    expect(eased(0.5)).toBe(0.5);
+    expect(eased(1)).toBe(1);
+    table.start("up");
+    play(0, 96);
+    expect(angleFrom(OBLIQUE)).toBeLessThan(SPEED * 96 * 0.05);
+    expect(angleFrom(OBLIQUE)).toBeGreaterThan(0);
   });
 
   it("caps a long frame, e.g. of a hidden page", () => {
     table.start("up");
-    play(0, 0);
-    play(10_000, 10_000);
-    const angle = Math.acos(dot(cam.basis[2] as Vec3, OBLIQUE[2]));
-    expect(angle).toBeCloseTo(SPEED * MAX_STEP, 6);
+    play(0, 2000);
+    const before = now();
+    play(12_000, 12_000);
+    expect(angleFrom(before)).toBeCloseTo(SPEED * MAX_STEP, 8);
+  });
+
+  it("slows down to rest after a smooth stop", () => {
+    table.start("up");
+    play(0, 2000);
+    const before = now();
+    table.stop(true);
+    // the button is up at once, the camera moves on for a while
+    expect(table.turning).toBe(false);
+    expect(table.moving).toBe(true);
+    expect(changes).toEqual([true, false]);
+    play(2016, 2000 + RAMP + 100);
+    expect(table.moving).toBe(false);
+    expect(frames).toEqual([]);
+    expect(angleFrom(before)).toBeCloseTo((SPEED * RAMP) / 2, 2);
+    // then it rests
+    const rest = now();
+    play(4000, 4100);
+    expect(cam.basis).toEqual(rest);
+  });
+
+  it("speeds up again from a turn that slows down", () => {
+    table.start("up");
+    play(0, 2000);
+    table.stop(true);
+    play(2016, 2400);
+    table.start("up");
+    expect(changes).toEqual([true, false, true]);
+    const before = now();
+    play(2416, 2416);
+    // not from rest: faster than a new start
+    expect(angleFrom(before)).toBeGreaterThan(SPEED * 16 * 0.3);
+    play(2432, 4000);
+    expect(table.turning).toBe(true);
+  });
+
+  it("stops at once without a smooth stop, also a turn that slows down", () => {
+    table.start("up");
+    play(0, 2000);
+    table.stop();
+    expect(table.moving).toBe(false);
+    expect(frames).toEqual([]);
+    table.start("up");
+    play(2100, 3000);
+    table.stop(true);
+    play(3016, 3100);
+    root.dispatchEvent(new Event("pointerdown"));
+    expect(table.moving).toBe(false);
+    expect(changes).toEqual([true, false, true, false]);
   });
 
   it("turns about z after making it vertical", () => {
     table.start("z");
     expect(redraws).toBe(1);
-    play(0, 500);
+    play(0, 1500);
     expect(Math.abs(cam.basis[1][2])).toBeCloseTo(1, 12);
     expect(cam.basis[2][2]).toBeCloseTo(0, 12);
   });

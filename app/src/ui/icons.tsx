@@ -75,8 +75,8 @@ const PATHS = {
   // the settings of the camera, and the toggles of the parts of a view
   fit: "M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15 M9 9 H15 V15 H9 Z",
   axes: "M6 18 V4 M6 18 H20 M6 18 L13 11 M3.5 6.5 L6 4 L8.5 6.5 M17.5 15.5 L20 18 L17.5 20.5",
-  // the turntable of a view (#585): a play button in a turning circle
-  turn: "M10.5 9.5 L14.5 12 L10.5 14.5 Z M17 6.2 A9 5.6 0 1 1 7 6.2 M17 6.2 L14.2 5.6 M17 6.2 L16.8 9",
+  // the turntable of a view (#585): a record with its label, and the tone arm
+  turn: "M3 13 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0 M8.5 13 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 M11 13 h0.01 M20.5 3 V9 L15.5 14",
   camera:
     "M3 8 H7.5 L9.5 5 H14.5 L16.5 8 H21 V19 H3 Z M9 13.5 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",
   // the nodes of a mesh: a grid of points

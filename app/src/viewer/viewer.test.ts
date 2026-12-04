@@ -227,6 +227,54 @@ describe("Viewer", () => {
     vi.unstubAllGlobals();
   });
 
+  it("turns the camera, and slows it down to rest with Inertia on (#585)", () => {
+    let frames: ((time: number) => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (f: (time: number) => void) => {
+      frames.push(f);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {
+      frames = [];
+    });
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const play = (from: number, to: number) => {
+      for (let now = from; now <= to; now += 16) {
+        const next = frames;
+        frames = [];
+        next.forEach((f) => f(now));
+      }
+    };
+    const { handle, create } = fake();
+    const viewer = new Viewer(document.createElement("div"), create);
+    const changes: boolean[] = [];
+    viewer.onTurn((turning) => changes.push(turning));
+    viewer.turn("up");
+    play(0, 1500);
+    expect(viewer.turning).toBe(true);
+    // with Inertia on, it slows down
+    viewer.stopTurn();
+    expect(viewer.turning).toBe(false);
+    expect(frames).toHaveLength(1);
+    play(1516, 3000);
+    expect(frames).toHaveLength(0);
+    // with Inertia off, it stops at once
+    viewer.turn("up");
+    play(3016, 4500);
+    viewer.setInertia(false);
+    viewer.stopTurn();
+    expect(frames).toHaveLength(0);
+    // a view stops it at once
+    viewer.setInertia(true);
+    viewer.turn("up");
+    play(4516, 6000);
+    viewer.setView("xy");
+    expect(frames).toHaveLength(0);
+    expect(changes).toEqual([true, false, true, false, true, false]);
+    expect(handle.camera.basis[1]).toEqual([0, 1, 0]);
+    viewer.dispose();
+    vi.unstubAllGlobals();
+  });
+
   it("fits the model also into the width of a view higher than wide (#378)", async () => {
     const { handle, create } = fake();
     // like the viewer: a fit or a new scene fits the model into the height (zoom 1)

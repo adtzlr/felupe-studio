@@ -106,7 +106,7 @@ export function useTurning(
 ): { turning: boolean; watch: (viewer: Viewer) => void } {
   const [turning, setTurning] = useState(false);
   useEffect(() => {
-    if (!active) viewer.current?.stopTurn();
+    if (!active) viewer.current?.stopTurn(false);
   }, [active, viewer]);
   return { turning, watch: (v) => void v.onTurn(setTurning) };
 }

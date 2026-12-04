@@ -476,7 +476,8 @@ def test_a_light_picture_of_the_view(url, page):
 
 def test_the_turntable_of_the_views(url, page):
     """The button Turn of the toolbars turns the view slowly until it is pressed
-    again (#585), in the Model and in the Results view; T and Esc do the same."""
+    again (#585), in the Model and in the Results view, and then it slows down to
+    rest; T and Esc do the same."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
     open_block(page)
@@ -494,7 +495,11 @@ def test_the_turntable_of_the_views(url, page):
         assert page.evaluate(DIFFERENT, [first, picture()]) > 100
         turn.click()
         assert turn.get_attribute("aria-pressed") == "false"
+        # with Inertia on, it slows down to rest within a second
+        slowing = picture()
+        page.wait_for_timeout(1200)
         still = picture()
+        assert page.evaluate(DIFFERENT, [slowing, still]) > 0
         page.wait_for_timeout(500)
         assert page.evaluate(DIFFERENT, [still, picture()]) == 0
         # T turns, Esc stops

@@ -18,6 +18,8 @@ export const PERIOD = 20_000;
 export const SPEED = (2 * Math.PI) / PERIOD;
 /** The longest step of a frame (ms), e.g. after the page was hidden: it pauses. */
 export const MAX_STEP = 50;
+/** The time (ms) in which a turn speeds up to its speed, or slows down to rest. */
+export const RAMP = 1000;
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -98,16 +100,25 @@ function unchanged(camera: { basis: number[][] }, basis: Basis): boolean {
   return camera.basis.every((row, i) => row.every((v, j) => v === basis[i][j]));
 }
 
+/** The smooth step of a ramp from 0 to 1: no jerk at its start and its end. */
+export const eased = (level: number) => level * level * (3 - 2 * level);
+
 /**
  * The turntable of a viewer: turns its camera in animation frames until it is
- * stopped. A press in the view stops it (its drag and its inertia go on as
- * before), and so does any other change of the rotation of the camera, e.g. a view
- * of *Views* or *Fit*; a zoom with the wheel, a pan or a new scene keep it.
+ * stopped. The turn starts smoothly, up to its speed within :data:`RAMP`, and a
+ * smooth stop (e.g. with *Inertia* on) slows it down the same way. A press in the
+ * view stops it at once (its drag and its inertia go on as before), and so does any
+ * other change of the rotation of the camera, e.g. a view of *Views* or *Fit*; a
+ * zoom with the wheel, a pan or a new scene keep it.
  */
 export class Turntable {
   private frame: number | undefined;
   private last: number | undefined;
   private axis: Vec3 = [0, 1, 0];
+  /** The turn is wanted: it speeds up to its speed, else it slows down to rest. */
+  private wanted = false;
+  /** The share of the speed, 0 to 1, before its smooth step. */
+  private level = 0;
   /** The basis as the turn left it: if it differs, someone else turned the camera. */
   private left: Basis | undefined;
   private readonly listeners = new Set<(turning: boolean) => void>();
@@ -117,8 +128,13 @@ export class Turntable {
     handle.root.addEventListener("pointerdown", this.onDown, true);
   }
 
-  /** Whether the camera turns. */
+  /** Whether the camera turns, not counting a turn that slows down to rest. */
   get turning(): boolean {
+    return this.wanted;
+  }
+
+  /** Whether the camera moves, also while a stopped turn slows down. */
+  get moving(): boolean {
     return this.left !== undefined;
   }
 
@@ -130,12 +146,12 @@ export class Turntable {
 
   /**
    * Start to turn about an axis: about the vertical of the view, or about an axis
-   * of the model, which is first made vertical in the view.
+   * of the model, which is first made vertical in the view. A turn that slows down
+   * speeds up again from where it is.
    */
   start(axis: TurnAxis): void {
     const camera = this.handle.camera;
-    if (!camera) return;
-    this.cancel();
+    if (!camera || this.wanted) return;
     let basis = camera.basis as Basis;
     if (axis !== "up") {
       basis = aligned(basis, AXES[axis]);
@@ -144,20 +160,28 @@ export class Turntable {
     }
     this.axis = axisOf(basis, axis);
     this.left = camera.basis.map((row) => [...row]) as Basis;
-    this.last = undefined;
-    this.frame = requestAnimationFrame((now) => this.step(now));
+    this.wanted = true;
+    if (this.frame === undefined) {
+      this.last = undefined;
+      this.frame = requestAnimationFrame((now) => this.step(now));
+    }
     this.listeners.forEach((listener) => listener(true));
   }
 
-  /** Stop the turn, if it turns. */
-  stop(): void {
-    const was = this.turning;
-    this.cancel();
+  /**
+   * Stop the turn: at once, or `smooth`, slowing it down to rest within
+   * :data:`RAMP`. A stop at once also ends a turn that slows down.
+   */
+  stop(smooth = false): void {
+    const was = this.wanted;
+    this.wanted = false;
+    if (!smooth || this.level === 0) this.cancel();
     if (was) this.listeners.forEach((listener) => listener(false));
   }
 
   dispose(): void {
     this.cancel();
+    this.wanted = false;
     this.listeners.clear();
     this.handle.root.removeEventListener("pointerdown", this.onDown, true);
   }
@@ -166,6 +190,7 @@ export class Turntable {
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.left = undefined;
+    this.level = 0;
   }
 
   private step(now: number) {
@@ -179,9 +204,16 @@ export class Turntable {
       this.last === undefined ? 0 : Math.min(now - this.last, MAX_STEP);
     this.last = now;
     if (dt > 0) {
-      camera.basis = turned(camera.basis as Basis, this.axis, SPEED * dt);
+      const change = (this.wanted ? dt : -dt) / RAMP;
+      this.level = Math.min(Math.max(this.level + change, 0), 1);
+      const angle = SPEED * eased(this.level) * dt;
+      camera.basis = turned(camera.basis as Basis, this.axis, angle);
       this.left = camera.basis.map((row) => [...row]) as Basis;
       this.handle.redraw?.();
+      if (!this.wanted && this.level === 0) {
+        this.cancel();
+        return;
+      }
     }
     this.frame = requestAnimationFrame((time) => this.step(time));
   }
