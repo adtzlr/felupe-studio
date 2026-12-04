@@ -217,6 +217,17 @@ describe("ribbon commands", () => {
     );
   });
 
+  it("shows the group of a button of one item, with its full name (#578)", () => {
+    const { tab, command } = setup();
+    tab("Sections");
+    const third = command("Isochoric part only (third medium)");
+    expect(third.textContent).toBe("Third medium");
+    expect(command("Displacement (u)").textContent).toBe("Displacement");
+    // a button of no group has its label as its name only
+    tab("Steps & Job");
+    expect(command("Step").getAttribute("aria-label")).toBeNull();
+  });
+
   it("explain why a command is not available yet", () => {
     const { tab, command } = setup();
     // an item of a menu (#544)

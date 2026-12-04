@@ -146,7 +146,7 @@ function Commands({
                 />
               );
             }
-            const { item } = entry;
+            const { item, label } = entry;
             const reason = unavailable(item.type, context);
             const describedBy = reason
               ? `reason-${item.id.replace(/[^A-Za-z0-9]/g, "-")}`
@@ -158,11 +158,13 @@ function Commands({
                 class="ribbon-button"
                 aria-disabled={reason ? true : undefined}
                 aria-describedby={describedBy}
+                // the full name of the button of a group, e.g. Third medium (#578)
+                aria-label={label === item.label ? undefined : item.label}
                 title={reason ?? item.label}
                 onClick={() => !reason && onCreate(item)}
               >
                 <Icon name={ribbonIcon(item)} size={22} />
-                <span>{item.label}</span>
+                <span>{label}</span>
               </button>,
               reason && (
                 <span key={`${item.id}-reason`} id={describedBy} hidden>

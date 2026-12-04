@@ -8,6 +8,7 @@ Thanks for your interest in felupe-studio!
 - Keep pull requests small and self-contained: one issue, one topic. Large features are split into several PRs.
 - Decisions that shape the architecture get an [architecture decision record](docs/adr/).
 - Wording follows FElupe: a mesh has points, cells and a cell type; a region applies a quadrature scheme to a finite element, mapped to the cells.
+- A label of a ribbon button fits into one line (#578), like *Point set* or *Hyperelasticity ▾*; the details go into its title or its hint, or into the items of its menu. A group of one item (`x-group`) shows the name of the group, e.g. *Third medium* for *Isochoric part only (third medium)*. `app/src/core/ribbon.test.ts` and `tests/e2e/test_ribbon_height.py` check it.
 
 ## Checks
 

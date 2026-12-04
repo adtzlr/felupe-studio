@@ -61,10 +61,10 @@
   --weight-semibold: 600;
   --leading-tight: 1.25;
 
-  /* the ribbon (#474): a button has room for the icon and two lines of its label,
-     so every tab has the same height */
+  /* the ribbon (#474): a button has room for the icon and one line of its label
+     (#578), so every tab has the same height */
   --ribbon-icon: 22px;
-  --ribbon-label-lines: 2;
+  --ribbon-label-lines: 1;
   --ribbon-label-height: calc(
     var(--ribbon-label-lines) * var(--text-md) * var(--leading-tight)
   );
@@ -679,8 +679,8 @@ button {
   box-sizing: border-box;
   flex-shrink: 0;
   min-width: 72px;
-  /* two lines of the longest label of 13 px, also in a wider fallback font */
-  max-width: 160px;
+  /* the longest label of 13 px in one line, also in a wider fallback font */
+  max-width: 200px;
   min-height: var(--ribbon-button-height);
   padding: var(--space-6) var(--space-8);
   border: 1px solid transparent;
@@ -698,7 +698,7 @@ button {
   color: var(--color-text-secondary);
 }
 
-/* a label takes two lines at most; its full text is the title of the button */
+/* a label takes one line (#578); its full text is the title of the button */
 .ribbon-button > span {
   display: -webkit-box;
   overflow: hidden;
