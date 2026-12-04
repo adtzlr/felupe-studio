@@ -1,3 +1,4 @@
+import type { SolveJob } from "./useSelection";
 import { useRef, useState } from "preact/hooks";
 import type { MeshFiles } from "../core/meshfiles";
 import type { Save } from "../core/save";
@@ -14,6 +15,8 @@ interface Props {
   onClose: () => void;
   /** Saves a file, e.g. the template of the script of a material (#423). */
   save: Save;
+  /** Solve the selected job with the jobs that it starts from (#574). */
+  solveJob?: SolveJob;
 }
 
 /** A sheet at a height above this share of its window snaps to the full height. */
@@ -96,6 +99,7 @@ export function Inspector({
   onSelect,
   onClose,
   save,
+  solveJob,
 }: Props) {
   const { full, drag, sheet, handle } = useSheet();
   return (
@@ -142,6 +146,7 @@ export function Inspector({
         selected={selected}
         onSelect={onSelect}
         save={save}
+        solveJob={solveJob}
       />
     </section>
   );

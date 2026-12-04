@@ -67,6 +67,18 @@ def test_build_solve_and_save(tmp_path):
         assert session.add_command(command)["errors"] == []
     assert session.script() == codegen(session.document)
 
+    # a job with the jobs that it starts from (#574): not the other ones
+    job = next(c for c in document["commands"] if c["command"] == "job.add")
+    for name, start in (("again", "job_1"), ("other", None)):
+        added = {**job, "name": name, **({"start": start} if start else {})}
+        assert session.add_command(added)["errors"] == []
+    assert list(session.solve("again")) == ["job_1", "again"]
+    assert list(session.solve("other")) == ["other"]
+    with pytest.raises(ToolError, match="No job 'none'"):
+        session.solve("none")
+    for name in ("again", "other"):
+        session.delete_command(name)
+
     curve = session.solve()["job_1"]["curve"]
     expected = json.loads((GOLDEN / "cube_yeoh" / "results.json").read_text())
     force = np.array(curve["y"])[:, 0]

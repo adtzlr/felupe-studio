@@ -49,7 +49,7 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
         if sample.startswith("Elastic"):
             dialog.get_by_role("button", name="Open", exact=True).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-        page.get_by_role("button", name="Solve").click()
+        page.get_by_role("button", name="Solve", exact=True).click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)
         page.locator(
             ".app-scalar-bar .fv-bar-title:visible", has_text="Displacement"

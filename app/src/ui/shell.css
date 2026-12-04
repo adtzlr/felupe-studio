@@ -378,6 +378,55 @@ button {
   cursor: not-allowed;
 }
 
+/* a split button (#574): the primary button and the icon button of its menu */
+.split-button {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.split-button > .button:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.split-button .icon-button {
+  width: auto;
+  height: 100%;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--color-accent);
+  border-left-color: color-mix(
+    in srgb,
+    var(--color-on-accent) 35%,
+    transparent
+  );
+  border-radius: var(--radius-md);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.split-button .icon-button:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  border-left-color: color-mix(
+    in srgb,
+    var(--color-on-accent) 35%,
+    transparent
+  );
+  background: var(--color-accent-hover);
+  color: var(--color-on-accent);
+}
+
+.split-button.blocked .icon-button {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.split-button .menu-root {
+  display: flex;
+}
+
 /* header */
 .header {
   display: flex;

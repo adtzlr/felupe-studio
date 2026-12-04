@@ -263,7 +263,12 @@ describe("context menu of an object (#138)", () => {
     });
     expect(more.getAttribute("aria-haspopup")).toBe("menu");
     fireEvent.click(more);
-    expect(entries()).toEqual(["Duplicate", "Rename", "Delete"]);
+    expect(entries()).toEqual([
+      "Duplicate",
+      "Solve this job (disabled)",
+      "Rename",
+      "Delete",
+    ]);
     fireEvent.keyDown(menu(), { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(item("job_1"));

@@ -52,7 +52,13 @@ interface Props {
     /** Why the jobs cannot be run, if so. */
     blocker?: string;
     running: boolean;
-    onSolve: () => void;
+    /**
+     * The jobs of the model, each with the jobs that run for it: its chain of
+     * starts and itself (#574).
+     */
+    jobs: readonly { name: string; runs: readonly string[] }[];
+    /** Solve all jobs, or a job with the jobs that it starts from (#574). */
+    onSolve: (job?: string) => void;
     onCancel: () => void;
   };
 }
@@ -203,6 +209,50 @@ function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
 }
 
 /** The menu of the theme (#375), with the icon of the choice. */
+/**
+ * The menu of *Solve* (#574): all jobs, or one job with the jobs that it starts
+ * from, e.g. *Solve shear* with *with assembly* below it.
+ */
+function SolveMenu({ solve }: { solve: Props["solve"] }) {
+  if (solve.jobs.length < 2) return null;
+  const blocker = solve.blocker ? { blocker: solve.blocker } : {};
+  const one = solve.jobs.map(({ name, runs }) => ({
+    id: `solve-${name}`,
+    label: `Solve ${name}`,
+    hint:
+      runs.length > 1
+        ? `With ${runs.filter((r) => r !== name).join(", ")}, which it starts from`
+        : "From the undeformed model",
+    ...blocker,
+    onSelect: () => solve.onSolve(name),
+  }));
+  return (
+    <Menu
+      kind="icon"
+      label="Solve a job"
+      class="solve-menu"
+      button={<Icon name="chevronDown" size={12} />}
+      title="Solve all jobs or one job"
+      sections={[
+        {
+          items: [
+            {
+              id: "solve-all",
+              label: "Solve all jobs",
+              shortcut: { text: hint("solve"), aria: ariaKeys("solve") },
+              ...blocker,
+              onSelect: () => solve.onSolve(),
+            },
+          ],
+        },
+        { label: "One job", items: one },
+      ]}
+      hints
+      end
+    />
+  );
+}
+
 function ThemeMenu(theme: Props["theme"]) {
   const chosen = THEME_CHOICES.find((c) => c.id === theme.choice);
   return (
@@ -487,7 +537,7 @@ export function Header({
             Cancel
           </button>
         ) : (
-          <>
+          <div class={solve.blocker ? "split-button blocked" : "split-button"}>
             <button
               type="button"
               class="button primary"
@@ -501,12 +551,13 @@ export function Header({
               <Icon name="play" size={12} />
               Solve
             </button>
+            <SolveMenu solve={solve} />
             {solve.blocker && (
               <span id="solve-blocker" hidden>
                 {solve.blocker}
               </span>
             )}
-          </>
+          </div>
         )}
       </div>
     </header>

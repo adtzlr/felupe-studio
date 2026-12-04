@@ -38,8 +38,11 @@ export interface AgentHost {
   openSample(sample: Sample): Promise<void>;
   /** Why the model cannot be solved now, if it cannot. */
   solveBlocker(): string | undefined;
-  /** Solve the model like the button Solve, with the live results of the app. */
-  solve(): Promise<void>;
+  /**
+   * Solve the model like the button Solve, with the live results of the app: all
+   * jobs, or a job with the jobs that it starts from (#574).
+   */
+  solve(job?: string): Promise<void>;
   selection(): { selected: string[]; workspace: Workspace; view?: ResultView };
   select(name: string | undefined): void;
   /** Show the model or the results of a job: what it shows, or why not. */
@@ -140,17 +143,13 @@ export function agentTools(host: AgentHost): Handler {
     return host.client;
   };
 
-  /** The jobs of a finished run, up to and including a job. */
-  const solved = (
-    run: Extract<JobRun, { state: "finished" }>,
-    job?: string,
-  ) => {
+  /** The jobs of a finished run: all jobs, or a job with its starts (#574). */
+  const solved = (run: Extract<JobRun, { state: "finished" }>) => {
     const jobs = run.progress.jobs.length
       ? run.progress.jobs
       : Object.keys(run.results);
-    const last = job ? jobs.indexOf(job) : jobs.length - 1;
     return Object.fromEntries(
-      jobs.slice(0, last + 1).map((name) => {
+      jobs.map((name) => {
         const result = run.results[name];
         return [
           name,
@@ -393,12 +392,12 @@ export function agentTools(host: AgentHost): Handler {
         }
       });
       try {
-        await host.solve();
+        await host.solve(job);
       } finally {
         unsubscribe();
       }
       const run = jobs.run;
-      if (run.state === "finished") return solved(run, job);
+      if (run.state === "finished") return solved(run);
       if (run.state === "failed") throw new Error(run.message);
       if (run.state === "cancelled")
         throw new Error("The user cancelled the run.");

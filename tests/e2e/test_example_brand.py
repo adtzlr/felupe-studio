@@ -166,7 +166,7 @@ def test_a_sample_of_the_brand_solved_without_internet(site, page):
     card.get_by_role("button", name="Open").click()
     page.get_by_text("12 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    page.get_by_role("button", name="Solve").click()
+    page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     assert "7 substeps" in page.get_by_text("substeps in").first.inner_text()
 

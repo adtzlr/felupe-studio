@@ -154,6 +154,14 @@ interface MenuOptions {
   exportBlocker: (name: string) => string | undefined;
   onExportMesh: (name: string) => void;
   onParameters: () => void;
+  solve?: SolveJob;
+}
+
+/** Solve a job with the jobs that it starts from (#574). */
+export interface SolveJob {
+  /** Why the jobs cannot be run, if so. */
+  blocker?: string;
+  onSolve: (job: string) => void;
 }
 
 /** The items of the context menu of an object in the browser (#138). */
@@ -161,7 +169,7 @@ export function objectMenu(
   store: ModelStore,
   selection: Selection,
   name: string,
-  { exportBlocker, onExportMesh, onParameters }: MenuOptions,
+  { exportBlocker, onExportMesh, onParameters, solve }: MenuOptions,
 ): MenuItem[] {
   const command = store.get(name);
   if (!command) return [];
@@ -190,6 +198,17 @@ export function objectMenu(
       : []),
     ...(command.command === "parameter.add"
       ? [{ id: "parameters", label: "All parameters…", onSelect: onParameters }]
+      : []),
+    ...(command.command === "job.add" && solve
+      ? [
+          {
+            id: "solve-job",
+            label: "Solve this job",
+            hint: "With the jobs that it starts from",
+            ...(solve.blocker ? { blocker: solve.blocker } : {}),
+            onSelect: () => solve.onSolve(name),
+          },
+        ]
       : []),
     {
       id: "rename",

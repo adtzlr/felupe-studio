@@ -210,16 +210,23 @@ export class RuntimeClient {
 
   /**
    * Run the jobs of a command list (JSON text), with an event for every substep and
-   * Newton iteration, and live results with scenes of a quantity (#207). Rejects
-   * with the Python traceback, or with a CancelledError.
+   * Newton iteration, and live results with scenes of a quantity (#207); only the
+   * chosen jobs with the jobs that they start from, if given (#574). Rejects with
+   * the Python traceback, or with a CancelledError.
    */
   async run(
     document: string,
     onEvent: (event: JobEvent) => void,
     live?: LiveSettings,
+    jobs?: string[],
   ): Promise<Record<string, JobResult>> {
     const message = await this.request(
-      { type: "run", document, ...(live ? { live } : {}) },
+      {
+        type: "run",
+        document,
+        ...(live ? { live } : {}),
+        ...(jobs ? { jobs } : {}),
+      },
       "job-result",
       (message) => {
         if (message.type === "job-progress") onEvent(message.event);

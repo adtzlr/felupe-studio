@@ -16,6 +16,7 @@ import {
   JobRunner,
   solveBlocker,
   startProgress,
+  withStarts,
 } from "./jobs";
 
 const events: JobEvent[] = [
@@ -170,6 +171,22 @@ describe("solve", () => {
     expect(runner.results?.results).toBe(results);
   });
 
+  it("runs a job with the jobs that it starts from (#574)", async () => {
+    const { client, settle } = fakeClient();
+    const runner = new JobRunner(client);
+    const solved = runner.solve(commands, "{}", undefined, "job_1");
+    expect(client.run).toHaveBeenCalledWith(
+      "{}",
+      expect.any(Function),
+      undefined,
+      ["job_1"],
+    );
+    expect(runner.run).toMatchObject({ state: "running", chosen: "job_1" });
+    settle().resolve({ job_1: { substeps: 5, time: 0.1 } });
+    await solved;
+    expect(runner.run.state).toBe("finished");
+  });
+
   it("shows the results of a file instead of those of the last run (#414)", async () => {
     const { client, settle } = fakeClient();
     const runner = new JobRunner(client);
@@ -261,9 +278,12 @@ describe("solve", () => {
     const { client, settle } = fakeClient();
     const runner = new JobRunner(client);
     const solved = runner.solve(commands, "{}", { quantity: "stress_mises" });
-    expect(client.run).toHaveBeenCalledWith("{}", expect.any(Function), {
-      quantity: "stress_mises",
-    });
+    expect(client.run).toHaveBeenCalledWith(
+      "{}",
+      expect.any(Function),
+      { quantity: "stress_mises" },
+      undefined,
+    );
     const scene = { label: "Stress", at: "cell", range: [0, 1], surfaces: [] };
     client.emit(events[0]);
     client.emit(events[1]);
@@ -316,6 +336,32 @@ describe("solve", () => {
     await solved;
     expect(runner.run).toMatchObject({ state: "cancelled", commands, live });
     settle();
+  });
+});
+
+describe("the jobs that run for a job (#574)", () => {
+  const job = (name: string, start?: string) => ({
+    command: "job.add",
+    name,
+    steps: ["step_1"],
+    ...(start ? { start } : {}),
+  });
+  const commands = [
+    job("assembly"),
+    job("fresh"),
+    job("shear", "assembly"),
+    job("again", "shear"),
+  ] as unknown as Command[];
+
+  it("are the job and its chain of starts, in the order of the jobs", () => {
+    expect(withStarts(commands, "again")).toEqual([
+      "assembly",
+      "shear",
+      "again",
+    ]);
+    expect(withStarts(commands, "shear")).toEqual(["assembly", "shear"]);
+    expect(withStarts(commands, "fresh")).toEqual(["fresh"]);
+    expect(withStarts(commands, "none")).toEqual([]);
   });
 });
 
