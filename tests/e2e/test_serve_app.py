@@ -377,10 +377,11 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     text = panel.inner_text()
     assert "cycle:" in text and "twist:" not in text, text
 
-    # twist again: from the end of cycle, kept from the runs before (#576)
+    # twist again: from the end of cycle, kept from the runs before (#576); the app
+    # asks for the kept jobs a moment after a run, the open menu follows
     page.get_by_role("button", name="Solve a job", exact=True).click()
     menu = page.get_by_role("menu", name="Solve a job")
-    assert "From the kept end of cycle" in menu.inner_text()
+    menu.get_by_text("From the kept end of cycle").wait_for(timeout=30_000)
     menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
     panel.get_by_text("Solving twist", exact=True).wait_for(timeout=60_000)
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
