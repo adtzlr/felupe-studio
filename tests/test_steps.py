@@ -15,7 +15,7 @@ import pytest
 
 from felupe_studio._helpers import BoundarySwitch, pick
 from felupe_studio.codegen import codegen, object_lines
-from felupe_studio.commands import errors, notes
+from felupe_studio.commands import SCHEMA_VERSION, errors, notes
 
 # a tight tolerance, to compare the script with FElupe called directly
 TOL = 1e-10
@@ -544,6 +544,60 @@ def test_a_state_leaves_out_what_the_next_assembly_computes_again():
     left = {k: v for k, v in vars(copied).items() if v is not None}
     assert set(left) <= {"statevars", "_statevars"}
     assert copied.statevars.nbytes < 0.05 * results.elasticity[0].nbytes
+
+
+def test_a_lean_state_of_a_nearly_incompressible_body():
+    # the state of a u-p-J section shares the deformation gradient with the results
+    # that a state leaves out (#576): two jobs from the end of the same job agree
+    from felupe_studio import runner
+
+    def command(kind, **fields):
+        return {"command": kind, **fields}
+
+    ramp = lambda start, end: {  # noqa: E731
+        "num": 2,
+        "items": [{"target": "pull", "start": start, "end": end}],
+    }
+    cube = {"a": [0, 0, 0], "b": [3, 1, 1], "n": [4, 2, 2]}
+    document = {
+        "version": SCHEMA_VERSION,
+        "commands": [
+            command("mesh.generate", name="bar", tool="Cube", parameters=cube),
+            command("cellset.from_file", name="cells", mesh="bar"),
+            command(
+                "material.add", name="rubber", model="NeoHooke", parameters={"mu": 1}
+            ),
+            command(
+                "section.add",
+                name="solid",
+                cellset="cells",
+                material="rubber",
+                formulation="u-p-J",
+                bulk=5000,
+            ),
+            command("pointset.add", name="start", select={"axis": "x", "value": 0}),
+            command("pointset.add", name="end", select={"axis": "x", "value": 3}),
+            command(
+                "boundary.add",
+                name="fixed",
+                pointset="start",
+                constrained=["x", "y", "z"],
+            ),
+            command("boundary.add", name="pull", pointset="end", constrained=["x"]),
+            command("step.add", name="tension", ramp=ramp(0, 0.3)),
+            command("step.add", name="further", ramp=ramp(0.3, 0.6)),
+            command("job.add", name="first", steps=["tension"], curve="pull"),
+            command(
+                "job.add", name="second", start="first", steps=["further"], curve="pull"
+            ),
+            command(
+                "job.add", name="third", start="first", steps=["further"], curve="pull"
+            ),
+        ],
+    }
+    ran = runner.run(document, lambda event: None)
+    np.testing.assert_array_equal(ran["third"]["y"], ran["second"]["y"])
+    assert ran["second"]["y"][-1][0] > ran["first"]["y"][-1][0] > 0
 
 
 def test_a_job_with_the_jobs_that_it_starts_from():

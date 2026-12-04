@@ -776,9 +776,17 @@ def state_of(namespace, exclude=()):
         objects[name] = value
         if isinstance(value, (fem.Mesh, fem.MeshContainer, fem.Region)):
             shared[id(value)] = value
-    # a copy of the results has None instead of what is computed again
-    memo = {id(getattr(r, name)): None for r, name in recomputed_results(objects)}
-    return copy.deepcopy(objects, {**memo, **shared}), shared
+    # the copy has None instead of what is computed again; the objects keep theirs,
+    # also where they are shared, e.g. the deformation gradient of the state of a
+    # nearly incompressible solid body, which is a part of the state
+    dropped = [(r, name, getattr(r, name)) for r, name in recomputed_results(objects)]
+    for results, name, _ in dropped:
+        setattr(results, name, None)
+    try:
+        return copy.deepcopy(objects, dict(shared)), shared
+    finally:
+        for results, name, value in dropped:
+            setattr(results, name, value)
 
 
 def restored(state, exclude=()):
