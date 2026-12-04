@@ -815,6 +815,10 @@ def capture_phone(context, url, out, theme="dark"):
     more.click()
     show(page, "Curve", True)
     more.click()
+    # the tip of the long press is not the subject of the picture
+    tip = page.get_by_role("note", name="Tip")
+    if tip.count():
+        tip.get_by_role("button").click()
     # the view is smaller with the curve below it: Fit
     page.get_by_role("toolbar", name="View").get_by_role("button", name="Fit").click()
     page.wait_for_timeout(1500)
