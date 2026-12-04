@@ -12,6 +12,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Changed
 
+- **A lean state of a model** (#576, after #572): the copy of the model that a job starts from leaves out the results that the next assembly computes again, i.e. the stresses, the elasticity tensors and the stiffness matrices of the solid bodies, the contacts and the loads (but those of the bodies of a rigid contact, which takes its penalty from them). A state of a model of hexahedrons needs about the size of its fields and state variables instead of about 20 KB per cell, e.g. about 10 MB instead of about 2 GB for 100 000 cells with the Mullins effect, also in the exported script (`recomputed_results()` of `state_of()`; the name is reserved). The results are the same.
 - **Schema version 4** (#572): a job without `start` starts from the undeformed model. A project of an earlier version is migrated when it is opened: every job but the first starts from the end of the job before it, so it runs as before. A project of v0.16 does not open in v0.15 (*Please update FElupe Studio*). The names `state_of`, `restored` and `states` are reserved for the script.
 
 ## [0.15.0] - 2026-12-03

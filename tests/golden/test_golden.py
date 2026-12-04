@@ -24,6 +24,7 @@ import numpy as np
 import pytest
 
 from felupe_studio import codegen
+from felupe_studio._helpers import recomputed_results
 from felupe_studio.analysis import analysis_of
 from felupe_studio.capabilities import capabilities
 from felupe_studio.codegen import TOL
@@ -173,7 +174,12 @@ def test_results(case, tmp_path, monkeypatch, request):
     if request.config.getoption("--update-golden"):
         expected.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
 
-    reference = json.loads(expected.read_text(encoding="utf-8"))
+    like_the_reference(case, results)
+
+
+def like_the_reference(case, results):
+    """Compare the curves of a case with those of its ``results.json``."""
+    reference = json.loads((HERE / case / "results.json").read_text(encoding="utf-8"))
     assert results["jobs"].keys() == reference["jobs"].keys()
     document = load(case)
     rtol, atol = (1e-6 if single_precision(document) else RTOL), ATOL
@@ -190,6 +196,29 @@ def test_results(case, tmp_path, monkeypatch, request):
                 err_msg=f"{case}: {name} {key} (reference: FElupe "
                 f"{reference['felupe']})",
             )
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_a_lean_state_at_every_substep(case, tmp_path, monkeypatch):
+    # a lean state (#576): without the results that the next assembly computes
+    # again, before every substep, the curves are those of the case
+    needs_pardiso(load(case))
+    evaluate_states = fem.Step.generate_states
+
+    def lean(items):
+        for results, name in recomputed_results(
+            {str(i): item for i, item in enumerate(items)}
+        ):
+            setattr(results, name, None)
+
+    def generate_states(self, *args, **kwargs):
+        lean(self.items)
+        for state in evaluate_states(self, *args, **kwargs):
+            yield state
+            lean(self.items)
+
+    monkeypatch.setattr(fem.Step, "generate_states", generate_states)
+    like_the_reference(case, evaluate(case, tmp_path, monkeypatch))
 
 
 def test_same_body_gives_same_curve():
