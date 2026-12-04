@@ -23,8 +23,8 @@ def test_script_of_a_contact_with_a_plane():
     doc = document()
     assert errors(doc) == []
     script = codegen(doc)
-    # the stiffness for the penalties, before the contacts
-    assert "for solid in [solid_body]:\n    solid.assemble.matrix()" in script
+    # FElupe 12.2 assembles the solid bodies for the penalties with their own fields
+    assert "solid.assemble.matrix()" not in script
     assert (
         "touch = fem.ContactRigidPlane(\n"
         "    field,\n"

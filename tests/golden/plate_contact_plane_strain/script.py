@@ -157,12 +157,6 @@ boundaries = {
     "guide": fem.Boundary(field[0], mask=wall, skip=(1, 0)),
 }
 
-# the stiffness of the solid bodies for the penalties of the contacts: without it,
-# a contact would assemble them with its field, which has the vertices of the
-# control points
-for solid in [solid_body]:
-    solid.assemble.matrix()
-
 # contacts with rigid surfaces (#220): the points of a point set (of the sections)
 # or of a face set
 touch = fem.ContactRigidPlane(

@@ -234,22 +234,14 @@ def cylindricals(context):
 
 
 def contacts(context):
-    """The part of the contacts with rigid surfaces, after the stiffness of the solid
-    bodies for their penalties."""
-    if not context.get("contact.add"):
-        return []
-    return [
-        "\n# the stiffness of the solid bodies for the penalties of the contacts: "
-        "without it,\n# a contact would assemble them with its field, which has the "
-        "vertices of the\n# control points",
-        f"for solid in {List(context.solids)}:",
-        "    solid.assemble.matrix()",
-        *context.emit(
-            CONTACTS,
-            "# contacts with rigid surfaces (#220): the points of a point set (of the "
-            "sections)\n# or of a face set",
-        ),
-    ]
+    """The part of the contacts with rigid surfaces. The penalties are factors of the
+    initial stiffness of the solid bodies, which FElupe 12.2 assembles with their own
+    fields at the first evaluation of a contact and keeps for the whole analysis."""
+    return context.emit(
+        CONTACTS,
+        "# contacts with rigid surfaces (#220): the points of a point set (of the "
+        "sections)\n# or of a face set",
+    )
 
 
 def bodycontacts(context):
