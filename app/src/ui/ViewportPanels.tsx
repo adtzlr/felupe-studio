@@ -17,6 +17,7 @@ import { CutControls } from "./CutControls";
 import { NodesButton } from "./NodesButton";
 import { useScrollEdges } from "./useScrollEdges";
 import { inertiaSetting, useInertia } from "./InertiaButton";
+import { TurnButton, turnAxis, turnAxisSection } from "./TurnButton";
 import { perspectiveSetting, usePerspective } from "./PerspectiveButton";
 import { CameraMenu, FitButton, ViewsMenu } from "./ViewTools";
 import type { Node3, Picking } from "./usePicking";
@@ -60,6 +61,8 @@ interface ToolbarProps {
   viewer: { current: Viewer | null };
   nodesShown: boolean;
   onToggleNodes: () => void;
+  /** The view turns (#585). */
+  turning: boolean;
   colorBy: ColorBy;
   onColorBy: (colorBy: ColorBy) => void;
   /** The cut of the view (#395), if the app offers it. */
@@ -71,23 +74,27 @@ export function ViewToolbar({
   viewer,
   nodesShown,
   onToggleNodes,
+  turning,
   colorBy,
   onColorBy,
   cut,
 }: ToolbarProps) {
   const [perspective, togglePerspective] = usePerspective();
   const [inertia, toggleInertia] = useInertia();
+  const [axis, chooseAxis] = turnAxis.use();
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
       {/* Fit, the views and the camera, then the parts of the view (#530) */}
       <FitButton viewer={viewer} />
       <ViewsMenu viewer={viewer} />
+      <TurnButton viewer={viewer} turning={turning} />
       <CameraMenu
         settings={[
           perspectiveSetting(perspective, togglePerspective),
           inertiaSetting(inertia, toggleInertia),
         ]}
+        more={[turnAxisSection(axis, chooseAxis)]}
       />
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodesShown} onToggle={onToggleNodes} />

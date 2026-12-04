@@ -40,7 +40,8 @@ import { snapshot } from "./snapshot";
 import { LabelLayer, type ViewLabel } from "./labels";
 import { VIEW_COLORS, type ViewColors } from "./palette";
 import { renderScalarBar } from "./scalarbar";
-import { Inertia } from "./inertia";
+import { Inertia, reducedMotion } from "./inertia";
+import { Turntable, type TurnAxis } from "./turntable";
 
 export type CreateViewer = typeof createViewer;
 
@@ -246,6 +247,8 @@ export class Viewer {
   private planar = false;
   /** The camera goes on after a drag and slows down (#513). */
   private inertia: Inertia;
+  /** The camera turns slowly about an axis until it is stopped (#585). */
+  private turntable: Turntable;
 
   constructor(element: HTMLElement, create: CreateViewer = createViewer) {
     this.handle = create(element, buildScene({ meshes: [] }), {
@@ -253,6 +256,7 @@ export class Viewer {
     });
     const root = this.handle.root;
     this.inertia = new Inertia(this.handle, root);
+    this.turntable = new Turntable(this.handle);
     this.labels = new LabelLayer(
       root,
       (point, width, height) => this.project(point, width, height),
@@ -624,9 +628,39 @@ export class Viewer {
     );
   }
 
+  /**
+   * Turn the camera slowly about an axis through the center of the view (#585):
+   * the vertical of the view, or an axis of the model, which is first made
+   * vertical. A press in the view, a view of *Views* and *Fit* stop it.
+   */
+  turn(axis: TurnAxis): void {
+    this.inertia.stop();
+    this.flush();
+    this.turntable.start(axis);
+  }
+
+  /**
+   * Stop the turn of the camera, if it turns: with *Inertia* on, it slows down to
+   * rest (`smooth`, the default), else at once, like a drag stops with the pointer.
+   */
+  stopTurn(smooth = true): void {
+    this.turntable.stop(smooth && this.inertia.on && !reducedMotion());
+  }
+
+  /** Whether the camera turns (#585). */
+  get turning(): boolean {
+    return this.turntable.turning;
+  }
+
+  /** Listen to the starts and the stops of the turn; returns the unsubscribe. */
+  onTurn(listener: (turning: boolean) => void): () => void {
+    return this.turntable.onChange(listener);
+  }
+
   /** Look at the model from a preset direction, fitted into the view. */
   setView(view: CameraView): void {
     this.inertia.stop();
+    this.turntable.stop();
     this.flush();
     // "iso" is the default view of the scene, in which the viewer opens (onto the
     // xy-plane for a 2D model), not the isometric view of the vendored viewer
@@ -638,6 +672,7 @@ export class Viewer {
   /** Fit the model into the view and keep the direction. */
   fit(): void {
     this.inertia.stop();
+    this.turntable.stop();
     this.flush();
     this.handle.setView?.(null);
     this.projection(true);
@@ -712,6 +747,7 @@ export class Viewer {
 
   dispose(): void {
     this.inertia.dispose();
+    this.turntable.dispose();
     this.cancelPress();
     this.labels.dispose();
     this.handle.dispose();

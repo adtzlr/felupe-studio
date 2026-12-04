@@ -56,3 +56,60 @@ export function createSetting(name: string, initial: boolean): Setting {
     set,
   };
 }
+
+export interface Choice<T extends string> {
+  /** The chosen value and its setter. */
+  use(): [T, (value: T) => void];
+  /** The chosen value now, e.g. for a key outside of a component. */
+  get(): T;
+  /** Forget the value of the page, e.g. in tests: the next use reads the browser. */
+  reset(): void;
+}
+
+/**
+ * A choice of one of `values`, kept under the key `name` of the browser (with the
+ * prefix of the brand), e.g. the axis of the turntable (#585). `initial` is the
+ * value if nothing valid is kept.
+ */
+export function createChoice<T extends string>(
+  name: string,
+  values: readonly T[],
+  initial: T,
+): Choice<T> {
+  let current: T | undefined;
+  const listeners = new Set<(value: T) => void>();
+
+  const load = (): T => {
+    try {
+      const value = localStorage.getItem(storageKey(name));
+      return values.includes(value as T) ? (value as T) : initial;
+    } catch {
+      return initial;
+    }
+  };
+  const set = (value: T) => {
+    current = value;
+    try {
+      localStorage.setItem(storageKey(name), value);
+    } catch {
+      // e.g. storage disabled: the choice lasts for the session
+    }
+    listeners.forEach((listener) => listener(value));
+  };
+
+  return {
+    use() {
+      const [value, setValue] = useState(() => (current ??= load()));
+      useEffect(() => {
+        listeners.add(setValue);
+        setValue(current ?? initial);
+        return () => void listeners.delete(setValue);
+      }, []);
+      return [value, set];
+    },
+    get: () => (current ??= load()),
+    reset() {
+      current = undefined;
+    },
+  };
+}

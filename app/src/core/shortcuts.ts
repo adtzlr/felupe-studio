@@ -39,6 +39,7 @@ export type ShortcutId =
   | "view-xz"
   | "view-yz"
   | "nodes"
+  | "turn"
   | "constraints"
   | "substep-previous"
   | "substep-next"
@@ -123,6 +124,11 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { id: "view-xz", keys: [["3"]], action: "View onto the xz-plane" },
       { id: "view-yz", keys: [["4"]], action: "View onto the yz-plane" },
       { id: "nodes", keys: [["N"]], action: "Show or hide the nodes" },
+      {
+        id: "turn",
+        keys: [["T"]],
+        action: "Turn the model slowly, or stop it (also Esc)",
+      },
       { keys: [["Drag"]], action: "Rotate" },
       { keys: [["Shift", "Drag"], ["Right drag"]], action: "Pan" },
       { keys: [["Scroll"]], action: "Zoom" },

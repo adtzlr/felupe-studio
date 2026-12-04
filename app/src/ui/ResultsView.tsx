@@ -23,6 +23,12 @@ import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
 import { fitFramesSetting, useFitFrames } from "./FitFramesButton";
 import { inertiaSetting, useInertia } from "./InertiaButton";
+import {
+  TurnButton,
+  turnAxis,
+  turnAxisSection,
+  useTurning,
+} from "./TurnButton";
 import { perspectiveSetting, usePerspective } from "./PerspectiveButton";
 import { CameraMenu, FitButton, ToggleButton, ViewsMenu } from "./ViewTools";
 import { NodesButton, useShowNodes } from "./NodesButton";
@@ -186,6 +192,7 @@ type Toggle = readonly [boolean, () => void];
 /** Fit, the views, the camera, and the toggles of the parts of the results. */
 function ResultsToolbar({
   viewer,
+  turning,
   nodes,
   edges,
   constraints,
@@ -194,6 +201,8 @@ function ResultsToolbar({
   cut,
 }: {
   viewer: { current: Viewer | null };
+  /** The view turns (#585). */
+  turning: boolean;
   nodes: Toggle;
   edges: Toggle;
   /** The constraints and the control points, if the model has them (#335). */
@@ -208,18 +217,21 @@ function ResultsToolbar({
   const [perspective, togglePerspective] = usePerspective();
   const [fitFrames, toggleFitFrames] = useFitFrames();
   const [inertia, toggleInertia] = useInertia();
+  const [axis, chooseAxis] = turnAxis.use();
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
       {/* Fit, the views and the camera, then the parts of the view as icons (#530) */}
       <FitButton viewer={viewer} />
       <ViewsMenu viewer={viewer} />
+      <TurnButton viewer={viewer} turning={turning} />
       <CameraMenu
         settings={[
           perspectiveSetting(perspective, togglePerspective),
           fitFramesSetting(fitFrames, toggleFitFrames),
           inertiaSetting(inertia, toggleInertia),
         ]}
+        more={[turnAxisSection(axis, chooseAxis)]}
       />
       <span class="toolbar-separator" aria-hidden="true" />
       <NodesButton pressed={nodes[0]} onToggle={nodes[1]} />
@@ -404,6 +416,8 @@ export function ResultsView({
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   useViewKeys(active, viewer, toggleNodes, constraints.toggle?.[1]);
+  // the turntable of the view (#585), also while the substeps play
+  const turn = useTurning(viewer, active);
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
   }
@@ -461,6 +475,7 @@ export function ResultsView({
       viewer.current.setPerspective(perspective);
       viewer.current.setFitFrames(fitFrames);
       viewer.current.setInertia(inertia);
+      turn.watch(viewer.current);
       setAvailable(viewer.current.available);
     }
     drawResults(viewer.current, {
@@ -528,6 +543,7 @@ export function ResultsView({
       {shown && available && (
         <ResultsToolbar
           viewer={viewer}
+          turning={turn.turning}
           nodes={[nodesShown, toggleNodes]}
           edges={[edgesShown, () => setEdgesShown(!edgesShown)]}
           constraints={constraints.toggle}

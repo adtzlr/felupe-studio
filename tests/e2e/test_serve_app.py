@@ -474,6 +474,50 @@ def test_a_light_picture_of_the_view(url, page):
     assert page.errors == []
 
 
+def test_the_turntable_of_the_views(url, page):
+    """The button Turn of the toolbars turns the view slowly until it is pressed
+    again (#585), in the Model and in the Results view, and then it slows down to
+    rest; T and Esc do the same."""
+    page.context.add_init_script(RECORD_SAVES)
+    page.goto(url)
+    open_block(page)
+
+    def picture():
+        _, data = saved(page, lambda: export(page, "Picture of the view"))
+        return base64.b64encode(data).decode()
+
+    def turns(view):
+        turn = view.get_by_role("button", name="Turn", exact=True)
+        turn.click()
+        assert turn.get_attribute("aria-pressed") == "true"
+        first = picture()
+        page.wait_for_timeout(500)
+        assert page.evaluate(DIFFERENT, [first, picture()]) > 100
+        turn.click()
+        assert turn.get_attribute("aria-pressed") == "false"
+        # with Inertia on, it slows down to rest within a second
+        slowing = picture()
+        page.wait_for_timeout(1200)
+        still = picture()
+        assert page.evaluate(DIFFERENT, [slowing, still]) > 0
+        page.wait_for_timeout(500)
+        assert page.evaluate(DIFFERENT, [still, picture()]) == 0
+        # T turns, Esc stops
+        page.locator("body").press("t")
+        assert turn.get_attribute("aria-pressed") == "true"
+        page.locator("body").press("Escape")
+        assert turn.get_attribute("aria-pressed") == "false"
+
+    turns(page.get_by_role("main", name="Viewport"))
+    page.get_by_role("button", name="Solve", exact=True).click()
+    shown = page.get_by_role("button", name="Show results")
+    shown.wait_for(timeout=120_000)
+    shown.click()
+    page.locator(".app-scalar-bar .fv-bar-title:visible").wait_for(timeout=60_000)
+    turns(page.get_by_role("main", name="Results"))
+    assert page.errors == []
+
+
 # the rows of the app and the viewport in the window, and whether the page scrolls
 def open_block(page):
     """Open the sample *Hyperelastic block with a rigid plate*, ready to solve."""
