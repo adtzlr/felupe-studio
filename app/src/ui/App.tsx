@@ -10,6 +10,7 @@ import {
   inspectMaterials,
   makeMeshes,
   MeshFiles,
+  orientationNotes,
 } from "../core/meshfiles";
 import { notes as modelNotes } from "../core/validate";
 import type { Sample } from "../core/samples";
@@ -205,21 +206,25 @@ export function App({
   // notes about the mesh files, about face sets on cells without faces (#142), about
   // sections of cells that their formulation does not take (#420), about contacts
   // between bodies of cells without a contact surface (#462), about repeated
-  // symmetry planes (#186) and about curves that are off in a step (#393); the
-  // last two do not block Solve
+  // symmetry planes (#186), about curves that are off in a step (#393) and about
+  // the reversed and distorted cells of sections (#594); the symmetry planes, the
+  // curves and the reversed cells do not block Solve
   const meshNotes = fileNotes(store.commands, files);
   const faceNotes = faceSetNotes(store.commands, files);
   const cellNotes = formulationNotes(store.commands, files);
   const surfaceNotes = contactNotes(store.commands, files);
+  const orientations = orientationNotes(store.commands, files);
   const notes = new Map([
     ...meshNotes,
     ...faceNotes,
     ...cellNotes,
     ...surfaceNotes,
   ]);
-  for (const note of modelNotes(store.resolved)) {
-    notes.set(note.name, [...(notes.get(note.name) ?? []), note.message]);
-  }
+  const add = (name: string, messages: readonly string[]) =>
+    notes.set(name, [...(notes.get(name) ?? []), ...messages]);
+  for (const [name, messages] of orientations.issues) add(name, messages);
+  for (const [name, messages] of orientations.notes) add(name, messages);
+  for (const note of modelNotes(store.resolved)) add(note.name, [note.message]);
   const [tab, setTab] = useState("mesh");
   // narrow windows show the browser and the properties as drawers (#131)
   const narrow = useMedia(NARROW);
@@ -259,10 +264,15 @@ export function App({
   const blocker = solveBlocker({
     commands: store.commands,
     // a face set on cells without faces (#142), a section of cells that its
-    // formulation does not take (#420) and a contact between bodies of cells
-    // without a contact surface (#462) are issues of the model
+    // formulation does not take (#420), a contact between bodies of cells without a
+    // contact surface (#462) and a section of distorted cells (#594) are issues of
+    // the model
     issues:
-      store.issues.length + faceNotes.size + cellNotes.size + surfaceNotes.size,
+      store.issues.length +
+      faceNotes.size +
+      cellNotes.size +
+      surfaceNotes.size +
+      orientations.issues.size,
     notes: meshNotes.size,
     runtime: runtime.state,
   });

@@ -44,7 +44,6 @@ if sheets == 0:
 pytestmark = [
     pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning"),
     pytest.mark.filterwarnings("ignore:divide by zero encountered:RuntimeWarning"),
-    pytest.mark.filterwarnings("ignore:Negative volumes for cells:UserWarning"),
 ]
 
 # a soft block 0 <= x, y, z <= 1 and a sheet of hexahedrons or tetrahedrons on top of
@@ -238,7 +237,9 @@ def test_the_volume_of_a_degenerate_cell_is_zero(cell_type):
             np.array([point[:dim]]), np.zeros((1, npoints), dtype=int), cell_type
         )
         assert cell_volumes(mesh).sum() == 0
-        assert cell_volumes(mixed_region(mesh).mesh).sum() == 0
+        # the region of a section without volume is not checked (#594)
+        region = mixed_region(mesh, check_volumes=False)
+        assert cell_volumes(region.mesh).sum() == 0
 
 
 @pytest.mark.parametrize(

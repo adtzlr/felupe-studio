@@ -23,6 +23,8 @@ import {
   meshStatus,
   scriptParameters,
   sectionCellType,
+  orientationNotes,
+  sectionOrientations,
   sectionsWithoutVolume,
   sectionVolume,
 } from "./meshfiles";
@@ -556,7 +558,8 @@ describe("sections without volume (#429)", () => {
           points: 8,
           solids: [
             item === "metal" && parameters.sheets === 0
-              ? solid(1, 0)
+              ? // a degenerate cell is distorted (#594)
+                { ...solid(1, 0), distorted: 1 }
               : solid(8, 1.5),
           ],
         },
@@ -568,6 +571,8 @@ describe("sections without volume (#429)", () => {
     expect(sectionVolume(sandwich, "soft", files)).toBe(1.5);
     expect(sectionVolume(sandwich, "metal", files)).toBe(0);
     expect(sectionsWithoutVolume(sandwich, files)).toEqual(new Set(["metal"]));
+    // its degenerate cell is no issue (#594)
+    expect(orientationNotes(sandwich, files).issues.size).toBe(0);
     // a parameter that gives the section a volume and takes it away again
     await make(sheets(1), files);
     expect(sectionVolume(sheets(1), "metal", files)).toBe(1.5);
@@ -609,6 +614,82 @@ describe("sections without volume (#429)", () => {
     expect(sectionVolume(commands, "section_soft", new MeshFiles())).toBe(
       undefined,
     );
+  });
+});
+
+describe("the reversed and distorted cells of the sections (#594)", () => {
+  /** Mesh files of two tags, with the reversed and distorted cells of each. */
+  async function oriented(
+    hard: { reversed: number; distorted: number },
+    soft: { reversed: number; distorted: number },
+  ) {
+    const files = new MeshFiles(async (name) => ({
+      info: {
+        file: name,
+        points: 8,
+        solids: [
+          {
+            cell_type: "hexahedron",
+            cells: 8,
+            volume: 1,
+            reversed: hard.reversed + soft.reversed,
+            distorted: hard.distorted + soft.distorted,
+            bounds: [
+              [0, 0, 0],
+              [1, 1, 1],
+            ],
+            tags: [
+              {
+                name: "material",
+                values: [
+                  { value: 1, cells: 4, volume: 0.5, ...hard },
+                  { value: 2, cells: 4, volume: 0.5, ...soft },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    }));
+    await files.add("specimen.vtu", new Uint8Array([1]));
+    return files;
+  }
+
+  it("are a note of reversed cells and an issue of distorted cells", async () => {
+    const files = await oriented(
+      { reversed: 4, distorted: 0 },
+      { reversed: 1, distorted: 2 },
+    );
+    expect(sectionOrientations(commands, "section_soft", files)).toEqual({
+      cells: 4,
+      reversed: 1,
+      distorted: 2,
+    });
+    const { issues, notes } = orientationNotes(commands, files);
+    expect(Object.fromEntries(notes)).toEqual({
+      section_hard: [
+        "4 of 4 cells of 'section_hard' are reversed (negative volume): their points are reordered when the model is solved.",
+      ],
+      section_soft: [
+        "1 of 4 cells of 'section_soft' are reversed (negative volume): their points are reordered when the model is solved.",
+      ],
+    });
+    expect(Object.fromEntries(issues)).toEqual({
+      section_soft: [
+        "2 of 4 cells of 'section_soft' are distorted (negative or zero volume at some of their points): no reordering of their points fixes them. Correct the mesh.",
+      ],
+    });
+  });
+
+  it("are nothing of consistent cells, or without the mesh file", async () => {
+    const files = await oriented(
+      { reversed: 0, distorted: 0 },
+      { reversed: 0, distorted: 0 },
+    );
+    const { issues, notes } = orientationNotes(commands, files);
+    expect(issues.size + notes.size).toBe(0);
+    const unknown = orientationNotes(commands, new MeshFiles());
+    expect(unknown.issues.size + unknown.notes.size).toBe(0);
   });
 });
 

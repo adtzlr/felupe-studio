@@ -448,7 +448,12 @@ def _point_region(section):
         if mesh.cell_type in LINEAR:
             cell_type, corners, Region, functions = LINEAR[mesh.cell_type]
             linear = fem.Mesh(mesh.points, mesh.cells[:, :corners], cell_type)
-            region = Region(linear, quadrature=region.quadrature)
+            # without the check of the volumes of a section without volume (#429)
+            region = Region(
+                linear,
+                quadrature=region.quadrature,
+                check_volumes=region.check_volumes,
+            )
         regions[section] = region, functions
     return regions[section]
 

@@ -21,6 +21,7 @@ import json
 import sys
 import time
 import warnings
+from pathlib import Path
 
 import felupe as fem
 import numpy as np
@@ -94,22 +95,34 @@ def load_tensortrax():
     importlib.reload(fem)
 
 
+def reported(warning):
+    """Whether a warning is reported as an event ``warning`` of a run: a warning of
+    felupe-contact (#462), and a ``UserWarning`` of FElupe or of the script, e.g.
+    of the reversed cells of a cell set whose points are reordered (#594)."""
+    parts = Path(warning.filename).parts
+    if "felupe_contact" in parts:
+        return True
+    model = warning.filename == "model.py" or "felupe" in parts
+    return model and issubclass(warning.category, UserWarning)
+
+
 @contextlib.contextmanager
-def contact_warnings(report):
-    """Report the warnings of felupe-contact (#462) as events ``warning`` of a run,
-    once each, e.g. that no contact will be detected or of self-contact in the
-    undeformed configuration. Other warnings are warned as before."""
+def model_warnings(report):
+    """Report the warnings of felupe-contact (#462) and the user warnings of FElupe
+    and of the script (#594) as events ``warning`` of a run, once each, e.g. that no
+    contact will be detected, of self-contact in the undeformed configuration or of
+    reversed cells. Other warnings are warned as before."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         yield
-    reported = set()
+    reported_ = set()
     for warning in caught:
-        if "felupe_contact" not in warning.filename:
+        if not reported(warning):
             warnings.warn_explicit(
                 warning.message, warning.category, warning.filename, warning.lineno
             )
-        elif str(warning.message) not in reported:
-            reported.add(str(warning.message))
+        elif str(warning.message) not in reported_:
+            reported_.add(str(warning.message))
             report({"event": "warning", "message": str(warning.message)})
 
 
@@ -553,8 +566,9 @@ def run(
     # the runs of the scripts of meshes that the view made are the meshes of the model
     # (#492); the exported script has a run of its own
     namespace = {"__name__": "felupe_studio_model", "SCRIPT_RUNS": SCRIPT_RUNS}
-    # the contacts between bodies warn when they are made (#462)
-    with contact_warnings(report):
+    # the contacts between bodies warn when they are made (#462), and the cell sets
+    # of reversed cells (#594)
+    with model_warnings(report):
         exec(compile(script, "model.py", "exec"), namespace)
     LAST.clear()
     LAST.update(namespace)
@@ -643,7 +657,7 @@ def run(
         solver = solver_source(commands[name])
         if solver is not None:
             options["solver"] = eval(solver, namespace)  # noqa: S307
-        with contact_warnings(report):
+        with model_warnings(report):
             job.evaluate(x0=namespace["field"], verbose=False, **options)
         result = {
             "substeps": sum(substeps[name]),

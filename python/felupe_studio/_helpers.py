@@ -90,6 +90,32 @@ def volume_cells(mesh, tag=None, cell_type=None, scale=1.0, dim=3):
     return solid
 
 
+def oriented(mesh, name):
+    """Return the cells of a cell set with positive volumes (#594): a copy of the mesh
+    with the points of its reversed cells reordered by ``mesh.orient_cells()``, i.e.
+    of the cells with negative volumes at all of their quadrature points, e.g. of a
+    mesh file with clockwise cells. A warning names their number. Distorted cells,
+    with negative or zero volumes at some of their quadrature points, raise a
+    ``fem.NegativeVolumeError``: no reordering fixes them. The points, the order and
+    the tags of the cells are kept. The cells of a section without volume (#429),
+    all points of each cell one point, are not changed."""
+    import warnings
+
+    try:
+        mesh, flipped = mesh.orient_cells(return_mask=True)
+    except fem.NegativeVolumeError as error:
+        if not np.ptp(np.asarray(mesh.points)[mesh.cells], axis=1).any():
+            return mesh
+        raise fem.NegativeVolumeError(f"Cell set '{name}': {error}") from error
+    if np.any(flipped):
+        warnings.warn(
+            f"{np.sum(flipped)} of {len(flipped)} cells of the cell set '{name}' were "
+            "reversed (negative volume): their points are reordered.",
+            stacklevel=2,
+        )
+    return mesh
+
+
 def single_point(mask, name):
     """Return the index of the only point of a mask, e.g. of a center point. A mask
     of another number of points raises a ``ValueError``."""
@@ -119,10 +145,10 @@ def points_at(points, coordinates, atol=1e-8):
 
 
 # --- embedded in generated scripts with mixed fields ---
-def mixed_region(mesh):
+def mixed_region(mesh, **kwargs):
     """Return the region of the mixed fields (u-p-J) of a mesh. Linear tetrahedra and
     triangles get a bubble point in every cell (MINI element), the dual fields are
-    linear.
+    linear. The keyword arguments are those of the region, e.g. ``check_volumes``.
 
     Only the points of the cells are kept: the dual fields of tetrahedra are fields of
     the points, and a point of another section would be a free degree of freedom
@@ -131,11 +157,11 @@ def mixed_region(mesh):
     mesh = fem.Mesh(mesh.points[used], cells.reshape(mesh.cells.shape), mesh.cell_type)
     if mesh.cell_type == "tetra":
         bubble = fem.mesh.add_midpoints_volumes(mesh, cell_type_new="tetra5")
-        return fem.RegionTetraMINI(bubble)
+        return fem.RegionTetraMINI(bubble, **kwargs)
     if mesh.cell_type == "triangle":
         bubble = fem.mesh.add_midpoints_faces(mesh, cell_type_new="triangle4")
-        return fem.RegionTriangleMINI(bubble)
-    return REGIONS[mesh.cell_type](mesh)
+        return fem.RegionTriangleMINI(bubble, **kwargs)
+    return REGIONS[mesh.cell_type](mesh, **kwargs)
 
 
 # --- embedded in generated scripts with automatic u-p-J sections ---
@@ -180,18 +206,19 @@ def nearly_incompressible(umat, field, bulk, volumetric="volume-ratio"):
 CONDENSED = ("hexahedron", "hexahedron20", "hexahedron27", "quad", "quad8", "quad9")
 
 
-def condensed_region(mesh):
+def condensed_region(mesh, **kwargs):
     """Return the region of a mesh of hexahedrons or quads, linear or quadratic, of a
     section condensed per cell (u-p-J-condensed, #420): its solid body
     ``fem.SolidBodyNearlyIncompressible`` condenses the constant pressure and volume
     ratio of every cell. Other cells raise a ``ValueError``: a constant pressure of
-    tetrahedrons and triangles would lock."""
+    tetrahedrons and triangles would lock. The keyword arguments are those of the
+    region, e.g. ``check_volumes``."""
     if mesh.cell_type not in CONDENSED:
         raise ValueError(
             "Condensed per cell (u-p-J-condensed) takes hexahedrons and quads, not "
             f"{mesh.cell_type} cells. Use 'u-p-J' or 'u-p-J-mixed'."
         )
-    return REGIONS[mesh.cell_type](mesh)
+    return REGIONS[mesh.cell_type](mesh, **kwargs)
 
 
 # --- embedded in generated scripts with steps that leave out u-p-J sections ---
@@ -452,9 +479,11 @@ def cell_volumes(mesh):
 
 
 def has_volume(solid):
-    """Whether the cells of a solid body have a volume (#429): not a section of one
-    degenerate cell for an empty part (#418), whose forces and stiffness are NaN."""
-    return cell_volumes(solid.field[0].region.mesh).sum() != 0
+    """Whether the cells of a solid body, or of a mesh, have a volume (#429): not a
+    section of one degenerate cell for an empty part (#418), whose forces and
+    stiffness are NaN, and whose region is made with ``check_volumes=False`` (#594)."""
+    mesh = solid if isinstance(solid, fem.Mesh) else solid.field[0].region.mesh
+    return cell_volumes(mesh).sum() != 0
 
 
 def with_volume(*solids):

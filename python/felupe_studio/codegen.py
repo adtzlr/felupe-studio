@@ -317,6 +317,15 @@ class Context:
             lines.extend(emitters[command["command"]](self, command))
         return lines
 
+    def region_args(self, cellset):
+        """Return the arguments of the region of the cells of a cell set: of a script
+        with meshes of scripts also ``check_volumes``, which is False for a section
+        without volume (#429), whose degenerate cell has the volume zero (FElupe
+        raises for zero volumes, #594)."""
+        if self.volumes:
+            return [cellset, f"check_volumes=has_volume({cellset})"]
+        return [cellset]
+
     def container(self, name, region):
         """Return the line of a field container of a field of the displacements of a
         region."""

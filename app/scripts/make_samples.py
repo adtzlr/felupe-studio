@@ -926,7 +926,7 @@ def patch(start, end, edge):
     arc.update(points=radius * np.column_stack([np.cos(phi), np.sin(phi)]))
     outer = fem.mesh.Line(n=cells + 1)
     outer.update(points=edge(phi))
-    return fem.mesh.fill_between(arc, outer, n=cells + 1).flip()
+    return fem.mesh.fill_between(arc, outer, n=cells + 1)
 
 
 right = patch(

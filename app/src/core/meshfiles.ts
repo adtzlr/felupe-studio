@@ -35,6 +35,7 @@ import type {
   MeshInfo,
   MeshSource,
   MeshSurface,
+  Orientations,
   Signature,
   SourceMesh,
 } from "../worker/protocol";
@@ -750,6 +751,69 @@ export function formulationNotes(
     if (problem) notes.set(command.name, [problem]);
   }
   return notes;
+}
+
+/**
+ * The number of the cells of a section and of its reversed and distorted cells
+ * (#594), if its mesh is read or made: of all solid cells of its mesh, or of those
+ * of its tag value.
+ */
+export function sectionOrientations(
+  commands: readonly Command[],
+  section: string,
+  files: MeshFiles,
+): (Required<Orientations> & { cells: number }) | undefined {
+  const found = sectionSolid(commands, section, files);
+  if (!found) return undefined;
+  const { solid, set, mesh } = found;
+  // the cell tag of its mesh, also of a mesh made by tools (#438)
+  const tag = tagNames(commands).get(mesh.name);
+  const entry =
+    set.command === "cellset.from_file"
+      ? solid
+      : solid.tags
+          .find((t) => t.name === tag)
+          ?.values.find((v) => v.value === set.value);
+  if (!entry) return undefined;
+  return {
+    cells: entry.cells,
+    reversed: entry.reversed ?? 0,
+    distorted: entry.distorted ?? 0,
+  };
+}
+
+/**
+ * The orientations of the cells of the sections (#594), with the messages of
+ * `orientation_messages()` of felupe_studio.checks: `issues` of the distorted cells,
+ * negative or zero at some of their quadrature points, which no reordering of their
+ * points fixes, an issue of the model that blocks Solve like `formulationNotes()`;
+ * `notes` of the reversed cells, whose points the script reorders, which do not
+ * block Solve. A section without volume (#429) has neither.
+ */
+export function orientationNotes(
+  commands: readonly Command[],
+  files: MeshFiles,
+): { issues: Map<string, string[]>; notes: Map<string, string[]> } {
+  const issues = new Map<string, string[]>();
+  const notes = new Map<string, string[]>();
+  const withoutVolume = sectionsWithoutVolume(commands, files);
+  for (const command of commands) {
+    if (command.command !== "section.add" || withoutVolume.has(command.name))
+      continue;
+    const found = sectionOrientations(commands, command.name, files);
+    if (!found) continue;
+    const { cells, reversed, distorted } = found;
+    const name = command.name;
+    if (reversed)
+      notes.set(name, [
+        `${reversed} of ${cells} cells of '${name}' are reversed (negative volume): their points are reordered when the model is solved.`,
+      ]);
+    if (distorted)
+      issues.set(name, [
+        `${distorted} of ${cells} cells of '${name}' are distorted (negative or zero volume at some of their points): no reordering of their points fixes them. Correct the mesh.`,
+      ]);
+  }
+  return { issues, notes };
 }
 
 /**

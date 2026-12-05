@@ -84,12 +84,14 @@ def mesh_generate(context, mesh):
 
 
 def cellset(context, command):
-    """A cell set of a mesh: its cells of a tag, or all of them."""
+    """A cell set of a mesh: its cells of a tag, or all of them, with the points of
+    its reversed cells reordered (``oriented``, #594)."""
     m = command["mesh"]
     cells = f"{m}.cells"
     if command["command"] == "cellset.from_tag":
         cells += f"[{m}.tags == {command['value']!r}]"
-    return [call(command["name"], "fem.Mesh", [f"{m}.points", cells, f"{m}.cell_type"])]
+    mesh = Call("fem.Mesh", [f"{m}.points", cells, f"{m}.cell_type"])
+    return [call(command["name"], "oriented", [mesh, quote(command["name"])])]
 
 
 def material(context, mat):
@@ -139,7 +141,12 @@ def material_script(context, mat):
 def displacement_fields(context, cellset, region, field):
     """The region of a cell set and the field container of its displacements."""
     return [
-        call(region, f"REGIONS[{cellset}.cell_type]", [cellset], context.astype),
+        call(
+            region,
+            f"REGIONS[{cellset}.cell_type]",
+            context.region_args(cellset),
+            context.astype,
+        ),
         context.container(field, region),
     ]
 
@@ -150,7 +157,7 @@ def condensed_fields(context, cellset, region, field):
     of every cell (u-p-J-condensed, #420): ``condensed_region`` raises for other
     cells."""
     return [
-        call(region, "condensed_region", [cellset], context.astype),
+        call(region, "condensed_region", context.region_args(cellset), context.astype),
         context.container(field, region),
     ]
 
@@ -161,7 +168,7 @@ def mixed_fields(context, cellset, region, field):
     and triangles with a bubble point (MINI)."""
     flag = [context.mixed_flag] if context.mixed_flag else []
     return [
-        call(region, "mixed_region", [cellset], context.astype),
+        call(region, "mixed_region", context.region_args(cellset), context.astype),
         call(field, "fem.FieldsMixed", [region, "n=3", *flag, *context.dtype]),
     ]
 
@@ -172,7 +179,7 @@ def automatic_fields(context, cellset, region, field):
     and quads, whose pressure and volume ratio are condensed per cell (#226)."""
     flag = [context.mixed_flag] if context.mixed_flag else []
     return [
-        call(region, "mixed_region", [cellset], context.astype),
+        call(region, "mixed_region", context.region_args(cellset), context.astype),
         call(field, "mixed_field", [region, *flag, *context.dtype]),
     ]
 
@@ -387,7 +394,9 @@ SOLIDS = {"section.add": solid_body}
 
 def meshes(context):
     """The part of the meshes and their cell sets."""
-    return context.emit(MESHES, "# meshes") + context.emit(CELLSETS, "# cell sets")
+    return context.emit(MESHES, "# meshes") + context.emit(
+        CELLSETS, "# cell sets, with the points of their reversed cells reordered"
+    )
 
 
 def materials(context):
