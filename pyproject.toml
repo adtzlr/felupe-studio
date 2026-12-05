@@ -90,6 +90,10 @@ pattern = '!\[(.*?)\]\((?!https?://)(.*?)\)'
 replacement = '![\1](https://raw.githubusercontent.com/adtzlr/felupe-studio/main/\2)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = 'src="(?!https?://)(.*?)"'
+replacement = 'src="https://raw.githubusercontent.com/adtzlr/felupe-studio/main/\1"'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\((?!https?://|#)(.*?)\)'
 replacement = '](https://github.com/adtzlr/felupe-studio/blob/main/\1)'
 
