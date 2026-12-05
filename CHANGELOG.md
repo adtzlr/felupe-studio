@@ -4,6 +4,8 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-05
+
 Jobs that start from other jobs, a turntable of the views and more room for the view:
 - **Start from a job** (#572): a job starts from the undeformed model or from the end of an earlier job, with its displacements, the state variables of its materials and the values of its boundaries, so the jobs are a tree.
 - **Solve one job** (#574) with the jobs that it starts from, in the menu of *Solve*, and **kept start states** (#576): a job runs again from the kept end of the jobs that it starts from while they are unchanged.
@@ -13,6 +15,7 @@ Jobs that start from other jobs, a turntable of the views and more room for the 
 - **A checkbox *All* per group of a step** (#563): a step may leave out every load, constraint or boundary.
 - **FElupe 12.2.0**: constant penalties of a contact with a rigid surface, and the strain-based linear elastic model in single precision.
 - **The controls of the results stay in place** while the substeps play (#577).
+- **Documentation** (#591): a compact README, the guide and the pictures of this version.
 
 **Schema version 4** (#572): a project of v0.15 or before is migrated when it is opened, and every job but the first starts from the end of the job before it, so it runs as before. A project of v0.16 does not open in v0.15 (*Please update FElupe Studio*). The names `state_of`, `restored` and `states` are reserved for the script.
 
