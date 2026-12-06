@@ -166,6 +166,44 @@ describe("the app of a brand (ADR 0020)", () => {
     meta.remove();
   });
 
+  it("starts the contours in the color map of the brand (#596)", async () => {
+    document.getElementById("brand")!.textContent = JSON.stringify({
+      ...acme,
+      defaults: { ...acme.defaults, colormap: "viridis" },
+    });
+    const contour = await import("../core/contour");
+    const { ContourSettings } = await import("./ContourSettings");
+    const defaults = { ...contour.DEFAULT_CONTOUR, map: "viridis" };
+    expect(contour.defaultContour()).toEqual(defaults);
+    // without a choice in the browser, and for a stored value that is no color map
+    expect(contour.loadContour()).toEqual(defaults);
+    localStorage.setItem("acme.contour", '{"map": "jet", "bands": 8}');
+    expect(contour.loadContour()).toEqual({ ...defaults, bands: 8 });
+    // a choice replaces it
+    localStorage.setItem("acme.contour", '{"map": "turbo"}');
+    expect(contour.loadContour().map).toBe("turbo");
+    localStorage.removeItem("acme.contour");
+
+    // Defaults takes the color map of the brand
+    const onChange = vi.fn();
+    render(
+      <ContourSettings
+        settings={{ ...defaults, map: "coolwarm" }}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Contour settings" }));
+    const dialog = screen.getByRole("dialog", { name: "Contour settings" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Defaults" }));
+    expect(onChange).toHaveBeenLastCalledWith(defaults);
+  });
+
+  it("keeps turbo without a color map of the brand (#596)", async () => {
+    const contour = await import("../core/contour");
+    expect(contour.defaultContour()).toBe(contour.DEFAULT_CONTOUR);
+    expect(contour.DEFAULT_CONTOUR.map).toBe("turbo");
+  });
+
   it("loads Pyodide of the CDN, or its own copy (ADR 0020)", async () => {
     const { pyodideUrl } = await import("../pyodide");
     const base = "https://fem.acme.example/app/";

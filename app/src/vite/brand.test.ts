@@ -154,6 +154,13 @@ describe("a brand folder (ADR 0020)", () => {
     expect(() => readBrand(folder({ ...acme, accent: "yellow" }))).toThrow(
       "/accent: must match pattern",
     );
+    // a color map of the app (#596)
+    expect(() =>
+      readBrand(folder({ ...acme, defaults: { colormap: "jet" } })),
+    ).toThrow("/defaults/colormap: must be equal to one of the allowed values");
+    expect(
+      readBrand(folder({ ...acme, defaults: { colormap: "viridis" } })),
+    ).toBeTruthy();
     expect(() => readBrand(folder({ ...acme, storage: "ACME FEM" }))).toThrow(
       "/storage: must match pattern",
     );

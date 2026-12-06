@@ -18,6 +18,7 @@
   "samples": "samples",
   "pyodide": "self-hosted",
   "defaults": {
-    "theme": "light"
+    "theme": "light",
+    "colormap": "viridis"
   }
 }
