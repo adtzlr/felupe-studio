@@ -41,6 +41,8 @@ export interface Brand {
     units?: { length: "mm" | "m"; force: "N" | "kN" };
     /** The theme without a stored choice (#375); FElupe Studio is dark. */
     theme?: "dark" | "light" | "system";
+    /** The color map of the contours without a stored choice (#596); turbo. */
+    colormap?: "turbo" | "viridis" | "coolwarm" | "grayscale";
   };
 }
 

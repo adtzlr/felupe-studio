@@ -101,7 +101,11 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
   },
   "samples": "samples",
   "pyodide": "self-hosted",
-  "defaults": { "units": { "length": "mm", "force": "N" }, "theme": "light" }
+  "defaults": {
+    "units": { "length": "mm", "force": "N" },
+    "theme": "light",
+    "colormap": "viridis"
+  }
 }
 ```
 
@@ -125,6 +129,7 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
 | `pyodide` | | `cdn` (the default) or `self-hosted` ([below](#pyodide-cdn-or-self-hosted)). |
 | `defaults.units` | | The units of a new model (`mm` or `m`, `N` or `kN`). |
 | `defaults.theme` | | The theme of the app until a user chooses one in the header: `dark` (the default, like FElupe Studio), `light` or `system`, which follows the color scheme of the system or the browser. The manifest and the theme color of the page, e.g. of the bar of an installed app, have the colors of this theme (of the dark theme for `system`, as a manifest has one), and the app sets the theme color of the theme it shows. |
+| `defaults.colormap` | | The color map of the contours of the results until a user chooses one in the contour settings (#596): `turbo` (the default, like FElupe Studio), `viridis`, `coolwarm` (centered at zero) or `grayscale`. *Defaults* of the contour settings takes it too. |
 
 A brand inherits no identity of FElupe Studio: the name, the short name, the logo, the storage prefix and the links of help, issues and source have no defaults, so a missing link never sends the questions of your users to FElupe Studio. An invalid `brand.json` fails the build with a message that starts with *The brand of &lt;folder&gt;:*, e.g. *brand.json is invalid: /links: must have required property 'source'.*
 

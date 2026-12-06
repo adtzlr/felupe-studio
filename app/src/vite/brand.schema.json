@@ -136,6 +136,10 @@
         "theme": {
           "description": "The theme of the app without a choice in the browser (#375): dark (the default of FElupe Studio), light, or system, which follows the color scheme of the system or the browser. The choice in the header replaces it.",
           "enum": ["dark", "light", "system"]
+        },
+        "colormap": {
+          "description": "The color map of the contours of the results without a choice in the browser (#596): turbo (the default of FElupe Studio), viridis, coolwarm (centered at 0) or grayscale. The choice in the contour settings replaces it.",
+          "enum": ["turbo", "viridis", "coolwarm", "grayscale"]
         }
       }
     }

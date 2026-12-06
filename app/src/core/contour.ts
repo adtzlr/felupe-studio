@@ -3,7 +3,7 @@
 // and the values of the strains and the stresses at the cells or the points (#231).
 // The automatic range may come from chosen sections (#377), and the other sections
 // are then drawn with their contour, in one color or not at all (#396).
-import { storageKey } from "../brand";
+import { currentBrand, storageKey } from "../brand";
 import type {
   Quantity,
   ResultExtremes,
@@ -51,6 +51,17 @@ export const DEFAULT_CONTOUR: ContourSettings = {
   values: "cells",
   others: "contour",
 };
+
+/**
+ * The settings without a choice in the browser: those of FElupe Studio, with the
+ * color map of the brand (`defaults.colormap`, #596). *Defaults* takes them too.
+ */
+export function defaultContour(): ContourSettings {
+  const map = currentBrand()?.defaults?.colormap;
+  return COLOR_MAPS.some((m) => m.id === map)
+    ? { ...DEFAULT_CONTOUR, map: map as ColorMapId }
+    : DEFAULT_CONTOUR;
+}
 
 /** The numbers of bands that can be chosen, besides continuous (0). */
 export const BAND_COUNTS = [6, 8, 10, 12, 14, 16, 20] as const;
@@ -342,37 +353,38 @@ export function contourLook(
 
 const KEY = storageKey("contour");
 
-/** The settings kept in the browser, or the defaults. */
+/** The settings kept in the browser, or the defaults (of the brand, #596). */
 export function loadContour(storage?: Storage): ContourSettings {
+  const defaults = defaultContour();
   try {
     const text = (storage ?? localStorage).getItem(KEY);
-    if (!text) return DEFAULT_CONTOUR;
+    if (!text) return defaults;
     const value = JSON.parse(text) as Partial<ContourSettings>;
     const settings: ContourSettings = {
       map: COLOR_MAPS.some((m) => m.id === value.map)
         ? (value.map as ColorMapId)
-        : DEFAULT_CONTOUR.map,
+        : defaults.map,
       bands:
         value.bands === 0 ||
         BAND_COUNTS.includes(value.bands as (typeof BAND_COUNTS)[number])
           ? (value.bands as number)
-          : DEFAULT_CONTOUR.bands,
+          : defaults.bands,
       range: RANGE_MODES.some((r) => r.id === value.range)
         ? (value.range as RangeMode)
-        : DEFAULT_CONTOUR.range,
+        : defaults.range,
       values: VALUES_METHODS.some((m) => m.id === value.values)
         ? (value.values as ValuesMethod)
-        : DEFAULT_CONTOUR.values,
+        : defaults.values,
       others: OTHERS_MODES.some((m) => m.id === value.others)
         ? (value.others as OthersMode)
-        : DEFAULT_CONTOUR.others,
+        : defaults.others,
     };
     if (typeof value.min === "number") settings.min = value.min;
     if (typeof value.max === "number") settings.max = value.max;
     if (isColor(value.othersColor)) settings.othersColor = value.othersColor;
     return settings;
   } catch {
-    return DEFAULT_CONTOUR;
+    return defaults;
   }
 }
 

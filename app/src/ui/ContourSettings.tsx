@@ -12,7 +12,7 @@ import {
 import {
   BAND_COUNTS,
   type ContourSettings as Settings,
-  DEFAULT_CONTOUR,
+  defaultContour,
   manualRange,
   OTHERS_MODES,
   RANGE_MODES,
@@ -304,7 +304,7 @@ export function ContourSettings({
       ? "The minimum must be less than the maximum."
       : undefined;
   const changed =
-    JSON.stringify(settings) !== JSON.stringify(DEFAULT_CONTOUR) ||
+    JSON.stringify(settings) !== JSON.stringify(defaultContour()) ||
     chosen.length > 0;
   // the sections of an automatic range (#377), and then the other sections (#396)
   const ranged = settings.range !== "manual" && sections.length > 1 && onChoose;
@@ -452,7 +452,7 @@ export function ContourSettings({
               class="button"
               disabled={!changed}
               onClick={() => {
-                onChange(DEFAULT_CONTOUR);
+                onChange(defaultContour());
                 onChoose?.([]);
                 setMin("");
                 setMax("");

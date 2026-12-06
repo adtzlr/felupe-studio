@@ -1,7 +1,7 @@
 """The example brand (brands/example, #321, ADR 0020) in a browser without internet:
-its name, its manifest, its light theme with a darker shade of its accent (#375) and
-its own samples, solved with the self-hosted Pyodide, which the service worker keeps
-for the next visit.
+its name, its manifest, its light theme with a darker shade of its accent (#375), its
+color map of the contours (#596) and its own samples, solved with the self-hosted
+Pyodide, which the service worker keeps for the next visit.
 
 Needs the build of the brand, e.g. in app/:
 
@@ -169,6 +169,13 @@ def test_a_sample_of_the_brand_solved_without_internet(site, page):
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     assert "7 substeps" in page.get_by_text("substeps in").first.inner_text()
+
+    # the contours in the color map of the brand without a choice (#596)
+    page.get_by_role("button", name="Show results").click()
+    page.get_by_role("button", name="Contour settings").click()
+    settings = page.get_by_role("dialog", name="Contour settings")
+    assert settings.get_by_label("Color map").input_value() == "viridis"
+    page.keyboard.press("Escape")
 
     # Pyodide and its packages came from the app, nothing from another host
     hosts = {urlparse(request).hostname for request in page.requests}
