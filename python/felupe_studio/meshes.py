@@ -19,6 +19,7 @@ import json
 from collections import OrderedDict
 from pathlib import Path
 
+import felupe as fem
 import meshio
 import numpy as np
 
@@ -89,18 +90,48 @@ def _tag_arrays(mesh, blocks):
     return dict(sorted(arrays.items(), key=lambda item: order.get(item[0], 1)))
 
 
-def _tags(mesh, arrays, volumes):
-    """The values of the tags with their number of cells and the volume of these
-    cells (#429). The values of gmsh:physical carry the names of their physical
-    groups as labels."""
+def cell_orientations(mesh):
+    """Return the masks of the reversed and of the distorted cells of a mesh (#594),
+    by the sign of the determinant of the geometric gradient ``det(dX/dr)`` at the
+    quadrature points of the default quadrature of its region, like
+    ``mesh.orient_cells()`` of FElupe: a reversed cell is negative at all of them,
+    and its points are reordered by the script (``oriented``); a distorted cell is
+    negative or zero at some of them (or zero), e.g. a degenerate cell for an empty
+    part (#429), which no reordering fixes. Every cell is measured from its first
+    point, one quadrature point at a time (like ``cell_volumes``)."""
+    region = REGIONS[mesh.cell_type]
+    element, quadrature = region.Element(), region.Quadrature()
+    points = np.asarray(mesh.points, dtype=float)[mesh.cells]
+    points = points - points[:, :1]
+    negative = np.ones(len(points), dtype=bool)
+    positive = np.ones(len(points), dtype=bool)
+    for point in quadrature.points:
+        dXdr = np.einsum("caI,aJ->IJc", points, element.gradient(point))
+        determinant = fem.math.det(dXdr)
+        negative &= determinant < 0
+        positive &= determinant > 0
+    return negative, ~negative & ~positive
+
+
+def _orientations(reversed_cells, distorted):
+    """The number of the reversed and of the distorted cells (#594)."""
+    return {"reversed": int(reversed_cells.sum()), "distorted": int(distorted.sum())}
+
+
+def _tags(mesh, arrays, volumes, orientations):
+    """The values of the tags with their number of cells, the volume of these cells
+    (#429) and the number of their reversed and distorted cells (#594). The values
+    of gmsh:physical carry the names of their physical groups as labels."""
     labels = _labels(mesh)
     tags = []
     for name, values in arrays.items():
         unique, counts = np.unique(values, return_counts=True)
         entries = []
         for v, c in zip(unique, counts, strict=True):
-            volume = float(volumes[values == v].sum())
+            cells = values == v
+            volume = float(volumes[cells].sum())
             entry = {"value": int(v), "cells": int(c), "volume": volume}
+            entry.update(_orientations(*(mask[cells] for mask in orientations)))
             if name == "gmsh:physical" and int(v) in labels:
                 entry["label"] = labels[int(v)]
             entries.append(entry)
@@ -123,8 +154,10 @@ def inspect(filename):
         block) and, if the file has solid cells that FElupe supports, ``solids``: one
         entry per type of solid cells in the order of the file with ``cell_type``,
         ``cells``, ``volume`` (the area of 2D cells, zero of a degenerate cell for an
-        empty part, #429), ``bounds`` and ``tags`` (name and values with their number
-        and volume of cells, and the names of Gmsh physical groups as ``label``).
+        empty part, #429), ``reversed`` and ``distorted`` (the number of reversed
+        and of distorted cells, #594, see :func:`cell_orientations`), ``bounds`` and
+        ``tags`` (name and values with their number, volume, reversed and distorted
+        cells, and the names of Gmsh physical groups as ``label``).
         ``unsupported``
         lists solid cells without a region in FElupe (e.g. wedges) and ``ignored``
         the lower-dimensional cell types. Otherwise ``error`` explains what is wrong.
@@ -190,13 +223,15 @@ def _summary(mesh, result):
         points = np.pad(points, ((0, 0), (0, 3 - points.shape[1])))
         tags[cell_type] = _tag_arrays(mesh, blocks)
         volumes = cell_volumes(solid)
+        orientations = cell_orientations(solid)
         result["solids"].append(
             {
                 "cell_type": cell_type,
                 "cells": len(solid.cells),
                 "volume": float(volumes.sum()),
+                **_orientations(*orientations),
                 "bounds": [points.min(axis=0).tolist(), points.max(axis=0).tolist()],
-                "tags": _tags(mesh, tags[cell_type], volumes),
+                "tags": _tags(mesh, tags[cell_type], volumes, orientations),
             }
         )
     return result, {t: (solid, tags[t]) for t, solid in solids.items()}

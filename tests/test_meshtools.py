@@ -704,8 +704,8 @@ def test_a_mirrored_half_with_tags_in_the_worker(tmp_path, monkeypatch):
         {
             "name": "material",
             "values": [
-                {"value": 1, "cells": 12, "volume": 1.5},
-                {"value": 2, "cells": 12, "volume": 1.5},
+                {"value": 1, "cells": 12, "volume": 1.5, "reversed": 0, "distorted": 0},
+                {"value": 2, "cells": 12, "volume": 1.5, "reversed": 0, "distorted": 0},
             ],
         }
     ]
@@ -876,7 +876,7 @@ def test_the_worker_makes_an_extrusion_and_reports_a_tangent_section():
     along = made("Line", "along", a=0, b=3, n=5)
     tangent = step("bar", "extrude", ["section", "along"])
     info, surfaces = meshes.generate([*SECTION, along, tangent], "bar")
-    assert "must not be tangent" in json.loads(info)["error"] and surfaces == {}
+    assert "is tangent to the section" in json.loads(info)["error"] and surfaces == {}
 
 
 # --- triangulate (#516) ---

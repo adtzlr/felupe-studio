@@ -15,6 +15,9 @@
 - **Contacts between bodies:** the sections of a contact between bodies have faces
   that felupe-contact takes, of hexahedrons and quads (#462), like
   ``contactNotes()`` of the app.
+- **Orientations:** the cells of the sections have positive volumes (#594): the
+  script reorders the points of reversed cells (a note), distorted cells are an
+  issue, like ``orientationNotes()`` of the app.
 
 :func:`check` returns a JSON-serializable report.
 """
@@ -28,11 +31,12 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from . import meshtools
-from ._helpers import run_mesh_script, volume_cells
+from ._helpers import cell_volumes, run_mesh_script, volume_cells
 from .codegen import analysis_of, parameter_value
 from .commands import validate
 from .expressions import resolve
 from .formulations import cell_problem
+from .meshes import cell_orientations
 
 # faces of the solid cells by their corner points (VTK ordering, quadratic cells
 # start with their corner points)
@@ -298,6 +302,67 @@ def _formulations(meshes, cellsets, sections, messages):
     return problems
 
 
+def orientation_messages(section, reversed_cells, distorted, cells):
+    """Return the messages of the reversed and of the distorted cells of a section
+    (#594): a note of the reversed cells, whose points the script reorders, and an
+    issue of the distorted cells, which blocks Solve. Like ``orientationNotes()`` of
+    the app.
+
+    Examples
+    --------
+    >>> messages = orientation_messages("rubber", 16, 0, 64)
+    >>> print(*messages)  # doctest: +NORMALIZE_WHITESPACE
+    16 of 64 cells of 'rubber' are reversed (negative volume): their points are
+    reordered when the model is solved.
+    >>> messages = orientation_messages("rubber", 0, 3, 64)
+    >>> print(*messages)  # doctest: +NORMALIZE_WHITESPACE
+    3 of 64 cells of 'rubber' are distorted (negative or zero volume at some of
+    their points): no reordering of their points fixes them. Correct the mesh.
+    """
+    messages = []
+    if reversed_cells:
+        messages.append(
+            f"{reversed_cells} of {cells} cells of '{section}' are reversed (negative "
+            "volume): their points are reordered when the model is solved."
+        )
+    if distorted:
+        messages.append(
+            f"{distorted} of {cells} cells of '{section}' are distorted (negative or "
+            "zero volume at some of their points): no reordering of their points "
+            "fixes them. Correct the mesh."
+        )
+    return messages
+
+
+def _orientations(commands, meshes, cellsets, sections, messages):
+    """The sections of reversed or distorted cells (#594): the script reorders the
+    points of the reversed cells, the distorted cells are an issue. A section without
+    volume of a model with meshes of scripts (#429) is not checked."""
+    scripts = any(c["command"] == "mesh.script" for c in commands)
+    orientations = []
+    for sec in sections:
+        mesh, ids = cellsets[sec["cellset"]]
+        m = meshes[mesh]
+        cells = fem.Mesh(m.points, m.cells[ids], m.cell_type)
+        if scripts and cell_volumes(cells).sum() == 0:
+            continue
+        reversed_cells, distorted = (int(c.sum()) for c in cell_orientations(cells))
+        if reversed_cells or distorted:
+            orientations.append(
+                {
+                    "section": sec["name"],
+                    "reversed": reversed_cells,
+                    "distorted": distorted,
+                }
+            )
+            messages.extend(
+                orientation_messages(
+                    sec["name"], reversed_cells, distorted, len(cells.cells)
+                )
+            )
+    return orientations
+
+
 # the cells whose faces are a contact surface of felupe-contact (#462): it has the
 # boundary regions of linear and quadratic hexahedrons and quads
 CONTACT_CELLS = ("hexahedron", "hexahedron20", "hexahedron27", "quad", "quad8", "quad9")
@@ -366,7 +431,10 @@ def check(document, directory="."):
         ``formulations`` with the sections of cells that their formulation does not
         take (``section``, ``formulation`` and ``cell_type``, #420), and
         ``contacts`` with the sections of contacts between bodies of cells without
-        a contact surface (``contact``, ``section`` and ``cell_type``, #462).
+        a contact surface (``contact``, ``section`` and ``cell_type``, #462), and
+        ``orientations`` with the sections of reversed or distorted cells
+        (``section``, ``reversed`` and ``distorted``, #594): the reversed cells are a
+        note, the distorted cells an issue.
     """
     validate(document)
     # the values of the expressions of the parameters (#242)
@@ -390,12 +458,14 @@ def check(document, directory="."):
     interfaces = _interfaces(commands, meshes, cellsets, sections, dim, messages)
     formulations = _formulations(meshes, cellsets, sections, messages)
     contacts = _contacts(commands, meshes, cellsets, sections, messages)
+    orientations = _orientations(commands, meshes, cellsets, sections, messages)
     ok = (
         not cells["unassigned"]
         and not cells["multiple"]
         and all(face["hanging"] == 0 for face in interfaces)
         and not formulations
         and not contacts
+        and not any(o["distorted"] for o in orientations)
     )
     return {
         "ok": ok,
@@ -404,4 +474,5 @@ def check(document, directory="."):
         "interfaces": interfaces,
         "formulations": formulations,
         "contacts": contacts,
+        "orientations": orientations,
     }

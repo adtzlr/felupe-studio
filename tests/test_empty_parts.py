@@ -211,6 +211,9 @@ def test_the_summary_of_a_degenerate_cell(folder):
             "cell_type": "hexahedron",
             "cells": 1,
             "volume": 0.0,
+            # a degenerate cell is distorted (#594), its section has no volume
+            "reversed": 0,
+            "distorted": 1,
             "bounds": [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5]],
             "tags": [],
         }

@@ -516,7 +516,8 @@ class Session:
             raise ToolError("The project has no job (job.add).")
         if job is not None and job not in jobs:
             raise ToolError(f"No job '{job}'. Jobs: {', '.join(jobs)}.")
-        # the warnings of the run, e.g. of a contact between bodies (#462)
+        # the warnings of the run, e.g. of a contact between bodies (#462) or of the
+        # reversed cells of a cell set (#594)
         warned = []
         # the jobs that did not run, as the chosen job starts from their kept end
         # states (#576)

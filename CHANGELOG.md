@@ -4,6 +4,20 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **Reversed cells are reordered** (#594): the script reorders the points of the reversed cells of a cell set once, when it makes it (`oriented()`, with `mesh.orient_cells()` of FElupe 12.3), e.g. of a mesh file with clockwise cells, and keeps the order of the cells and so their tags. The regions, the fields (also the bubble of the MINI element), the boundary regions of the pressures and of the contacts and the results are made from the oriented cells, so a mesh with reversed cells gives the results of the mesh without them. The section says so in a note (*8 of 64 cells of 'body' are reversed (negative volume): their points are reordered when the model is solved.*), and the job panel shows the warning of the script. A **distorted** cell, with a negative or zero volume only at some of its points, is an issue of the section that blocks *Solve* (*… Correct the mesh.*); the script raises a `NegativeVolumeError` with the name of the cell set. `felupe_studio.checks` reports both (`orientations`), and the summaries of the meshes count them (`reversed` and `distorted` of a solid and of its tag values).
+- The name `oriented` is reserved for the script (#594), like the other names of its helpers: an object of this name is an error of the validation.
+- The user warnings of FElupe and of the script are events `warning` of a run (#594, `runner.model_warnings()`, before `contact_warnings()` of felupe-contact only): notes of the job panel, and `warnings` of the tool `solve` of the MCP server.
+
+### Changed
+
+- **FElupe 12.3.0** (`felupe>=12.3.0`, was 12.2.0, the wheel of the app and CI): its regions raise a `NegativeVolumeError` for negative or zero volumes (`check_volumes`). A section without volume of a model with mesh scripts (#429) has a region with `check_volumes=has_volume(...)`; `mixed_region()` and `condensed_region()` pass it on, and the regions of the results take the `check_volumes` of the region of the section.
+
+### Fixed
+
+- The sample *Plastic plate with a hole*: its mesh (`plate_with_hole.py`, `make_samples.py`) no longer flips the cells of `fill_between`, which are counterclockwise since FElupe 12.3.0, so its 128 cells are not reversed. The results are unchanged.
+
 ## [0.16.0] - 2026-12-05
 
 Jobs that start from other jobs, a turntable of the views and more room for the view:

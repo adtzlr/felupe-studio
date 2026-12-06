@@ -75,14 +75,31 @@ export interface BenchmarkResult {
 export interface CellTag {
   name: string;
   /**
-   * The values with their number of cells and the volume of these cells (#429);
-   * `label` is a Gmsh physical name.
+   * The values with their number of cells, the volume of these cells (#429) and the
+   * number of their reversed and distorted cells (#594); `label` is a Gmsh physical
+   * name.
    */
-  values: { value: number; cells: number; volume?: number; label?: string }[];
+  values: ({
+    value: number;
+    cells: number;
+    volume?: number;
+    label?: string;
+  } & Orientations)[];
+}
+
+/**
+ * The number of the reversed and of the distorted cells (#594), by the sign of
+ * det(dX/dr) at the quadrature points: a reversed cell is negative at all of them,
+ * the script reorders its points; a distorted cell is negative or zero at some of
+ * them, which no reordering fixes.
+ */
+export interface Orientations {
+  reversed?: number;
+  distorted?: number;
 }
 
 /** The solid cells of one cell type of a mesh file. */
-export interface SolidInfo {
+export interface SolidInfo extends Orientations {
   cell_type: string;
   cells: number;
   /** The volume of the cells (#429), the area of 2D cells. */

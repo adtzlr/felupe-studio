@@ -97,6 +97,7 @@
           "mixed_region",
           "nearly_incompressible",
           "np",
+          "oriented",
           "pick",
           "points",
           "points_at",

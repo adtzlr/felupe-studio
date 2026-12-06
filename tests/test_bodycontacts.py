@@ -412,7 +412,6 @@ def blocks(number):
 
 @pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
 @pytest.mark.filterwarnings("ignore:divide by zero encountered:RuntimeWarning")
-@pytest.mark.filterwarnings("ignore:Negative volumes for cells:UserWarning")
 def test_a_contact_of_a_section_without_volume_is_off(tmp_path, monkeypatch):
     (tmp_path / "parts.py").write_text(SCRIPT, encoding="utf-8")
     monkeypatch.chdir(tmp_path)
