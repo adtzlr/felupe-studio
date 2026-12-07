@@ -4,7 +4,7 @@ A graphical modeling environment for [FElupe](https://github.com/adtzlr/felupe):
 
 **[Open the app](https://adtzlr.github.io/felupe-studio/)** · [User guide](docs/guide.md) · [Changelog](CHANGELOG.md)
 
-![The results of the sample "Engine mount (FElupe ex07)": the von Mises stress of the rubber in contact with itself across its cavities, and the force-displacement curve of the horizontal shift](docs/images/engine-mount.png)
+![The results of the sample "Engine mount": the von Mises stress of the soft body in contact with itself across its cavities, and the force-displacement curve of the horizontal shift](docs/images/engine-mount.png)
 
 Every node in the GUI is a FElupe object. Every action is a command: the list of commands is saved as a text-diffable project file and turned into a readable FElupe script, which runs in the browser with [Pyodide](https://pyodide.org) and can be exported.
 

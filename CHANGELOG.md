@@ -13,7 +13,13 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Changed
 
+- **The samples describe themselves** (#598): their titles and descriptions no longer refer to the examples of FElupe (*Hyperelastic spring with end stops*, *Engine mount*), and their names are generic. *Rubber buffer on a plate* is *Hyperelastic buffer on a plate*. The materials are `hyperelastic` (was `filled_rubber` of the bushing, `rubber` of the buffer, `rubber_material` of the engine mount). The engine mount has the mesh file `soft.vtu`, the mesh `soft`, the cell set `soft_cells`, the section `soft_body` and the contact `soft_contact`. The samples of the example brand are `hyperelastic-pad` and `hyperelastic-strip`. The results are unchanged.
+- The parameters of the sample *Axisymmetric sandwich spring* (#598): one soft layer (was 3) of a height of 20 mm (was 8, now up to 50 mm), 20 cells along the radius (was 10) and 8 through the layer (was 4); the radius keeps 50 mm and ranges from 20 to 400 mm (was 100).
 - **FElupe 12.3.0** (`felupe>=12.3.0`, was 12.2.0, the wheel of the app and CI): its regions raise a `NegativeVolumeError` for negative or zero volumes (`check_volumes`). A section without volume of a model with mesh scripts (#429) has a region with `check_volumes=has_volume(...)`; `mixed_region()` and `condensed_region()` pass it on, and the regions of the results take the `check_volumes` of the region of the section.
+
+### Removed
+
+- The sample *Metacone (FElupe ex15)* (#598): the *Axisymmetric sandwich spring* shows the same, an axisymmetric spring with its section made by a 2D mesh script. *Engine mount* is now `11_engine-mount`; its id stays `engine-mount`.
 
 ### Fixed
 

@@ -92,7 +92,7 @@
     },
     {
       "command": "material.add",
-      "name": "rubber",
+      "name": "hyperelastic",
       "model": "NeoHooke",
       "parameters": {
         "mu": 1
@@ -109,7 +109,7 @@
       "command": "section.add",
       "name": "buffer",
       "cellset": "buffer_cells",
-      "material": "rubber",
+      "material": "hyperelastic",
       "formulation": "u-p-J",
       "bulk": 5000
     },

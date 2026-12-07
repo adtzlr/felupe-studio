@@ -13,13 +13,13 @@ writes small PNGs to ``docs/images``: the model, the results and a pressure on a
 set. Then it opens three samples of version 0.4: the parameters of the sandwich
 spring (the dialog when it is opened), the results of the plate with a hole (a 2D
 model) and of the spring with end stops (contact), two of version 0.5: the engine
-mount (FElupe ex07, the rubber in contact with itself) with the stresses at the
+mount (its soft body in contact with itself) with the stresses at the
 points and the elastic-plastic plate with a hole (the equivalent plastic strain), one
 of version 0.6: the expressions of the step of the sandwich spring, two of version
 0.7: the bushing made with the mesh tools, its revolved mesh with the tools in the
 browser and its section in the xy-plane, one of version 0.8: the bushing with the
 Mullins effect after its load cycle, and three of version 0.9: the range of
-the contour of the rubber of the bushing with steel sleeves, and the same in the
+the contour of the soft body of the bushing with steel sleeves, and the same in the
 light theme, for a report, with the own colors of its sections, and two of version
 0.10: the profile of a buffer stacked from three rectangles with the mesh tools and
 revolved, and the bushing with steel sleeves cut through its axis, with the sleeves
@@ -27,11 +27,11 @@ in one color, and three of version 0.11: the elastic-plastic plate with a hole w
 the plasticity of FElupe as a strain-based function of a file (the code of the
 guide), the menu *Nearly incompressible* of the bushing with steel sleeves, and the
 bushing turned about its axis by a cylindrical constraint of its inner sleeve, and two
-of version 0.12: the contact between bodies of the rubber buffer on a plate, selected
+of version 0.12: the contact between bodies of the buffer on a plate, selected
 with its two surfaces, its form and the menu *Contact*, and its results, the plate
 bent under the buffer.
 
-Two of version 0.14: the curve card of the rubber buffer on a plate with the curve of
+Two of version 0.14: the curve card of the buffer on a plate with the curve of
 the plate, a body of its contact (``body-curve.png``), and on a phone the toolbar of
 the view of the results, scrolled, with its faded edges (``toolbar-phone.png``);
 ``--only v0.14`` makes only these.
@@ -230,7 +230,7 @@ def capture(context, url, out, theme="dark"):
 
     # contact: the spring with end stops at the end of its compression
     open_sample(
-        "Hyperelastic spring with end stops (FElupe ex06)",
+        "Hyperelastic spring with end stops",
         "hyperelastic-spring.felupe.zip",
     )
     page.wait_for_selector("text=hyperelastic-spring.felupe.zip")
@@ -240,11 +240,11 @@ def capture(context, url, out, theme="dark"):
     set_pressed(page.get_by_role("button", name="Min/Max"), False)
     shot("contact")
 
-    # v0.5: the engine mount (ex07) in plane strain, its rubber in contact with
+    # v0.5: the engine mount in plane strain, its soft body in contact with
     # itself across its cavities (#556), at the end of the horizontal shift by 8 mm
-    # (substep 1 is the start), where its arms touch the rubber beside them; the von
+    # (substep 1 is the start), where its arms touch the soft body beside them; the von
     # Mises stress at the points, the means of the cells (a smooth contour)
-    open_sample("Engine mount (FElupe ex07)", "engine-mount.felupe.zip")
+    open_sample("Engine mount", "engine-mount.felupe.zip")
     page.wait_for_selector("text=engine-mount.felupe.zip")
     solve(substep=9, quantity="stress_mises", job="horizontal")
     contour_settings(page).get_by_label("Values at").select_option("mean")
@@ -305,8 +305,8 @@ def capture(context, url, out, theme="dark"):
     # the file of the guide, whose arguments are fields of the material
     shot_material_script(page, shot)
 
-    # v0.8: the Mullins effect, the bushing in filled rubber back at the start after
-    # its first load cycle: the maximum strain energy density that the rubber keeps,
+    # v0.8: the Mullins effect, the bushing back at the start after
+    # its first load cycle: the maximum strain energy density that the soft body keeps,
     # and the curve of the softer second loading (#346), of the job cycle (#556)
     open_sample("Bushing made with mesh tools", "bushing-tools.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
@@ -318,13 +318,13 @@ def capture(context, url, out, theme="dark"):
     shot("mullins")
 
     # v0.9: the range of a contour from chosen sections (#377), the bushing with steel
-    # sleeves, whose rubber is one color at the low end of a scale set by the steel
+    # sleeves, whose soft body is one color at the low end of a scale set by the steel
     # otherwise: the contour settings with the range of soft_body, at the end of the
     # job twist
     solve(quantity="stress_mises", job="twist")
     show(page, "Curve", False)
     show(page, "Undeformed", False)
-    # the extremes of the rubber, which match the scale
+    # the extremes of the soft body, which match the scale
     set_pressed(page.get_by_role("button", name="Min/Max"), True)
     settings = contour_settings(page)
     settings.get_by_label("soft_body", exact=True).check()
@@ -340,7 +340,7 @@ def capture(context, url, out, theme="dark"):
     page.get_by_role("menuitemradio", name=re.compile("^Light")).click()
     shot("light")
 
-    # own colors of the sections (#376): the rubber in black, the steel in gray
+    # own colors of the sections (#376): the soft body in black, the steel in gray
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
     colors = [("soft_body", "#2b2d42")]
@@ -365,7 +365,7 @@ def capture(context, url, out, theme="dark"):
     shot_stack(page, shot)
 
     # v0.11: the ways of u-p-J (#420), the menu Nearly incompressible with the
-    # section of the rubber of the bushing, and the bushing turned about its axis by
+    # section of the soft body of the bushing, and the bushing turned about its axis by
     # a cylindrical constraint of its inner sleeve (#422)
     open_sample("Bushing made with mesh tools", "bushing-tools.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
@@ -382,9 +382,9 @@ def capture(context, url, out, theme="dark"):
     page.keyboard.press("Escape")
     shot_torsion(page, shot, solve)
 
-    # v0.12: a contact between bodies (#462) with friction (#463), the rubber buffer
+    # v0.12: a contact between bodies (#462) with friction (#463), the buffer
     # pressed onto a plate
-    open_sample("Rubber buffer on a plate", "buffer-on-plate.felupe.zip")
+    open_sample("Hyperelastic buffer on a plate", "buffer-on-plate.felupe.zip")
     page.wait_for_selector("text=buffer-on-plate.felupe.zip")
     shot_buffer(page, shot, solve)
 
@@ -458,7 +458,7 @@ def shot_material_script(page, shot):
 def shot_torsion(page, shot, solve):
     """The bushing with steel sleeves turned by 30° about its axis by a cylindrical
     constraint of its inner sleeve (#422), held radially and along the axis, instead
-    of its multi-point constraint: the von Mises stress of the rubber cut through the
+    of its multi-point constraint: the von Mises stress of the soft body cut through the
     axis, the sleeves in one color, and the curve of the force around the axis over
     the arc length on the radius 25 of the sleeve."""
     # twist first: it starts from the end of cycle (#572)
@@ -502,7 +502,7 @@ def shot_torsion(page, shot, solve):
 
 
 def shot_buffer(page, shot, solve):
-    """The rubber buffer pressed onto a plate that bends (#464): its contact between
+    """The buffer pressed onto a plate that bends (#464): its contact between
     bodies selected, with its form and the faces of its two surfaces, the bottom of
     the buffer and the top of the plate, and the menu *Contact* of Loads & BCs with
     both kinds of contact (``contact-bodies.png``). Then the von Mises stress at the
@@ -535,7 +535,7 @@ def shot_buffer(page, shot, solve):
 
 
 def shot_stack(page, shot):
-    """A profile stacked into one mesh with the mesh tools (#394): the L of a rubber
+    """A profile stacked into one mesh with the mesh tools (#394): the L of a soft
     buffer with a flange, of three rectangles stacked with the form of *Stack* and
     revolved at once, by 270 degrees, so that the profile shows. The stack is
     selected, with its form and the meshes it is made of below it in the browser."""
@@ -586,7 +586,7 @@ def shot_stack(page, shot):
 
 def shot_cut(page, shot):
     """The shown results cut at z = 0, e.g. the bushing through its axis: the von
-    Mises stress of the rubber between the sleeves, which are in one color (#396),
+    Mises stress of the soft body between the sleeves, which are in one color (#396),
     without the constraint, the control points and the extremes, which are in the
     hidden half (#395). Then the results as before."""
     view = page.get_by_role("main", name="Results")
@@ -713,7 +713,7 @@ def capture_point_curve(context, url, out, theme="dark"):
 
 def capture_body_curve(context, url, out, theme="dark"):
     """The curve of a body of a contact between bodies (v0.14, #494): the resultant
-    contact force on the plate of the rubber buffer over its mean displacement, with
+    contact force on the plate of the buffer over its mean displacement, with
     its choice *Curve of* in the curve card (``body-curve.png``)."""
     out.mkdir(parents=True, exist_ok=True)
     prepare(context, theme)
@@ -722,7 +722,7 @@ def capture_body_curve(context, url, out, theme="dark"):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
-    open_sample(page, "Rubber buffer on a plate", "buffer-on-plate.felupe.zip")
+    open_sample(page, "Hyperelastic buffer on a plate", "buffer-on-plate.felupe.zip")
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)

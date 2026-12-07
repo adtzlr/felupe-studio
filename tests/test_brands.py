@@ -35,7 +35,7 @@ def test_the_samples_are_its_own():
     "Two samples that upstream does not have, each describing itself."
     brand = json.loads((BRAND / "brand.json").read_text(encoding="utf-8"))
     assert brand["samples"] == "samples" and brand["pyodide"] == "self-hosted"
-    assert [s.id for s in SAMPLES] == ["rubber-pad", "rubber-strip"]
+    assert [s.id for s in SAMPLES] == ["hyperelastic-pad", "hyperelastic-strip"]
     upstream = {s.id for s in samples.read(ROOT / "app" / "samples")}
     assert not upstream & {s.id for s in SAMPLES}
     for sample in SAMPLES:
@@ -78,7 +78,7 @@ def test_make_thumbnails(tmp_path, capsys):
 
 def test_the_strip_is_in_simple_shear(monkeypatch):
     "The shear force of the strip: mu * gamma * length per unit thickness."
-    folder = BRAND / "samples" / samples.find(SAMPLES, "rubber-strip").folder
+    folder = BRAND / "samples" / samples.find(SAMPLES, "hyperelastic-strip").folder
     monkeypatch.chdir(folder)
     result = run(loads((folder / "model.felupe.json").read_text()))["job"]
     assert result["y"][-1][0] == pytest.approx(0.5 * 1.0 * 50, rel=1e-3)

@@ -10529,10 +10529,32 @@
     },
     {
       "command": {
+        "command": "material.add",
+        "name": "hyperelastic",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
         "command": "section.add",
         "name": "buffer",
         "cellset": "buffer_cells",
-        "material": "rubber",
+        "material": "hyperelastic",
         "formulation": "u-p-J",
         "bulk": "5000"
       },
@@ -11353,7 +11375,7 @@
     {
       "command": {
         "command": "material.add",
-        "name": "filled_rubber",
+        "name": "hyperelastic",
         "model": "NeoHooke",
         "parameters": {
           "mu": "1"
@@ -11412,7 +11434,7 @@
         "command": "section.add",
         "name": "soft_body",
         "cellset": "soft_cells",
-        "material": "filled_rubber",
+        "material": "hyperelastic",
         "formulation": "u-p-J",
         "bulk": "5000"
       },
@@ -11691,8 +11713,8 @@
     {
       "command": {
         "command": "mesh.import",
-        "name": "rubber",
-        "file": "rubber.vtu"
+        "name": "soft",
+        "file": "soft.vtu"
       },
       "fields": []
     },
@@ -11717,15 +11739,15 @@
     {
       "command": {
         "command": "cellset.from_file",
-        "name": "rubber_cells",
-        "mesh": "rubber"
+        "name": "soft_cells",
+        "mesh": "soft"
       },
       "fields": []
     },
     {
       "command": {
         "command": "material.add",
-        "name": "rubber_material",
+        "name": "hyperelastic",
         "model": "NeoHookeCompressible",
         "parameters": {
           "mu": "1",
@@ -11758,9 +11780,9 @@
     {
       "command": {
         "command": "section.add",
-        "name": "rubber_section",
-        "cellset": "rubber_cells",
-        "material": "rubber_material",
+        "name": "soft_body",
+        "cellset": "soft_cells",
+        "material": "hyperelastic",
         "formulation": "u"
       },
       "fields": []
@@ -11842,8 +11864,8 @@
     {
       "command": {
         "command": "bodycontact.add",
-        "name": "rubber_contact",
-        "section": "rubber_section",
+        "name": "soft_contact",
+        "section": "soft_body",
         "friction": "0.3"
       },
       "fields": [
@@ -12903,176 +12925,6 @@
     },
     {
       "command": {
-        "command": "model.settings",
-        "name": "settings",
-        "analysis": "axisymmetric",
-        "units": {
-          "length": "mm",
-          "force": "N"
-        }
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "parameter.add",
-        "name": "sheet",
-        "value": "0.5",
-        "quantity": "length",
-        "min": "0.3",
-        "max": "1",
-        "step": "0.1",
-        "description": "Thickness of the steel sheets"
-      },
-      "fields": [
-        {
-          "path": [
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "parameter.add",
-        "name": "cells",
-        "value": "20",
-        "min": "8",
-        "max": "60",
-        "integer": true,
-        "description": "Cells along the layers"
-      },
-      "fields": [
-        {
-          "path": [
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "parameter.add",
-        "name": "cells_layer",
-        "value": "10",
-        "min": "2",
-        "max": "30",
-        "integer": true,
-        "description": "Cells through a rubber layer"
-      },
-      "fields": [
-        {
-          "path": [
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "mesh.script",
-        "name": "rubber_mesh",
-        "file": "metacone.py",
-        "item": "rubber"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "mesh.script",
-        "name": "metal_mesh",
-        "file": "metacone.py",
-        "item": "metal"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "rubber_layers",
-        "cellset": "rubber_cells",
-        "material": "rubber",
-        "formulation": "u-p-J",
-        "bulk": "5000"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "loadcase.add",
-        "name": "push",
-        "type": "uniaxial",
-        "clamped": true,
-        "symmetry": false
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "step.add",
-        "name": "pushing",
-        "ramp": {
-          "num": "5",
-          "items": [
-            {
-              "target": "push",
-              "end": "-1.5"
-            }
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "ramp",
-            "num"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 1
-          }
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "job.add",
-        "name": "job",
-        "steps": [
-          "pushing"
-        ],
-        "curve": "push"
-      },
-      "fields": []
-    },
-    {
-      "command": {
         "command": "parameter.add",
         "name": "radius",
         "value": "10",
@@ -13432,9 +13284,83 @@
     },
     {
       "command": {
+        "command": "model.settings",
+        "name": "settings",
+        "analysis": "axisymmetric",
+        "units": {
+          "length": "mm",
+          "force": "N"
+        }
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "radius",
+        "value": "50",
+        "quantity": "length",
+        "min": "20",
+        "max": "400",
+        "step": "5",
+        "description": "Radius of the discs"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "layers",
+        "value": "1",
+        "min": "1",
+        "max": "6",
+        "integer": true,
+        "description": "Number of soft layers"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "height",
+        "value": "20",
+        "quantity": "length",
+        "min": "2",
+        "max": "50",
+        "step": "1",
+        "description": "Height of a soft layer"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
         "command": "parameter.add",
         "name": "cells",
-        "value": "10",
+        "value": "20",
         "min": "4",
         "max": "30",
         "integer": true,
@@ -13454,7 +13380,7 @@
       "command": {
         "command": "parameter.add",
         "name": "cells_height",
-        "value": "4",
+        "value": "8",
         "min": "1",
         "max": "12",
         "integer": true,
@@ -13791,28 +13717,6 @@
           "bounds": {
             "minimum": -1,
             "exclusiveMaximum": 0.5
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "material.add",
-        "name": "hyperelastic",
-        "model": "NeoHooke",
-        "parameters": {
-          "mu": "1"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "mu"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
           }
         }
       ]

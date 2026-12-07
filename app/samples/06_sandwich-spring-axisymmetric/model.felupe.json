@@ -16,14 +16,14 @@
       "value": 50,
       "quantity": "length",
       "min": 20,
-      "max": 100,
+      "max": 400,
       "step": 5,
       "description": "Radius of the discs"
     },
     {
       "command": "parameter.add",
       "name": "layers",
-      "value": 3,
+      "value": 1,
       "min": 1,
       "max": 6,
       "integer": true,
@@ -32,10 +32,10 @@
     {
       "command": "parameter.add",
       "name": "height",
-      "value": 8,
+      "value": 20,
       "quantity": "length",
       "min": 2,
-      "max": 20,
+      "max": 50,
       "step": 1,
       "description": "Height of a soft layer"
     },
@@ -52,7 +52,7 @@
     {
       "command": "parameter.add",
       "name": "cells",
-      "value": 10,
+      "value": 20,
       "min": 4,
       "max": 30,
       "integer": true,
@@ -61,7 +61,7 @@
     {
       "command": "parameter.add",
       "name": "cells_height",
-      "value": 4,
+      "value": 8,
       "min": 1,
       "max": 12,
       "integer": true,
