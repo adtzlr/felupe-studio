@@ -2992,18 +2992,19 @@ describe("samples", () => {
     expect(
       samples.map((item) => item.querySelector("h3")?.textContent),
     ).toEqual(SAMPLES.map((sample) => sample.title));
-    const mount = samples.find((item) =>
-      item.textContent?.includes("Mount in shear"),
+    // a sample with a mesh file and without parameters
+    const block = samples.find((item) =>
+      item.textContent?.includes("Hyperelastic block with a rigid plate"),
     )!;
-    expect(mount.textContent).toContain("Mooney-Rivlin");
-    fireEvent.click(within(mount).getByRole("button", { name: /Open/ }));
+    expect(block.textContent).toContain("multi-point constraint");
+    fireEvent.click(within(block).getByRole("button", { name: /Open/ }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Samples" })).toBeNull(),
     );
     const text = readFileSync(
       resolve(
         "samples",
-        SAMPLES.find((s) => s.id === "shear-mount")!.folder,
+        SAMPLES.find((s) => s.id === "glued-plate")!.folder,
         "model.felupe.json",
       ),
       "utf8",
@@ -3011,7 +3012,7 @@ describe("samples", () => {
     expect(store.commands).toEqual(JSON.parse(text).commands);
     // a sample is an archive (#150)
     expect(screen.getByRole("banner").textContent).toContain(
-      "shear-mount.felupe.zip",
+      "glued-plate.felupe.zip",
     );
   });
 
@@ -3031,7 +3032,7 @@ describe("samples", () => {
         client={client(Promise.resolve(readyValue), { script })}
       />,
     );
-    const sample = SAMPLES.find((s) => s.id === "shear-mount")!;
+    const sample = SAMPLES.find((s) => s.id === "glued-plate")!;
     await openSamples();
     const dialog = screen.getByRole("dialog", { name: "Samples" });
     const card = within(dialog)
@@ -3053,7 +3054,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const first = await saved(0);
-    expect(first.name).toBe("shear-mount.felupe.zip");
+    expect(first.name).toBe("glued-plate.felupe.zip");
     expect(JSON.parse(await first.archive.project!.text()).commands).toEqual(
       store.commands,
     );
@@ -3069,7 +3070,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "S", ctrlKey: true, shiftKey: true });
     let saveAs = screen.getByRole("dialog", { name: "Save project as" });
     const name = within(saveAs).getByLabelText("Name") as HTMLInputElement;
-    expect(name.value).toBe("shear-mount");
+    expect(name.value).toBe("glued-plate");
     expect(
       (within(saveAs).getByLabelText(/Project archive/) as HTMLInputElement)
         .checked,

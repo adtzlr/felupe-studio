@@ -61,7 +61,7 @@
     },
     {
       "command": "mesh.generate",
-      "name": "buffer_mesh",
+      "name": "mount_mesh",
       "tool": "translate",
       "inputs": [
         "cylinder"
@@ -78,8 +78,8 @@
     },
     {
       "command": "cellset.from_file",
-      "name": "buffer_cells",
-      "mesh": "buffer_mesh"
+      "name": "mount_cells",
+      "mesh": "mount_mesh"
     },
     {
       "command": "material.add",
@@ -107,8 +107,8 @@
     },
     {
       "command": "section.add",
-      "name": "buffer",
-      "cellset": "buffer_cells",
+      "name": "mount",
+      "cellset": "mount_cells",
       "material": "hyperelastic",
       "formulation": "u-p-J",
       "bulk": 5000
@@ -147,7 +147,7 @@
     },
     {
       "command": "pointset.add",
-      "name": "buffer_bottom",
+      "name": "mount_bottom",
       "select": {
         "axis": "z",
         "value": 1.2
@@ -201,9 +201,9 @@
     {
       "command": "bodycontact.add",
       "name": "contact",
-      "section": "buffer",
+      "section": "mount",
       "primary": "plate",
-      "points": "buffer_bottom",
+      "points": "mount_bottom",
       "points_primary": "plate_top",
       "friction": 0.3
     },
