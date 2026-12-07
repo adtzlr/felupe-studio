@@ -206,6 +206,56 @@
       "value": 6.25
     },
     {
+      "text": "round(h)",
+      "values": {
+        "h": 2.5,
+        "n": 3,
+        "layers": 4,
+        "height": 10.0
+      },
+      "value": 3.0
+    },
+    {
+      "text": "round(-h)",
+      "values": {
+        "h": 2.5,
+        "n": 3,
+        "layers": 4,
+        "height": 10.0
+      },
+      "value": -2.0
+    },
+    {
+      "text": "round(2.4)",
+      "values": {},
+      "value": 2.0
+    },
+    {
+      "text": "round(-2.6)",
+      "values": {},
+      "value": -3.0
+    },
+    {
+      "text": "round(n * height / 7)",
+      "values": {
+        "h": 2.5,
+        "n": 3,
+        "layers": 4,
+        "height": 10.0
+      },
+      "value": 4.0
+    },
+    {
+      "text": "round(h) + 1",
+      "values": {
+        "h": 2.5,
+        "n": 3,
+        "layers": 4,
+        "height": 10.0
+      },
+      "value": 4.0
+    },
+    {
       "text": "pi",
       "values": {
         "pi": 3
@@ -368,6 +418,16 @@
       "text": "sqrt(1, 2)",
       "values": {},
       "error": "'sqrt' takes 1 argument in 'sqrt(1, 2)'."
+    },
+    {
+      "text": "round()",
+      "values": {},
+      "error": "'round()' is not a valid expression."
+    },
+    {
+      "text": "round(1, 2)",
+      "values": {},
+      "error": "'round' takes 1 argument in 'round(1, 2)'."
     },
     {
       "text": "1 / 0",
