@@ -10,6 +10,7 @@ with ``pytest -m e2e``.
 import asyncio
 import base64
 import os
+import re
 import threading
 
 import pytest
@@ -95,6 +96,10 @@ def test_an_agent_builds_and_solves_on_the_open_app(port):
             lambda c: c.call_tool("open_sample", {"sample": "material-test"}),
         )
         assert answer(opened)["errors"] == []
+        # its parameter cells (#598) asks for the values when it opens
+        page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
+            "button", name="Open", exact=True
+        ).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=30_000)
 
         # a mesh script of the agent runs after the user agrees

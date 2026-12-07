@@ -2,9 +2,35 @@
   "schema_version": 4,
   "commands": [
     {
-      "command": "mesh.import",
+      "command": "parameter.add",
+      "name": "cells",
+      "value": 1,
+      "min": 1,
+      "max": 10,
+      "integer": true,
+      "description": "Number of cells per axis"
+    },
+    {
+      "command": "mesh.generate",
       "name": "cube",
-      "file": "cube.vtu"
+      "tool": "Cube",
+      "parameters": {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1
+        ],
+        "n": [
+          "cells + 1",
+          "cells + 1",
+          "cells + 1"
+        ]
+      }
     },
     {
       "command": "cellset.from_file",

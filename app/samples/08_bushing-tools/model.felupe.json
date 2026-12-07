@@ -242,7 +242,7 @@
     },
     {
       "command": "material.add",
-      "name": "filled_rubber",
+      "name": "hyperelastic",
       "model": "NeoHooke",
       "parameters": {
         "mu": 1
@@ -266,7 +266,7 @@
       "command": "section.add",
       "name": "soft_body",
       "cellset": "soft_cells",
-      "material": "filled_rubber",
+      "material": "hyperelastic",
       "formulation": "u-p-J",
       "bulk": 5000
     },

@@ -44,10 +44,10 @@ SAMPLES = [
     {
         "id": "material-test",
         "title": "Material test: uniaxial tension",
-        "description": "An eighth of a cube with symmetry planes, stretched to twice "
-        "its length; the curve is the analytical one of the incompressible "
-        "Neo-Hooke model.",
-        "topics": ["load case", "symmetry", "u-p-J"],
+        "description": "An eighth of a cube with symmetry planes, made by the mesh "
+        "tool Cube with one cell per axis by default, stretched to twice its length; "
+        "the curve is the analytical one of the incompressible Neo-Hooke model.",
+        "topics": ["load case", "symmetry", "u-p-J", "mesh tools"],
     },
     {
         "id": "shear-mount",
@@ -106,7 +106,7 @@ SAMPLES = [
     {
         "id": "bushing-tools",
         "title": "Bushing made with mesh tools",
-        "description": "The bushing of FElupe's ex05 in a filled rubber between two "
+        "description": "A bushing of a filled hyperelastic material between two "
         "steel sleeves, its meshes made in the app with the mesh tools of FElupe: two "
         "lines filled between, with runouts, revolved about the axis, and the sleeves "
         "as revolved rectangles. Change a parameter and the meshes follow. The job "
@@ -123,7 +123,7 @@ SAMPLES = [
     },
     {
         "id": "hyperelastic-spring",
-        "title": "Hyperelastic spring with end stops (FElupe ex06)",
+        "title": "Hyperelastic spring with end stops",
         "description": "A half of a hyperelastic spring bonded to two plates, "
         "compressed and then sheared by the lower plate. The plates are end stops, "
         "rigid planes in contact with the points on the outer surface with friction: "
@@ -137,8 +137,8 @@ SAMPLES = [
     },
     {
         "id": "buffer-on-plate",
-        "title": "Rubber buffer on a plate",
-        "description": "A rubber buffer pressed onto a thin steel plate that is "
+        "title": "Hyperelastic buffer on a plate",
+        "description": "A hyperelastic buffer pressed onto a thin steel plate that is "
         "clamped at its edges, a quarter with two symmetry planes. The buffer touches "
         "the plate by a contact between bodies with friction: the plate bends under "
         "it, and the bulging buffer slides outwards on the plate.",
@@ -150,21 +150,11 @@ SAMPLES = [
         ],
     },
     {
-        "id": "metacone",
-        "title": "Metacone (FElupe ex15)",
-        "description": "A conical rubber-metal spring as an axisymmetric model: two "
-        "rubber layers with runouts between three steel sheets. The end of the inner "
-        "sleeve is pushed along the axis, the outer sleeve is held at its other end. "
-        "A script makes the section from the thickness of the sheets and the "
-        "fineness.",
-        "topics": ["axisymmetric", "2D mesh script", "clamped load case", "u-p-J"],
-    },
-    {
         "id": "engine-mount",
-        "title": "Engine mount (FElupe ex07)",
-        "description": "An engine mount in plane strain: rubber between an inner "
-        "and an outer metal part, with cavities. The inner metal part is moved "
-        "vertically and then horizontally, there and back, and the rubber touches "
+        "title": "Engine mount",
+        "description": "An engine mount in plane strain: a soft body between an "
+        "inner and an outer metal part, with cavities. The inner metal part is moved "
+        "vertically and then horizontally, there and back, and the soft body touches "
         "itself across the cavities, with friction. The metal parts are rigid, all of "
         "their points move with boundaries.",
         "topics": [
@@ -725,11 +715,11 @@ import numpy as np
 
 # the parameters of the model, or these values if the script runs alone
 radius = globals().get("radius", 50)
-layers = globals().get("layers", 3)
-height = globals().get("height", 8)
+layers = globals().get("layers", 1)
+height = globals().get("height", 20)
 sheet = globals().get("sheet", 2)
-cells = globals().get("cells", 10)
-cells_height = globals().get("cells_height", 4)
+cells = globals().get("cells", 20)
+cells_height = globals().get("cells_height", 8)
 
 # the thickness and the number of cells through it of every layer, along the axis:
 # one cell through a sheet
@@ -779,17 +769,17 @@ def sandwich_spring_axisymmetric():
             "Radius of the discs",
             quantity="length",
             min=20,
-            max=100,
+            max=400,
             step=5,
         ),
-        parameter("layers", 3, "Number of soft layers", integer=True, min=1, max=6),
+        parameter("layers", 1, "Number of soft layers", integer=True, min=1, max=6),
         parameter(
             "height",
-            8,
+            20,
             "Height of a soft layer",
             quantity="length",
             min=2,
-            max=20,
+            max=50,
             step=1,
         ),
         parameter(
@@ -803,7 +793,7 @@ def sandwich_spring_axisymmetric():
         ),
         parameter(
             "cells",
-            10,
+            20,
             "Number of cells along the radius",
             integer=True,
             min=4,
@@ -811,7 +801,7 @@ def sandwich_spring_axisymmetric():
         ),
         parameter(
             "cells_height",
-            4,
+            8,
             "Number of cells through a soft layer",
             integer=True,
             min=1,
@@ -1247,14 +1237,14 @@ def bushing_tools():
     about the x axis, and the sleeves as revolved rectangles, two meshes of one
     material.
 
-    The soft body is a filled rubber with the Mullins effect (#346, Ogden-Roxburgh),
-    in two jobs (#556). The job ``cycle`` is a radial load cycle of the inner sleeve:
-    by 6 mm and back (the steps ``load`` and ``unload``), by 6 mm again (``load``
-    repeated, #331), which needs less force up to 6 mm, e.g. 45 % less at 3 mm, on to
-    9 mm (``further``), on the curve of the first loading again, and back to the start
-    (``release``). The rotation point is held there, so the sleeve is moved radially
-    only. The job ``twist`` then moves the inner sleeve by 8 mm in z, twists it by
-    30° about x and tilts it by -5° about y, like ex05, in the softened rubber."""
+    The soft body is a filled hyperelastic material with the Mullins effect (#346,
+    Ogden-Roxburgh), in two jobs (#556). The job ``cycle`` is a radial load cycle of the
+    inner sleeve: by 6 mm and back (the steps ``load`` and ``unload``), by 6 mm again
+    (``load`` repeated, #331), which needs less force up to 6 mm, e.g. 45 % less at
+    3 mm, on to 9 mm (``further``), on the curve of the first loading again, and back to
+    the start (``release``). The rotation point is held there, so the sleeve is moved
+    radially only. The job ``twist`` then moves the inner sleeve by 8 mm in z, twists it
+    by 30° about x and tilts it by -5° about y, like ex05, in the softened soft body."""
     commands = bushing()
     first = next(i for i, c in enumerate(commands) if c["command"] == "mesh.script")
     around = {"n": "cells_around + 1", "phi": 360, "axis": "x"}
@@ -1312,10 +1302,7 @@ def bushing_tools():
         if c["name"] == "sleeves":
             continue
         if c["name"] == "hyperelastic":
-            c = {**c, "name": "filled_rubber"}
-            c["mullins"] = {"r": 2, "m": 0.05, "beta": 0.1}
-        if c["name"] == "soft_body":
-            c = {**c, "material": "filled_rubber"}
+            c = {**c, "mullins": {"r": 2, "m": 0.05, "beta": 0.1}}
         rest.append(c)
     sections = [
         {
@@ -1367,7 +1354,7 @@ def bushing_tools():
         {
             "command": "job.add",
             "name": "twist",
-            # in the softened rubber: from the end of the load cycle (#572)
+            # in the softened soft body: from the end of the load cycle (#572)
             "start": "cycle",
             "steps": ["loading"],
             "curve": "torsion",
@@ -1389,8 +1376,8 @@ def hyperelastic_spring():
     boundary ``move-z`` of ex06. The upper plane is 0.1 mm above the top face (its
     reference point would be the node at the center of the top face) and fixed.
 
-    The mesh ``spring.vtu`` is the mesh of ex06 (``ex06_rubber-metal-spring_mesh.vtk``)
-    with flipped cells (their volumes were negative), ``mesh.flip()`` of FElupe."""
+    The mesh ``spring.vtu`` is the mesh of ex06 with flipped cells (their volumes
+    were negative), ``mesh.flip()`` of FElupe."""
     folder = folder_of("hyperelastic-spring")
     mesh = meshio.read(folder / "spring.vtu")
     commands = [
@@ -1503,7 +1490,7 @@ def hyperelastic_spring():
 
 
 def buffer_on_plate():
-    """A rubber buffer pressed onto a plate that bends (#464): a contact between
+    """A hyperelastic buffer pressed onto a plate that bends (#464): a contact between
     bodies (felupe-contact, #462) with friction (#463), the meshes made by the mesh
     tools. A quarter of a steel plate of 80 x 80 x 1 mm, clamped at its edges, and of
     a buffer of a diameter of 20 mm and a height of 12 mm, 0.2 mm above the plate
@@ -1538,7 +1525,7 @@ def buffer_on_plate():
         },
         {
             "command": "material.add",
-            "name": "rubber",
+            "name": "hyperelastic",
             "model": "NeoHooke",
             "parameters": {"mu": 1},
         },
@@ -1553,7 +1540,7 @@ def buffer_on_plate():
             "command": "section.add",
             "name": "buffer",
             "cellset": "buffer_cells",
-            "material": "rubber",
+            "material": "hyperelastic",
             "formulation": "u-p-J",
             "bulk": 5000,
         },
@@ -1672,7 +1659,7 @@ def two_materials():
         {"command": "cellset.from_file", "name": "soft", "mesh": "bar_tetra"},
         {
             "command": "material.add",
-            "name": "plastic",
+            "name": "elastic",
             "model": "LinearElasticLargeStrain",
             "parameters": {"E": 100, "nu": 0.3},
         },
@@ -1686,7 +1673,7 @@ def two_materials():
             "command": "section.add",
             "name": "stiff_half",
             "cellset": "stiff",
-            "material": "plastic",
+            "material": "elastic",
             "formulation": "u",
         },
         {
@@ -1736,11 +1723,18 @@ def two_materials():
 
 
 def material_test():
-    """An eighth of a cube in uniaxial tension (load case with symmetry planes)."""
-    mesh = fem.Cube(n=4)
-    cells = meshio.Mesh(mesh.points, [("hexahedron", mesh.cells)])
+    """An eighth of a cube in uniaxial tension (load case with symmetry planes), made
+    by the mesh tool Cube with the number of cells per axis as a parameter: one cell
+    by default, enough for the homogeneous test."""
     commands = [
-        {"command": "mesh.import", "name": "cube", "file": "cube.vtu"},
+        parameter("cells", 1, "Number of cells per axis", integer=True, min=1, max=10),
+        made(
+            "cube",
+            "Cube",
+            a=[0, 0, 0],
+            b=[1, 1, 1],
+            n=["cells + 1", "cells + 1", "cells + 1"],
+        ),
         {"command": "cellset.from_file", "name": "all_cells", "mesh": "cube"},
         {
             "command": "material.add",
@@ -1771,165 +1765,7 @@ def material_test():
             "tol": 1e-6,
         },
     ]
-    write("material-test", commands, {"cube.vtu": cells})
-
-
-# the script of the mesh of the metacone (#241), like the example ex15 of FElupe
-METACONE = '''"""The section of a metacone, a conical rubber-metal spring.
-
-Like the example ex15 of FElupe: two rubber layers between three steel sheets in
-the xy-plane of an axisymmetric model (x is the axis, y the radius).
-
-FElupe Studio runs this script with the parameters of the model as variables: the
-thickness of the sheets, the number of cells along the layers and through a rubber
-layer. The sheets are lines expanded to cells; the rubber layers get runouts at
-their free ends, the cone is rotated by 15 degrees and the inner and the outer
-sleeve are made flat (at the radii 2 and 8 + the thickness of the sheets). With the
-default values, the mesh is the one of ex15.
-"""
-
-import felupe as fem
-import numpy as np
-
-# the parameters of the model, or these values if the script runs alone
-sheet = globals().get("sheet", 0.5)
-cells = globals().get("cells", 20)
-cells_layer = globals().get("cells_layer", 10)
-
-# the sheets: their inner radius and their start and end along the axis
-n = cells + 1
-lines = []
-for radius, start, end in [(2, 0, 13), (4.5, -0.2, 10), (6.5, -0.4, 7)]:
-    for offset in (0, sheet):
-        line = fem.mesh.Line(a=start, b=end, n=n).expand(n=1)
-        lines.append(line.translate(radius + offset, axis=1))
-
-# a sheet, a rubber layer, a sheet, a rubber layer and a sheet
-layers = [2, cells_layer + 1, 2, cells_layer + 1, 2]
-faces = fem.MeshContainer(
-    [
-        first.fill_between(second, n=layers)
-        for first, second, layers in zip(lines[:-1], lines[1:], layers, strict=True)
-    ]
-)
-
-# the runouts of the rubber layers at their free ends
-for layer, runout in [(1, 3), (3, 7)]:
-    face = faces[layer]
-    used = np.unique(face.cells)
-    moved = face.add_runouts(
-        [runout],
-        centerpoint=face.points[used].mean(axis=0) - np.array([2, 0]),
-        axis=1,
-        exponent=2.5,
-        mask=used,
-        normalize=True,
-    )
-    faces.points[:] = moved.points
-
-# the points of the first and the last line, rotated to the cone, flat sleeves
-faces.points[:n] = faces.points[n : 2 * n]
-faces.points[-n:] = faces.points[-2 * n : -n]
-faces.points[:] = faces[0].rotate(15, axis=2).points
-faces[0].y[:n] = 2
-faces[-1].y[-n:] = 8 + sheet
-
-# the rubber and the metal on the same points, merged at the lines between them
-rubber, metal = fem.MeshContainer(
-    [faces.stack([1, 3]), faces.stack([0, 2, 4])], merge=True, decimals=4
-)
-mesh = {"rubber": rubber, "metal": metal}
-'''
-
-
-def metacone():
-    """The metacone of the example ex15 of FElupe (#241), axisymmetric: two rubber
-    layers (Neo-Hooke, nearly incompressible) between three steel sheets, made by a
-    script with parameters. The clamped uniaxial load case moves the end of the inner
-    sleeve (x == max) by -1.5 mm along the axis and holds the end of the outer sleeve
-    (x == min); the force is the total over the circumference, like ex15."""
-    length = {"quantity": "length"}
-    commands = [
-        {
-            "command": "model.settings",
-            "name": "settings",
-            "analysis": "axisymmetric",
-            "units": {"length": "mm", "force": "N"},
-        },
-        parameter(
-            "sheet",
-            0.5,
-            "Thickness of the steel sheets",
-            **length,
-            min=0.3,
-            max=1,
-            step=0.1,
-        ),
-        parameter("cells", 20, "Cells along the layers", integer=True, min=8, max=60),
-        parameter(
-            "cells_layer",
-            10,
-            "Cells through a rubber layer",
-            integer=True,
-            min=2,
-            max=30,
-        ),
-        {
-            "command": "mesh.script",
-            "name": "rubber_mesh",
-            "file": "metacone.py",
-            "item": "rubber",
-        },
-        {
-            "command": "mesh.script",
-            "name": "metal_mesh",
-            "file": "metacone.py",
-            "item": "metal",
-        },
-        {"command": "cellset.from_file", "name": "rubber_cells", "mesh": "rubber_mesh"},
-        {"command": "cellset.from_file", "name": "metal_cells", "mesh": "metal_mesh"},
-        {
-            "command": "material.add",
-            "name": "rubber",
-            "model": "NeoHooke",
-            "parameters": {"mu": 1},
-        },
-        {
-            "command": "material.add",
-            "name": "steel",
-            "model": "LinearElasticLargeStrain",
-            "parameters": {"E": 210000, "nu": 0.3},
-        },
-        {
-            "command": "section.add",
-            "name": "rubber_layers",
-            "cellset": "rubber_cells",
-            "material": "rubber",
-            "formulation": "u-p-J",
-            "bulk": 5000,
-        },
-        {
-            "command": "section.add",
-            "name": "steel_sheets",
-            "cellset": "metal_cells",
-            "material": "steel",
-            "formulation": "u",
-        },
-        {
-            "command": "loadcase.add",
-            "name": "push",
-            "type": "uniaxial",
-            "clamped": True,
-            "symmetry": False,
-        },
-        {
-            "command": "step.add",
-            "name": "pushing",
-            "ramp": {"num": 5, "items": [{"target": "push", "end": -1.5}]},
-        },
-        {"command": "job.add", "name": "job", "steps": ["pushing"], "curve": "push"},
-    ]
-    write("metacone", commands, {"metacone.py": METACONE})
+    write("material-test", commands, {})
 
 
 # the meshes of the example ex07 of FElupe (its VTK files, #241)
@@ -1937,26 +1773,27 @@ EX07 = Path(__file__).parent / "ex07"
 
 
 def engine_mount():
-    """The engine mount of the example ex07 of FElupe (#241), in plane strain: rubber
-    between an inner and an outer metal part. The meshes of the metal and the rubber
-    are those of ex07; the cells of the metal are tagged as the inner (1) and the
-    outer part (2) by the radius of their centers.
-    Instead of the air of ex07 in its cavities (a third medium), the rubber touches
-    itself across them: a contact between bodies of the rubber with friction
-    (μ = 0.3, #556). The pieces of the rubber are bodies of their own, joined by the
-    metal parts only, so it needs no self-contact of a body with itself. The rubber
-    is a compressible Neo-Hooke material (μ = 1 MPa, λ = 20 MPa) with the
-    displacements only (#556), so the job takes as many substeps as ex07.
+    """The engine mount of the example ex07 of FElupe (#241), in plane strain: a soft
+    body between an inner and an outer metal part. The meshes of the metal and the
+    soft body are those of ex07; the cells of the metal are tagged as the inner (1) and
+    the outer part (2) by the radius of their centers.
+    Instead of the air of ex07 in its cavities (a third medium), the soft body touches
+    itself across them: a contact between bodies of the soft body with friction
+    (μ = 0.3, #556). Its pieces are bodies of their own, joined by the metal parts
+    only, so it needs no self-contact of a body with itself. The soft body is a
+    compressible Neo-Hooke material (μ = 1 MPa, λ = 20 MPa) with the displacements
+    only (#556), so the job takes as many substeps as ex07.
 
     The metal parts are rigid: all of their points (the point sets of their sections)
     are moved by boundaries, like in ex07, so their stiffness does not matter. The job
     `vertical` moves the inner part by 3 mm in y, the job `horizontal` then by 8 mm in
-    x, there and back, like ex07; the arms of the rubber touch the rubber beside them
-    at ±8 mm. The forces are per unit thickness (ex07 plots them for a thickness of
-    100 mm)."""
+    x, there and back, like ex07; the arms of the soft body touch the soft body beside
+    them at ±8 mm. The forces are per unit thickness (ex07 plots them for a thickness
+    of 100 mm)."""
     meshes = {}
-    for name in ("metal", "rubber"):
-        mesh = meshio.read(EX07 / f"mesh-{name}.vtk")
+    # the soft body is the mesh "rubber" of ex07
+    for name, source in (("metal", "metal"), ("soft", "rubber")):
+        mesh = meshio.read(EX07 / f"mesh-{source}.vtk")
         points = np.zeros((len(mesh.points), 3))
         points[:, :2] = mesh.points[:, :2]
         cells = mesh.get_cells_type("quad")
@@ -2007,7 +1844,7 @@ def engine_mount():
             "file": "metal.vtu",
             "tag": "part",
         },
-        {"command": "mesh.import", "name": "rubber", "file": "rubber.vtu"},
+        {"command": "mesh.import", "name": "soft", "file": "soft.vtu"},
         {
             "command": "cellset.from_tag",
             "name": "inner_cells",
@@ -2020,10 +1857,10 @@ def engine_mount():
             "mesh": "metal",
             "value": 2,
         },
-        {"command": "cellset.from_file", "name": "rubber_cells", "mesh": "rubber"},
+        {"command": "cellset.from_file", "name": "soft_cells", "mesh": "soft"},
         {
             "command": "material.add",
-            "name": "rubber_material",
+            "name": "hyperelastic",
             "model": "NeoHookeCompressible",
             "parameters": {"mu": 1, "lmbda": 20},
         },
@@ -2033,7 +1870,7 @@ def engine_mount():
             "model": "LinearElasticLargeStrain",
             "parameters": {"E": 210000, "nu": 0.3},
         },
-        section("rubber_section", "rubber_cells", "rubber_material", "u"),
+        section("soft_body", "soft_cells", "hyperelastic", "u"),
         section("inner_metal", "inner_cells", "steel", "u"),
         section("outer_metal", "outer_cells", "steel", "u"),
         {
@@ -2049,11 +1886,11 @@ def engine_mount():
         boundary("fixed", "outer", ["x", "y"]),
         boundary("move_x", "inner", ["x"]),
         boundary("move_y", "inner", ["y"]),
-        # the rubber on the rubber across the cavities, with friction
+        # the soft body on itself across the cavities, with friction
         {
             "command": "bodycontact.add",
-            "name": "rubber_contact",
-            "section": "rubber_section",
+            "name": "soft_contact",
+            "section": "soft_body",
             "friction": 0.3,
         },
         step("up", "move_y", 0, 3, 3),
@@ -2084,7 +1921,6 @@ def main():
     bushing_tools()
     hyperelastic_spring()
     buffer_on_plate()
-    metacone()
     engine_mount()
 
 

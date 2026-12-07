@@ -18,8 +18,8 @@
     },
     {
       "command": "mesh.import",
-      "name": "rubber",
-      "file": "rubber.vtu"
+      "name": "soft",
+      "file": "soft.vtu"
     },
     {
       "command": "cellset.from_tag",
@@ -35,12 +35,12 @@
     },
     {
       "command": "cellset.from_file",
-      "name": "rubber_cells",
-      "mesh": "rubber"
+      "name": "soft_cells",
+      "mesh": "soft"
     },
     {
       "command": "material.add",
-      "name": "rubber_material",
+      "name": "hyperelastic",
       "model": "NeoHookeCompressible",
       "parameters": {
         "mu": 1,
@@ -58,9 +58,9 @@
     },
     {
       "command": "section.add",
-      "name": "rubber_section",
-      "cellset": "rubber_cells",
-      "material": "rubber_material",
+      "name": "soft_body",
+      "cellset": "soft_cells",
+      "material": "hyperelastic",
       "formulation": "u"
     },
     {
@@ -118,8 +118,8 @@
     },
     {
       "command": "bodycontact.add",
-      "name": "rubber_contact",
-      "section": "rubber_section",
+      "name": "soft_contact",
+      "section": "soft_body",
       "friction": 0.3
     },
     {

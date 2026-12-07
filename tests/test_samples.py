@@ -61,7 +61,7 @@ def test_sample_solves(sample, monkeypatch):
     monkeypatch.chdir(folder)
     results = run(document)
     # every job (the engine mount has two, #241): the substeps of its steps and a
-    # force (the metacone is pushed in -x); the values of expressions (#242), e.g.
+    # force; the values of expressions (#242), e.g.
     # the increments of the sandwich spring
     resolved = resolve(document)[0]["commands"]
     steps = {c["name"]: c for c in resolved if c["command"] == "step.add"}
@@ -151,9 +151,9 @@ def test_glued_plate_moves_and_tilts(monkeypatch):
 
 
 def test_buffer_bends_the_plate_and_slides(monkeypatch):
-    """The rubber buffer pressed onto a plate (#464), by a contact between bodies with
-    friction (#462, #463): the plate bends under it, and the bulging buffer slides
-    outwards on the plate, except in its middle."""
+    """The hyperelastic buffer pressed onto a plate (#464), by a contact between
+    bodies with friction (#462, #463): the plate bends under it, and the bulging
+    buffer slides outwards on the plate, except in its middle."""
     from felupe_studio import runner
 
     folder = folder_of("buffer-on-plate")
@@ -347,7 +347,7 @@ def test_plastic_plate_unloads_elastically(monkeypatch):
 
 def bushing(cycle=True, twist=True, mullins=True):
     """The project of the bushing made with the mesh tools (#556): with or without
-    its jobs and the Mullins effect of its rubber."""
+    its jobs and the Mullins effect of its soft body."""
     folder = folder_of("bushing-tools")
     document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
     keep = {"cycle": cycle, "twist": twist}
@@ -367,7 +367,7 @@ def bushing(cycle=True, twist=True, mullins=True):
 
 def test_bushing_matches_ex05(monkeypatch):
     """The bushing (#185) with a rigid connection of the inner sleeve, its meshes
-    made with the mesh tools (#314) and its rubber without the Mullins effect,
+    made with the mesh tools (#314) and its soft body without the Mullins effect,
     compared with the example ex05 of FElupe on the same meshes, which prescribes the
     rotated positions of the inner sleeve: the moments of the torsion and the
     tilt."""
@@ -529,97 +529,15 @@ def test_thumbnail_is_up_to_date(sample):
     svg = (folder / "thumbnail.svg").read_text(encoding="utf-8")
     assert svg == thumbnail(folder), "Run python app/scripts/make_samples.py."
     assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"')
-    assert svg.count("<polygon") > 10
-
-
-def ex15():
-    """The axisymmetric metacone of the example ex15 of FElupe: its force over the
-    displacement of the end of its inner sleeve (with FElupe's tolerance)."""
-    layers = [2, 11, 2, 11, 2]
-    lines = [
-        fem.mesh.Line(a=0, b=13, n=21).expand(n=1).translate(2, axis=1),
-        fem.mesh.Line(a=0, b=13, n=21).expand(n=1).translate(2.5, axis=1),
-        fem.mesh.Line(a=-0.2, b=10, n=21).expand(n=1).translate(4.5, axis=1),
-        fem.mesh.Line(a=-0.2, b=10, n=21).expand(n=1).translate(5, axis=1),
-        fem.mesh.Line(a=-0.4, b=7, n=21).expand(n=1).translate(6.5, axis=1),
-        fem.mesh.Line(a=-0.4, b=7, n=21).expand(n=1).translate(7, axis=1),
-    ]
-    faces = fem.MeshContainer(
-        [
-            first.fill_between(second, n=n)
-            for first, second, n in zip(lines[:-1], lines[1:], layers, strict=True)
-        ]
-    )
-
-    def point(m):
-        return m.points[np.unique(m.cells)].mean(axis=0) - np.array([2, 0])
-
-    def mask(m):
-        return np.unique(m.cells)
-
-    kwargs = dict(axis=1, exponent=2.5, normalize=True)
-    faces.points[:] = (
-        faces[1]
-        .add_runouts([3], centerpoint=point(faces[1]), mask=mask(faces[1]), **kwargs)
-        .points
-    )
-    faces.points[:] = (
-        faces[3]
-        .add_runouts([7], centerpoint=point(faces[3]), mask=mask(faces[3]), **kwargs)
-        .points
-    )
-    faces.points[:21] = faces.points[21 : 2 * 21]
-    faces.points[-21:] = faces.points[-2 * 21 : -21]
-    faces.points[:] = faces[0].rotate(15, axis=2).points
-    faces[0].y[:21] = 2
-    faces[-1].y[-21:] = 8.5
-    mesh = fem.MeshContainer(
-        [faces.stack([1, 3]), faces.stack([0, 2, 4])], merge=True, decimals=4
-    )
-    fields = [
-        fem.FieldAxisymmetric(fem.RegionQuad(m), dim=2).as_container() for m in mesh
-    ]
-    x0 = fem.FieldContainer(fields).merge()
-    rubber = fem.NeoHooke(mu=1)
-    metal = fem.LinearElasticLargeStrain(E=2.1e5, nu=0.3)
-    solid1 = fem.SolidBodyNearlyIncompressible(rubber, fields[0], bulk=5000)
-    solid2 = fem.SolidBody(metal, fields[1])
-    boundaries = fem.dof.uniaxial(x0, clamped=True, sym=False)
-    ramp = {boundaries["move"]: fem.math.linsteps([0, 1], num=5) * -1.5}
-    step = fem.Step(items=[solid1, solid2], ramp=ramp, boundaries=boundaries)
-    job = fem.CharacteristicCurve(steps=[step], boundary=boundaries["move"])
-    job.evaluate(verbose=0)
-    return mesh, np.array(job.x)[:, 0], np.array(job.y)[:, 0]
-
-
-def test_metacone_like_ex15(monkeypatch):
-    # the mesh of the script and the force of the sample (with FElupe's tolerance)
-    # are those of the example ex15 of FElupe (#241)
-    folder = folder_of("metacone")
-    mesh, x, y = ex15()
-    namespace = {}
-    exec((folder / "metacone.py").read_text(encoding="utf-8"), namespace)
-    for item, expected in zip(["rubber", "metal"], mesh, strict=True):
-        made = namespace["mesh"][item]
-        np.testing.assert_allclose(made.points, expected.points)
-        np.testing.assert_array_equal(made.cells, expected.cells)
-
-    monkeypatch.chdir(folder)
-    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
-    for cmd in document["commands"]:
-        if cmd["command"] == "job.add":
-            cmd["tol"] = 1.49e-8
-    results = run(document)["job"]
-    np.testing.assert_allclose(np.array(results["x"])[:, 0], x)
-    np.testing.assert_allclose(np.array(results["y"])[:, 0], y, rtol=1e-8)
-    assert y[-1] == pytest.approx(-516.77, rel=1e-4)
+    # at least the three faces of the cube of the material test, one cell (#598)
+    assert svg.count("<polygon") >= 3
 
 
 def ex07():
     """The vertical force of the engine mount of the example ex07 of FElupe over the
     vertical displacement of its inner metal part (with FElupe's tolerance), without
-    its air and with the rubber of the sample (#556): compressible Neo-Hooke with the
-    displacements only. The rubber does not touch itself when it is moved up."""
+    its air and with the soft body of the sample (#556): compressible Neo-Hooke with
+    the displacements only. The soft body does not touch itself when it is moved up."""
     folder = APP / "scripts" / "ex07"
     meshes = fem.MeshContainer(
         [
@@ -641,9 +559,9 @@ def ex07():
         u_x=fem.Boundary(field[0], mask=inner, skip=(0, 1)),
         u_y=fem.Boundary(field[0], mask=inner, skip=(1, 0)),
     )
-    rubber = fem.SolidBody(fem.NeoHookeCompressible(mu=1, lmbda=20), fields[1])
+    soft = fem.SolidBody(fem.NeoHookeCompressible(mu=1, lmbda=20), fields[1])
     ramp = {boundaries["u_y"]: fem.math.linsteps([0, 3], num=3)}
-    step = fem.Step(items=[rubber], ramp=ramp, boundaries=boundaries)
+    step = fem.Step(items=[soft], ramp=ramp, boundaries=boundaries)
     job = fem.CharacteristicCurve(steps=[step], boundary=boundaries["u_y"])
     job.evaluate(verbose=0)
     return np.array(job.x)[:, 1], np.array(job.y)[:, 1]
@@ -672,7 +590,7 @@ def test_engine_mount_like_ex07(monkeypatch):
 
 
 def test_engine_mount_touches_itself(monkeypatch):
-    """The arms of the rubber of the engine mount touch the rubber beside them at
+    """The arms of the soft body of the engine mount touch the soft body beside them at
     ±8 mm, with friction (#556): the horizontal force is larger than without the
     contact there, and equal on the way back."""
     folder = folder_of("engine-mount")

@@ -162,7 +162,7 @@ def test_a_sample_of_the_brand_solved_without_internet(site, page):
     dialog.get_by_role("button", name="Close").click()
     dialog.wait_for(state="hidden")
 
-    card = cards.filter(has_text="Rubber strip in shear")
+    card = cards.filter(has_text="Hyperelastic strip in shear")
     card.get_by_role("button", name="Open").click()
     page.get_by_text("12 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)

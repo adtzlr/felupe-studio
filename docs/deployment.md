@@ -17,7 +17,7 @@ The samples of a build are one folder. Every sample is a folder that describes i
 
 ```text
 samples/
-├── 01_rubber-pad/
+├── 01_hyperelastic-pad/
 │   ├── model.felupe.json
 │   ├── sample.json       (optional)
 │   └── thumbnail.svg     (optional)
@@ -33,7 +33,7 @@ samples/
 
   ```json
   {
-    "title": "Rubber pad in compression",
+    "title": "Hyperelastic pad in compression",
     "description": "A pad of 40 × 40 × 10 mm, pressed by 3 mm between its fixed base and its guided top.",
     "topics": ["mesh tools", "u-p-J", "force-displacement curve"]
   }

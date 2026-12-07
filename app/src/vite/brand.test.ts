@@ -93,8 +93,8 @@ describe("a brand folder (ADR 0020)", () => {
       pyodide: "self-hosted",
     });
     expect(readSamples(options.samples!).map((s) => s.id)).toEqual([
-      "rubber-pad",
-      "rubber-strip",
+      "hyperelastic-pad",
+      "hyperelastic-strip",
     ]);
   });
 

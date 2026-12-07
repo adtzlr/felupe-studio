@@ -12,11 +12,11 @@ import numpy as np
 
 # the parameters of the model, or these values if the script runs alone
 radius = globals().get("radius", 50)
-layers = globals().get("layers", 3)
-height = globals().get("height", 8)
+layers = globals().get("layers", 1)
+height = globals().get("height", 20)
 sheet = globals().get("sheet", 2)
-cells = globals().get("cells", 10)
-cells_height = globals().get("cells_height", 4)
+cells = globals().get("cells", 20)
+cells_height = globals().get("cells_height", 8)
 
 # the thickness and the number of cells through it of every layer, along the axis:
 # one cell through a sheet
