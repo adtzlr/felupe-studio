@@ -181,6 +181,41 @@ def test_python_code():
     assert python_code("abs(-r) + exp(1)") == "(abs(-r) + np.exp(1))"
     # pi as a parameter of the model
     assert python_code("2 * pi", {"pi": 3}) == "(2 * pi)"
+    # round() of a half up, not round() of Python (#599)
+    assert python_code("round(n * h / 7)") == "(int(np.floor(0.5 + n * h / 7)))"
+    assert python_code("round(sqrt(round(h)) * 2) + 1") == (
+        "(int(np.floor(0.5 + np.sqrt(int(np.floor(0.5 + h))) * 2)) + 1)"
+    )
+    assert python_code("2 * round (h)") == "(2 * int(np.floor(0.5 + h)))"
+
+
+def test_round_halves_up_in_the_script(tmp_path, monkeypatch):
+    """A number of cells across the width that follows the ratio of the width and
+    the length by round() (#599): the same in the script as in the values, also for a
+    half (round() of Python would give 2 of 2.5)."""
+    from test_codegen import run
+
+    folder = Path(__file__).parents[1] / "app" / "samples" / "02_material-test"
+    document = json.loads((folder / "model.felupe.json").read_text("utf-8"))
+    document["commands"][:0] = [
+        {"command": "parameter.add", "name": "length", "value": 2},
+        {"command": "parameter.add", "name": "width", "value": 2.5},
+    ]
+    commands = {c["name"]: c for c in document["commands"]}
+    commands["cells"]["value"] = 2
+    commands["cube"]["parameters"]["b"] = ["length", "width", 1]
+    commands["cube"]["parameters"]["n"] = [
+        "cells + 1",
+        "round(cells * width / length) + 1",
+        2,
+    ]
+    commands["stretch"]["ramp"]["num"] = 1
+    assert errors(document) == []
+    resolved = resolve(document)[0]["commands"]
+    n = next(c for c in resolved if c["name"] == "cube")["parameters"]["n"]
+    assert [int(v) for v in n] == [3, 4, 2]
+    namespace = run(document, tmp_path, monkeypatch)
+    assert namespace["cube"].ncells == 2 * 3 * 1
 
 
 def test_codegen_shows_the_expressions(tmp_path, monkeypatch):

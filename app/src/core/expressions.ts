@@ -5,8 +5,9 @@
 // - numbers (also 1e-3), the names of the parameters and the constant pi;
 // - + - * / and ** (right-associative, before a unary minus on its left),
 //   parentheses;
-// - the functions sqrt exp log sin cos tan abs and min max (two or more
-//   arguments), angles in radians.
+// - the functions sqrt exp log sin cos tan abs, round (the nearest integer, a half
+//   up: floor(x + 0.5), #599) and min max (two or more arguments), angles in
+//   radians.
 // Both parse an expression by the same recursive descent, without eval.
 
 export class ExpressionError extends Error {}
@@ -23,6 +24,8 @@ const FUNCTIONS: Record<
   cos: [1, 1, Math.cos],
   tan: [1, 1, Math.tan],
   abs: [1, 1, Math.abs],
+  // a half up, like Python's floor(x + 0.5) of felupe_studio (#599)
+  round: [1, 1, (x) => Math.floor(x + 0.5)],
   // like min and max of Python: the first of equal values, NaN only if it is first
   min: [2, undefined, (...x) => x.reduce((a, b) => (b < a ? b : a))],
   max: [2, undefined, (...x) => x.reduce((a, b) => (b > a ? b : a))],

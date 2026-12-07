@@ -53,6 +53,13 @@ CASES = [
     ("min(3, h, 1)", VALUES),
     ("max(h, 2)", VALUES),
     ("max(min(h, n), 1) ** 2", VALUES),
+    # a half up (#599)
+    ("round(h)", VALUES),
+    ("round(-h)", VALUES),
+    ("round(2.4)", {}),
+    ("round(-2.6)", {}),
+    ("round(n * height / 7)", VALUES),
+    ("round(h) + 1", VALUES),
     # a parameter goes before a constant and a function of the same name
     ("pi", {"pi": 3}),
     ("sqrt(sqrt)", {"sqrt": 16}),
@@ -80,6 +87,8 @@ CASES = [
     ("h(2)", VALUES),
     ("min(h)", VALUES),
     ("sqrt(1, 2)", {}),
+    ("round()", {}),
+    ("round(1, 2)", {}),
     # not finite
     ("1 / 0", {}),
     ("h / (n - 3)", VALUES),

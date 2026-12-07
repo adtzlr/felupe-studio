@@ -8,8 +8,9 @@ as in the app (``app/src/core/expressions.ts``), with the same results and messa
 - numbers (also ``1e-3``), the names of the parameters and the constant ``pi``;
 - ``+ - * /`` and ``**`` (right-associative, before a unary minus on its left),
   parentheses;
-- the functions ``sqrt exp log sin cos tan abs`` and ``min max`` (two or more
-  arguments), angles in radians.
+- the functions ``sqrt exp log sin cos tan abs``, ``round`` (the nearest integer,
+  a half up: ``floor(x + 0.5)``, #599) and ``min max`` (two or more arguments),
+  angles in radians.
 
 Both parse an expression by the same recursive descent, without ``eval``. The values
 are floats (IEEE doubles, like JavaScript); a value that is not finite is an error.
@@ -35,6 +36,9 @@ FUNCTIONS = {
     "cos": (1, 1, math.cos),
     "tan": (1, 1, math.tan),
     "abs": (1, 1, abs),
+    # a half up, like Math.round of JavaScript (#599); not round() of Python, which
+    # rounds a half to even
+    "round": (1, 1, lambda x: math.floor(x + 0.5)),
     "min": (2, None, min),
     "max": (2, None, max),
 }
@@ -304,10 +308,24 @@ def rename(text, old, new):
     return re.sub(pattern, lambda _: new, text, flags=re.ASCII)
 
 
+def _rounded(code):
+    """The code with ``round(x)`` as ``int(np.floor(0.5 + x))``, the value of the
+    expression (#599): ``round()`` of Python rounds a half to even."""
+    call = re.compile(r"(?<![\w.])round\s*\(")
+    while match := call.search(code):
+        depth, end = 1, match.end()
+        while depth:
+            depth += {"(": 1, ")": -1}.get(code[end], 0)
+            end += 1
+        argument = code[match.end() : end - 1].strip()
+        code = f"{code[: match.start()]}int(np.floor(0.5 + {argument})){code[end:]}"
+    return code
+
+
 def python_code(text, parameters=()):
     """Return the code of an expression in the generated script: the functions of
-    NumPy (``np.sqrt``) and ``np.pi`` (unless ``pi`` is a parameter), in parentheses
-    unless it is a name or a number.
+    NumPy (``np.sqrt``) and ``np.pi`` (unless ``pi`` is a parameter), ``round`` as
+    ``int(np.floor(0.5 + x))``, in parentheses unless it is a name or a number.
 
     Examples
     --------
@@ -315,9 +333,12 @@ def python_code(text, parameters=()):
     '(np.sqrt(2) * np.pi * r)'
     >>> python_code("height")
     'height'
+    >>> python_code("round(cells * width / length) + 1")
+    '(int(np.floor(0.5 + cells * width / length)) + 1)'
     """
     text = text.strip()
     code = re.sub(rf"(?<![\w.])({'|'.join(NUMPY)})(?=\s*\()", r"np.\1", text)
+    code = _rounded(code)
     if "pi" not in parameters:
         code = re.sub(r"(?<![\w.])pi(?![\w(])", "np.pi", code)
     if len(tokens(text)) == 1:

@@ -17,7 +17,7 @@ The numbers of the commands are read in many places: the code generation (Python
     - the names of the parameters;
     - `+ - * / **` (power binds right, before unary minus);
     - parentheses;
-    - the functions `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `min` and `max` (angles in radians);
+    - the functions `sqrt`, `exp`, `log`, `sin`, `cos`, `tan`, `abs`, `round` (#599: the nearest integer, a half up as `floor(x + 0.5)`; the script writes `int(np.floor(0.5 + x))`, as `round()` of Python rounds a half to even), `min` and `max` (angles in radians);
     - the constant `pi`.
   - **Not allowed:** other names, attributes, indexing, comparisons, strings or calls of anything else.
   - **Evaluation:** Python and TypeScript parse an expression with the same small recursive-descent parser (ASCII numbers and names only), without `eval`, and compute with doubles. Shared cases list expressions with their values (to 1e-12 relative) or their error messages, and the fields of the commands that may hold an expression.
