@@ -529,7 +529,8 @@ def test_thumbnail_is_up_to_date(sample):
     svg = (folder / "thumbnail.svg").read_text(encoding="utf-8")
     assert svg == thumbnail(folder), "Run python app/scripts/make_samples.py."
     assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"')
-    assert svg.count("<polygon") > 10
+    # at least the three faces of the cube of the material test, one cell (#598)
+    assert svg.count("<polygon") >= 3
 
 
 def ex07():
