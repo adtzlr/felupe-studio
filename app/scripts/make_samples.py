@@ -1659,7 +1659,7 @@ def two_materials():
         {"command": "cellset.from_file", "name": "soft", "mesh": "bar_tetra"},
         {
             "command": "material.add",
-            "name": "plastic",
+            "name": "elastic",
             "model": "LinearElasticLargeStrain",
             "parameters": {"E": 100, "nu": 0.3},
         },
@@ -1673,7 +1673,7 @@ def two_materials():
             "command": "section.add",
             "name": "stiff_half",
             "cellset": "stiff",
-            "material": "plastic",
+            "material": "elastic",
             "formulation": "u",
         },
         {

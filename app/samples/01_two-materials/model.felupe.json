@@ -25,7 +25,7 @@
     },
     {
       "command": "material.add",
-      "name": "plastic",
+      "name": "elastic",
       "model": "LinearElasticLargeStrain",
       "parameters": {
         "E": 100,
@@ -44,7 +44,7 @@
       "command": "section.add",
       "name": "stiff_half",
       "cellset": "stiff",
-      "material": "plastic",
+      "material": "elastic",
       "formulation": "u"
     },
     {
