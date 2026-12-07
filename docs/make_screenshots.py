@@ -27,11 +27,11 @@ in one color, and three of version 0.11: the elastic-plastic plate with a hole w
 the plasticity of FElupe as a strain-based function of a file (the code of the
 guide), the menu *Nearly incompressible* of the bushing with steel sleeves, and the
 bushing turned about its axis by a cylindrical constraint of its inner sleeve, and two
-of version 0.12: the contact between bodies of the buffer on a plate, selected
+of version 0.12: the contact between bodies of the mount on a plate, selected
 with its two surfaces, its form and the menu *Contact*, and its results, the plate
-bent under the buffer.
+bent under the mount.
 
-Two of version 0.14: the curve card of the buffer on a plate with the curve of
+Two of version 0.14: the curve card of the mount on a plate with the curve of
 the plate, a body of its contact (``body-curve.png``), and on a phone the toolbar of
 the view of the results, scrolled, with its faded edges (``toolbar-phone.png``);
 ``--only v0.14`` makes only these.
@@ -382,11 +382,11 @@ def capture(context, url, out, theme="dark"):
     page.keyboard.press("Escape")
     shot_torsion(page, shot, solve)
 
-    # v0.12: a contact between bodies (#462) with friction (#463), the buffer
+    # v0.12: a contact between bodies (#462) with friction (#463), the mount
     # pressed onto a plate
-    open_sample("Hyperelastic buffer on a plate", "buffer-on-plate.felupe.zip")
-    page.wait_for_selector("text=buffer-on-plate.felupe.zip")
-    shot_buffer(page, shot, solve)
+    open_sample("Hyperelastic mount on a plate", "mount-on-plate.felupe.zip")
+    page.wait_for_selector("text=mount-on-plate.felupe.zip")
+    shot_mount(page, shot, solve)
 
     if errors:
         raise RuntimeError(f"Errors of the page: {errors}")
@@ -501,17 +501,17 @@ def shot_torsion(page, shot, solve):
     shot("torsion")
 
 
-def shot_buffer(page, shot, solve):
-    """The buffer pressed onto a plate that bends (#464): its contact between
+def shot_mount(page, shot, solve):
+    """The mount pressed onto a plate that bends (#464): its contact between
     bodies selected, with its form and the faces of its two surfaces, the bottom of
-    the buffer and the top of the plate, and the menu *Contact* of Loads & BCs with
+    the mount and the top of the plate, and the menu *Contact* of Loads & BCs with
     both kinds of contact (``contact-bodies.png``). Then the von Mises stress at the
-    end, of the plate bent under the buffer, and the force-displacement curve
-    (``buffer.png``). The point sets and the boundaries are hidden, so that the
-    surfaces show; the bottom of the buffer is beneath it."""
+    end, of the plate bent under the mount, and the force-displacement curve
+    (``mount.png``). The point sets and the boundaries are hidden, so that the
+    surfaces show; the bottom of the mount is beneath it."""
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
-    hidden = ["edge_x", "edge_y", "plate_top", "buffer_bottom", "top"]
+    hidden = ["edge_x", "edge_y", "plate_top", "mount_bottom", "top"]
     for name in [*hidden, "clamped_x", "clamped_y", "held", "press"]:
         hide(browser, name)
     browser.get_by_text("contact", exact=True).click()
@@ -713,7 +713,7 @@ def capture_point_curve(context, url, out, theme="dark"):
 
 def capture_body_curve(context, url, out, theme="dark"):
     """The curve of a body of a contact between bodies (v0.14, #494): the resultant
-    contact force on the plate of the buffer over its mean displacement, with
+    contact force on the plate of the mount over its mean displacement, with
     its choice *Curve of* in the curve card (``body-curve.png``)."""
     out.mkdir(parents=True, exist_ok=True)
     prepare(context, theme)
@@ -722,7 +722,7 @@ def capture_body_curve(context, url, out, theme="dark"):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
-    open_sample(page, "Hyperelastic buffer on a plate", "buffer-on-plate.felupe.zip")
+    open_sample(page, "Hyperelastic mount on a plate", "mount-on-plate.felupe.zip")
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)

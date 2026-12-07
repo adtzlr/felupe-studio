@@ -10341,517 +10341,6 @@
     },
     {
       "command": {
-        "command": "mesh.generate",
-        "name": "plate_mesh",
-        "tool": "Cube",
-        "parameters": {
-          "a": [
-            "0",
-            "0",
-            "0"
-          ],
-          "b": [
-            "40",
-            "40",
-            "1"
-          ],
-          "n": [
-            "17",
-            "17",
-            "3"
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "a",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "a",
-            1
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "a",
-            2
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "b",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "b",
-            1
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "b",
-            2
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "n",
-            0
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 2
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "n",
-            1
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 2
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "n",
-            2
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 2
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "mesh.generate",
-        "name": "profile",
-        "tool": "Circle",
-        "parameters": {
-          "radius": "10",
-          "centerpoint": [
-            "0",
-            "0"
-          ],
-          "n": "5",
-          "sections": [
-            "0"
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "radius"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "centerpoint",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "centerpoint",
-            1
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "parameters",
-            "n"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 2
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "sections",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "mesh.generate",
-        "name": "cylinder",
-        "tool": "expand",
-        "inputs": [
-          "profile"
-        ],
-        "parameters": {
-          "n": "7",
-          "z": "12"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "n"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 2
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "z"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "mesh.generate",
-        "name": "buffer_mesh",
-        "tool": "translate",
-        "inputs": [
-          "cylinder"
-        ],
-        "parameters": {
-          "move": "1.2",
-          "axis": "z"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "move"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "cellset.from_file",
-        "name": "buffer_cells",
-        "mesh": "buffer_mesh"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "material.add",
-        "name": "hyperelastic",
-        "model": "NeoHooke",
-        "parameters": {
-          "mu": "1"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "mu"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "buffer",
-        "cellset": "buffer_cells",
-        "material": "hyperelastic",
-        "formulation": "u-p-J",
-        "bulk": "5000"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "symmetry.add",
-        "name": "symmetry",
-        "axes": [
-          "x",
-          "y"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "edge_x",
-        "select": {
-          "axis": "x",
-          "value": "40"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "edge_y",
-        "select": {
-          "axis": "y",
-          "value": "40"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "plate_top",
-        "select": {
-          "axis": "z",
-          "value": "1"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "buffer_bottom",
-        "select": {
-          "axis": "z",
-          "value": "1.2"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "top",
-        "select": {
-          "axis": "z",
-          "value": "13.2"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "clamped_x",
-        "pointset": "edge_x",
-        "constrained": [
-          "x",
-          "y",
-          "z"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "clamped_y",
-        "pointset": "edge_y",
-        "constrained": [
-          "x",
-          "y",
-          "z"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "held",
-        "pointset": "top",
-        "constrained": [
-          "x",
-          "y"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "bodycontact.add",
-        "name": "contact",
-        "section": "buffer",
-        "primary": "plate",
-        "points": "buffer_bottom",
-        "points_primary": "plate_top",
-        "friction": "0.3"
-      },
-      "fields": [
-        {
-          "path": [
-            "friction"
-          ],
-          "integer": false,
-          "bounds": {
-            "minimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "step.add",
-        "name": "pressing",
-        "ramp": {
-          "num": "6",
-          "items": [
-            {
-              "target": "press",
-              "end": "-3.2"
-            }
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "ramp",
-            "num"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 1
-          }
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "job.add",
-        "name": "job",
-        "steps": [
-          "pressing"
-        ],
-        "curve": "press",
-        "cutback": {}
-      },
-      "fields": []
-    },
-    {
-      "command": {
         "command": "parameter.add",
         "name": "runout",
         "value": "0.2",
@@ -13118,6 +12607,517 @@
     },
     {
       "command": {
+        "command": "mesh.generate",
+        "name": "plate_mesh",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "0"
+          ],
+          "b": [
+            "40",
+            "40",
+            "1"
+          ],
+          "n": [
+            "17",
+            "17",
+            "3"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "profile",
+        "tool": "Circle",
+        "parameters": {
+          "radius": "10",
+          "centerpoint": [
+            "0",
+            "0"
+          ],
+          "n": "5",
+          "sections": [
+            "0"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "radius"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "centerpoint",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "centerpoint",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "sections",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "cylinder",
+        "tool": "expand",
+        "inputs": [
+          "profile"
+        ],
+        "parameters": {
+          "n": "7",
+          "z": "12"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "n"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "z"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "mount_mesh",
+        "tool": "translate",
+        "inputs": [
+          "cylinder"
+        ],
+        "parameters": {
+          "move": "1.2",
+          "axis": "z"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "move"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "cellset.from_file",
+        "name": "mount_cells",
+        "mesh": "mount_mesh"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "material.add",
+        "name": "hyperelastic",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "section.add",
+        "name": "mount",
+        "cellset": "mount_cells",
+        "material": "hyperelastic",
+        "formulation": "u-p-J",
+        "bulk": "5000"
+      },
+      "fields": [
+        {
+          "path": [
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "symmetry.add",
+        "name": "symmetry",
+        "axes": [
+          "x",
+          "y"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "edge_x",
+        "select": {
+          "axis": "x",
+          "value": "40"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "edge_y",
+        "select": {
+          "axis": "y",
+          "value": "40"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "plate_top",
+        "select": {
+          "axis": "z",
+          "value": "1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "mount_bottom",
+        "select": {
+          "axis": "z",
+          "value": "1.2"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "top",
+        "select": {
+          "axis": "z",
+          "value": "13.2"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "clamped_x",
+        "pointset": "edge_x",
+        "constrained": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "clamped_y",
+        "pointset": "edge_y",
+        "constrained": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "held",
+        "pointset": "top",
+        "constrained": [
+          "x",
+          "y"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "bodycontact.add",
+        "name": "contact",
+        "section": "mount",
+        "primary": "plate",
+        "points": "mount_bottom",
+        "points_primary": "plate_top",
+        "friction": "0.3"
+      },
+      "fields": [
+        {
+          "path": [
+            "friction"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "pressing",
+        "ramp": {
+          "num": "6",
+          "items": [
+            {
+              "target": "press",
+              "end": "-3.2"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "job",
+        "steps": [
+          "pressing"
+        ],
+        "curve": "press",
+        "cutback": {}
+      },
+      "fields": []
+    },
+    {
+      "command": {
         "command": "parameter.add",
         "name": "radius",
         "value": "10",
@@ -13723,37 +13723,508 @@
     },
     {
       "command": {
-        "command": "mesh.import",
-        "name": "mount",
-        "file": "mount.vtu",
-        "tag": "part"
+        "command": "parameter.add",
+        "name": "length",
+        "value": "40",
+        "quantity": "length",
+        "min": "10",
+        "max": "200",
+        "step": "5",
+        "description": "Length"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "width",
+        "value": "40",
+        "quantity": "length",
+        "min": "10",
+        "max": "200",
+        "step": "5",
+        "description": "Width"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "height",
+        "value": "20",
+        "quantity": "length",
+        "min": "2",
+        "max": "50",
+        "step": "1",
+        "description": "Height of the soft layer"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "sheet",
+        "value": "5",
+        "quantity": "length",
+        "min": "1",
+        "max": "10",
+        "step": "0.5",
+        "description": "Thickness of a steel sheet"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "cells",
+        "value": "8",
+        "min": "1",
+        "max": "30",
+        "integer": true,
+        "description": "Number of cells along the length"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "cells_height",
+        "value": "4",
+        "min": "1",
+        "max": "20",
+        "integer": true,
+        "description": "Number of cells through the soft layer"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "cells_sheet",
+        "value": "1",
+        "min": "1",
+        "max": "4",
+        "integer": true,
+        "description": "Number of cells through a sheet"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "bottom_mesh",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "0"
+          ],
+          "b": [
+            "length",
+            "width",
+            "sheet"
+          ],
+          "n": [
+            "cells + 1",
+            "round(cells * width / length) + 1",
+            "cells_sheet + 1"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "soft_mesh",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "sheet"
+          ],
+          "b": [
+            "length",
+            "width",
+            "sheet + height"
+          ],
+          "n": [
+            "cells + 1",
+            "round(cells * width / length) + 1",
+            "cells_height + 1"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "top_mesh",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "sheet + height"
+          ],
+          "b": [
+            "length",
+            "width",
+            "2 * sheet + height"
+          ],
+          "n": [
+            "cells + 1",
+            "round(cells * width / length) + 1",
+            "cells_sheet + 1"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "cellset.from_file",
+        "name": "bottom_sheet",
+        "mesh": "bottom_mesh"
       },
       "fields": []
     },
     {
       "command": {
-        "command": "cellset.from_tag",
-        "name": "bottom_plate",
-        "mesh": "mount",
-        "value": "1"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "cellset.from_tag",
+        "command": "cellset.from_file",
         "name": "soft_layer",
-        "mesh": "mount",
-        "value": "2"
+        "mesh": "soft_mesh"
       },
       "fields": []
     },
     {
       "command": {
-        "command": "cellset.from_tag",
-        "name": "top_plate",
-        "mesh": "mount",
-        "value": "3"
+        "command": "cellset.from_file",
+        "name": "top_sheet",
+        "mesh": "top_mesh"
       },
       "fields": []
     },
@@ -13761,7 +14232,7 @@
       "command": {
         "command": "section.add",
         "name": "bottom",
-        "cellset": "bottom_plate",
+        "cellset": "bottom_sheet",
         "material": "steel",
         "formulation": "u"
       },
@@ -13792,7 +14263,7 @@
       "command": {
         "command": "section.add",
         "name": "top",
-        "cellset": "top_plate",
+        "cellset": "top_sheet",
         "material": "steel",
         "formulation": "u"
       },
@@ -13818,7 +14289,7 @@
           "items": [
             {
               "target": "shear",
-              "end": "20"
+              "end": "height"
             }
           ]
         }

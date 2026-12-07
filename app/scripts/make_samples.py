@@ -52,9 +52,17 @@ SAMPLES = [
     {
         "id": "shear-mount",
         "title": "Mount in shear",
-        "description": "A hyperelastic layer bonded between two steel plates, sheared "
-        "by the top plate by its thickness.",
-        "topics": ["Mooney-Rivlin", "three sections", "shear load case"],
+        "description": "A hyperelastic layer bonded between two steel sheets, sheared "
+        "by the top sheet by its height. The mesh tools make the layers from the "
+        "length, the width, the height and the thickness of the sheets, with nearly "
+        "square cells in the plane.",
+        "topics": [
+            "Mooney-Rivlin",
+            "three sections",
+            "shear load case",
+            "mesh tools",
+            "parameters",
+        ],
     },
     {
         "id": "glued-plate",
@@ -106,13 +114,13 @@ SAMPLES = [
     {
         "id": "bushing-tools",
         "title": "Bushing made with mesh tools",
-        "description": "A bushing of a filled hyperelastic material between two "
-        "steel sleeves, its meshes made in the app with the mesh tools of FElupe: two "
-        "lines filled between, with runouts, revolved about the axis, and the sleeves "
-        "as revolved rectangles. Change a parameter and the meshes follow. The job "
-        "cycle moves the inner sleeve by 6 mm and back, by 6 mm again, which needs "
-        "less force (the Mullins effect), on to 9 mm and back; the job twist then "
-        "moves it radially, twists and tilts it by a rigid connection.",
+        "description": "A bushing of a hyperelastic material with the Mullins effect "
+        "between two steel sleeves, its meshes made in the app with the mesh tools of "
+        "FElupe: two lines filled between, with runouts, revolved about the axis, and "
+        "the sleeves as revolved rectangles. Change a parameter and the meshes "
+        "follow. The job cycle moves the inner sleeve by 6 mm and back, by 6 mm "
+        "again, which needs less force (the Mullins effect), on to 9 mm and back; the "
+        "job twist then moves it radially, twists and tilts it by a rigid connection.",
         "topics": [
             "mesh tools",
             "parameters",
@@ -136,12 +144,12 @@ SAMPLES = [
         ],
     },
     {
-        "id": "buffer-on-plate",
-        "title": "Hyperelastic buffer on a plate",
-        "description": "A hyperelastic buffer pressed onto a thin steel plate that is "
-        "clamped at its edges, a quarter with two symmetry planes. The buffer touches "
+        "id": "mount-on-plate",
+        "title": "Hyperelastic mount on a plate",
+        "description": "A hyperelastic mount pressed onto a thin steel plate that is "
+        "clamped at its edges, a quarter with two symmetry planes. The mount touches "
         "the plate by a contact between bodies with friction: the plate bends under "
-        "it, and the bulging buffer slides outwards on the plate.",
+        "it, and the bulging mount slides outwards on the plate.",
         "topics": [
             "contact between bodies",
             "friction",
@@ -308,47 +316,86 @@ def loads_project(folder):
 
 
 def shear_mount():
-    """A hyperelastic block bonded between two steel plates, sheared by the top
-    plate."""
-    plate, soft, side, n = 5.0, 20.0, 40.0, 8
-    layers = [(0, plate, 1, 1), (plate, plate + soft, 4, 2)]
-    layers.append((plate + soft, 2 * plate + soft, 1, 3))
-    meshes, tags = [], []
-    for z0, z1, nz, tag in layers:
-        mesh = fem.Cube(a=(0, 0, z0), b=(side, side, z1), n=(n + 1, n + 1, nz + 1))
-        meshes.append(mesh)
-        tags.append(np.full(mesh.ncells, tag))
-    mesh = fem.mesh.concatenate(meshes).sweep(decimals=8)
-    cells = meshio.Mesh(
-        mesh.points,
-        [("hexahedron", mesh.cells)],
-        cell_data={"part": [np.concatenate(tags)]},
-    )
+    """A hyperelastic block bonded between two steel sheets, sheared by the top sheet
+    by the height of the block (#602). The mesh tool Cube makes the three layers from
+    the parameters, the same points across the width and the length: ``cells`` along
+    the length and ``round(cells * width / length)`` across the width, so that the
+    cells are nearly square in the plane, ``cells_height`` through the soft layer and
+    ``cells_sheet`` through a sheet. The meshes share the points of the faces
+    between them. The defaults are those of the mesh file before."""
+    across = [
+        "cells + 1",
+        "round(cells * width / length) + 1",
+    ]
     commands = [
         {
             "command": "model.settings",
             "name": "settings",
             "units": {"length": "mm", "force": "N"},
         },
-        {"command": "mesh.import", "name": "mount", "file": "mount.vtu", "tag": "part"},
-        {
-            "command": "cellset.from_tag",
-            "name": "bottom_plate",
-            "mesh": "mount",
-            "value": 1,
-        },
-        {
-            "command": "cellset.from_tag",
-            "name": "soft_layer",
-            "mesh": "mount",
-            "value": 2,
-        },
-        {
-            "command": "cellset.from_tag",
-            "name": "top_plate",
-            "mesh": "mount",
-            "value": 3,
-        },
+        parameter("length", 40, "Length", quantity="length", min=10, max=200, step=5),
+        parameter("width", 40, "Width", quantity="length", min=10, max=200, step=5),
+        parameter(
+            "height",
+            20,
+            "Height of the soft layer",
+            quantity="length",
+            min=2,
+            max=50,
+            step=1,
+        ),
+        parameter(
+            "sheet",
+            5,
+            "Thickness of a steel sheet",
+            quantity="length",
+            min=1,
+            max=10,
+            step=0.5,
+        ),
+        parameter(
+            "cells", 8, "Number of cells along the length", integer=True, min=1, max=30
+        ),
+        parameter(
+            "cells_height",
+            4,
+            "Number of cells through the soft layer",
+            integer=True,
+            min=1,
+            max=20,
+        ),
+        parameter(
+            "cells_sheet",
+            1,
+            "Number of cells through a sheet",
+            integer=True,
+            min=1,
+            max=4,
+        ),
+        made(
+            "bottom_mesh",
+            "Cube",
+            a=[0, 0, 0],
+            b=["length", "width", "sheet"],
+            n=[*across, "cells_sheet + 1"],
+        ),
+        made(
+            "soft_mesh",
+            "Cube",
+            a=[0, 0, "sheet"],
+            b=["length", "width", "sheet + height"],
+            n=[*across, "cells_height + 1"],
+        ),
+        made(
+            "top_mesh",
+            "Cube",
+            a=[0, 0, "sheet + height"],
+            b=["length", "width", "2 * sheet + height"],
+            n=[*across, "cells_sheet + 1"],
+        ),
+        {"command": "cellset.from_file", "name": "bottom_sheet", "mesh": "bottom_mesh"},
+        {"command": "cellset.from_file", "name": "soft_layer", "mesh": "soft_mesh"},
+        {"command": "cellset.from_file", "name": "top_sheet", "mesh": "top_mesh"},
         {
             "command": "material.add",
             "name": "steel",
@@ -364,7 +411,7 @@ def shear_mount():
         {
             "command": "section.add",
             "name": "bottom",
-            "cellset": "bottom_plate",
+            "cellset": "bottom_sheet",
             "material": "steel",
             "formulation": "u",
         },
@@ -379,7 +426,7 @@ def shear_mount():
         {
             "command": "section.add",
             "name": "top",
-            "cellset": "top_plate",
+            "cellset": "top_sheet",
             "material": "steel",
             "formulation": "u",
         },
@@ -394,11 +441,11 @@ def shear_mount():
         {
             "command": "step.add",
             "name": "shearing",
-            "ramp": {"num": 10, "items": [{"target": "shear", "end": 20}]},
+            "ramp": {"num": 10, "items": [{"target": "shear", "end": "height"}]},
         },
         {"command": "job.add", "name": "job", "steps": ["shearing"], "curve": "shear"},
     ]
-    write("shear-mount", commands, {"mount.vtu": cells})
+    write("shear-mount", commands, {})
 
 
 def glued_plate():
@@ -1237,7 +1284,7 @@ def bushing_tools():
     about the x axis, and the sleeves as revolved rectangles, two meshes of one
     material.
 
-    The soft body is a filled hyperelastic material with the Mullins effect (#346,
+    The soft body is a hyperelastic material with the Mullins effect (#346,
     Ogden-Roxburgh), in two jobs (#556). The job ``cycle`` is a radial load cycle of the
     inner sleeve: by 6 mm and back (the steps ``load`` and ``unload``), by 6 mm again
     (``load`` repeated, #331), which needs less force up to 6 mm, e.g. 45 % less at
@@ -1489,14 +1536,14 @@ def hyperelastic_spring():
     write("hyperelastic-spring", commands, {"spring.vtu": mesh})
 
 
-def buffer_on_plate():
-    """A hyperelastic buffer pressed onto a plate that bends (#464): a contact between
+def mount_on_plate():
+    """A hyperelastic mount pressed onto a plate that bends (#464): a contact between
     bodies (felupe-contact, #462) with friction (#463), the meshes made by the mesh
     tools. A quarter of a steel plate of 80 x 80 x 1 mm, clamped at its edges, and of
-    a buffer of a diameter of 20 mm and a height of 12 mm, 0.2 mm above the plate
-    (meshes that touch would share their points). The top of the buffer is held in
+    a mount of a diameter of 20 mm and a height of 12 mm, 0.2 mm above the plate
+    (meshes that touch would share their points). The top of the mount is held in
     x and y and pressed down by 3 mm after the gap is closed, in 6 substeps; the
-    curve is the force of the quarter. The bulging buffer slides outwards on the plate
+    curve is the force of the quarter. The bulging mount slides outwards on the plate
     (Coulomb friction of 0.3), by up to 0.44 mm at its rim, and only its middle
     sticks; the plate bends by about 0.23 mm."""
     thickness, gap, height = 1, 0.2, 12
@@ -1510,12 +1557,12 @@ def buffer_on_plate():
         made("plate_mesh", "Cube", a=[0, 0, 0], b=[40, 40, thickness], n=[17, 17, 3]),
         made("profile", "Circle", radius=10, centerpoint=[0, 0], n=5, sections=[0]),
         made("cylinder", "expand", ["profile"], n=7, z=height),
-        made("buffer_mesh", "translate", ["cylinder"], move=bottom, axis="z"),
+        made("mount_mesh", "translate", ["cylinder"], move=bottom, axis="z"),
         {"command": "cellset.from_file", "name": "plate_cells", "mesh": "plate_mesh"},
         {
             "command": "cellset.from_file",
-            "name": "buffer_cells",
-            "mesh": "buffer_mesh",
+            "name": "mount_cells",
+            "mesh": "mount_mesh",
         },
         {
             "command": "material.add",
@@ -1538,8 +1585,8 @@ def buffer_on_plate():
         },
         {
             "command": "section.add",
-            "name": "buffer",
-            "cellset": "buffer_cells",
+            "name": "mount",
+            "cellset": "mount_cells",
             "material": "hyperelastic",
             "formulation": "u-p-J",
             "bulk": 5000,
@@ -1562,7 +1609,7 @@ def buffer_on_plate():
         },
         {
             "command": "pointset.add",
-            "name": "buffer_bottom",
+            "name": "mount_bottom",
             "select": {"axis": "z", "value": bottom},
         },
         {
@@ -1597,9 +1644,9 @@ def buffer_on_plate():
         {
             "command": "bodycontact.add",
             "name": "contact",
-            "section": "buffer",
+            "section": "mount",
             "primary": "plate",
-            "points": "buffer_bottom",
+            "points": "mount_bottom",
             "points_primary": "plate_top",
             "friction": 0.3,
         },
@@ -1616,7 +1663,7 @@ def buffer_on_plate():
             "cutback": {},
         },
     ]
-    write("buffer-on-plate", commands, {})
+    write("mount-on-plate", commands, {})
 
 
 def two_materials():
@@ -1920,7 +1967,7 @@ def main():
     plastic_plate()
     bushing_tools()
     hyperelastic_spring()
-    buffer_on_plate()
+    mount_on_plate()
     engine_mount()
 
 

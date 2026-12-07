@@ -73,6 +73,30 @@ def test_sample_solves(sample, monkeypatch):
         assert np.all(np.isfinite(force)) and np.abs(force[-1]).max() > 0
 
 
+def test_shear_mount_has_nearly_square_cells():
+    """The layers of the mount in shear (#602) are made by the mesh tools: cells
+    along the length and round(cells * width / length) across the width (#599),
+    through the soft layer and through a sheet."""
+    folder = folder_of("shear-mount")
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    values = {"width": 30, "cells": 8, "cells_height": 5, "cells_sheet": 2}
+    for c in document["commands"]:
+        if c["command"] == "parameter.add" and c["name"] in values:
+            c["value"] = values[c["name"]]
+    assert errors(document) == []
+    meshes = {
+        c["name"]: [int(n) for n in c["parameters"]["n"]]
+        for c in resolve(document)[0]["commands"]
+        if c["command"] == "mesh.generate"
+    }
+    # 30 / 40 * 8 = 6 cells across the width
+    assert meshes == {
+        "bottom_mesh": [9, 7, 3],
+        "soft_mesh": [9, 7, 6],
+        "top_mesh": [9, 7, 3],
+    }
+
+
 def test_material_test_is_analytical(monkeypatch):
     "Uniaxial tension of the incompressible Neo-Hooke model: P = mu (λ - 1 / λ²)."
     folder = folder_of("material-test")
@@ -150,13 +174,13 @@ def test_glued_plate_moves_and_tilts(monkeypatch):
     assert abs(points["tilt"]["force"][1]) > 0
 
 
-def test_buffer_bends_the_plate_and_slides(monkeypatch):
-    """The hyperelastic buffer pressed onto a plate (#464), by a contact between
+def test_mount_bends_the_plate_and_slides(monkeypatch):
+    """The hyperelastic mount pressed onto a plate (#464), by a contact between
     bodies with friction (#462, #463): the plate bends under it, and the bulging
-    buffer slides outwards on the plate, except in its middle."""
+    mount slides outwards on the plate, except in its middle."""
     from felupe_studio import runner
 
-    folder = folder_of("buffer-on-plate")
+    folder = folder_of("mount-on-plate")
     monkeypatch.chdir(folder)
     result = run(loads((folder / "model.felupe.json").read_text()))["job"]
     force = np.array(result["y"])[:, 2]
