@@ -44,10 +44,10 @@ SAMPLES = [
     {
         "id": "material-test",
         "title": "Material test: uniaxial tension",
-        "description": "An eighth of a cube with symmetry planes, stretched to twice "
-        "its length; the curve is the analytical one of the incompressible "
-        "Neo-Hooke model.",
-        "topics": ["load case", "symmetry", "u-p-J"],
+        "description": "An eighth of a cube with symmetry planes, made by the mesh "
+        "tool Cube with one cell per axis by default, stretched to twice its length; "
+        "the curve is the analytical one of the incompressible Neo-Hooke model.",
+        "topics": ["load case", "symmetry", "u-p-J", "mesh tools"],
     },
     {
         "id": "shear-mount",
@@ -1723,11 +1723,18 @@ def two_materials():
 
 
 def material_test():
-    """An eighth of a cube in uniaxial tension (load case with symmetry planes)."""
-    mesh = fem.Cube(n=4)
-    cells = meshio.Mesh(mesh.points, [("hexahedron", mesh.cells)])
+    """An eighth of a cube in uniaxial tension (load case with symmetry planes), made
+    by the mesh tool Cube with the number of cells per axis as a parameter: one cell
+    by default, enough for the homogeneous test."""
     commands = [
-        {"command": "mesh.import", "name": "cube", "file": "cube.vtu"},
+        parameter("cells", 1, "Number of cells per axis", integer=True, min=1, max=10),
+        made(
+            "cube",
+            "Cube",
+            a=[0, 0, 0],
+            b=[1, 1, 1],
+            n=["cells + 1", "cells + 1", "cells + 1"],
+        ),
         {"command": "cellset.from_file", "name": "all_cells", "mesh": "cube"},
         {
             "command": "material.add",
@@ -1758,7 +1765,7 @@ def material_test():
             "tol": 1e-6,
         },
     ]
-    write("material-test", commands, {"cube.vtu": cells})
+    write("material-test", commands, {})
 
 
 # the meshes of the example ex07 of FElupe (its VTK files, #241)

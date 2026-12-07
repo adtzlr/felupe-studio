@@ -71,7 +71,7 @@ An empty model shows a welcome panel with *Import mesh*, *Open project* and the 
 | Sample | Shows |
 | --- | --- |
 | Bar of two materials | a Gmsh file with two types of cells, a stiff half of hexahedrons (`u`) and a soft half of tetrahedrons (`u-p-J`, the MINI element), a force-displacement curve |
-| Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve |
+| Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve, a cube of the mesh tools with the number of cells per axis as a parameter (one by default) |
 | Mount in shear | cell sets from a cell tag of a VTU file, three sections, the Mooney-Rivlin model, the shear load case |
 | Hyperelastic block with a rigid plate | control points, a multi-point constraint with a rotation point, a step with several ramps |
 | Sandwich spring with parameters | parameters, a mesh made by a Python script, point sets at the bounds of the meshes, the shear and the increments as expressions of the parameters |
@@ -462,14 +462,14 @@ Select a mesh to change its tool or its values: the meshes that use it are made 
 
 ## Tutorial: a load cycle with the Mullins effect
 
-The Mullins effect shows in a load cycle. This tutorial turns the sample *Material test: uniaxial tension* into one: the cube of a filled rubber is stretched, released, stretched again and on, with the peak of the cycle as a parameter. Open the sample. Its load case `tension` pulls an eighth of a unit cube along x, so a displacement of 0.5 is a stretch of 1.5, and the force is the nominal stress.
+The Mullins effect shows in a load cycle. This tutorial turns the sample *Material test: uniaxial tension* into one: the cube of a filled hyperelastic material is stretched, released, stretched again and on, with the peak of the cycle as a parameter. Open the sample with one cell per axis (`cells`). Its load case `tension` pulls an eighth of a unit cube along x, so a displacement of 0.5 is a stretch of 1.5, and the force is the nominal stress.
 
 1. **Parameters:** a *Parameter* `peak` with the value 0.5, the quantity length, *Minimum* 0.1 and *Maximum* 1: the displacement of the first stretch. A second one, `final`, with the value `2 * peak`: a derived parameter, the displacement at the end. The browser shows it as `1 = 2 * peak`.
 2. **Material:** select `hyperelastic`, turn on *Mullins effect* with r = 2, m = 0.05 and β = 0.1, and *Apply*. The browser shows *Neo-Hooke · Mullins*.
 3. **Steps:** in the step `stretch`, the *End* of `tension` becomes `peak`. A step `release` ramps `tension` from the *Start* `peak` to the *End* 0, and a step `further` from `peak` to `final`, both with 10 increments.
 4. **Job:** the *Steps* of `job` are `stretch`, `release`, `stretch` and `further`: *+ Add step* adds a field, choose the step in it. `stretch` comes twice, without a copy.
 
-**Solve** and open the results. The curve shows the softening: the release needs much less force than the first stretch, and the second stretch follows the release back up to the peak, e.g. 0.16 instead of 0.30 at 0.25, about half, the largest softening of r = 2. At the peak (0.53) it meets the first stretch, and above it the rubber is as stiff as a new one: at the end, the force is 0.875, μ (λ − 1/λ²) of Neo-Hooke for λ = 2. The contour *Max. strain energy density* is the same everywhere in this homogeneous test: 0.146 at the peak, μ/2 (λ² + 2/λ − 3) for λ = 1.5. It stays while the cube is released and grows only beyond the peak, to 0.5 at the end. Change `peak` with *All parameters…* in the menu of a parameter in the browser, e.g. to 0.3: the steps, `final` (0.6) and the curve follow.
+**Solve** and open the results. The curve shows the softening: the release needs much less force than the first stretch, and the second stretch follows the release back up to the peak, e.g. 0.16 instead of 0.30 at 0.25, about half, the largest softening of r = 2. At the peak (0.53) it meets the first stretch, and above it the material is as stiff as a new one: at the end, the force is 0.875, μ (λ − 1/λ²) of Neo-Hooke for λ = 2. The contour *Max. strain energy density* is the same everywhere in this homogeneous test: 0.146 at the peak, μ/2 (λ² + 2/λ − 3) for λ = 1.5. It stays while the cube is released and grows only beyond the peak, to 0.5 at the end. Change `peak` with *All parameters…* in the menu of a parameter in the browser, e.g. to 0.3: the steps, `final` (0.6) and the curve follow.
 
 ## Limits
 
