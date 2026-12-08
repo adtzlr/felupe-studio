@@ -1622,6 +1622,28 @@ CHANGES = {
         [CUBE, made("tetras", "triangulate", ["block"])],
     ),
     "a line subdivided": lambda d: operation(d, "subdivide", ["bottom_2d"], LINES),
+    "a cube converted": lambda d: operation(d, "convert", ["block"], [CUBE]),
+    "a cube converted with midfaces": lambda d: operation(
+        d, "convert", ["block"], [CUBE], midfaces=True
+    ),
+    "a cube of tetrahedrons converted": lambda d: operation(
+        d,
+        "convert",
+        ["tetras"],
+        [CUBE, made("tetras", "triangulate", ["block"])],
+    ),
+    "a cube of tetrahedrons converted with midfaces": lambda d: operation(
+        d,
+        "convert",
+        ["tetras"],
+        [CUBE, made("tetras", "triangulate", ["block"])],
+        midfaces=True,
+    ),
+    "a rectangle converted with midfaces in a 2D model": lambda d: (
+        operation(d, "convert", ["face"], [RECTANGLE], midfaces=True),
+        planar(d),
+    ),
+    "a line converted": lambda d: operation(d, "convert", ["bottom_2d"], LINES),
     "runouts of a rectangle": lambda d: (
         operation(
             d,

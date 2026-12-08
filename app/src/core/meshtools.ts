@@ -25,11 +25,14 @@ export interface MeshDimension {
  * an optional end section, extruded #516), the cell type of its mesh by the cell type
  * of its input (or the same), and the dimensions that its points gain. The cell tags
  * of its mesh are repeated per layer of cells, or, with `tags: "cells"`, once per cell
- * for the cells it makes of it (the triangles of a quad, #516).
+ * for the cells it makes of it (the triangles of a quad, #516). A boolean parameter of
+ * `cell_type_with` that is true takes its cell types instead (#605), e.g.
+ * `hexahedron27` of a conversion with `midfaces`.
  */
 export interface OperationRule {
   inputs: number | "list" | "sweep";
   cell_type: Record<string, string> | "same";
+  cell_type_with?: Record<string, Record<string, string>>;
   points: number | Record<string, number>;
   tags?: "cells";
 }
@@ -111,6 +114,34 @@ interface ToolCommand {
 const isOperation = (
   rule: MeshDimension | OperationRule,
 ): rule is OperationRule => "inputs" in rule;
+
+/**
+ * The boolean parameter of `cell_type_with` of an operation that is true for the
+ * values of a command and so chose its cell types (#605), e.g. `midfaces`, like
+ * `_with()` in Python.
+ */
+function withKey(rule: OperationRule, parameters: unknown): string | undefined {
+  const values = (parameters ?? {}) as Record<string, unknown>;
+  return Object.keys(rule.cell_type_with ?? {}).find(
+    (key) => values[key] === true,
+  );
+}
+
+/**
+ * The rule of the dimensions of a tool for the values of a command (like `rule_of()`
+ * in Python): the cell types of `cell_type_with` of a boolean parameter that is true
+ * (#605), else those of `cell_type`.
+ */
+function ruleOf(
+  rule: MeshDimension | OperationRule,
+  parameters: unknown,
+): MeshDimension | OperationRule {
+  if (!isOperation(rule)) return rule;
+  const key = withKey(rule, parameters);
+  return key === undefined
+    ? rule
+    : { ...rule, cell_type: rule.cell_type_with![key] };
+}
 
 /**
  * The dimension of the cells of the mesh of an operation of a cell type and the
@@ -239,6 +270,7 @@ export function dimensions(
     inputs?: readonly string[];
     cell_type?: string;
     analysis?: Analysis;
+    parameters?: unknown;
   }[],
   known: ReadonlyMap<string, MeshDimension> = new Map(),
 ): Map<string, MeshDimension> {
@@ -251,7 +283,7 @@ export function dimensions(
     }
     const tool = c.command === "mesh.generate" && TOOLS.get(c.tool ?? "");
     if (!tool) continue;
-    const rule = tool.dimension;
+    const rule = ruleOf(tool.dimension, c.parameters);
     if (!isOperation(rule)) {
       result.set(c.name, { ...rule });
       continue;
@@ -281,11 +313,15 @@ export function inputProblems(
   command: ToolCommand,
   known: ReadonlyMap<string, MeshDimension>,
 ): string[] {
-  const rule = TOOLS.get(command.tool)?.dimension;
-  if (!rule || !isOperation(rule)) return [];
+  const tool = TOOLS.get(command.tool)?.dimension;
+  if (!tool || !isOperation(tool)) return [];
+  const rule = ruleOf(tool, command.parameters) as OperationRule;
   const inputs = (command as { inputs?: string[] }).inputs ?? [];
   if (rule.inputs === "sweep") return sweepProblems(rule, inputs, known);
   const problems = sameInputs(command.tool, inputs, known);
+  const key = withKey(tool, command.parameters);
+  const label =
+    key === undefined ? command.tool : `${command.tool} with ${key}`;
   return problems.concat(
     inputs.flatMap((name) => {
       const dimension = known.get(name);
@@ -295,7 +331,7 @@ export function inputProblems(
         const types = Object.keys(rule.cell_type);
         const names = `${types.slice(0, -1).join(", ")} or ${types.at(-1)}`;
         return [
-          `${command.tool} needs a mesh of ${names} cells; '${name}' has ${cellsOf(dimension)} cells.`,
+          `${label} needs a mesh of ${names} cells; '${name}' has ${cellsOf(dimension)} cells.`,
         ];
       }
       if (made.points > 3)
