@@ -4,7 +4,7 @@ Thanks for your interest in felupe-studio!
 
 ## Workflow
 
-- Every change starts from an issue. Pick one from the [roadmap](https://github.com/adtzlr/felupe-studio/issues/1) or open a new one.
+- Every change starts from an issue. Pick one from the [roadmaps](https://github.com/adtzlr/felupe-studio/issues?q=is%3Aissue+in%3Atitle+Roadmap) or open a new one.
 - Keep pull requests small and self-contained: one issue, one topic. Large features are split into several PRs.
 - Decisions that shape the architecture get an [architecture decision record](docs/adr/).
 - Wording follows FElupe: a mesh has points, cells and a cell type; a region applies a quadrature scheme to a finite element, mapped to the cells.

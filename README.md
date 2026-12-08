@@ -43,7 +43,7 @@ With `pip install "felupe-studio[serve,mcp]"`, `felupe-studio serve --agent` let
 - The [user guide](docs/guide.md) with tutorials, and the [command reference](docs/reference.md)
 - How the [commands](docs/commands.md) become a FElupe script
 - [Your own deployment](docs/deployment.md) under the name of an institute or a company
-- The [architecture decision records](docs/adr/), the [changelog](CHANGELOG.md) and the [roadmap](https://github.com/adtzlr/felupe-studio/issues/583)
+- The [architecture decision records](docs/adr/), the [changelog](CHANGELOG.md) and the [roadmaps](https://github.com/adtzlr/felupe-studio/issues?q=is%3Aissue+in%3Atitle+Roadmap)
 
 Not planned: meshing from CAD and a server backend (the MCP server and `felupe-studio serve` run on your computer).
 
