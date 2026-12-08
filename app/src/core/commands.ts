@@ -49,7 +49,7 @@ export type Name = string;
  */
 export type Color = string;
 /**
- * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, and subdivide per layer of cells like expand.
+ * A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, subdivide per layer of cells like expand, and convert keeps them, one cell per cell.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "MeshGenerate".
@@ -71,6 +71,7 @@ export type MeshGenerate =
   | MeshExtrude
   | MeshTriangulate
   | MeshSubdivide
+  | MeshConvert
   | MeshAddRunouts
   | MeshStack;
 /**
@@ -839,6 +840,31 @@ export interface MeshSubdivide {
    */
   inputs: [Name];
   parameters: Record<string, never>;
+  color?: Color;
+}
+/**
+ * Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MeshConvert".
+ */
+export interface MeshConvert {
+  command: "mesh.generate";
+  name: Name;
+  tool: "convert";
+  /**
+   * The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
+   *
+   * @minItems 1
+   * @maxItems 1
+   */
+  inputs: [Name];
+  parameters: {
+    /**
+     * Points also at the middle of the faces and of the volume: hexahedron27 and quad9 instead of hexahedron20 and quad8. Tetrahedrons and triangles have none.
+     */
+    midfaces?: boolean;
+  };
   color?: Color;
 }
 /**

@@ -49,6 +49,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["extrude", "Operations", ".extrude"],
       ["triangulate", "Operations", ".triangulate"],
       ["subdivide", "Operations", ".subdivide"],
+      ["convert", "Operations", ".convert"],
       ["add_runouts", "Operations", ".add_runouts"],
       ["stack", "Operations", "fem.MeshContainer"],
     ]);
@@ -829,5 +830,79 @@ describe("a subdivision (#516)", () => {
 
   it("takes the cell tags of its mesh", () => {
     expect(tagInputs(step("fine", "subdivide", ["face"]))).toEqual(["face"]);
+  });
+});
+
+describe("a conversion into quadratic cells (#605)", () => {
+  const step = (
+    name: string,
+    tool: string,
+    inputs: string[],
+    parameters: Record<string, unknown> = {},
+  ) => ({ ...made(tool, parameters, name), inputs }) as MeshGenerate;
+  const chain: MeshGenerate[] = [
+    made("Rectangle", { a: [0, 0], b: [3, 2], n: [4, 3] }, "face"),
+    step("triangles", "triangulate", ["face"]),
+    made("Cube", { a: [0, 0, 0], b: [2, 1, 1], n: [3, 2, 2] }, "block"),
+    step("tetras", "triangulate", ["block"]),
+    made("Line", { a: 0, b: 1, n: 3 }, "bottom"),
+  ];
+
+  it("makes the quadratic cell type of its mesh, like Python", () => {
+    for (const [input, midfaces, output] of [
+      ["block", false, { points: 3, cells: 3, cell_type: "hexahedron20" }],
+      ["block", true, { points: 3, cells: 3, cell_type: "hexahedron27" }],
+      ["tetras", false, { points: 3, cells: 3, cell_type: "tetra10" }],
+      ["face", false, { points: 2, cells: 2, cell_type: "quad8" }],
+      ["face", true, { points: 2, cells: 2, cell_type: "quad9" }],
+      ["triangles", false, { points: 2, cells: 2, cell_type: "triangle6" }],
+    ] as const) {
+      const parameters = midfaces ? { midfaces } : {};
+      const meshes = dimensions([
+        ...chain,
+        step("quadratic", "convert", [input], parameters),
+      ]);
+      expect(meshes.get("quadratic")).toEqual(output);
+    }
+  });
+
+  it("needs linear cells, and quads or hexahedrons with midfaces, like Python", () => {
+    const line = step("quadratic", "convert", ["bottom"]);
+    expect(inputProblems(line, dimensions([...chain, line]))).toEqual([
+      "convert needs a mesh of tetra, hexahedron, triangle or quad cells; 'bottom' has line cells.",
+    ]);
+    const tetra = step("quadratic", "convert", ["tetras"], { midfaces: true });
+    const meshes = dimensions([...chain, tetra]);
+    expect(meshes.has("quadratic")).toBe(false);
+    expect(inputProblems(tetra, meshes)).toEqual([
+      "convert with midfaces needs a mesh of quad or hexahedron cells; 'tetras' has tetra cells.",
+    ]);
+    // quadratic cells are no input of a tool of linear cells
+    const fine = step("fine", "subdivide", ["quadratic"]);
+    const twice = [...chain, step("quadratic", "convert", ["block"]), fine];
+    expect(inputProblems(fine, dimensions(twice))).toEqual([
+      "subdivide needs a mesh of quad, triangle, hexahedron or tetra cells; 'quadratic' has hexahedron20 cells.",
+    ]);
+  });
+
+  it("has the dimensions of a mesh of a file before its read, like Python", () => {
+    const part = { command: "mesh.import", name: "part", file: "part.vtu" };
+    const quadratic = step("q", "convert", ["part"]);
+    expect(dimensions([part, quadratic] as never).get("q")).toEqual({
+      points: 3,
+      cells: 3,
+    });
+    const lagrange = step("q", "convert", ["part"], { midfaces: true });
+    const meshes = dimensions([part, lagrange] as never);
+    expect(meshes.get("q")).toEqual({
+      points: 3,
+      cells: 3,
+      cell_type: "hexahedron27",
+    });
+    expect(inputProblems(lagrange, meshes)).toEqual([]);
+  });
+
+  it("takes the cell tags of its mesh", () => {
+    expect(tagInputs(step("q", "convert", ["block"]))).toEqual(["block"]);
   });
 });

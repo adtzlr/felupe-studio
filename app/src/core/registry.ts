@@ -321,6 +321,10 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Normalize",
         hint: "Keep the shape of the ends: the runouts become indents",
       },
+      "parameters.midfaces": {
+        label: "Midfaces",
+        hint: "Points also at the middle of the faces and the volume: hexahedron27 and quad9",
+      },
       color: {
         label: "Color",
         hint: "Of the mesh in the viewport, with Color by: Meshes",

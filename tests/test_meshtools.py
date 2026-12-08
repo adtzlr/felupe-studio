@@ -27,7 +27,7 @@ def test_the_registry_of_the_tools():
     assert list(meshtools.tools()) == [
         *("Point", "Line", "Rectangle", "Cube", "Circle", "Triangle"),
         *("expand", "revolve", "embed", "translate", "rotate", "mirror"),
-        *("fill_between", "extrude", "triangulate", "subdivide"),
+        *("fill_between", "extrude", "triangulate", "subdivide", "convert"),
         *("add_runouts", "stack"),
     ]
     for name, definition in meshtools.tools().items():
@@ -35,7 +35,8 @@ def test_the_registry_of_the_tools():
         if "inputs" in rule:
             # an operation: a method of its input, or a function of its inputs
             assert definition["x-group"] == "Operations"
-            assert set(rule) - {"tags"} == {"inputs", "cell_type", "points"}
+            optional = {"tags", "cell_type_with"}
+            assert set(rule) - optional == {"inputs", "cell_type", "points"}
         else:
             assert definition["x-label"] == name
             assert definition["x-felupe"].startswith("fem.")
@@ -1096,3 +1097,122 @@ def test_the_worker_makes_a_subdivision():
     info, surfaces = meshes.generate([FACE, FINE], "fine")
     info = json.loads(info)
     assert info["dimension"]["cell_type"] == "quad" and "error" not in info
+
+
+# --- convert (#605) ---
+QUADRATIC = step("quadratic", "convert", ["block"])
+COMPLETE = step("quadratic", "convert", ["block"], midfaces=True)
+
+
+@pytest.mark.parametrize(
+    ("chain", "dimension"),
+    [
+        ([BLOCK, QUADRATIC], (3, 3, "hexahedron20")),
+        ([BLOCK, COMPLETE], (3, 3, "hexahedron27")),
+        ([BLOCK, TETRAS, step("quadratic", "convert", ["tetras"])], (3, 3, "tetra10")),
+        ([FACE, step("quadratic", "convert", ["face"])], (2, 2, "quad8")),
+        (
+            [FACE, step("quadratic", "convert", ["face"], midfaces=True)],
+            (2, 2, "quad9"),
+        ),
+        (
+            [FACE, TRIANGLES, step("quadratic", "convert", ["triangles"])],
+            (2, 2, "triangle6"),
+        ),
+    ],
+    ids=["hexahedron20", "hexahedron27", "tetra10", "quad8", "quad9", "triangle6"],
+)
+def test_the_dimensions_of_a_conversion(chain, dimension):
+    # the cell type and the dimensions are those of the mesh, as FElupe makes it
+    points, cells, cell_type = dimension
+    assert meshtools.dimensions(chain)["quadratic"] == {
+        "points": points,
+        "cells": cells,
+        "cell_type": cell_type,
+    }
+    mesh = meshtools.generate(chain)["quadratic"]
+    assert (mesh.dim, mesh.cell_type) == (points, cell_type)
+    # the cells of the mesh, with their points at the middle of the edges
+    assert mesh.ncells == meshtools.generate(chain[:-1])[chain[-1]["inputs"][0]].ncells
+
+
+def test_a_conversion_is_that_of_felupe():
+    made_meshes = meshtools.generate([BLOCK, QUADRATIC])
+    felupe = fem.Cube(a=(0, 0, 0), b=(2, 1, 1), n=(3, 2, 2)).convert(order=2)
+    np.testing.assert_array_equal(made_meshes["quadratic"].cells, felupe.cells)
+    np.testing.assert_allclose(made_meshes["quadratic"].points, felupe.points)
+    # 12 corners and a point at the middle of every edge: 20 edges of 2 hexahedrons
+    # with a face in common
+    assert made_meshes["quadratic"].npoints == 12 + 20
+
+
+def test_the_lines_of_a_conversion():
+    tetra10 = step("quadratic", "convert", ["tetras"])
+    quad9 = step("quad9", "convert", ["face"], midfaces=True)
+    commands = [BLOCK, QUADRATIC, step("lagrange", "convert", ["block"], midfaces=True)]
+    script = codegen({"schema_version": 4, "commands": commands}, evaluate=False)
+    assert "quadratic = block.convert(order=2)" in script
+    assert (
+        "lagrange = block.convert(order=2, calc_midfaces=True, calc_midvolumes=True)"
+        in script
+    )
+    # the faces of quads, without a volume
+    script = codegen({"schema_version": 4, "commands": [FACE, quad9]}, evaluate=False)
+    assert "quad9 = face.convert(order=2, calc_midfaces=True)" in script
+    commands = [BLOCK, TETRAS, tetra10]
+    script = codegen({"schema_version": 4, "commands": commands}, evaluate=False)
+    assert "quadratic = tetras.convert(order=2)" in script
+
+
+def test_the_inputs_of_a_conversion():
+    line = made("Line", "line", a=0, b=1, n=3)
+    known = meshtools.dimensions([line])
+    assert meshtools.input_problems(step("x", "convert", ["line"]), known) == [
+        "convert needs a mesh of tetra, hexahedron, triangle or quad cells; 'line' "
+        "has line cells."
+    ]
+    # tetrahedrons and triangles have no midfaces of the regions of the app
+    command = step("quadratic", "convert", ["tetras"], midfaces=True)
+    known = meshtools.dimensions([BLOCK, TETRAS, command])
+    assert "quadratic" not in known
+    assert meshtools.input_problems(command, known) == [
+        "convert with midfaces needs a mesh of quad or hexahedron cells; 'tetras' "
+        "has tetra cells."
+    ]
+    # quadratic cells are no input of a tool of linear cells, not even of convert
+    again = step("again", "convert", ["quadratic"])
+    fine = step("fine", "subdivide", ["quadratic"])
+    known = meshtools.dimensions([BLOCK, QUADRATIC, again, fine])
+    assert "again" not in known and "fine" not in known
+    assert meshtools.input_problems(fine, known) == [
+        "subdivide needs a mesh of quad, triangle, hexahedron or tetra cells; "
+        "'quadratic' has hexahedron20 cells."
+    ]
+    # a mesh of a file of cells that are not known before the read: its dimension
+    # is that of its cells, whichever cell type it has
+    source = {"command": "mesh.import", "name": "part", "file": "part.vtu"}
+    known = meshtools.dimensions([source, step("q", "convert", ["part"])])
+    assert known["q"] == {"points": 3, "cells": 3, "cell_type": None}
+    command = step("q", "convert", ["part"], midfaces=True)
+    known = meshtools.dimensions([source, command])
+    assert known["q"] == {"points": 3, "cells": 3, "cell_type": "hexahedron27"}
+    assert meshtools.input_problems(command, known) == []
+
+
+def test_the_cell_tags_of_a_conversion_are_those_of_its_mesh():
+    command = step("quadratic", "convert", ["block"])
+    assert meshtools.tag_inputs(command) == ["block"]
+    mesh = fem.Cube(n=(3, 3, 2))
+    mesh.tags = np.arange(mesh.ncells) * 10
+    quadratic = mesh.convert(order=2)
+    quadratic.tags = tags_of(quadratic, mesh)
+    np.testing.assert_array_equal(quadratic.tags, mesh.tags)
+
+
+def test_the_worker_makes_a_conversion():
+    info, surfaces = meshes.generate(
+        [BLOCK, TETRAS, step("q", "convert", ["tetras"])], "q"
+    )
+    info = json.loads(info)
+    assert info["dimension"]["cell_type"] == "tetra10" and "error" not in info
+    assert list(surfaces) == ["tetra10"]

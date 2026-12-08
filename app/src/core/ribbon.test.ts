@@ -39,6 +39,7 @@ describe("ribbonGroups", () => {
         "Extrude",
         "Triangulate",
         "Subdivide",
+        "Convert",
         "Add runouts",
         "Stack",
         "Mesh script",

@@ -70,6 +70,39 @@ def tools():
     return result
 
 
+def rule_of(command):
+    """The rule of the dimensions of a tool (``x-dimension``) for the values of a
+    command: with a boolean parameter of ``cell_type_with`` that is true, its cell
+    types instead of those of ``cell_type`` (#605), e.g. ``hexahedron27`` of a
+    conversion of hexahedrons with ``midfaces``.
+
+    Examples
+    --------
+    >>> rule = rule_of({"tool": "convert", "parameters": {"midfaces": True}})
+    >>> rule["cell_type"]
+    {'quad': 'quad9', 'hexahedron': 'hexahedron27'}
+    >>> rule_of({"tool": "convert", "parameters": {}})["cell_type"]["hexahedron"]
+    'hexahedron20'
+    """
+    rule = tools()[command["tool"]]["x-dimension"]
+    parameters = command.get("parameters") or {}
+    for key, types in rule.get("cell_type_with", {}).items():
+        if parameters.get(key) is True:
+            return {**rule, "cell_type": types}
+    return rule
+
+
+def _with(command):
+    """The boolean parameter of ``cell_type_with`` that chose the cell types of a
+    command (#605), e.g. ``midfaces``, or None."""
+    rule = tools()[command["tool"]]["x-dimension"]
+    parameters = command.get("parameters") or {}
+    return next(
+        (key for key in rule.get("cell_type_with", {}) if parameters.get(key) is True),
+        None,
+    )
+
+
 def _made(rule, cell_type):
     """The dimension of the cells of the mesh of an operation (``x-dimension`` of its
     tool) of a cell type, and the dimensions that its points gain."""
@@ -207,7 +240,7 @@ def dimensions(commands, known=None):
             continue
         if c["command"] != "mesh.generate" or c.get("tool") not in tools():
             continue
-        rule = tools()[c["tool"]]["x-dimension"]
+        rule = rule_of(c)
         if "inputs" not in rule:
             result[c["name"]] = dict(rule)
             continue
@@ -396,12 +429,14 @@ def input_problems(command, known):
     >>> input_problems({"tool": "expand", "inputs": ["block"]}, {"block": block})
     ["expand needs a mesh of vertex, line or quad cells; 'block' has hexahedron cells."]
     """
-    rule = tools()[command["tool"]]["x-dimension"]
+    rule = rule_of(command)
     if "inputs" not in rule:
         return []
     if rule["inputs"] == "sweep":
         return _sweep_problems(command, known)
     label = command["tool"]
+    if (key := _with(command)) is not None:
+        label = f"{label} with {key}"
     problems = _same_inputs(command, known)
     for name in command.get("inputs", []):
         dimension = known.get(name)
@@ -534,6 +569,14 @@ def _values(command, known):
         value = parameters.pop("value")
         parameters["normal"] = [int(i == index) for i in range(points)]
         parameters["centerpoint"] = [value if i == index else 0 for i in range(points)]
+    elif command["tool"] == "convert":
+        # points also at the middle of the faces and, of 3D cells, of the volume
+        # (#605): hexahedron27 and quad9
+        if parameters.pop("midfaces", False) is True:
+            parameters["calc_midfaces"] = True
+            dimension = known.get(command["inputs"][0])
+            if dimension is None or dimension["cells"] == 3:
+                parameters["calc_midvolumes"] = True
     elif "axis" in parameters:
         parameters["axis"] = AXES.index(parameters["axis"])
     return parameters

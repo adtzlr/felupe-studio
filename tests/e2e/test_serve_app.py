@@ -1213,6 +1213,33 @@ def test_a_cube_subdivided_with_the_ribbon(url, page):
     assert page.errors == []
 
 
+def test_a_cube_converted_with_the_ribbon(url, page):
+    """A cube converted into quadratic cells with the ribbon (#605), with points at
+    the middle of the faces: the worker makes its hexahedron27 cells without issues,
+    and the browser names the tool."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    fields = {"name": "block", "tool": "Cube", "parameters": {"n": [3, 3, 3]}}
+    line = command_line(page)
+    line.fill(f"mesh.generate {json.dumps(fields)}")
+    line.press("Enter")
+    page.get_by_text("Created block.").first.wait_for(timeout=60_000)
+
+    page.get_by_role("button", name="Operations").click()
+    page.get_by_role("menuitem", name="Convert", exact=True).click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Name", exact=True).fill("quadratic")
+    assert dialog.locator("select[id$='-inputs']").input_value() == "block"
+    dialog.get_by_label("Midfaces").check()
+    dialog.get_by_role("button", name="Create").click()
+    tree = page.get_by_role("navigation", name="Model browser")
+    tree.get_by_text("convert block").wait_for()
+    tree.get_by_text("quadratic", exact=True).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.locator(".viewport:visible canvas").first.wait_for()
+    assert page.errors == []
+
+
 def test_an_imported_half_mirrored_stacked_and_solved(url, page):
     """The half of a bar of a file, mirrored and stacked into the whole with the
     ribbon, and solved (#438): the mesh tools take a mesh of a file like a mesh made
