@@ -2,6 +2,7 @@
   "brand_version": 1,
   "name": "Example Lab FEM",
   "short_name": "Example Lab",
+  "command": "example-lab-fem",
   "logo": "logo.svg",
   "icons": {
     "192": "icon-192.png",

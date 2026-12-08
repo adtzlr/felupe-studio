@@ -34,6 +34,15 @@
       "minLength": 1,
       "maxLength": 24
     },
+    "command": {
+      "description": "The command of the wheel of the brand (#606), e.g. example-lab-fem: <command> serve beside felupe-studio serve, and <command>-mcp beside felupe-studio-mcp, whose command line has the name of the brand; without it, the wheel has the commands of FElupe Studio only.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 40,
+      "not": {
+        "enum": ["felupe-studio", "felupe-studio-mcp"]
+      }
+    },
     "logo": {
       "description": "The logo, an SVG file of the brand folder: the header, the favicon and the manifest.",
       "type": "string",

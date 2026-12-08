@@ -16,7 +16,7 @@ license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Andreas Dutzler" }]
 requires-python = ">=3.11"
-dynamic = ["version", "readme"]
+dynamic = ["version", "readme", "scripts"]
 dependencies = [
   "felupe>=12.3.0",
   # the contact between bodies (#461, #462); in alpha, its API may change in 0.2
@@ -36,15 +36,15 @@ serve = ["starlette>=0.40", "uvicorn>=0.30", "websockets>=13"]
 # computer: Intel oneMKL has wheels for x86-64 (Linux, Windows), not for Apple silicon
 pardiso = ["pypardiso"]
 
-[project.scripts]
-felupe-studio = "felupe_studio.cli:main"
-felupe-studio-mcp = "felupe_studio.mcp:main"
-
 [project.urls]
 Homepage = "https://github.com/adtzlr/felupe-studio"
 App = "https://adtzlr.github.io/felupe-studio/"
 Documentation = "https://github.com/adtzlr/felupe-studio/blob/main/docs/guide.md"
 Changelog = "https://github.com/adtzlr/felupe-studio/blob/main/CHANGELOG.md"
+
+# the commands felupe-studio and felupe-studio-mcp, and those of the brand of the
+# built app (#606): SCRIPTS and ScriptsHook of hatch_build.py
+[tool.hatch.metadata.hooks.custom]
 
 [tool.hatch.version]
 path = "python/felupe_studio/__about__.py"

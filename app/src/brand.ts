@@ -10,6 +10,11 @@ export interface Brand {
   brand_version: 1;
   name: string;
   short_name: string;
+  /**
+   * The command of the wheel of the brand beside `felupe-studio` (#606), e.g.
+   * `example-lab-fem`; the app does not use it.
+   */
+  command?: string;
   /** The logo (SVG): in brand.json relative to the brand folder, in the page its URL. */
   logo: string;
   /** The icons of the manifest (PNG of 192 and 512 px); the build copies them. */

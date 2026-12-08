@@ -89,6 +89,7 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
   "brand_version": 1,
   "name": "Example Lab FEM",
   "short_name": "Example Lab",
+  "command": "example-lab-fem",
   "logo": "logo.svg",
   "icons": { "192": "icon-192.png", "512": "icon-512.png" },
   "storage": "example-lab",
@@ -114,6 +115,7 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
 | `brand_version` | required | `1`, the version of this format. A release that changes it in a way that is not additive raises it, and the build says what to change. |
 | `name` | required | The name of the app: the title of the page, the header, the welcome panel, *Help ▸ About* and the texts of the app. |
 | `short_name` | required | The name below the icon of an installed app. |
+| `command` | | The command of the [wheel of the brand](#the-wheel-of-a-brand) beside `felupe-studio`, e.g. `example-lab-fem` for `example-lab-fem serve` and `example-lab-fem-mcp`: lowercase letters and digits, parts joined by `-`, not `felupe-studio` or `felupe-studio-mcp`. Without it, the wheel has the commands of FElupe Studio only. |
 | `logo` | required | An SVG file of the brand folder: the header, the favicon and the manifest. |
 | `icons` | | PNG files of 192 × 192 and 512 × 512 px for an installed app and the home screen of a phone; without them, the manifest has the logo only. |
 | `storage` | required | The prefix of the browser storage of the app ([below](#the-storage-of-a-brand)): lowercase letters, digits, `.`, `_` and `-`. |
@@ -194,7 +196,9 @@ pip install "felupe_studio-0.16.0-py3-none-any.whl[serve,mcp]"
 felupe-studio serve
 ```
 
-It keeps the version of the release of felupe-studio, and *Help ▸ About* names the brand. Its dependencies come from PyPI, or from the index that pip is set to. A package index of a brand is not planned: `pip install -U felupe-studio` replaces the wheel of the brand with the package of FElupe Studio from PyPI, so install a new wheel of the brand from its file.
+With `command` in `brand.json` (#606), the wheel also has a command of the brand: `example-lab-fem serve` is `felupe-studio serve`, and `example-lab-fem-mcp` is the MCP server `felupe-studio-mcp`. The command line says the name of the brand, e.g. *Example Lab FEM runs at http://127.0.0.1:8765/…* and *Example Lab FEM, with a local Python runtime.* in its help, and so does `felupe-studio serve` of the wheel, which serves the same app. The package is still `felupe-studio`: the texts of its errors (*pip install 'felupe-studio[serve]'*) and those of the MCP server name FElupe Studio.
+
+It keeps the version of the release of felupe-studio, and *Help ▸ About* names the brand. Its dependencies come from PyPI, or from the index that pip is set to. A package index of a brand is not planned: `pip install -U felupe-studio` replaces the wheel of the brand with the package of FElupe Studio from PyPI, also its command, so install a new wheel of the brand from its file.
 
 ## Agents and the MCP server
 

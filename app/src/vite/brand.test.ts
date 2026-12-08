@@ -161,6 +161,18 @@ describe("a brand folder (ADR 0020)", () => {
     expect(
       readBrand(folder({ ...acme, defaults: { colormap: "viridis" } })),
     ).toBeTruthy();
+    // the command of the wheel of a brand (#606), not one of FElupe Studio
+    expect(readBrand(folder({ ...acme, command: "acme-fem" })).command).toBe(
+      "acme-fem",
+    );
+    for (const command of ["ACME", "acme fem", "acme-", "1acme"])
+      expect(() => readBrand(folder({ ...acme, command }))).toThrow(
+        "/command: must match pattern",
+      );
+    for (const command of ["felupe-studio", "felupe-studio-mcp"])
+      expect(() => readBrand(folder({ ...acme, command }))).toThrow(
+        "/command: must NOT be valid",
+      );
     expect(() => readBrand(folder({ ...acme, storage: "ACME FEM" }))).toThrow(
       "/storage: must match pattern",
     );
