@@ -28,6 +28,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Fixed
 
+- The guide (#604): the sample of a contact between bodies is *Hyperelastic mount on a plate*, and its limits name the twelve operations of the mesh tools, with *Triangulate* for triangles and tetrahedrons; only quadratic cells need a mesh script or a mesh file. The guide, the README and `CONTRIBUTING.md` link to the list of the roadmaps instead of one of them (#460, #583, #1).
 - The sample *Plastic plate with a hole*: its mesh (`plate_with_hole.py`, `make_samples.py`) no longer flips the cells of `fill_between`, which are counterclockwise since FElupe 12.3.0, so its 128 cells are not reversed. The results are unchanged.
 
 ## [0.16.0] - 2026-12-05
