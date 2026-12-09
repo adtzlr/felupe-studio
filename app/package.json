@@ -25,8 +25,8 @@
         "lazy": true
       },
       "felupe-faer": {
-        "version": "0.1.1",
-        "sha256": "6e9053c7a98676f5e7bc18983a0eea6f897f652e292bf167cf31e17f8f53ff17",
+        "version": "0.2.0",
+        "sha256": "ce6391bf0dc2371db4d138c704b442271b971b50a1f47d3036b806b9fc8443d5",
         "tag": "cp311-abi3-pyemscripten_2026_0_wasm32"
       }
     }
