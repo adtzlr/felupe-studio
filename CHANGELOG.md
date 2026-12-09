@@ -4,8 +4,25 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+Quadratic cells from the mesh tools, a command of a brand and samples that describe themselves:
+- **The mesh tool *Convert*** (#605): linear cells into quadratic ones, `tetra10`, `hexahedron20` or `hexahedron27`, `quad8` or `quad9` and `triangle6`, so a model of the mesh tools gets quadratic tetrahedrons, far more accurate than MINI for a nearly incompressible material, without a mesh script.
+- **A command of a brand** (#606): `example-lab-fem serve` beside `felupe-studio serve`, and a command line with the name of the brand; **a default color map of a brand** (#596).
+- **Reversed cells are reordered** (#594), e.g. the clockwise cells of a mesh file, and a distorted cell is an issue that blocks *Solve*; FElupe 12.3.0.
+- **A function `round()` of the expressions** (#599), e.g. `round(cells * width / length) + 1` points across a width.
+- **The samples describe themselves** (#598, #602): titles and names of their own, *Mount in shear* made by the mesh tools and *Hyperelastic mount on a plate*.
+- **Documentation** (#604, #611): the guide up to date, and its pictures with the samples of this version.
+
+**Schema version 4 stays:** a project of v0.16 opens unchanged. A project with *Convert* does not open in v0.16, which names the tool (*This project uses the tool `convert` of `mesh.generate`, which FElupe Studio 0.16.0 does not know*), and an expression with `round()` is an issue there (*'round' is not a function in '…'*).
+
+**Samples:** 11, as the *Metacone* is removed; the others have new titles and new names of their objects, e.g. the material `hyperelastic`, with the same results. A project saved from a sample of v0.16 opens and solves as before.
+
+**Brands:** `brand_version` 1 stays, so a brand of v0.16 builds with `FELUPE_STUDIO_VERSION: "0.17.0"`. `defaults.colormap` and `command` of `brand.json` are optional; a brand with them does not build with v0.16, whose schema of `brand.json` does not know them.
+
+FElupe 12.3.0 (`felupe>=12.3.0`, was 12.2.0); felupe-contact 0.1.1 and Pyodide 314.0.7: unchanged.
+
 ### Added
 
+- The documentation of v0.17 (#611): the summary of this version in the changelog, *New in 0.17* of the README, the limits of a project of v0.17 in v0.16 in the guide, the pictures of the guide and of the README made anew with the samples of #598 and #602, and the smoke tests of `docs/release.md` of this version.
 - **A command of a brand** (#606): `command` of `brand.json`, e.g. `"command": "example-lab-fem"`, gives the wheel of the brand the commands `example-lab-fem` and `example-lab-fem-mcp` beside `felupe-studio` and `felupe-studio-mcp`, so its users start `example-lab-fem serve`. The command line says the name of the brand of its app: *Example Lab FEM runs at http://127.0.0.1:8765/…* and *Example Lab FEM, with a local Python runtime.* in its help (`felupe_studio.branding`). The field is optional and additive (`brand_version` 1); the example brand has it. `scripts` of the package is dynamic now (`ScriptsHook` of `hatch_build.py`), and `tests/check_wheel.py <brand folder>` starts the server with the command of the brand.
 - **The mesh tool *Convert*** (#605): linear cells into quadratic ones with a point at the middle of every edge, without a mesh script: tetrahedrons into `tetra10`, hexahedrons into `hexahedron20`, quads into `quad8` and triangles into `triangle6` (`mesh.convert(order=2)`); with *Midfaces* also at the middle of the faces and of the volume, hexahedrons into `hexahedron27` and quads into `quad9` (`calc_midfaces=True`, `calc_midvolumes=True`). The cells and their cell tags stay. Of a nearly incompressible material, quadratic tetrahedrons (P2/P1 of *Automatic* `u-p-J`) are far more accurate than MINI for the same time. A tetrahedron or a triangle with *Midfaces* is an issue (*convert with midfaces needs a mesh of quad or hexahedron cells; …*), and a quadratic mesh is no input of the other operations. The cell type of a tool may follow a boolean parameter now (`cell_type_with` of its `x-dimension`). A project with *Convert* does not open in v0.16, which names the tool.
 - **A function `round()` of the expressions** (#599): the nearest integer, a half up (`floor(x + 0.5)`, like `Math.round` of JavaScript), the same in the app, the package and the script, which writes `int(np.floor(0.5 + x))` because `round()` of Python rounds a half to even. An integer field can follow a ratio of lengths, e.g. `round(cells * width / length) + 1` points across a width.
