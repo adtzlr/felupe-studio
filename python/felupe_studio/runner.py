@@ -559,7 +559,7 @@ def run(
     # the end of the script, which a kept state runs again for its steps and jobs
     tail = steps_and_jobs(source)
     redefined = kept_.defined(tail)
-    # the linear solvers of the jobs that this runtime has (#308), e.g. PARDISO
+    # the linear solvers of the jobs that this runtime has (#308), e.g. PARDISO or faer
     unavailable = capability_errors(document["commands"])
     if unavailable:
         raise ValidationError(unavailable)

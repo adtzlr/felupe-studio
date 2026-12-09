@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **faer as the linear solver of a job** (#617): *Linear solver* *faer (felupe-faer)*, `solver.type` `faer`, solves with [felupe-faer](https://github.com/adtzlr/felupe-faer), `felupe_faer.FaerSolver()`: an `LDLᵀ` decomposition of the supernodal factorizations of faer with a nested dissection ordering (METIS), whose analysis of the sparsity pattern is cached for the Newton iterations. In Pyodide, the numeric factorization of a model of quadratic tetrahedrons with 18,449 degrees of freedom takes 0.69 s, SuperLU 6.39 s. In single precision it factorizes in `float32` and refines the increment in `float64` (`FaerSolver(dtype="float32")`, without `single_precision()`). The app loads the wheel of felupe-faer for WebAssembly at the start (about 290 KB; `config.wheels` takes the `tag` of a wheel that is not pure-Python); in Python on the computer, `felupe-studio[faer]` installs it, and without it a job with faer has an issue (*faer needs the package felupe-faer: pip install felupe-faer.*). *Help ▸ About* shows its version. The script imports `felupe_faer` only with such a job. The golden case `bar_faer` gives the curve of SuperLU within 1e-10. The schema version stays: `faer` is a new value of `solver.type`, and the name `felupe_faer` is reserved.
+
 ## [0.17.1] - 2026-12-09
 
 The logo and the icons of the app in the package on PyPI, for `felupe-studio serve` (#614). The app, the schema, the samples and the brands are the same as in 0.17.0.

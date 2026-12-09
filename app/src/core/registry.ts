@@ -1192,6 +1192,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         superlu: "SuperLU (FElupe)",
         spsolve: "spsolve (SciPy)",
         pardiso: "PARDISO (local Python)",
+        faer: "faer (felupe-faer)",
         iterative: "Iterative (SciPy)",
       },
       "solver.precision": {

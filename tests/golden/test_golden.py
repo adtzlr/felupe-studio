@@ -89,12 +89,15 @@ pytestmark = pytest.mark.golden
 def needs_pardiso(document, single=False):
     """Skip a case whose jobs solve with PARDISO (#308) where this Python does not
     have pypardiso (e.g. CI), or for ``single`` precision a PyPardiso that
-    factorizes in float32."""
-    if not any(
-        c.get("solver", {}).get("type") == "pardiso"
+    factorizes in float32; or with faer (#617) where it does not have felupe-faer."""
+    types = {
+        c.get("solver", {}).get("type")
         for c in document["commands"]
         if c["command"] == "job.add"
-    ):
+    }
+    if "faer" in types and "faer" not in capabilities():
+        pytest.skip("faer needs the package felupe-faer.")
+    if "pardiso" not in types:
         return
     pardiso = capabilities().get("pardiso")
     if pardiso is None:
@@ -478,6 +481,18 @@ def test_pardiso_like_superlu():
     for key in ("displacement", "force"):
         np.testing.assert_allclose(
             pardiso["jobs"]["job_1"][key], superlu["jobs"]["job_1"][key], rtol=1e-10
+        )
+
+
+def test_faer_like_superlu():
+    # the bar of two materials with faer of felupe-faer (#617): the curve of SuperLU
+    faer, superlu = (
+        json.loads((HERE / case / "results.json").read_text(encoding="utf-8"))
+        for case in ("bar_faer", "bar_two_materials")
+    )
+    for key in ("displacement", "force"):
+        np.testing.assert_allclose(
+            faer["jobs"]["job_1"][key], superlu["jobs"]["job_1"][key], rtol=1e-10
         )
 
 

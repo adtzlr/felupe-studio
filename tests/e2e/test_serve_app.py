@@ -214,6 +214,50 @@ def test_pardiso_of_the_local_python(url, page):
     assert page.errors == []
 
 
+def test_faer_of_the_local_python(url, page):
+    # the linear solver faer of a job (#617): with felupe-faer it solves, without it
+    # the job has an issue, and Help ▸ About says so
+    try:
+        import felupe_faer  # noqa: F401
+    except ImportError:
+        installed = False
+    else:
+        installed = True
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    card = page.locator(".sample-card").filter(
+        has_text="Hyperelastic block with a rigid plate"
+    )
+    card.get_by_role("button", name="Open").click()
+    page.get_by_text("17 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    line = command_line(page)
+    line.fill(
+        'job.add {"name": "job_faer", "steps": ["shift_and_tilt"], '
+        '"solver": {"type": "faer"}}'
+    )
+    line.press("Enter")
+    page.get_by_text("Created job_faer.").wait_for()
+    page.get_by_role("button", name="Help").click()
+    page.get_by_role("menuitem", name="About").click()
+    about = page.get_by_role("dialog")
+    versions = about.get_by_label("Versions").inner_text()
+    assert ("felupe-faer\nnot installed" in versions) != installed
+    about.get_by_role("button", name="Close").click()
+    about.wait_for(state="hidden")
+    if installed:
+        page.get_by_text("0 issues", exact=True).wait_for()
+        page.get_by_role("button", name="Solve", exact=True).click()
+        page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
+        assert "faer" in page.locator("body").inner_text()
+    else:
+        page.get_by_text("1 issue", exact=True).wait_for()
+        page.get_by_role("treeitem", name="job_faer").first.click()
+        properties = page.get_by_role("region", name="Properties")
+        properties.get_by_text("faer needs the package felupe-faer").wait_for()
+    assert page.errors == []
+
+
 def test_a_hidden_mesh_is_dimmed_after_another_project(url, page):
     # the row of the point set top of the glued plate is reused for the mesh top of
     # the bushing made with mesh tools, an input of top_plane and hidden: Chromium

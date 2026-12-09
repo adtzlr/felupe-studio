@@ -51,6 +51,8 @@ describe("RuntimeClient", () => {
         wheels: [
           `https://example.org/app/wheels/felupe-${__FELUPE_VERSION__}-py3-none-any.whl`,
           "https://example.org/app/wheels/meshio-5.3.5-py3-none-any.whl",
+          // a wheel for WebAssembly, with its tag (#617)
+          "https://example.org/app/wheels/felupe_faer-0.1.1-cp311-abi3-pyemscripten_2026_0_wasm32.whl",
         ],
         lazyWheels: {
           tensortrax:

@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 import { cleanup, render, screen } from "@testing-library/preact";
 import { afterEach, describe, expect, it } from "vitest";
-import { AboutDialog, pardisoText, wheelVersion } from "./AboutDialog";
+import {
+  AboutDialog,
+  faerText,
+  pardisoText,
+  wheelVersion,
+} from "./AboutDialog";
 import { type Runtime, runtimeText } from "./hooks";
 
 afterEach(cleanup);
@@ -70,6 +75,23 @@ describe("PyPardiso of the local runtime (#308)", () => {
   });
 });
 
+describe("felupe-faer (#617)", () => {
+  it("is a wheel for WebAssembly of the app", () => {
+    const wheels = [
+      "wheels/felupe_faer-0.1.1-cp311-abi3-pyemscripten_2026_0_wasm32.whl",
+    ];
+    expect(wheelVersion("felupe-faer", wheels)).toBe("0.1.1");
+  });
+
+  it("says the version of the local runtime", () => {
+    expect(faerText(undefined)).toBe("not installed");
+    expect(faerText({ runtime: "python" })).toBe("not installed");
+    expect(faerText({ runtime: "python", faer: { version: "0.1.1" } })).toBe(
+      "0.1.1",
+    );
+  });
+});
+
 describe("the local runtime (#240)", () => {
   const local = (felupe_studio = __APP_VERSION__): Runtime => ({
     state: "ready",
@@ -119,6 +141,8 @@ describe("the local runtime (#240)", () => {
     expect(versions).toContain("felupe-studio0.0.1");
     // the solver PARDISO of a job (#308)
     expect(versions).toContain("PyPardisonot installed");
+    // the solver faer of a job (#617)
+    expect(versions).toContain("felupe-faernot installed");
     expect(versions).not.toContain("Pyodide");
     expect(screen.getByRole("note").textContent).toContain(
       "The package felupe-studio 0.0.1 of the runtime differs from this app",

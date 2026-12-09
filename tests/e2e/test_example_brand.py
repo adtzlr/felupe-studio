@@ -1,7 +1,8 @@
 """The example brand (brands/example, #321, ADR 0020) in a browser without internet:
 its name, its manifest, its light theme with a darker shade of its accent (#375), its
 color map of the contours (#596) and its own samples, solved with the self-hosted
-Pyodide, which the service worker keeps for the next visit.
+Pyodide, which the service worker keeps for the next visit, also with the linear
+solver faer of the wheel of felupe-faer for WebAssembly (#617).
 
 Needs the build of the brand, e.g. in app/:
 
@@ -192,4 +193,48 @@ def test_a_sample_of_the_brand_solved_without_internet(site, page):
     page.get_by_text(READY).wait_for(timeout=120_000)
     runtime = [p for p in site.paths if p.startswith((PYODIDE, "/wheels/"))]
     assert runtime == [], runtime
+    assert page.errors == []
+
+
+def test_faer_of_the_wheel_for_webassembly(site, page):
+    # the linear solver faer of a job (#617): the app loads the wheel of felupe-faer
+    # for Pyodide at the start, from its own origin, and solves with it
+    faer = PACKAGE["config"]["wheels"]["felupe-faer"]
+    wheel = f"/wheels/felupe_faer-{faer['version']}-{faer['tag']}.whl"
+    site.paths.clear()
+    page.goto(url(site))
+    page.get_by_text(READY).wait_for(timeout=120_000)
+    page.get_by_role("button", name="Help").click()
+    page.get_by_role("menuitem", name="About").click()
+    about = page.get_by_role("dialog")
+    assert (
+        f"felupe-faer\n{faer['version']}" in about.get_by_label("Versions").inner_text()
+    )
+    about.get_by_role("button", name="Close").click()
+    about.wait_for(state="hidden")
+
+    welcome = page.get_by_role("region", name=f"Welcome to {BRAND['name']}")
+    card = welcome.locator(".sample-card").filter(
+        has_text="Hyperelastic strip in shear"
+    )
+    card.get_by_role("button", name="Open").click()
+    page.get_by_text("12 commands", exact=True).wait_for(timeout=60_000)
+    line = page.get_by_label("Command", exact=True)
+    if not line.is_visible():
+        page.get_by_role("button", name="Command line").click()
+    for precision in ("double", "single"):
+        line.fill(
+            f'job.add {{"name": "faer_{precision}", "steps": ["shearing"], '
+            f'"curve": "shear", "solver": {{"type": "faer", '
+            f'"precision": "{precision}"}}}}'
+        )
+        line.press("Enter")
+        page.get_by_text(f"Created faer_{precision}.").wait_for()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("button", name="Solve", exact=True).click()
+    page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
+    body = page.locator("body").inner_text()
+    assert "faer, single precision" in body
+    assert "Traceback" not in body
+    assert wheel in site.paths
     assert page.errors == []

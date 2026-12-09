@@ -47,6 +47,11 @@ describe("the linear solver of a job (#203)", () => {
     expect(
       describeSolver(job({ solver: { type: "pardiso", precision: "single" } })),
     ).toBe("PARDISO, single precision");
+    // faer of felupe-faer (#617)
+    expect(describeSolver(job({ solver: { type: "faer" } }))).toBe("faer");
+    expect(
+      describeSolver(job({ solver: { type: "faer", precision: "single" } })),
+    ).toBe("faer, single precision");
     expect(
       describeSolver(
         job({

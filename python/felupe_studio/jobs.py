@@ -30,12 +30,18 @@ from .loadcases import moving
 TOL = 0.01
 
 # the direct linear solvers of a job by their type: SuperLU of FElupe, spsolve of
-# SciPy (#203) and PARDISO of Intel oneMKL (#308)
+# SciPy (#203), PARDISO of Intel oneMKL (#308) and faer of felupe-faer (#617)
 DIRECT = {
     "superlu": "fem.solve.SuperLUSolver()",
     "spsolve": "spsolve",
     "pardiso": "pypardiso.spsolve",
+    "faer": "felupe_faer.FaerSolver()",
 }
+
+# faer in single precision (#617): the factorization in float32, refined in float64
+# against the matrix of the model, so the increment has the accuracy of double
+# precision (mixed precision of felupe-faer instead of single_precision())
+FAER_SINGLE = 'felupe_faer.FaerSolver(dtype="float32")'
 
 # the parameters of fem.CutbackPlugin of the settings of a cutback (#133)
 CUTBACK = {"factor": float, "max_cutbacks": int, "growth": float}
@@ -98,6 +104,8 @@ def solver_source(job):
     'single_precision(fem.solve.SuperLUSolver())'
     >>> solver_source({"solver": {"type": "pardiso"}})
     'pypardiso.spsolve'
+    >>> solver_source({"solver": {"type": "faer", "precision": "single"}})
+    'felupe_faer.FaerSolver(dtype="float32")'
     >>> solver_source({}) is None
     True
     """
@@ -107,6 +115,8 @@ def solver_source(job):
     if solver["type"] in DIRECT:
         source = DIRECT[solver["type"]]
         # the linear equation system in single precision (ADR 0016)
+        if solver.get("precision") == "single" and solver["type"] == "faer":
+            return FAER_SINGLE
         if solver.get("precision") == "single":
             return f"single_precision({source})"
         return source
@@ -121,11 +131,20 @@ def uses_pardiso(jobs):
     return any(job.get("solver", {}).get("type") == "pardiso" for job in jobs)
 
 
+def uses_faer(jobs):
+    """Whether a job solves with faer, which the script imports (#617)."""
+    return any(job.get("solver", {}).get("type") == "faer" for job in jobs)
+
+
 def uses_solver_helpers(jobs):
-    """Whether a linear solver of the jobs needs the helpers of the solvers."""
+    """Whether a linear solver of the jobs needs the helpers of the solvers; faer
+    solves in single precision by itself (#617)."""
     return any(
         job.get("solver", {}).get("type") in ("spsolve", "iterative")
-        or job.get("solver", {}).get("precision") == "single"
+        or (
+            job.get("solver", {}).get("precision") == "single"
+            and job.get("solver", {}).get("type") != "faer"
+        )
         for job in jobs
     )
 
