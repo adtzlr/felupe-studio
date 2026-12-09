@@ -34,6 +34,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import samples as samples_
+from .branding import find_app, name_of, page_brand
 from .runtime import decode, encode, session
 
 HOSTS = ["127.0.0.1", "localhost"]
@@ -99,24 +100,6 @@ def agent_message(endpoint, token, fixed):
         ]
     lines.append("  Then connect the app: Help ▸ Connect an agent.")
     return "\n".join(lines)
-
-
-def find_app(app=None):
-    """The folder of the built app: the given one, the app of the package or
-    ``app/dist`` of a clone (``npm run build``)."""
-    here = Path(__file__).parent
-    candidates = (
-        [Path(app)]
-        if app
-        else [here / "data" / "app", here.parents[1] / "app" / "dist"]
-    )
-    for folder in candidates:
-        if (folder / "index.html").is_file():
-            return folder
-    raise FileNotFoundError(
-        "The built app is missing: install a release of felupe-studio, or build "
-        "the app of a clone with `npm run build` in app/, or give --app."
-    )
 
 
 def find_samples(dist):
@@ -376,7 +359,7 @@ def serve(port=8765, app=None, browser=True, token=None, agent=False):
         while not server.started and not server.should_exit:
             time.sleep(0.05)
         if server.started:
-            print(f"FElupe Studio runs at {url}", flush=True)
+            print(f"{name_of(page_brand(dist))} runs at {url}", flush=True)
             if agent:
                 endpoint = f"http://127.0.0.1:{port}/mcp"
                 fixed = os.environ.get(TOKEN_VARIABLE) == token

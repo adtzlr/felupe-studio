@@ -17,6 +17,8 @@ pytest.importorskip("starlette.testclient")
 from starlette.testclient import TestClient  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
+from felupe_studio import branding  # noqa: E402
+from felupe_studio.branding import name_of, page_brand, program  # noqa: E402
 from felupe_studio.cli import main  # noqa: E402
 from felupe_studio.serve import (  # noqa: E402
     META,
@@ -249,6 +251,59 @@ def test_the_command(capsys):
     assert error.value.code == 0
     with pytest.raises(SystemExit, match="npm run build"):
         main(["serve", "--app", "/nonexistent", "--no-browser"])
+
+
+def brand_block(brand):
+    return f'<script type="application/json" id="brand">{json.dumps(brand)}</script>'
+
+
+def test_the_brand_of_a_built_app(dist, tmp_path):
+    """The name and the command of the brand of a built app, from the brand block of
+    its index.html (#606)."""
+    assert page_brand(dist) == {} and name_of(page_brand(dist)) == "FElupe Studio"
+    assert page_brand(tmp_path / "nothing") == {}
+    brand = {"name": "Example Lab FEM", "command": "example-lab-fem", "x": "</a>"}
+    # the build writes < as \u003c, safe in HTML
+    block = brand_block(brand).replace("</a>", "\\u003c/a>")
+    (dist / "index.html").write_text(f"<html><head>{block}</head></html>")
+    assert page_brand(dist) == brand
+    assert name_of(page_brand(dist)) == "Example Lab FEM"
+
+
+@pytest.mark.parametrize(
+    ("argv0", "brand", "expected"),
+    [
+        ("/venv/bin/felupe-studio", {}, "felupe-studio"),
+        (
+            "/venv/bin/example-lab-fem",
+            {"command": "example-lab-fem"},
+            "example-lab-fem",
+        ),
+        (
+            r"C:\venv\Scripts\example-lab-fem.exe",
+            {"command": "example-lab-fem"},
+            "example-lab-fem",
+        ),
+        # another name than a command of the package or of its brand
+        ("/venv/bin/example-lab-fem", {}, "felupe-studio"),
+        ("/repo/python/felupe_studio/cli.py", {"command": "x"}, "felupe-studio"),
+    ],
+)
+def test_the_name_of_the_command_line(argv0, brand, expected):
+    assert program(argv0, brand) == expected
+
+
+def test_the_command_line_of_a_brand(dist, monkeypatch, capsys):
+    """The command of a brand speaks with the name of the brand (#606)."""
+    brand = {"name": "Example Lab FEM", "command": "example-lab-fem"}
+    (dist / "index.html").write_text(f"<html><head>{brand_block(brand)}</head></html>")
+    monkeypatch.setattr(branding, "find_app", lambda app=None: dist)
+    monkeypatch.setattr("sys.argv", ["/venv/bin/example-lab-fem"])
+    with pytest.raises(SystemExit):
+        main(["--help"])
+    usage = capsys.readouterr().out
+    assert usage.startswith("usage: example-lab-fem ")
+    assert "Example Lab FEM, with a local Python runtime." in usage
 
 
 def test_the_token_of_the_environment():

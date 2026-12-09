@@ -35,6 +35,8 @@ def test_the_samples_are_its_own():
     "Two samples that upstream does not have, each describing itself."
     brand = json.loads((BRAND / "brand.json").read_text(encoding="utf-8"))
     assert brand["samples"] == "samples" and brand["pyodide"] == "self-hosted"
+    # a command of its own beside felupe-studio (#606), checked by check_wheel.py
+    assert brand["command"] == "example-lab-fem"
     assert [s.id for s in SAMPLES] == ["hyperelastic-pad", "hyperelastic-strip"]
     upstream = {s.id for s in samples.read(ROOT / "app" / "samples")}
     assert not upstream & {s.id for s in SAMPLES}

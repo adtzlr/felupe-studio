@@ -9,7 +9,9 @@ folder:
 
 The wheel has the app and the samples of the brand it was built with (#321, ADR
 0020): the brand folder, else that of FElupe Studio (``app/brand``), gives the name
-of the app and the samples to expect.
+of the app and the samples to expect. A brand with a ``command`` has it beside
+``felupe-studio`` (#606): the server is started with it, and its first line has the
+name of the brand.
 
 (Not a test of pytest: it checks the installed package, not the sources.)"""
 
@@ -88,12 +90,30 @@ for name in ("wheels", "pyodide", "samples"):
     assert not (app / name).exists(), name
 # the samples of the build, without their list, which serve makes (#350)
 assert not (data / "samples" / "index.json").exists()
-# the command of the package
-command = Path(sys.executable).parent / "felupe-studio"
-version = subprocess.run(
-    [command, "--version"], check=True, capture_output=True, text=True
-).stdout.strip()
-assert version == felupe_studio.__version__, version
+# the commands of the package, and those of the brand (#606)
+folder_of_commands = Path(sys.executable).parent
+commands = ["felupe-studio", *([brand["command"]] if "command" in brand else [])]
+for name in commands:
+    version = subprocess.run(
+        [folder_of_commands / name, "--version"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert version == felupe_studio.__version__, (name, version)
+    usage = subprocess.run(
+        [folder_of_commands / name, "--help"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert usage.startswith(f"usage: {name} "), usage
+    assert f"{brand['name']}, with a local Python runtime." in usage, usage
+    subprocess.run(
+        [folder_of_commands / f"{name}-mcp", "--help"], check=True, capture_output=True
+    )
+# the server is started with the command of the brand, if it has one
+command = folder_of_commands / commands[-1]
 server = subprocess.Popen(
     [command, "serve", "--no-browser", "--port", "8766"],
     stdout=subprocess.PIPE,
@@ -102,6 +122,7 @@ server = subprocess.Popen(
 )
 try:
     line = server.stdout.readline()
+    assert line.startswith(f"{brand['name']} runs at http://"), line
     url = re.search(r"http://\S+", line).group(0)
     token = url.split("token=")[1]
     base = "http://127.0.0.1:8766"
@@ -126,7 +147,7 @@ try:
         assert ready["type"] == "ready", ready
         assert ready["versions"]["felupe_studio"] == felupe_studio.__version__
     print(
-        f"felupe-studio serve: {url.split('?')[0]}, ready in "
+        f"{command.name} serve: {url.split('?')[0]}, ready in "
         f"{time.perf_counter() - start:.1f} s"
     )
 finally:

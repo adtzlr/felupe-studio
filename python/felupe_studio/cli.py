@@ -1,15 +1,21 @@
 """The command ``felupe-studio``: ``felupe-studio serve`` starts the app with a local
-Python runtime (#240, ADR 0014)."""
+Python runtime (#240, ADR 0014). The wheel of a brand with a ``command`` has it as
+well (#606), e.g. ``example-lab-fem serve``, with the name of the brand in its
+texts."""
 
 import argparse
 import sys
 
 from .__about__ import __version__
+from .branding import app_brand, name_of, program
 
 
 def main(argv=None):
+    # the brand of the app of the package: its name and its command (#606)
+    brand = app_brand()
     parser = argparse.ArgumentParser(
-        prog="felupe-studio", description="FElupe Studio, with a local Python runtime."
+        prog=program(sys.argv[0], brand),
+        description=f"{name_of(brand)}, with a local Python runtime.",
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
