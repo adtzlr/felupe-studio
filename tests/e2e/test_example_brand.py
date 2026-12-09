@@ -208,7 +208,7 @@ def test_faer_of_the_wheel_for_webassembly(site, page):
     page.get_by_role("menuitem", name="About").click()
     about = page.get_by_role("dialog")
     assert (
-        f"felupe-faer{faer['version']}" in about.get_by_label("Versions").inner_text()
+        f"felupe-faer\n{faer['version']}" in about.get_by_label("Versions").inner_text()
     )
     about.get_by_role("button", name="Close").click()
     about.wait_for(state="hidden")
