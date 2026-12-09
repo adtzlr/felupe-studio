@@ -1,3 +1,4 @@
+import ast
 import hashlib
 import json
 import re
@@ -68,3 +69,26 @@ def test_vendored_viewer_is_felupes():
     if felupe.__version__ == version:
         source = Path(felupe.__file__).parent / "view/_backends/_webgl/viewer.js"
         assert source.read_bytes() == copy
+
+
+def test_sdist_has_every_folder_of_the_app_that_the_wheel_keeps():
+    """The wheel of the release is built from the sdist, which takes the built app
+    by its ``artifacts`` only: every folder of the build that the wheel keeps, e.g.
+    the logo and the icons of the brand (#614)."""
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    artifacts = project["tool"]["hatch"]["build"]["targets"]["sdist"]["artifacts"]
+    tree = ast.parse((ROOT / "hatch_build.py").read_text(encoding="utf-8"))
+    left_out = next(
+        ast.literal_eval(node.value)
+        for node in tree.body
+        if isinstance(node, ast.Assign) and node.targets[0].id == "LEFT_OUT"
+    )
+    brand = re.search(
+        r'BRAND_FOLDER = "(\w+)"',
+        (ROOT / "app" / "src" / "vite" / "brand.ts").read_text(encoding="utf-8"),
+    ).group(1)
+    dist = ROOT / "app" / "dist"
+    built = {p.name for p in dist.iterdir() if p.is_dir()} if dist.is_dir() else set()
+    for folder in {"assets", brand, *built} - set(left_out):
+        assert f"/app/dist/{folder}" in artifacts, folder
+    assert "/app/dist/*.*" in artifacts

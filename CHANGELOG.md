@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Fixed
+
+- **The logo of `felupe-studio serve` of the package on PyPI** (#614): the wheel of a release had no logo and no icons of its app (`brand/`), so the header showed a broken picture, also in 0.17.0. The release builds the wheel from the sdist, and the sdist took the built app without its folder `brand` (`artifacts` of `pyproject.toml`). The wheel of a brand, built from its tree, had them. `tests/check_wheel.py` gets every file that the page and its manifest refer to from the server of the installed wheel, and a test checks that the sdist takes every folder of the built app that the wheel keeps.
+
 ## [0.17.0] - 2026-12-09
 
 Quadratic cells from the mesh tools, a command of a brand and samples that describe themselves:

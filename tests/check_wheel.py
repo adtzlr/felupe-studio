@@ -1,7 +1,8 @@
 """Check an installed wheel of felupe-studio outside of a clone of the repository
 (#275): the MCP server starts, and it offers the samples and the documents of the
 package; felupe-studio serve serves the app of the package with its samples and a
-local runtime (#240). Run it with the Python of a fresh environment, from another
+local runtime (#240), with every file that its page refers to, e.g. the logo
+(#614). Run it with the Python of a fresh environment, from another
 folder:
 
     python -m venv /tmp/wheel && /tmp/wheel/bin/pip install "dist/<wheel>[mcp,serve]"
@@ -132,6 +133,16 @@ try:
     # the app of the brand (#321)
     title = f"<title>{html.escape(brand['name'], quote=False)}</title>"
     assert title in page, title
+    # the files of the page from the package: the scripts, the styles, the logo of
+    # the header and the icons of the brand (#614), also those of its manifest
+    files = re.findall(r'(?:src|href)="(?:\./)?([^":]+)"', page)
+    with urllib.request.urlopen(f"{base}/manifest.webmanifest") as response:
+        files += [icon["src"] for icon in json.loads(response.read())["icons"]]
+    assert "brand/logo.svg" in files, files
+    for name in files:
+        assert (app / name).is_file(), name
+        with urllib.request.urlopen(f"{base}/{name}") as response:
+            assert response.status == 200, name
     # the list of the samples, made from their folder (#350)
     with urllib.request.urlopen(f"{base}/samples/index.json") as response:
         index = json.loads(response.read())
