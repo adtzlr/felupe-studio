@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-09
+
+The logo and the icons of the app in the package on PyPI, for `felupe-studio serve` (#614). The app, the schema, the samples and the brands are the same as in 0.17.0.
+
 ### Fixed
 
 - **The logo of `felupe-studio serve` of the package on PyPI** (#614): the wheel of a release had no logo and no icons of its app (`brand/`), so the header showed a broken picture, also in 0.17.0. The release builds the wheel from the sdist, and the sdist took the built app without its folder `brand` (`artifacts` of `pyproject.toml`). The wheel of a brand, built from its tree, had them. `tests/check_wheel.py` gets every file that the page and its manifest refer to from the server of the installed wheel, and a test checks that the sdist takes every folder of the built app that the wheel keeps.
@@ -717,6 +721,7 @@ The first release: a model of hyperelastic solids, from mesh files to results, i
 - `felupe_studio.codegen()`: the command list as a readable FElupe script, checked by golden tests against reference curves.
 - JSON schema of the command list (schema version 1) as the single source of the app and of the package.
 
+[0.17.1]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.1
 [0.17.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.0
 [0.16.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.16.0
 [0.15.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.15.0
