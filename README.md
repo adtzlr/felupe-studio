@@ -21,12 +21,12 @@ Every node in the GUI is a FElupe object. Every action is a command: the list of
 
 <p align="center"><img src="docs/images/phone.png" width="420" alt="The app on a phone in portrait: the model, and the results with the von Mises stress and the force-displacement curve below the view"></p>
 
-## New in 0.16
+## New in 0.17
 
-- **Start from a job:** a job starts from the undeformed model or from the end of an earlier job, with its displacements, the state of its materials and the values of its boundaries, e.g. `compression` and `shear` both from the end of `assembly`.
-- **Solve one job** with the jobs that it starts from; their end states are kept, so a changed job runs again from the kept end of an unchanged one.
-- **Turn** (T) turns the view slowly about its vertical or an axis of the model, and starts and stops smoothly.
-- **More room for the view:** the logo hides the browser (Ctrl+B), and the ribbon has one line of labels.
+- **Quadratic cells from the mesh tools:** *Convert* makes `tetra10`, `hexahedron20/27`, `quad8/9` and `triangle6`, e.g. the accurate quadratic tetrahedrons of a nearly incompressible material.
+- **Reversed cells**, e.g. of a mesh file, are reordered when the model is solved; a distorted cell is an issue.
+- **`round()`** of the expressions, e.g. for nearly square cells across a width.
+- **A command of a brand**, e.g. `example-lab-fem serve` beside `felupe-studio serve`, and a default color map of a brand.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 
