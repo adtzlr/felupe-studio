@@ -4,6 +4,8 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-09
+
 Quadratic cells from the mesh tools, a command of a brand and samples that describe themselves:
 - **The mesh tool *Convert*** (#605): linear cells into quadratic ones, `tetra10`, `hexahedron20` or `hexahedron27`, `quad8` or `quad9` and `triangle6`, so a model of the mesh tools gets quadratic tetrahedrons, far more accurate than MINI for a nearly incompressible material, without a mesh script.
 - **A command of a brand** (#606): `example-lab-fem serve` beside `felupe-studio serve`, and a command line with the name of the brand; **a default color map of a brand** (#596).
@@ -711,6 +713,11 @@ The first release: a model of hyperelastic solids, from mesh files to results, i
 - `felupe_studio.codegen()`: the command list as a readable FElupe script, checked by golden tests against reference curves.
 - JSON schema of the command list (schema version 1) as the single source of the app and of the package.
 
+[0.17.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.0
+[0.16.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.16.0
+[0.15.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.15.0
+[0.14.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.14.0
+[0.13.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.13.0
 [0.12.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.12.0
 [0.11.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.11.0
 [0.10.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.10.0
