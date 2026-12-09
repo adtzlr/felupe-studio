@@ -73,9 +73,15 @@ include = [
   "/CHANGELOG.md",
   "/hatch_build.py",
 ]
-# the built app with its samples, if there is one (ignored by git), without the
-# wheels of Pyodide: the wheel of the sdist gets it (#240, #350)
-artifacts = ["/app/dist/*.*", "/app/dist/assets", "/app/dist/samples"]
+# the built app with its samples and the logo and the icons of its brand, if there
+# is one (ignored by git), without the wheels of Pyodide: the wheel of the sdist gets
+# it (#240, #350, #614)
+artifacts = [
+  "/app/dist/*.*",
+  "/app/dist/assets",
+  "/app/dist/brand",
+  "/app/dist/samples",
+]
 
 # the README on PyPI: the relative links and pictures of the repository point to
 # GitHub (#275)
