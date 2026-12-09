@@ -14,6 +14,9 @@ env:
   FELUPE_VERSION: "12.3.0"
   # the pinned wheel of felupe-contact in app/package.json (#461)
   FELUPE_CONTACT_VERSION: "0.1.1"
+  # the pinned wheel of felupe-faer for WebAssembly in app/package.json (#617); the
+  # golden case bar_faer solves with it
+  FELUPE_FAER_VERSION: "0.1.1"
 
 jobs:
   # a job that hangs fails after its timeout, not after the 6 hours of GitHub;
@@ -53,7 +56,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - run: pip install -e ".[test,mcp,serve]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}"
+      - run: pip install -e ".[test,mcp,serve]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}" "felupe-faer==${FELUPE_FAER_VERSION}"
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -m "not golden"
@@ -107,7 +110,7 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -e ".[test,serve,mcp]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}" playwright
+      - run: pip install -e ".[test,serve,mcp]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}" "felupe-faer==${FELUPE_FAER_VERSION}" playwright
       - run: playwright install --with-deps chromium
       # a sample opened from felupe-studio serve, solved with CPython (#240), and an
       # agent on the open app (#258)

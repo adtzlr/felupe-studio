@@ -41,6 +41,26 @@ def test_pins_of_felupe_contact():
     assert dependency.specifier.contains(pinned)
 
 
+def test_pins_of_felupe_faer():
+    """The wheel of the app for WebAssembly and CI pin the same version of
+    felupe-faer, which the extra ``faer`` of the package takes (#617)."""
+    app = json.loads((ROOT / "app" / "package.json").read_text())
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())
+
+    wheel = app["config"]["wheels"]["felupe-faer"]
+    pinned = re.search(r'FELUPE_FAER_VERSION: "(.+)"', ci).group(1)
+    (extra,) = [
+        Requirement(r) for r in project["project"]["optional-dependencies"]["faer"]
+    ]
+
+    assert wheel["version"] == pinned
+    # loaded at the start: it is small, and capabilities() finds it like in Python
+    assert not wheel.get("lazy")
+    assert wheel["tag"].endswith("_wasm32")
+    assert extra.name == "felupe-faer" and extra.specifier.contains(pinned)
+
+
 def test_lazy_wheels_of_the_app_are_the_runners():
     "The worker loads the lazy wheels that the runner names (#461)."
     app = json.loads((ROOT / "app" / "package.json").read_text())

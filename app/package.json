@@ -23,6 +23,11 @@
         "version": "0.1.1",
         "sha256": "5bbab45180dc65038a8e2b31cfd93d954197d3e9f00c1a3c62178b008b09504d",
         "lazy": true
+      },
+      "felupe-faer": {
+        "version": "0.1.1",
+        "sha256": "6e9053c7a98676f5e7bc18983a0eea6f897f652e292bf167cf31e17f8f53ff17",
+        "tag": "cp311-abi3-pyemscripten_2026_0_wasm32"
       }
     }
   },

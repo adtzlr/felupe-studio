@@ -47,6 +47,17 @@ def test_benchmark_with_pardiso():
     assert abs(pardiso["force"] - superlu["force"]) < 1e-10 * superlu["force"]
 
 
+def test_benchmark_with_faer():
+    # faer of felupe-faer (#617), where it is installed: the force of SuperLU, also
+    # in single precision with its refinement in double precision
+    pytest.importorskip("felupe_faer")
+    superlu = benchmark(n=3, num=2)
+    for precision in ("double", "single"):
+        faer = benchmark(n=3, num=2, precision=precision, solver="faer")
+        assert faer["solver"] == "faer"
+        assert abs(faer["force"] - superlu["force"]) < 1e-10 * superlu["force"]
+
+
 def test_benchmark_of_the_ways_of_u_p_j():
     # the nearly incompressible cube (Neo-Hooke, K = 5000) in the ways of u-p-J
     # (#420): the same force, the mixed fields with the pressure and the volume ratio

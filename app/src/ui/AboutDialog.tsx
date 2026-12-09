@@ -43,6 +43,11 @@ export function pardisoText(capabilities: Capabilities | undefined): string {
   return `${pardiso.version} (${pardiso.single ? "single and double" : "double"} precision)`;
 }
 
+/** The version of felupe-faer of the local runtime (#617), e.g. "0.1.1". */
+export function faerText(capabilities: Capabilities | undefined): string {
+  return capabilities?.faer?.version ?? "not installed";
+}
+
 export function AboutDialog({ runtime, onClose }: Props) {
   const ready = runtime.state === "ready" ? runtime.ready : undefined;
   const other = otherVersion(runtime);
@@ -61,6 +66,8 @@ export function AboutDialog({ runtime, onClose }: Props) {
         ["SciPy", ready?.versions.scipy],
         // the solver PARDISO of a job (#308), with or without single precision
         ["PyPardiso", ready && pardisoText(ready.capabilities)],
+        // the solver faer of a job (#617)
+        ["felupe-faer", ready && faerText(ready.capabilities)],
       ]
     : [
         ["FElupe", ready?.versions.felupe ?? __FELUPE_VERSION__],
@@ -72,6 +79,8 @@ export function AboutDialog({ runtime, onClose }: Props) {
         ["tensortrax", wheelVersion("tensortrax")],
         // loaded for the contact between bodies only (#461), like tensortrax
         ["felupe-contact", wheelVersion("felupe-contact")],
+        // the solver faer of a job (#617), a wheel for WebAssembly
+        ["felupe-faer", wheelVersion("felupe-faer")],
       ];
   return (
     <Dialog

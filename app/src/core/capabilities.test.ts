@@ -74,3 +74,33 @@ describe("the linear solvers of the runtime (#308)", () => {
     expect(capabilityIssues(model, pardiso(true))).toEqual([]);
   });
 });
+
+describe("faer of felupe-faer (#617)", () => {
+  const faer = { version: "0.1.1" };
+
+  it("solves with the wheel of the app or the package of Python", () => {
+    for (const runtime of ["pyodide", "python"] as const) {
+      expect(
+        capabilityIssues(
+          [settings("single"), job({ type: "faer", precision: "single" })],
+          { runtime, faer },
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it("needs felupe-faer, like Python", () => {
+    expect(capabilityIssues([job({ type: "faer" })], python)).toEqual([
+      {
+        index: 0,
+        name: "job_1",
+        message:
+          "commands/0: faer needs the package felupe-faer: pip install felupe-faer.",
+        field: "solver.type",
+      },
+    ]);
+    expect(capabilityIssues([job({ type: "faer" })], browser)[0].message).toBe(
+      "commands/0: faer needs the wheel of felupe-faer, which this app does not load.",
+    );
+  });
+});

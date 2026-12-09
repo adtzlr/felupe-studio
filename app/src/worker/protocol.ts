@@ -60,8 +60,8 @@ export interface BenchmarkResult {
   increments: number;
   /** The precision (ADR 0016). */
   precision: Precision;
-  /** The linear solver: SuperLU, or PARDISO in CPython (#308). */
-  solver?: "superlu" | "pardiso";
+  /** The linear solver: SuperLU, faer (#617), or PARDISO in CPython (#308). */
+  solver?: "superlu" | "pardiso" | "faer";
   /** A way of u-p-J of the nearly incompressible cube (#420), or the compressible. */
   formulation?: string | null;
   setup: number;

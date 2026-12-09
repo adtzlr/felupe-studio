@@ -1,6 +1,7 @@
 """The linear solver of a job (#203): SuperLU of FElupe (the default), spsolve of
-SciPy or an iterative method of SciPy with a relative tolerance from the tolerance
-of the job; the direct solvers also in single precision (ADR 0016)."""
+SciPy, PARDISO (#308), faer (#617) or an iterative method of SciPy with a relative
+tolerance from the tolerance of the job; the direct solvers also in single precision
+(ADR 0016)."""
 
 import copy
 import json
@@ -66,6 +67,11 @@ def test_sources_of_the_solvers():
     assert solver_source({"solver": {"type": "pardiso"}}) == "pypardiso.spsolve"
     assert solver_source({"solver": {"type": "pardiso", **single}}) == (
         "single_precision(pypardiso.spsolve)"
+    )
+    # faer of felupe-faer (#617): in single precision its own mixed precision
+    assert solver_source({"solver": {"type": "faer"}}) == "felupe_faer.FaerSolver()"
+    assert solver_source({"solver": {"type": "faer", **single}}) == (
+        'felupe_faer.FaerSolver(dtype="float32")'
     )
 
 
@@ -169,6 +175,30 @@ def test_scripts_import_pypardiso_only_when_needed():
     assert errors(with_solver({"type": "pardiso"})) == []
 
 
+def test_scripts_import_felupe_faer_only_when_needed():
+    # faer of felupe-faer (#617): the package only in scripts that use it, sorted
+    # after felupe
+    assert "felupe_faer" not in codegen(with_solver({"type": "superlu"}))
+    script = codegen(with_solver({"type": "faer"}))
+    assert "import felupe as fem\nimport felupe_faer\nimport meshio\n" in script
+    assert "job_1.evaluate(x0=field, tol=0.01, solver=felupe_faer.FaerSolver())" in (
+        script
+    )
+    assert "def spsolve" not in script
+    # single precision without the helper: refined in float64 by felupe-faer
+    single = codegen(with_solver({"type": "faer", "precision": "single"}))
+    assert 'solver=felupe_faer.FaerSolver(dtype="float32"))' in single
+    assert "def single_precision(solver):" not in single
+    both = with_solver({"type": "pardiso"})
+    job = next(c for c in both["commands"] if c["command"] == "job.add")
+    both["commands"].append({**job, "name": "job_2", "solver": {"type": "faer"}})
+    assert (
+        "import felupe_faer\nimport meshio\nimport numpy as np\nimport pypardiso\n"
+        in (codegen(both))
+    )
+    assert errors(with_solver({"type": "faer"})) == []
+
+
 BROWSER = {"runtime": "pyodide"}
 PYTHON = {"runtime": "python"}
 
@@ -218,6 +248,23 @@ def test_issues_of_the_runtime():
     assert capability_errors(commands, PYTHON) == [
         "commands/9: PARDISO needs the package pypardiso: pip install pypardiso."
     ]
+    # faer (#617): the wheel of the app in the browser, or the package of Python
+    faer = {"version": "0.1.1"}
+    assert issues({"type": "faer"}, {**BROWSER, "faer": faer}) == []
+    assert (
+        issues({"type": "faer", "precision": "single"}, {**PYTHON, "faer": faer}) == []
+    )
+    (issue,) = issues({"type": "faer"}, PYTHON)
+    assert issue == {
+        "index": 9,
+        "name": "job_1",
+        "field": "solver.type",
+        "message": "faer needs the package felupe-faer: pip install felupe-faer.",
+    }
+    (issue,) = issues({"type": "faer"}, BROWSER)
+    assert issue["message"] == (
+        "faer needs the wheel of felupe-faer, which this app does not load."
+    )
 
 
 def test_capabilities_of_this_python():
@@ -229,12 +276,20 @@ def test_capabilities_of_this_python():
         assert "pardiso" not in available
     else:
         assert set(available["pardiso"]) == {"version", "single"}
+    try:
+        import felupe_faer
+    except ImportError:
+        assert "faer" not in available
+    else:
+        assert available["faer"] == {"version": felupe_faer.__version__}
 
 
-def test_a_broken_pypardiso_is_not_installed(monkeypatch):
-    # e.g. without the library of MKL: the runtime starts without PARDISO
+def test_a_broken_package_is_not_installed(monkeypatch):
+    # e.g. PyPardiso without the library of MKL, or a wheel of felupe-faer of another
+    # platform: the runtime starts without PARDISO and faer
     monkeypatch.setattr(capabilities_, "find_spec", lambda name: object())
     monkeypatch.setitem(sys.modules, "pypardiso", None)
+    monkeypatch.setitem(sys.modules, "felupe_faer", None)
     assert capabilities_.capabilities.__wrapped__() == PYTHON
 
 

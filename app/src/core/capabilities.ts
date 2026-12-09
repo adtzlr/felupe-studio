@@ -1,6 +1,8 @@
 // The linear solvers that not every runtime has (#308): PARDISO of Intel oneMKL
 // (the package pypardiso) runs only in Python on the computer (felupe-studio serve),
-// because MKL has no build for WebAssembly (Pyodide). Like
+// because MKL has no build for WebAssembly (Pyodide). faer (the package felupe-faer,
+// #617) has a wheel for Pyodide, which the app loads, and wheels for Python on the
+// computer. Like
 // felupe_studio.capabilities: the issues are of the runtime, not of the model, which
 // stays the same in every runtime.
 import type { Issue } from "./rules";
@@ -12,7 +14,11 @@ export interface Capabilities {
   runtime: "pyodide" | "python";
   /** PyPardiso, if installed: its version and whether it solves in float32. */
   pardiso?: { version: string; single: boolean };
+  /** felupe-faer, if installed: its version (#617). */
+  faer?: { version: string };
 }
+
+type Problem = Pick<Issue, "message" | "field"> | undefined;
 
 type Job = Extract<ResolvedCommand, { command: "job.add" }>;
 
@@ -32,7 +38,7 @@ function pardisoProblem(
   job: Job,
   commands: readonly ResolvedCommand[],
   available: Capabilities,
-): Pick<Issue, "message" | "field"> | undefined {
+): Problem {
   const { pardiso } = available;
   if (!pardiso && available.runtime === "pyodide")
     return {
@@ -55,6 +61,27 @@ function pardisoProblem(
   };
 }
 
+/** The problem of a job with faer in a runtime without felupe-faer (#617). */
+function faerProblem(
+  _job: Job,
+  _commands: readonly ResolvedCommand[],
+  available: Capabilities,
+): Problem {
+  if (available.faer) return undefined;
+  return {
+    message:
+      available.runtime === "pyodide"
+        ? "faer needs the wheel of felupe-faer, which this app does not load."
+        : "faer needs the package felupe-faer: pip install felupe-faer.",
+    field: "solver.type",
+  };
+}
+
+/** The problems of the linear solvers that not every runtime has, by their type. */
+const PROBLEMS: Partial<
+  Record<NonNullable<Job["solver"]>["type"], typeof pardisoProblem>
+> = { pardiso: pardisoProblem, faer: faerProblem };
+
 /**
  * The issues of the jobs whose linear solver the runtime does not have, like
  * `capability_issues()` in Python; none before the runtime is ready. The store
@@ -66,8 +93,8 @@ export function capabilityIssues(
 ): Issue[] {
   if (!available) return [];
   return commands.flatMap((job, index) => {
-    if (job.command !== "job.add" || job.solver?.type !== "pardiso") return [];
-    const problem = pardisoProblem(job, commands, available);
+    if (job.command !== "job.add" || !job.solver) return [];
+    const problem = PROBLEMS[job.solver.type]?.(job, commands, available);
     if (!problem) return [];
     const { message, field } = problem;
     return [

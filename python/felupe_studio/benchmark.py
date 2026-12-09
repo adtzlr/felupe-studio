@@ -3,9 +3,10 @@
 The same module runs in CPython (tests, native reference) and in Pyodide (browser).
 It times a uniaxial tension test of a hyperelastic cube for several mesh sizes, in
 double precision, with the linear equation system in single precision, or with the
-model in single precision (ADR 0016), with SuperLU of FElupe or, in CPython with the
-package pypardiso, with PARDISO of Intel oneMKL (#308): compressible, or nearly
-incompressible in one of the ways of u-p-J (#420).
+model in single precision (ADR 0016), with SuperLU of FElupe, with faer of
+felupe-faer (#617) or, in CPython with the package pypardiso, with PARDISO of Intel
+oneMKL (#308): compressible, or nearly incompressible in one of the ways of u-p-J
+(#420).
 """
 
 from time import perf_counter
@@ -95,9 +96,11 @@ def benchmark(n=5, num=5, precision="double", solver="superlu", formulation=None
         model in single precision (the region and the field in ``float32``, #297),
         see ADR 0016.
     solver : str, optional
-        ``"superlu"`` (default, ``fem.solve.SuperLUSolver``) or ``"pardiso"``
-        (``pypardiso.spsolve``, #308). PARDISO in single precision needs a
-        PyPardiso that factorizes in ``float32``, e.g. adtzlr/PyPardiso.
+        ``"superlu"`` (default, ``fem.solve.SuperLUSolver``), ``"pardiso"``
+        (``pypardiso.spsolve``, #308) or ``"faer"`` (``felupe_faer.FaerSolver``,
+        #617). PARDISO in single precision needs a PyPardiso that factorizes in
+        ``float32``, e.g. adtzlr/PyPardiso; faer in single precision factorizes in
+        ``float32`` and refines in ``float64``, like the script.
     formulation : str or None, optional
         None (default) for ``fem.NeoHookeCompressible(mu=1, lmbda=2)`` of the
         displacements, or a way of u-p-J (#420) for ``fem.NeoHooke(mu=1)`` with the
@@ -135,9 +138,14 @@ def benchmark(n=5, num=5, precision="double", solver="superlu", formulation=None
         import pypardiso
 
         solve = pypardiso.spsolve
+    elif solver == "faer":
+        import felupe_faer
+
+        single = precision == "single"
+        solve = felupe_faer.FaerSolver(dtype="float32" if single else None)
     else:
         solve = fem.solve.SuperLUSolver()
-    if precision == "single":
+    if precision == "single" and solver != "faer":
         from ._helpers import single_precision
 
         solve = single_precision(solve)

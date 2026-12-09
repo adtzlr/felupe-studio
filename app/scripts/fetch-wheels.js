@@ -1,6 +1,7 @@
-// Download the pure-Python wheels that Pyodide does not ship (FElupe, meshio,
-// tensortrax, felupe-contact) into public/wheels, so the app loads them from its own
-// origin (#40). Versions and SHA-256 are pinned in package.json (config.wheels).
+// Download the wheels that Pyodide does not ship (FElupe, meshio, tensortrax,
+// felupe-contact, and felupe-faer for WebAssembly, #617) into public/wheels, so the
+// app loads them from its own origin (#40). Versions, SHA-256 and the tag of a wheel
+// that is not pure-Python are pinned in package.json (config.wheels).
 // Runs before dev and build.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -12,8 +13,10 @@ const pkg = JSON.parse(
 const directory = new URL("../public/wheels/", import.meta.url);
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 
-for (const [name, { version, sha256 }] of Object.entries(pkg.config.wheels)) {
-  const filename = wheelFile(name, version);
+for (const [name, { version, sha256, tag }] of Object.entries(
+  pkg.config.wheels,
+)) {
+  const filename = wheelFile(name, version, tag);
   const target = new URL(filename, directory);
   try {
     if (digest(await readFile(target)) === sha256) continue;
