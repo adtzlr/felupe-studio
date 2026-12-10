@@ -16,7 +16,7 @@ env:
   FELUPE_CONTACT_VERSION: "0.1.1"
   # the pinned wheel of felupe-faer for WebAssembly in app/package.json (#617); the
   # golden case bar_faer solves with it
-  FELUPE_FAER_VERSION: "0.2.1"
+  FELUPE_FAER_VERSION: "0.3.0"
 
 jobs:
   # a job that hangs fails after its timeout, not after the 6 hours of GitHub;
