@@ -1,7 +1,7 @@
-"""The linear solver of a job (#203): SuperLU of FElupe (the default), spsolve of
-SciPy, PARDISO (#308), faer (#617) or an iterative method of SciPy with a relative
-tolerance from the tolerance of the job; the direct solvers also in single precision
-(ADR 0016)."""
+"""The linear solver of a job (#203): faer (#617; the default without a solver,
+#623), SuperLU of FElupe, spsolve of SciPy, PARDISO
+(#308) or an iterative method of SciPy with a relative tolerance from the tolerance
+of the job; the direct solvers also in single precision (ADR 0016)."""
 
 import copy
 import json
@@ -37,7 +37,8 @@ def with_solver(solver, **job):
 
 
 def test_sources_of_the_solvers():
-    assert solver_source({}) is None
+    # the default (#623): faer of felupe-faer, a dependency of felupe-studio
+    assert solver_source({}) == "felupe_faer.FaerSolver()"
     assert solver_source({"solver": {"type": "superlu"}}) == (
         "fem.solve.SuperLUSolver()"
     )
@@ -80,7 +81,9 @@ def test_scripts_embed_the_helpers_only_when_needed():
         return codegen(with_solver(solver))
 
     default = script(None)
-    assert "solver=" not in default and "def iterative_solver" not in default
+    # the default (#623) is faer, without the helpers of the solvers
+    assert "solver=felupe_faer.FaerSolver())" in default
+    assert "def iterative_solver" not in default
     superlu = script({"type": "superlu"})
     assert "tol=0.01, solver=fem.solve.SuperLUSolver())" in superlu
     assert "def spsolve" not in superlu
@@ -301,3 +304,11 @@ def test_a_run_needs_the_solver_of_the_runtime(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValidationError, match="needs the package pypardiso"):
         run(with_solver({"type": "pardiso"}))
+
+
+def test_default_solver_is_faer():
+    # a job without a solver (#623): the script imports felupe_faer and passes faer
+    script = codegen(with_solver(None))
+    assert "import felupe_faer\n" in script.split("# meshes")[0]
+    assert "solver=felupe_faer.FaerSolver())" in script
+    assert "import felupe_faer" not in codegen(with_solver({"type": "superlu"}))

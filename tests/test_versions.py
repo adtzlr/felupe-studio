@@ -43,7 +43,7 @@ def test_pins_of_felupe_contact():
 
 def test_pins_of_felupe_faer():
     """The wheel of the app for WebAssembly and CI pin the same version of
-    felupe-faer, which the extra ``faer`` of the package takes (#617)."""
+    felupe-faer, a dependency of the package (#617, #623)."""
     app = json.loads((ROOT / "app" / "package.json").read_text())
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text()
     project = tomllib.loads((ROOT / "pyproject.toml").read_text())
@@ -51,7 +51,9 @@ def test_pins_of_felupe_faer():
     wheel = app["config"]["wheels"]["felupe-faer"]
     pinned = re.search(r'FELUPE_FAER_VERSION: "(.+)"', ci).group(1)
     (extra,) = [
-        Requirement(r) for r in project["project"]["optional-dependencies"]["faer"]
+        Requirement(r)
+        for r in project["project"]["dependencies"]
+        if Requirement(r).name == "felupe-faer"
     ]
 
     assert wheel["version"] == pinned

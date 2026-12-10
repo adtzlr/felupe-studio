@@ -82,8 +82,9 @@ def _blocks(markers):
 # sections with mixed fields (#428), of face sets (#142), of point sets on the
 # surface (#222), of meshes made by scripts (#182) with the steps that leave out
 # sections without volume (#429), of user-defined materials (ADR 0025) and of the
-# functions of files (#424, #425), and of the linear solvers of jobs other
-# than SuperLU (#203) and in single precision (ADR 0016), of steps that switch
+# functions of files (#424, #425), and of the
+# linear solvers of jobs other than SuperLU (#203) and in single precision (ADR
+# 0016), of steps that switch
 # boundaries on and off (#393), of Cartesian constraints (#421), of the curves of
 # cylindrical constraints (#422), of the cell tags of made meshes (#438), of the
 # contacts between bodies of a script with meshes of scripts (#462), and of the jobs
@@ -468,7 +469,7 @@ def header(context):
     and ``DTYPE`` of a model in single precision."""
     # meshio only in scripts that read mesh files or run mesh scripts, not in those
     # whose meshes are made by tools (ADR 0019); PARDISO (#308) and faer (#617) only
-    # in scripts with a job that uses it
+    # in scripts with a job that uses it, faer also by default (#623)
     files = context.get("mesh.import") or context.get("mesh.script")
     solvers = context.get("job.add")
     pardiso = jobs.uses_pardiso(solvers)

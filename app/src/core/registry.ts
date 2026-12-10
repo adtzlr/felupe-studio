@@ -1144,7 +1144,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       solver: {
         label: "Linear solver",
-        hint: "Of the Newton iterations; without it, SuperLU of FElupe",
+        hint: "Of the Newton iterations; without it, faer (felupe-faer)",
       },
       "solver.type": { label: "Type", default: "superlu" },
       "solver.method": {

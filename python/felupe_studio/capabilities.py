@@ -2,7 +2,7 @@
 (the package pypardiso) runs only in Python on the computer, e.g. of
 ``felupe-studio serve``, because MKL has no build for WebAssembly (Pyodide). faer
 (the package felupe-faer, #617) has a wheel for Pyodide, which the app loads, and
-wheels for Python on the computer (``felupe-studio[faer]``).
+wheels for Python on the computer (a dependency of felupe-studio, #623).
 
 :func:`capabilities` says what the runtime has, :func:`capability_issues` which
 jobs of a model it can not run, like ``capabilityIssues()`` of the app

@@ -24,6 +24,9 @@ dependencies = [
   "meshio",
   "tensortrax>=0.30.0",
   "jsonschema>=4.18",
+  # faer, the default linear solver of a job (#617, #623); the app loads the wheel of
+  # felupe-faer for Pyodide
+  "felupe-faer>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -35,9 +38,6 @@ serve = ["starlette>=0.40", "uvicorn>=0.30", "websockets>=13"]
 # PARDISO of Intel oneMKL as the linear solver of a job (#308), in Python on the
 # computer: Intel oneMKL has wheels for x86-64 (Linux, Windows), not for Apple silicon
 pardiso = ["pypardiso"]
-# faer as the linear solver of a job (#617), in Python on the computer; the app loads
-# the wheel of felupe-faer for Pyodide
-faer = ["felupe-faer>=0.2.0"]
 
 [project.urls]
 Homepage = "https://github.com/adtzlr/felupe-studio"
