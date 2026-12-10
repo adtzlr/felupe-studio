@@ -3,6 +3,7 @@
 import functools
 
 import felupe as fem
+import felupe_faer
 import meshio
 import numpy as np
 
@@ -208,4 +209,4 @@ job_1 = fem.CharacteristicCurve(
     boundary=boundaries["tension/move"],
 )
 
-job_1.evaluate(x0=field, tol=1.49e-08)
+job_1.evaluate(x0=field, tol=1.49e-08, solver=felupe_faer.FaerSolver())

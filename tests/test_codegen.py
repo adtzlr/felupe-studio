@@ -374,7 +374,10 @@ def test_cutback(two_sections, tmp_path, monkeypatch):
     assert (
         "plugins=[fem.CutbackPlugin(factor=0.25, max_cutbacks=4, growth=1.5)]" in script
     )
-    assert "job_1.evaluate(x0=field, tol=0.01, maxiter=30)\n" in script
+    assert (
+        "job_1.evaluate(x0=field, tol=0.01, maxiter=30, "
+        "solver=felupe_faer.FaerSolver())\n" in script
+    )
     namespace = run(two_sections, tmp_path, monkeypatch)
     [cutback] = [
         p
@@ -757,11 +760,15 @@ def test_tolerance(two_sections, tmp_path, monkeypatch):
     mesh, tag = bar()
     write(tmp_path / "specimen.vtu", mesh, tag)
     # the default tolerance like commercial codes, always in the script (#176)
-    assert "job_1.evaluate(x0=field, tol=0.01)\n" in codegen(two_sections)
+    assert "job_1.evaluate(x0=field, tol=0.01, solver=felupe_faer.FaerSolver())\n" in (
+        codegen(two_sections)
+    )
     for cmd in two_sections["commands"]:
         if cmd["command"] == "job.add":
             cmd["tol"] = 0.05
-    assert "job_1.evaluate(x0=field, tol=0.05)\n" in codegen(two_sections)
+    assert "job_1.evaluate(x0=field, tol=0.05, solver=felupe_faer.FaerSolver())\n" in (
+        codegen(two_sections)
+    )
     run(two_sections, tmp_path, monkeypatch)
 
 
@@ -1148,7 +1155,9 @@ def test_object_lines_of_the_glued_plate():
     # the ramp and the step, and the evaluation of the job
     assert code("shift_and_tilt")[0][0].startswith("ramp_shift_and_tilt = [")
     assert code("shift_and_tilt")[0][-1] == ")"
-    assert code("job")[-1] == ["job.evaluate(x0=field, tol=0.01)"]
+    assert code("job")[-1] == [
+        "job.evaluate(x0=field, tol=0.01, solver=felupe_faer.FaerSolver())"
+    ]
     # ranges are sorted and joined
     for ranges in lines.values():
         assert all(a <= b for a, b in ranges)
@@ -1241,6 +1250,10 @@ def test_face_sets(two_sections, tmp_path, monkeypatch):
     assert "def boundary_faces(" not in codegen(
         {**two_sections, "commands": commands[:9] + commands[11:]}
     )
+    # the whole script: without the evaluation of the jobs, the import of faer, the
+    # default linear solver (#623), is for the runner, which evaluates the solver in
+    # the namespace of the script, and unused in the script
+    path.write_text(script, encoding="utf-8")
     ruff = shutil.which("ruff")
     if ruff:
         lint = [ruff, "check", "--isolated", "--select", "E,F,W,I", str(path)]

@@ -1,7 +1,7 @@
-// The linear solver of a job (#203): SuperLU of FElupe (the default), spsolve of
-// SciPy, PARDISO of Intel oneMKL in Python on the computer (#308), faer of
-// felupe-faer (#617), all four also in single precision (ADR 0016; faer refines in
-// double precision), or an iterative method of SciPy, like
+// The linear solver of a job (#203): without one faer of felupe-faer (#623); SuperLU
+// of FElupe, spsolve of SciPy, PARDISO of Intel oneMKL in Python on the computer
+// (#308), faer of felupe-faer (#617), all four also in single precision (ADR 0016;
+// faer refines in double precision), or an iterative method of SciPy, like
 // felupe_studio.codegen.solver_source().
 import type { Command } from "./commands";
 import type { Command as ResolvedCommand } from "./resolved";

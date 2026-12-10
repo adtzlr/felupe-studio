@@ -2188,11 +2188,11 @@ export interface JobAdd {
    */
   maxiter?: number;
   /**
-   * The linear solver of the Newton iterations (Job.evaluate(solver=...)); without it, SuperLU of FElupe.
+   * The linear solver of the Newton iterations (Job.evaluate(solver=...)); without it, faer of felupe-faer.
    */
   solver?: {
     /**
-     * SuperLU of FElupe (fem.solve.SuperLUSolver, the default), spsolve of SciPy (the default of FElupe before v12), PARDISO of Intel oneMKL (pypardiso.spsolve: multithreaded, only in Python on the computer with the package pypardiso, #308), faer (felupe_faer.FaerSolver: supernodal LDLT with a nested dissection ordering, in the browser and in Python on the computer with the package felupe-faer, #617) or an iterative method of SciPy.
+     * SuperLU of FElupe (fem.solve.SuperLUSolver, the default of FElupe), spsolve of SciPy (the default of FElupe before v12), PARDISO of Intel oneMKL (pypardiso.spsolve: multithreaded, only in Python on the computer with the package pypardiso, #308), faer (felupe_faer.FaerSolver: supernodal LDLT with a nested dissection ordering, in the browser and in Python on the computer, #617; without a solver the default, #623) or an iterative method of SciPy.
      */
     type: "superlu" | "spsolve" | "pardiso" | "faer" | "iterative";
     /**

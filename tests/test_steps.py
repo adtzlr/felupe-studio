@@ -437,19 +437,19 @@ def test_jobs_from_the_same_job_and_from_the_undeformed_model(tmp_path):
     script = codegen(document)
     assert (
         'states = {"undeformed model": state_of(globals())}\n'
-        "pull_job.evaluate(x0=field, tol=1e-10)\n"
+        "pull_job.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
         'states["pull_job"] = state_of(globals())\n'
         "# on from the end of pull_job\n"
-        "on.evaluate(x0=field, tol=1e-10)\n"
+        "on.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
         "# again from the end of pull_job\n"
         'globals().update(restored(states["pull_job"], exclude=["pull_job", "on"]))\n'
-        "again.evaluate(x0=field, tol=1e-10)\n"
+        "again.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
         "# fresh from the undeformed model\n"
         "globals().update(\n"
         '    restored(states["undeformed model"], exclude=["pull_job", "on", "again"])'
         "\n"
         ")\n"
-        "fresh.evaluate(x0=field, tol=1e-10)\n"
+        "fresh.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
     ) in script
     namespace = run(document)
     on, again = curve(namespace, "on"), curve(namespace, "again")

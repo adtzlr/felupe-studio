@@ -43,6 +43,10 @@ DIRECT = {
 # precision (mixed precision of felupe-faer instead of single_precision())
 FAER_SINGLE = 'felupe_faer.FaerSolver(dtype="float32")'
 
+# the default linear solver of a job without a solver (#623): faer of felupe-faer, a
+# dependency of felupe-studio
+DEFAULT_SOLVER = DIRECT["faer"]
+
 # the parameters of fem.CutbackPlugin of the settings of a cutback (#133)
 CUTBACK = {"factor": float, "max_cutbacks": int, "growth": float}
 
@@ -90,7 +94,8 @@ def solver_rtol(job):
 
 def solver_source(job):
     """Return the source of the linear solver of a ``job.add`` command for
-    ``Job.evaluate(solver=...)`` (#203), or None for the default of FElupe.
+    ``Job.evaluate(solver=...)`` (#203), of a job without a solver the default
+    (#623): faer of felupe-faer.
 
     Examples
     --------
@@ -106,12 +111,12 @@ def solver_source(job):
     'pypardiso.spsolve'
     >>> solver_source({"solver": {"type": "faer", "precision": "single"}})
     'felupe_faer.FaerSolver(dtype="float32")'
-    >>> solver_source({}) is None
-    True
+    >>> solver_source({})
+    'felupe_faer.FaerSolver()'
     """
     solver = job.get("solver")
     if solver is None:
-        return None
+        return DEFAULT_SOLVER
     if solver["type"] in DIRECT:
         source = DIRECT[solver["type"]]
         # the linear equation system in single precision (ADR 0016)
@@ -132,8 +137,9 @@ def uses_pardiso(jobs):
 
 
 def uses_faer(jobs):
-    """Whether a job solves with faer, which the script imports (#617)."""
-    return any(job.get("solver", {}).get("type") == "faer" for job in jobs)
+    """Whether a job solves with faer, which the script imports (#617), also a job
+    without a linear solver, which solves with faer by default (#623)."""
+    return any(job.get("solver", {"type": "faer"})["type"] == "faer" for job in jobs)
 
 
 def uses_solver_helpers(jobs):
