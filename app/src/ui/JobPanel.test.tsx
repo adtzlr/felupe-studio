@@ -6,6 +6,7 @@ import type { Command, CommandList } from "../core/resolved";
 import { type JobProgress, startProgress } from "../core/jobs";
 import { ModelStore } from "../core/store";
 import { JobPanel } from "./JobPanel";
+import type { JobResult } from "../worker/protocol";
 
 afterEach(cleanup);
 
@@ -93,7 +94,10 @@ describe("the panel of a running job", () => {
 
 describe("the panel of a finished job", () => {
   /** The panel of a run of the jobs with these results. */
-  function finished(roundoff?: number | null) {
+  function finished(
+    roundoff?: number | null,
+    linear_solver?: JobResult["linear_solver"],
+  ) {
     const run = {
       state: "finished" as const,
       progress: startProgress(),
@@ -103,6 +107,7 @@ describe("the panel of a finished job", () => {
           substeps: 5,
           time: 1.5,
           ...(roundoff !== undefined && { roundoff }),
+          ...(linear_solver && { linear_solver }),
         },
       },
       live: { jobs: {} },
@@ -133,5 +138,22 @@ describe("the panel of a finished job", () => {
       true,
     );
     expect(note.textContent).toContain("may be 43 % of the reaction forces");
+  });
+
+  it("has the times of the linear solver faer (#621)", () => {
+    expect(finished().textContent).not.toContain("Linear solver");
+    cleanup();
+    const times = {
+      solves: 18,
+      analyze: 0.0074,
+      factorize: 0.41,
+      solve: 0.0032,
+      kind: "ldlt",
+      dtype: "float64",
+    };
+    expect(finished(undefined, times).textContent).toContain(
+      "Linear solver: 18 solves, analysis 0.01 s, factorization 0.41 s, " +
+        "solve < 0.01 s (LDLᵀ, double precision)",
+    );
   });
 });

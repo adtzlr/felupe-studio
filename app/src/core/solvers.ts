@@ -5,6 +5,7 @@
 // felupe_studio.codegen.solver_source().
 import type { Command } from "./commands";
 import type { Command as ResolvedCommand } from "./resolved";
+import type { LinearSolverTimes } from "../worker/protocol";
 
 type Job = Extract<Command, { command: "job.add" }>;
 type ResolvedJob = Extract<ResolvedCommand, { command: "job.add" }>;
@@ -84,4 +85,38 @@ export function roundoffNote(
       "reaction forces. Check the results in double precision (Model settings).",
     warning: true,
   };
+}
+
+/** The kinds of a decomposition of faer (#621). */
+const KINDS: Record<string, string> = { ldlt: "LDLᵀ", lu: "LU" };
+
+/** The precisions of a linear solve (#621). */
+const PRECISIONS: Record<string, string> = {
+  float64: "double precision",
+  float32: "single precision",
+};
+
+/** Seconds of a time of the linear solver, e.g. `0.41 s` or `< 0.01 s`. */
+const time = (value: number | null) =>
+  value === null ? "–" : value < 0.005 ? "< 0.01 s" : `${value.toFixed(2)} s`;
+
+/**
+ * The note of the times of the linear solver of a job (#621), e.g. `Linear solver:
+ * 18 solves, analysis 0.01 s, factorization 0.03 s, solve < 0.01 s (LDLᵀ, double
+ * precision)`; undefined without times (e.g. SuperLU).
+ */
+export function linearSolverNote(
+  times: LinearSolverTimes | undefined,
+): string | undefined {
+  if (!times || times.solves < 1) return undefined;
+  const how = [
+    times.kind && (KINDS[times.kind] ?? times.kind),
+    times.dtype && (PRECISIONS[times.dtype] ?? times.dtype),
+  ].filter(Boolean);
+  return (
+    `Linear solver: ${times.solves} ${times.solves === 1 ? "solve" : "solves"}, ` +
+    `analysis ${time(times.analyze)}, factorization ${time(times.factorize)}, ` +
+    `solve ${time(times.solve)}` +
+    (how.length ? ` (${how.join(", ")})` : "")
+  );
 }

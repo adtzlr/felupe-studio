@@ -205,6 +205,50 @@ class RoundOff(fem.Plugin):
         return self.atol / self.reaction if self.reaction > 0 else None
 
 
+class LinearSolverTimes(fem.Plugin):
+    """A plugin that sums up the times of a linear solver with an ``info`` of its last
+    call over the linear solves of a job (#621), e.g. ``felupe_faer.FaerSolver``: the
+    analysis of the sparsity pattern, the numeric factorization and the solve, and
+    how it solved the last time (``kind``, ``dtype``)."""
+
+    TIMES = ("analyze", "factorize", "solve")
+
+    def __init__(self, solver):
+        self.solver = solver
+        self.solves = 0
+        self.times = dict.fromkeys(self.TIMES, 0.0)
+        self.last = {}
+
+    def after_linear_solve(self, context, state):
+        info = getattr(self.solver, "info", None) or {}
+        if "factorize" not in info:
+            return
+        self.solves += 1
+        for key in self.TIMES:
+            self.times[key] += float(info.get(key, 0.0))
+        self.last = {key: info[key] for key in ("kind", "dtype") if key in info}
+
+    def result(self):
+        """The ``linear_solver`` of the result of a job, empty without a solve."""
+        if not self.solves:
+            return {}
+        times = {key: _number(value) for key, value in self.times.items()}
+        return {"linear_solver": {"solves": self.solves, **times, **self.last}}
+
+
+def linear_solver(command, namespace, job):
+    """Return the linear solver of a job, the same source as in its script (#203)
+    evaluated in its namespace (None for the default of FElupe), and the plugin
+    :class:`LinearSolverTimes`, added to the job if the solver has an ``info`` (#621).
+    """
+    source = solver_source(command)
+    solver = None if source is None else eval(source, namespace)  # noqa: S307
+    times = LinearSolverTimes(solver)
+    if isinstance(getattr(solver, "info", None), dict):
+        job.dispatcher.add_plugin(times)
+    return solver, times
+
+
 class Live(fem.Plugin):
     """A plugin that reports the live results of a running job (#207) after every
     converged substep, after the :class:`~felupe_studio.results.Recorder`: the point
@@ -531,7 +575,8 @@ def run(
         characteristic curve, the displacements ``x`` and forces ``y`` of its
         boundary (three components per substep). A model in single precision has
         ``roundoff``, the estimate of :class:`RoundOff` (None without reaction
-        forces).
+        forces). A job with a linear solver with times in its ``info`` (faer) has
+        ``linear_solver``, see :class:`LinearSolverTimes`.
     """
     if isinstance(document, str):
         document = json.loads(document)
@@ -653,10 +698,9 @@ def run(
         )
         started = time.perf_counter()
         options = evaluate_options(commands[name])
-        # the linear solver of the script (#203): the same source, in its namespace
-        solver = solver_source(commands[name])
+        solver, times = linear_solver(commands[name], namespace, job)
         if solver is not None:
-            options["solver"] = eval(solver, namespace)  # noqa: S307
+            options["solver"] = solver
         with model_warnings(report):
             job.evaluate(x0=namespace["field"], verbose=False, **options)
         result = {
@@ -671,6 +715,7 @@ def run(
             result["points"] = points
         if roundoff:
             result["roundoff"] = _number(roundoff.estimate())
+        result.update(times.result())
         results[name] = result
         if start.keep:
             states[name] = state_of(namespace, exclude=jobs[: index + 1])

@@ -371,6 +371,26 @@ export interface JobResult {
    * forces relative to the reaction forces, null without reaction forces.
    */
   roundoff?: number | null;
+  /**
+   * Of a job with faer (#621): the times of the linear solver summed up over its
+   * linear solves, `felupe_studio.runner.LinearSolverTimes`.
+   */
+  linear_solver?: LinearSolverTimes;
+}
+
+/**
+ * The times of a linear solver of a job in seconds, summed up over its linear
+ * solves (#621): the analysis of the sparsity pattern, the numeric factorizations
+ * and the solves (null if not finite), and how it solved the last time, e.g.
+ * `kind` `ldlt` and `dtype` `float64`.
+ */
+export interface LinearSolverTimes {
+  solves: number;
+  analyze: number | null;
+  factorize: number | null;
+  solve: number | null;
+  kind?: string;
+  dtype?: string;
 }
 
 /** A quantity of the results (`felupe_studio.results.QUANTITIES`). */

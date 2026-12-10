@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Command } from "./resolved";
-import { describeSolver, roundoffNote, solverRtol } from "./solvers";
+import {
+  describeSolver,
+  linearSolverNote,
+  roundoffNote,
+  solverRtol,
+} from "./solvers";
 
 type Job = Extract<Command, { command: "job.add" }>;
 
@@ -89,5 +94,40 @@ describe("roundoffNote", () => {
         "reaction forces. Check the results in double precision (Model settings).",
       warning: true,
     });
+  });
+});
+
+describe("linearSolverNote", () => {
+  it("is none without times, e.g. of SuperLU", () => {
+    expect(linearSolverNote(undefined)).toBeUndefined();
+  });
+
+  it("says the times of faer summed up over the solves of a job (#621)", () => {
+    expect(
+      linearSolverNote({
+        solves: 18,
+        analyze: 0.0074,
+        factorize: 0.41,
+        solve: 0.0032,
+        kind: "ldlt",
+        dtype: "float64",
+      }),
+    ).toBe(
+      "Linear solver: 18 solves, analysis 0.01 s, factorization 0.41 s, " +
+        "solve < 0.01 s (LDLᵀ, double precision)",
+    );
+    expect(
+      linearSolverNote({
+        solves: 1,
+        analyze: 0,
+        factorize: null,
+        solve: 1.234,
+        kind: "lu",
+        dtype: "float32",
+      }),
+    ).toBe(
+      "Linear solver: 1 solve, analysis < 0.01 s, factorization –, " +
+        "solve 1.23 s (LU, single precision)",
+    );
   });
 });

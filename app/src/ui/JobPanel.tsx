@@ -10,7 +10,11 @@ import type { Command } from "../core/resolved";
 import { curvePoint, formatValue as format } from "../core/results";
 import type { ModelStore } from "../core/store";
 import { AXES, curveQuantities } from "../core/curve";
-import { describeSolver, roundoffNote } from "../core/solvers";
+import {
+  describeSolver,
+  linearSolverNote,
+  roundoffNote,
+} from "../core/solvers";
 import { valueWithUnit } from "../core/units";
 
 interface Props {
@@ -253,6 +257,7 @@ export function JobPanel({
               const component =
                 point && q.components["xyz".indexOf(point.axis)];
               const roundoff = roundoffNote(result.roundoff);
+              const linearSolver = linearSolverNote(result.linear_solver);
               return (
                 <li key={name}>
                   <strong>{name}</strong>: {result.substeps}{" "}
@@ -279,6 +284,12 @@ export function JobPanel({
                       >
                         {roundoff.text}
                       </span>
+                    </>
+                  )}
+                  {linearSolver && (
+                    <>
+                      <br />
+                      <span class="muted">{linearSolver}</span>
                     </>
                   )}
                 </li>

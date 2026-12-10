@@ -245,3 +245,39 @@ def test_round_off_of_a_model_in_single_precision(monkeypatch):
     assert 0 < single["roundoff"] < 1e-3
     np.testing.assert_allclose(single["y"], double["y"], rtol=1e-4, atol=1e-6)
     assert LAST["field"][0].values.dtype == np.float32
+
+
+def test_times_of_the_linear_solver_faer(monkeypatch):
+    # the times of faer summed up over the linear solves of a job (#621): one solve
+    # per iteration; no times of SuperLU
+    pytest.importorskip("felupe_faer")
+    monkeypatch.chdir(GOLDEN / "bar_faer")
+    document = load("bar_faer")
+    events = []
+    result = run(document, events.append)["job_1"]
+    times = result["linear_solver"]
+    iterations = sum(e["iterations"] for e in events if e["event"] == "converged")
+    assert times["solves"] == iterations
+    assert times["kind"] == "ldlt" and times["dtype"] == "float64"
+    assert all(times[key] >= 0 for key in ("analyze", "factorize", "solve"))
+    assert times["factorize"] > 0 and times["analyze"] <= result["time"]
+    json.dumps(result)
+    for cmd in document["commands"]:
+        if cmd["command"] == "job.add":
+            cmd["solver"]["type"] = "superlu"
+    assert "linear_solver" not in run(document)["job_1"]
+
+
+def test_times_of_the_linear_solver_faer_in_single_precision(monkeypatch):
+    # the precision of the last solve of faer (#621): float32 for a model in single
+    # precision, unless faer fell back to float64 for its pattern
+    pytest.importorskip("felupe_faer")
+    monkeypatch.chdir(GOLDEN / "bar_single_body")
+    document = load("bar_single_body")
+    document["commands"].insert(
+        0, {"command": "model.settings", "name": "settings", "precision": "single"}
+    )
+    for cmd in document["commands"]:
+        if cmd["command"] == "job.add":
+            cmd["solver"] = {"type": "faer"}
+    assert run(document)["job_1"]["linear_solver"]["dtype"] == "float32"
