@@ -2004,7 +2004,7 @@ export interface BodyContactAdd {
    */
   two_pass?: boolean;
   /**
-   * The largest distance between a point of the secondary surface and a face of the primary surface that the contact search considers (default 5 times the size of the faces): the largest penetration that it detects. Smaller than the thickness of a body.
+   * The largest penetration of a point of the secondary surface into a face of the primary surface in the last converged state that the contact search considers (default the size of the faces); within a substep, it is enlarged by the motion of the surfaces. Smaller than the thickness of a body.
    */
   max_distance?: number;
   /**

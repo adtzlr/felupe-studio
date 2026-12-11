@@ -866,9 +866,9 @@ LARGE_ROUNDOFF = {
     "tube_revolved_profile",
     # a steel body (E = 1e5) in contact with rubber (#462), and a stiff base (mu = 1000)
     # with the friction of a rubber block (#463): the contact is assembled in float32
-    # (felupe-contact 0.1.1, adtzlr/felupe-contact#16), so the estimate of the round-off
-    # is 1.3e-2 to 4.9e-2 and the curves deviate by 7e-5 to 2.7e-3. The self-contact of
-    # rubber stays within 1e-2
+    # (since felupe-contact 0.1.1, adtzlr/felupe-contact#16), so the estimate of the
+    # round-off is 1.3e-2 to 4.9e-2 and the curves deviate by 7e-5 to 2.7e-3. The
+    # self-contact of rubber stays within 1e-2
     "blocks_contact_bodies",
     "plate_contact_bodies_plane_strain",
     "cylinder_contact_bodies_axisymmetric",

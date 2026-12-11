@@ -20,8 +20,8 @@
         "lazy": true
       },
       "felupe-contact": {
-        "version": "0.1.1",
-        "sha256": "5bbab45180dc65038a8e2b31cfd93d954197d3e9f00c1a3c62178b008b09504d",
+        "version": "0.2.0",
+        "sha256": "c3298bd50c8548c808641813bdd1ed6166d76dca2a9fbc9b36235eac1f752265",
         "lazy": true
       },
       "felupe-faer": {

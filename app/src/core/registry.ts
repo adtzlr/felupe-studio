@@ -997,8 +997,8 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       max_distance: {
         label: "Max. distance",
-        hint: "Largest distance of the contact search, the largest detectable penetration; smaller than the thickness of a body",
-        placeholder: "5 faces",
+        hint: "Largest penetration of the contact search in the last converged state, enlarged by the motion within a substep; smaller than the thickness of a body",
+        placeholder: "1 face",
       },
       candidates: {
         label: "Candidates",
