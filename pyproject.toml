@@ -19,8 +19,8 @@ requires-python = ">=3.11"
 dynamic = ["version", "readme", "scripts"]
 dependencies = [
   "felupe>=12.3.0",
-  # the contact between bodies (#461, #462); in alpha, its API may change in 0.2
-  "felupe-contact>=0.1,<0.2",
+  # the contact between bodies (#461, #462); in alpha, its API may change in 0.3
+  "felupe-contact>=0.2,<0.3",
   "meshio",
   "tensortrax>=0.30.0",
   "jsonschema>=4.18",
