@@ -82,6 +82,7 @@ const TYPES: Record<string, string> = {
   ".csv": "text/csv",
   ".py": "text/x-python",
   ".png": "image/png",
+  ".html": "text/html",
   ".vtu": "application/xml",
   ".xdmf": "application/xml",
 };

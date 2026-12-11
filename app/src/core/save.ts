@@ -80,6 +80,7 @@ const DESCRIPTIONS: Record<string, string> = {
   ".bdf": "Nastran bulk data",
   ".csv": "CSV table",
   ".png": "PNG picture",
+  ".html": "HTML report",
 };
 
 /** The id of the dialog per kind, which keeps its last folder. */

@@ -909,6 +909,7 @@ describe("menus of the header", () => {
       "Python script",
       "Results of the job (XDMF)",
       "Results of the substep (VTU)",
+      "Report (HTML)",
       "Picture of the view",
     ]);
     expect(within(menu).getByRole("group", { name: "Export" })).toBeTruthy();
