@@ -126,9 +126,8 @@ describe("the axes of the curve card (#197)", () => {
     expect(card().textContent).toContain("zeros are left out");
     // a fixed range starts with the shown one
     fireEvent.click(within(vertical).getByLabelText("Fixed range"));
-    const [min, max] = within(vertical).getAllByRole(
-      "textbox",
-    ) as HTMLInputElement[];
+    const min = within(vertical).getByLabelText("Min") as HTMLInputElement;
+    const max = within(vertical).getByLabelText("Max") as HTMLInputElement;
     expect([min.value, max.value]).toEqual(["0.1", "100"]);
     fireEvent.input(min, { target: { value: "1" } });
     fireEvent.input(max, { target: { value: "10" } });
@@ -159,6 +158,66 @@ describe("the axes of the curve card (#197)", () => {
       ),
     );
     expect(labels()).toEqual(["Displacement uz", "Force Fz"]);
+  });
+
+  it("multiplies the values of an axis by its factor, and keeps it (#628)", () => {
+    const { unmount } = render(<Card />);
+    fireEvent.click(
+      within(card()).getByRole("button", { name: "Curve settings" }),
+    );
+    const popover = screen.getByRole("dialog", { name: "Curve settings" });
+    const vertical = within(popover).getAllByRole("group")[1];
+    const factor = within(vertical).getByLabelText(
+      "Factor",
+    ) as HTMLInputElement;
+    expect(factor.placeholder).toBe("1");
+    // twice the force of a half model, negated: a compression as positive values
+    fireEvent.input(factor, { target: { value: "2" } });
+    fireEvent.click(within(vertical).getByLabelText("Negate"));
+    expect(labels()).toEqual(["Displacement uz", "2 × Force −Fz"]);
+    expect(ticks("y").at(-1)).toBe("100");
+    // a factor of zero or a text is an error of the field, the factor stays
+    fireEvent.input(factor, { target: { value: "0" } });
+    expect(
+      within(vertical).getByText("A number other than zero."),
+    ).toBeTruthy();
+    expect(labels()).toEqual(["Displacement uz", "2 × Force −Fz"]);
+    fireEvent.input(factor, { target: { value: "2" } });
+    // a fixed range is of the scaled values, and off it keeps the factor
+    fireEvent.click(within(vertical).getByLabelText("Fixed range"));
+    expect(
+      (within(vertical).getByLabelText("Max") as HTMLInputElement).value,
+    ).toBe("100");
+    fireEvent.click(within(vertical).getByLabelText("Fixed range"));
+    expect(labels()).toEqual(["Displacement uz", "2 × Force −Fz"]);
+    // the table and the hover have the scaled values
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(within(card()).getByRole("button", { name: "Table" }));
+    const rows = within(card()).getAllByRole("row");
+    expect(rows[0].textContent).toBe("Substepuz2 × −Fz");
+    expect(rows[4].textContent).toBe("4-10100");
+    fireEvent.click(within(card()).getByRole("button", { name: "Table" }));
+    const svg = within(card()).getByRole("img");
+    svg.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 336, height: 200 }) as DOMRect;
+    fireEvent.pointerMove(svg, { clientX: 20, clientY: 20 });
+    expect(card().querySelector(".curve-tooltip")!.textContent).toContain(
+      "2 × −Fz = 100",
+    );
+    // kept in the browser; 1 or an empty field is no factor
+    unmount();
+    render(<Card />);
+    expect(labels()).toEqual(["Displacement uz", "2 × Force −Fz"]);
+    fireEvent.click(
+      within(card()).getByRole("button", { name: "Curve settings" }),
+    );
+    const again = within(
+      screen.getByRole("dialog", { name: "Curve settings" }),
+    ).getAllByRole("group")[1];
+    fireEvent.input(within(again).getByLabelText("Factor"), {
+      target: { value: "" },
+    });
+    expect(labels()).toEqual(["Displacement uz", "Force −Fz"]);
   });
 
   it("shows the values of both axes when hovering", () => {

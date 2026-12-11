@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import {
   axisTicks,
+  axisValue,
   type CurveAxis,
   type CurveStore,
   curveChoices,
@@ -10,6 +11,7 @@ import {
   curveOf,
   type CurveSettings as Settings,
   defaultSeries,
+  factorText,
   finitePoints,
   linePath,
   loadCurves,
@@ -59,28 +61,42 @@ const tick = (value: number) =>
 const tickOf = (value: number, axis: CurveAxis) =>
   axis.scale === "log" ? tick(10 ** value) : tick(value);
 
-/** The symbol of a series with its component as a subscript, e.g. −F_x. */
+/**
+ * The symbol of a series with its component as a subscript, after the factor and
+ * the sign of its axis, e.g. 2 × −F_x (#628).
+ */
 function SeriesSymbol({
   label,
-  negate,
+  axis,
 }: {
   label: SeriesLabel;
-  negate?: boolean;
+  axis: CurveAxis;
 }) {
-  if (!label.symbol) return <>{label.quantity}</>;
+  if (!label.symbol)
+    return (
+      <>
+        {factorText(axis)}
+        {label.quantity}
+      </>
+    );
   return (
     <>
-      {negate ? "−" : ""}
+      {factorText(axis)}
+      {axis.negate ? "−" : ""}
       {label.symbol}
       <sub>{label.component}</sub>
     </>
   );
 }
 
-/** The label of an axis: quantity, symbol, unit and a log scale. */
+/**
+ * The label of an axis: its factor (#628), quantity, symbol, unit and a log scale,
+ * e.g. 2 × Force F_x [N].
+ */
 function AxisLabel({ label, axis }: { label: SeriesLabel; axis: CurveAxis }) {
   return (
     <>
+      {factorText(axis)}
       {label.quantity}
       {label.symbol && (
         <>
@@ -162,7 +178,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const xLabel = seriesLabel(xSeries, q);
   const yLabel = seriesLabel(ySeries, q);
   const points = curveOf(result, xSeries, ySeries);
-  // the points as plotted: negated, logarithms on a log scale
+  // the points as plotted: times the factors, negated, logarithms on a log scale
   const plot = plottedPoints(points, settings);
   const shown = finitePoints(plot);
   const title =
@@ -196,7 +212,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
     .some((id) =>
       points.some((p) => {
         const v = id === "x" ? p.u : p.f;
-        return v !== null && (settings[id].negate ? -v : v) <= 0;
+        return v !== null && axisValue(v, settings[id]) <= 0;
       }),
     );
 
@@ -305,7 +321,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
       </div>
       <div class="curve-axes">
         {choices.length > 0 && (
-          <label class="curve-axis">
+          <label class="curve-axis curve-of">
             <span>Curve of</span>
             <select
               aria-label="Curve of"
@@ -362,7 +378,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
                     <th key={s as string} scope="col">
                       <SeriesSymbol
                         label={label as SeriesLabel}
-                        negate={(axis as CurveAxis).negate}
+                        axis={axis as CurveAxis}
                       />
                       {(label as SeriesLabel).unit &&
                         ` [${(label as SeriesLabel).unit}]`}
@@ -373,7 +389,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
             <tbody>
               {points.map((point) => {
                 const sign = (v: number | null, axis: CurveAxis) =>
-                  v !== null && axis.negate ? -v : v;
+                  v === null ? null : axisValue(v, axis);
                 return (
                   <tr
                     key={point.substep}
@@ -516,9 +532,9 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
                   .map(([label, v, axis], i) => {
                     const text = (
                       <>
-                        <SeriesSymbol label={label} negate={axis.negate} /> ={" "}
+                        <SeriesSymbol label={label} axis={axis} /> ={" "}
                         {valueWithUnit(
-                          formatValue(axis.negate ? -v! : v!),
+                          formatValue(axisValue(v!, axis)),
                           label.unit,
                         )}
                       </>
