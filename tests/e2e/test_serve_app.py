@@ -435,6 +435,48 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     assert page.errors == []
 
 
+def test_the_report_of_the_jobs(url, page):
+    """The report of a project (#631): an HTML file with the model, every job and
+    the curves of its curve boundary and its control points."""
+    page.context.add_init_script(RECORD_SAVES)
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    samples = page.get_by_role("dialog")
+    title = page.get_by_role("heading", name="Bushing made with mesh tools", exact=True)
+    samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
+    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
+        "button", name="Open", exact=True
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+
+    # the model alone, before a run
+    name, data = saved(page, lambda: export(page, "Report (HTML)"))
+    assert name.endswith("-report.html"), name
+    html = data.decode()
+    assert html.startswith("<!doctype html>")
+    assert "<h2>Model</h2>" in html and "Units: mm · N · MPa" in html
+    assert "Length of the inner sleeve" in html
+    assert html.count("Not solved.") == 2
+
+    page.get_by_role("button", name="Solve", exact=True).click()
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+    _, data = saved(page, lambda: export(page, "Report (HTML)"))
+    html = data.decode()
+    assert "<h2>Job cycle</h2>" in html and "<h2>Job twist</h2>" in html
+    assert "Not solved." not in html
+    # the curve boundaries and the control points by their components
+    assert "cycle · radial: Fz over uz" in html
+    assert "twist · torsion: Mx over φx" in html
+    assert "twist · center: Fx over ux" in html
+    # without a displacement and a force (round-off) in the radial load cycle
+    assert "cycle · center: Fx over ux" not in html
+    assert "cycle · turn: Mx over φx" not in html
+    assert html.count('<figure class="chart">') >= 8
+    assert page.errors == []
+
+
 def test_a_light_app_does_not_start_dark(url, page):
     """The theme of the stored choice before the first paint (#375): without the
     scripts of the app, the page is light already, and so is its theme color."""

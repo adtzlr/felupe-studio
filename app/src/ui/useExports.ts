@@ -178,6 +178,32 @@ export function useExports({
     });
   };
 
+  /**
+   * The report of the project (#631): the model, the jobs with their curves, as an
+   * HTML file that the browser prints as a PDF.
+   */
+  const exportReport = async () => {
+    await exportFile(exportName(fileName, "-report.html"), async () => {
+      const [{ reportHtml }, { loadCurves }] = await Promise.all([
+        import("../core/report"),
+        import("../core/curve"),
+      ]);
+      // the results of a run, not of a file (#414): those have no model
+      const solved = finished && !finished.imported ? finished : undefined;
+      const html = reportHtml({
+        title: stemOf(fileName) || "untitled",
+        date: new Date().toISOString().slice(0, 10),
+        version: __APP_VERSION__,
+        commands: store.commands,
+        ...(solved
+          ? { run: { commands: solved.commands, results: solved.results } }
+          : {}),
+        curves: loadCurves(),
+      });
+      return new Blob([html], { type: "text/html" });
+    });
+  };
+
   const exportResults = async (format: "vtu" | "xdmf" | "csv") => {
     if (!client || !finished || !view) return;
     const { job, substep } = view;
@@ -261,6 +287,15 @@ export function useExports({
           },
         ]
       : []),
+    {
+      id: "report",
+      label: "Report (HTML)",
+      hint: "The model and the jobs with the curves of their control points; print it as a PDF in the browser.",
+      blocker:
+        run.state === "running" ? "Wait until the jobs have run." : undefined,
+      onSelect: () =>
+        void exportReport().catch(failed("The report could not be exported.")),
+    },
     {
       id: "picture",
       label: "Picture of the view",
