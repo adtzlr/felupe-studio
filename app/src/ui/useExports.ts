@@ -31,6 +31,7 @@ import type { Runtime } from "./hooks";
 import type { Workspace } from "./Ribbon";
 import type { Project } from "./useProject";
 import type { Results } from "./useResults";
+import { useReport } from "./useReport";
 
 interface Options {
   store: ModelStore;
@@ -40,6 +41,9 @@ interface Options {
   results: Results;
   project: Project;
   workspace: Workspace;
+  setWorkspace: (workspace: Workspace) => void;
+  /** Shows the light theme for the pictures of a report (#631). */
+  borrowTheme: (theme: "light" | undefined) => void;
   save: Save;
 }
 
@@ -51,6 +55,8 @@ export function useExports({
   results,
   project,
   workspace,
+  setWorkspace,
+  borrowTheme,
   save,
 }: Options) {
   const { fileName, failed } = project;
@@ -66,6 +72,20 @@ export function useExports({
    */
   const exportFile = (name: string, make: () => FileData | Promise<FileData>) =>
     save({ name, kind: "export" }, make);
+
+  // the report of the project, with the pictures of the views (#631)
+  const report = useReport({
+    store,
+    client,
+    results,
+    fileName,
+    workspace,
+    setWorkspace,
+    borrowTheme,
+    captureModel,
+    captureResults,
+    exportFile,
+  });
 
   /** A picture of the shown view (PNG): of the results or of the model. */
   const picture = async () => {
@@ -178,32 +198,6 @@ export function useExports({
     });
   };
 
-  /**
-   * The report of the project (#631): the model, the jobs with their curves, as an
-   * HTML file that the browser prints as a PDF.
-   */
-  const exportReport = async () => {
-    await exportFile(exportName(fileName, "-report.html"), async () => {
-      const [{ reportHtml }, { loadCurves }] = await Promise.all([
-        import("../core/report"),
-        import("../core/curve"),
-      ]);
-      // the results of a run, not of a file (#414): those have no model
-      const solved = finished && !finished.imported ? finished : undefined;
-      const html = reportHtml({
-        title: stemOf(fileName) || "untitled",
-        date: new Date().toISOString().slice(0, 10),
-        version: __APP_VERSION__,
-        commands: store.commands,
-        ...(solved
-          ? { run: { commands: solved.commands, results: solved.results } }
-          : {}),
-        curves: loadCurves(),
-      });
-      return new Blob([html], { type: "text/html" });
-    });
-  };
-
   const exportResults = async (format: "vtu" | "xdmf" | "csv") => {
     if (!client || !finished || !view) return;
     const { job, substep } = view;
@@ -290,11 +284,13 @@ export function useExports({
     {
       id: "report",
       label: "Report (HTML)",
-      hint: "The model and the jobs with the curves of their control points; print it as a PDF in the browser.",
+      hint: "The model and the jobs with their curves and the pictures of the views at the end of every step; print it as a PDF in the browser.",
       blocker:
         run.state === "running" ? "Wait until the jobs have run." : undefined,
       onSelect: () =>
-        void exportReport().catch(failed("The report could not be exported.")),
+        void report
+          .exportReport()
+          .catch(failed("The report could not be exported.")),
     },
     {
       id: "picture",
@@ -310,6 +306,9 @@ export function useExports({
   return {
     exports,
     scriptExport,
+    /** The pictures of a report being taken (#631), and how to stop them. */
+    reporting: report.reporting,
+    stopReport: report.stop,
     /** Save a file that is made, e.g. the CSV of a curve (#400). */
     saveFile: (name: string, data: string) =>
       void exportFile(name, () => data).catch(

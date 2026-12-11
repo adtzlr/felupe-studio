@@ -20,7 +20,7 @@ import type { UpdateWatcher } from "../updates";
 import type { RuntimeClient } from "../worker/client";
 import type { Cut } from "../worker/protocol";
 import { hasAgent } from "../agent/connection";
-import { ErrorBanner, UpdateBanner } from "./Banners";
+import { ErrorBanner, ReportBanner, UpdateBanner } from "./Banners";
 import { Dialogs, useDialogs } from "./Dialogs";
 import { Footer, focusCommandLine } from "./Footer";
 import { Header } from "./Header";
@@ -185,6 +185,7 @@ export function App({
   });
   const selection = useSelection(store, workspace, project.setError);
   const { selected, select } = selection;
+  const theme = useTheme();
   const exports = useExports({
     store,
     files,
@@ -193,6 +194,8 @@ export function App({
     results,
     project,
     workspace,
+    setWorkspace,
+    borrowTheme: theme.borrow,
     save,
   });
   // the meshes of scripts with the parameters of the model, made in the worker
@@ -235,7 +238,6 @@ export function App({
   const toggleBrowser = () =>
     narrow ? setBrowserOpen(!browserOpen) : toggleBrowserShown();
   // dark or light (#375), a setting of the browser
-  const theme = useTheme();
   // the script view replaces the viewport while its ribbon tab is open (#130)
   const scriptShown = workspace === "model" && tab === "script";
   const [dragging, setDragging] = useState(false);
@@ -421,6 +423,13 @@ export function App({
           project={store.commands.length > 0}
           onReload={() => reload()}
           onDismiss={() => setUpdate("dismissed")}
+        />
+      )}
+      {exports.reporting && (
+        <ReportBanner
+          done={exports.reporting.done}
+          total={exports.reporting.total}
+          onCancel={exports.stopReport}
         />
       )}
       {project.error && (

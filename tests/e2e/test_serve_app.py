@@ -111,11 +111,11 @@ RECORD_SAVES = """(() => {
 })()"""
 
 
-def saved(page, action):
+def saved(page, action, timeout=30_000):
     """The name and the bytes of the file that `action` saves in the save dialog."""
     count = page.evaluate("window.saved.length")
     action()
-    page.wait_for_function(f"window.saved.length > {count}")
+    page.wait_for_function(f"window.saved.length > {count}", timeout=timeout)
     file = page.evaluate(f"window.saved[{count}]")
     return file["name"], base64.b64decode(file["data"])
 
@@ -436,8 +436,10 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
 
 
 def test_the_report_of_the_jobs(url, page):
-    """The report of a project (#631): an HTML file with the model, every job and
-    the curves of its curve boundary and its control points."""
+    """The report of a project (#631): an HTML file with the model, every job, the
+    curves of its curve boundary and its control points, and the pictures of the
+    views of the model and of the results at the end of every step; stopped after a
+    few of the results."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
@@ -459,10 +461,29 @@ def test_the_report_of_the_jobs(url, page):
     assert "<h2>Model</h2>" in html and "Units: mm · N · MPa" in html
     assert "Length of the inner sleeve" in html
     assert html.count("Not solved.") == 2
+    # the pictures of the model in the views XY, XZ, YZ and 3D
+    assert html.count('<figure class="picture">') == 4
+    assert "<figcaption>Model · XY</figcaption>" in html
+    assert "<figcaption>Model · 3D</figcaption>" in html
+    assert 'src="data:image/jpeg;base64,' in html
 
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
-    _, data = saved(page, lambda: export(page, "Report (HTML)"))
+    report = page.get_by_role("status", name="Report")
+
+    def stopped():
+        """Stop the report after the pictures of the model and a few of the results,
+        so the CI does not take the 100 pictures."""
+        export(page, "Report (HTML)")
+        # the model, and every quantity in every view at the end of every step: the
+        # cycle with its 5 steps, the twist with its 1 step
+        report.get_by_text(re.compile(r"picture ([6-9]|[1-9]\d) of 100\.")).wait_for(
+            timeout=120_000
+        )
+        report.get_by_role("button", name="Stop").click()
+
+    _, data = saved(page, stopped, timeout=120_000)
+    report.wait_for(state="hidden")
     html = data.decode()
     assert "<h2>Job cycle</h2>" in html and "<h2>Job twist</h2>" in html
     assert "Not solved." not in html
@@ -474,6 +495,20 @@ def test_the_report_of_the_jobs(url, page):
     assert "cycle · center: Fx over ux" not in html
     assert "cycle · turn: Mx over φx" not in html
     assert html.count('<figure class="chart">') >= 8
+    # the pictures so far: of the model, then of the first step of the cycle
+    taken = int(re.search(r"The pictures were stopped after (\d+) of 100\.", html)[1])
+    assert 6 <= taken < 100
+    assert html.count('<figure class="picture">') == taken
+    assert "<figcaption>Model · 3D</figcaption>" in html
+    assert (
+        "<figcaption>cycle · step 1 load (substep 7) · Displacement (magnitude)"
+        " · XY</figcaption>"
+    ) in html
+    # the views as before, in the theme of the app
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+    model = page.get_by_role("button", name="Model", exact=True)
+    assert model.get_attribute("aria-pressed") == "true"
+    assert page.get_by_role("main", name="Viewport").is_visible()
     assert page.errors == []
 
 

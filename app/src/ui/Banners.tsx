@@ -69,3 +69,29 @@ export function ErrorBanner({ banner, onDismiss }: ErrorProps) {
     </div>
   );
 }
+
+interface ReportProps {
+  done: number;
+  total: number;
+  onCancel: () => void;
+}
+
+/**
+ * The pictures of a report being taken (#631): the views change on their own until
+ * the last one; *Stop* writes the report with the pictures taken so far.
+ */
+export function ReportBanner({ done, total, onCancel }: ReportProps) {
+  return (
+    <div class="banner info" role="status" aria-label="Report">
+      <div>
+        <strong>Making the report:</strong> picture {done} of {total}. The views
+        change until the last one.
+      </div>
+      <div class="banner-actions">
+        <button type="button" class="button" onClick={onCancel}>
+          Stop
+        </button>
+      </div>
+    </div>
+  );
+}

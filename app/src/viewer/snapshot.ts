@@ -50,6 +50,25 @@ export async function snapshot(
   root: HTMLElement,
   redraw: () => void,
 ): Promise<Blob> {
+  return (await snapshotParts(root, redraw)).png;
+}
+
+/** A box in the pixels of a picture. */
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * A PNG of the viewer and the boxes of its overlays in it (#631): the scalar bars,
+ * the legend and the axis triad, e.g. to set them apart from the model.
+ */
+export async function snapshotParts(
+  root: HTMLElement,
+  redraw: () => void,
+): Promise<{ png: Blob; overlays: Box[] }> {
   const gl = root.querySelector<HTMLCanvasElement>("canvas.fv-gl");
   if (!gl) throw new Error("The viewer has no canvas.");
   redraw();
@@ -60,18 +79,47 @@ export async function snapshot(
   // while it is drawn, at once, so the view does not show it
   root.classList.add(EXPORTING);
   let out: HTMLCanvasElement;
+  let overlays: Box[];
   try {
     out = draw(root, gl);
+    overlays = overlayBoxes(root, gl);
   } finally {
     root.classList.remove(EXPORTING);
   }
-  return new Promise<Blob>((resolve, reject) =>
+  const png = await new Promise<Blob>((resolve, reject) =>
     out.toBlob(
       (blob) =>
         blob ? resolve(blob) : reject(new Error("The PNG was not created.")),
       "image/png",
     ),
   );
+  return { png, overlays };
+}
+
+/** The boxes of the shown scalar bars, legend and axis triad, in canvas pixels. */
+function overlayBoxes(root: HTMLElement, gl: HTMLCanvasElement): Box[] {
+  const ratio = gl.width / Math.max(gl.clientWidth, 1);
+  const origin = gl.getBoundingClientRect();
+  const elements = [
+    ...root.querySelectorAll<HTMLElement>(".fv-bars, .fv-legend"),
+    // the axis triad: a canvas outside of the scalar bars
+    ...[
+      ...root.querySelectorAll<HTMLCanvasElement>("canvas:not(.fv-gl)"),
+    ].filter((canvas) => !canvas.closest(".fv-bars")),
+  ];
+  return elements.flatMap((element) => {
+    if (element.closest("[hidden]")) return [];
+    const r = element.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return [];
+    return [
+      {
+        x: Math.round((r.left - origin.left) * ratio),
+        y: Math.round((r.top - origin.top) * ratio),
+        width: Math.round(r.width * ratio),
+        height: Math.round(r.height * ratio),
+      },
+    ];
+  });
 }
 
 /** The class of the root of the viewer while its picture is drawn (#535). */

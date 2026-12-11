@@ -20,12 +20,18 @@ export interface ThemeState {
   /** The theme of the page: of the choice, and of the system for System. */
   theme: Theme;
   choose: (choice: ThemeChoice) => void;
+  /**
+   * Show a theme for a while without choosing it, e.g. the light theme for the
+   * pictures of a report (#631); none shows the chosen theme again.
+   */
+  borrow: (theme: Theme | undefined) => void;
 }
 
 export function useTheme(): ThemeState {
   const [choice, setChoice] = useState(() => loadTheme());
   const systemDark = useMedia(DARK_QUERY);
-  const theme = themeOf(choice, systemDark);
+  const [borrowed, borrow] = useState<Theme>();
+  const theme = borrowed ?? themeOf(choice, systemDark);
   useLayoutEffect(() => {
     applyTheme(theme);
     applyThemeColor(theme);
@@ -43,5 +49,5 @@ export function useTheme(): ThemeState {
     saveTheme(next);
     setChoice(next);
   };
-  return { choice, theme, choose };
+  return { choice, theme, choose, borrow };
 }
