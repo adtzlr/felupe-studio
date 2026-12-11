@@ -111,11 +111,11 @@ RECORD_SAVES = """(() => {
 })()"""
 
 
-def saved(page, action):
+def saved(page, action, timeout=30_000):
     """The name and the bytes of the file that `action` saves in the save dialog."""
     count = page.evaluate("window.saved.length")
     action()
-    page.wait_for_function(f"window.saved.length > {count}")
+    page.wait_for_function(f"window.saved.length > {count}", timeout=timeout)
     file = page.evaluate(f"window.saved[{count}]")
     return file["name"], base64.b64decode(file["data"])
 
@@ -436,8 +436,9 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
 
 
 def test_the_report_of_the_jobs(url, page):
-    """The report of a project (#631): an HTML file with the model, every job and
-    the curves of its curve boundary and its control points."""
+    """The report of a project (#631): an HTML file with the model, every job, the
+    curves of its curve boundary and its control points, and the pictures of the
+    views of the model and of the results at the end of every step."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
@@ -459,10 +460,15 @@ def test_the_report_of_the_jobs(url, page):
     assert "<h2>Model</h2>" in html and "Units: mm · N · MPa" in html
     assert "Length of the inner sleeve" in html
     assert html.count("Not solved.") == 2
+    # the pictures of the model in the views XY, XZ, YZ and 3D
+    assert html.count('<figure class="picture">') == 4
+    assert "<figcaption>Model · XY</figcaption>" in html
+    assert "<figcaption>Model · 3D</figcaption>" in html
+    assert 'src="data:image/jpeg;base64,' in html
 
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
-    _, data = saved(page, lambda: export(page, "Report (HTML)"))
+    _, data = saved(page, lambda: export(page, "Report (HTML)"), timeout=300_000)
     html = data.decode()
     assert "<h2>Job cycle</h2>" in html and "<h2>Job twist</h2>" in html
     assert "Not solved." not in html
@@ -474,6 +480,20 @@ def test_the_report_of_the_jobs(url, page):
     assert "cycle · center: Fx over ux" not in html
     assert "cycle · turn: Mx over φx" not in html
     assert html.count('<figure class="chart">') >= 8
+    # the model, and every quantity in every view at the end of every step: the
+    # cycle with its 5 steps, the twist with its 1 step
+    assert html.count('<figure class="picture">') == 4 + 6 * 4 * 4
+    assert (
+        "<figcaption>cycle · step 1 load (substep 7) · Displacement (magnitude)"
+        " · XY</figcaption>"
+    ) in html
+    assert "Von Mises stress · 3D</figcaption>" in html
+    assert "were stopped" not in html
+    # the views as before, in the theme of the app
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+    model = page.get_by_role("button", name="Model", exact=True)
+    assert model.get_attribute("aria-pressed") == "true"
+    assert page.get_by_role("main", name="Viewport").is_visible()
     assert page.errors == []
 
 

@@ -36,7 +36,7 @@ import {
   probeAt,
   projectPoint,
 } from "./probe";
-import { snapshot } from "./snapshot";
+import { type Box, snapshotParts } from "./snapshot";
 import { LabelLayer, type ViewLabel } from "./labels";
 import { VIEW_COLORS, type ViewColors } from "./palette";
 import { renderScalarBar } from "./scalarbar";
@@ -190,6 +190,40 @@ function outerTriangles(layer: MeshLayer): Uint32Array {
 /** A slot for a function that returns a PNG of a view (none without a view). */
 export interface Capture {
   current?: () => Promise<Blob | undefined>;
+  /**
+   * A PNG of the view from a preset direction of the camera, fitted (#631): the
+   * camera stays there.
+   */
+  from?: (view: CameraView) => Promise<Picture | undefined>;
+  /** What the view shows, and whether it is drawn (#631), e.g. of a report. */
+  shown?: () => Shown;
+}
+
+/** What a view shows (#631): of the results, the substep and the quantity. */
+export interface Shown {
+  /** The scene is loaded and drawn, with its scalar bar. */
+  ready: boolean;
+  job?: string;
+  substep?: number;
+  quantity?: string;
+  method?: string;
+}
+
+/** A picture of a viewer from a preset direction of the camera (#631). */
+export async function pictureFrom(
+  viewer: Viewer | null,
+  view: CameraView,
+): Promise<Picture | undefined> {
+  if (!viewer) return undefined;
+  viewer.setView(view);
+  return viewer.snapshotParts();
+}
+
+/** A PNG of a view and the boxes of its overlays (#631). */
+export interface Picture {
+  png: Blob;
+  /** The scalar bars, the legend and the axis triad, in the pixels of the PNG. */
+  overlays: Box[];
 }
 
 export class Viewer {
@@ -349,11 +383,16 @@ export class Viewer {
    * without WebGL2.
    */
   async snapshot(): Promise<Blob | undefined> {
+    return (await this.snapshotParts())?.png;
+  }
+
+  /** A PNG of the view and the boxes of its overlays in it (#631). */
+  async snapshotParts(): Promise<Picture | undefined> {
     const redraw = this.handle.redraw;
     if (!this.available || !redraw) return undefined;
     // the picture and the view do not differ by a camera that moves on (#513)
     this.inertia.stop();
-    return snapshot(this.handle.root, () => redraw());
+    return snapshotParts(this.handle.root, () => redraw());
   }
 
   /**

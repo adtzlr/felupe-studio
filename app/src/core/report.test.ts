@@ -302,6 +302,15 @@ describe("the report (#631)", () => {
     expect(pictures.match(/<figure class="picture">/g)).toHaveLength(3);
     expect(pictures).toContain("<figcaption>job · &lt;3D&gt;</figcaption>");
     expect(pictures).toContain('alt="Model · XY"');
+    expect(pictures).not.toContain("were stopped");
+
+    const stopped = reportHtml({
+      ...input,
+      note: "The pictures were stopped after 3 of 20.",
+    });
+    expect(stopped).toContain(
+      '<p class="note">The pictures were stopped after 3 of 20.</p></header>',
+    );
   });
 
   it("is printed on A4, two pictures per page", () => {

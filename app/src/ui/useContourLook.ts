@@ -98,5 +98,8 @@ export function useContourLook({
     range?.[0],
     range?.[1],
   ]);
-  return { scene, look, range };
+  // the range over all substeps is still loading (#139)
+  const pending =
+    !!view && shown && contour.range === "job" && jobRanges === undefined;
+  return { scene, look, range, pending };
 }

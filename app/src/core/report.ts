@@ -61,6 +61,8 @@ export interface ReportInput {
   model?: readonly ReportPicture[];
   /** The pictures of the results, by job. */
   pictures?: Record<string, readonly ReportPicture[]>;
+  /** A note of the report, e.g. that its pictures were stopped. */
+  note?: string;
 }
 
 const ESCAPES: Record<string, string> = {
@@ -548,7 +550,7 @@ export function reportHtml(input: ReportInput): string {
     `<meta name="viewport" content="width=device-width, initial-scale=1"/>` +
     `<title>${escapeHtml(title)}</title><style>${REPORT_CSS}</style></head><body>` +
     `<header><h1>${escapeHtml(title)}</h1>` +
-    `<p class="meta">${escapeHtml(input.date)} · FElupe Studio ${escapeHtml(input.version)}</p>${changed}</header>` +
+    `<p class="meta">${escapeHtml(input.date)} · FElupe Studio ${escapeHtml(input.version)}</p>${changed}${input.note ? `<p class="note">${escapeHtml(input.note)}</p>` : ""}</header>` +
     modelSection(input) +
     jobs.map((job) => jobSection(input, job)).join("") +
     `</body></html>`

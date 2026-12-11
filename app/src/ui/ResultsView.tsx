@@ -17,7 +17,13 @@ import { resultUnit, type Units, withUnit } from "../core/units";
 import { withHint } from "../core/shortcuts";
 import type { Theme } from "../core/theme";
 import { viewColors } from "../viewer/palette";
-import { type Capture, type CreateViewer, Viewer } from "../viewer/viewer";
+import {
+  type Capture,
+  type CreateViewer,
+  pictureFrom,
+  type Shown,
+  Viewer,
+} from "../viewer/viewer";
 import type { Cut, ResultScene } from "../worker/protocol";
 import { boundsOf, CutControls, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useViewKeys } from "./hooks";
@@ -418,8 +424,12 @@ export function ResultsView({
   useViewKeys(active, viewer, toggleNodes, constraints.toggle?.[1]);
   // the turntable of the view (#585), also while the substeps play
   const turn = useTurning(viewer, active);
+  // what the view shows and whether it is drawn, for the pictures of a report (#631)
+  const drawn = useRef<Shown>({ ready: false });
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
+    capture.from = (camera) => pictureFrom(viewer.current, camera);
+    capture.shown = () => drawn.current;
   }
   const [available, setAvailable] = useState(true);
   // the values of the strains and the stresses at the cells or the points (#231)
@@ -440,7 +450,7 @@ export function ResultsView({
     wanted.key ? ahead.map((substep) => wantedOf(view, substep, loads)) : [],
   );
   // the contour (#139), with the range of chosen sections (#377)
-  const { scene, look, range } = useContourLook({
+  const { scene, look, range, pending } = useContourLook({
     source,
     scene: sceneOf(live, view, loaded, generation),
     view,
@@ -513,6 +523,18 @@ export function ResultsView({
     theme,
     cutView.plane,
   ]);
+
+  // after the drawing above: the scene of the wanted substep with its contour
+  useEffect(() => {
+    drawn.current = {
+      ready:
+        !!viewer.current && !!scene && !!look && !loading && !pending && !live,
+      job: view?.job,
+      substep: view?.substep,
+      quantity: view?.quantity,
+      method,
+    };
+  });
 
   usePinnedPick(viewer, extremesShown, scene, pin);
 
