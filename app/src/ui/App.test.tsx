@@ -2445,6 +2445,26 @@ describe("solve", () => {
       ),
     );
     expect(ticks().at(-1)).toBe("2");
+
+    // a manual range for the chosen sections (#627): it starts with their range,
+    // and the scalar bar names them
+    fireEvent.click(screen.getByRole("button", { name: "Contour settings" }));
+    const settings = screen.getByRole("dialog", { name: "Contour settings" });
+    fireEvent.click(within(settings).getByLabelText("Manual"));
+    expect(
+      (within(settings).getByLabelText("Max") as HTMLInputElement).value,
+    ).toBe("2");
+    expect(
+      within(settings).getByRole("group", { name: "Range of" }),
+    ).toBeTruthy();
+    fireEvent.input(within(settings).getByLabelText("Max"), {
+      target: { value: "4" },
+    });
+    await waitFor(() => expect(ticks().at(-1)).toBe("4"));
+    expect(document.querySelector(".fv-bar-note")!.textContent).toBe(
+      "Range: section_soft",
+    );
+    localStorage.clear();
   });
 
   it("shows the strains and the stresses at the points (#231)", async () => {

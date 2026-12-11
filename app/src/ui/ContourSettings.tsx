@@ -1,7 +1,7 @@
 // The settings of the contour (#139) in a popover beside *Contour*: the color map,
-// the bands, the range, the sections of an automatic range (#377) with the look of
-// the other sections (#396) and the values at the cells or the points (#231). Esc
-// or a click outside closes it.
+// the bands, the range, the sections of the range (#377), also of a manual one
+// (#627), with the look of the other sections (#396) and the values at the cells or
+// the points (#231). Esc or a click outside closes it.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   COLOR_MAPS,
@@ -33,9 +33,9 @@ interface Props {
    */
   shift?: boolean;
   /**
-   * The sections of the results, for an automatic range of chosen sections (#377):
-   * the chosen ones (none for all sections) and their choice, a part of the view of
-   * the results, not of the settings.
+   * The sections of the results, for a range of chosen sections (#377), automatic
+   * or manual (#627): the chosen ones (none for all sections) and their choice, a
+   * part of the view of the results, not of the settings.
    */
   sections?: readonly string[];
   chosen?: readonly string[];
@@ -44,19 +44,36 @@ interface Props {
   gray?: string;
 }
 
+/** The notes below *Range of*: of an automatic or a manual range (#627). */
+const RANGE_NOTES = {
+  automatic: {
+    all: "The range of the values of all sections.",
+    chosen: "The range of the values of the chosen sections.",
+  },
+  manual: {
+    all: "The manual range for all sections.",
+    chosen:
+      "The manual range for the chosen sections, with their minimum and maximum.",
+  },
+};
+
 /**
- * The sections of an automatic range (#377): *All sections*, or the chosen ones.
- * The values of the others outside of the range take the outside color.
+ * The sections of the range (#377): *All sections*, or the chosen ones, also of a
+ * manual range (#627). The values of the others outside of the range take the
+ * outside color.
  */
 function RangeSections({
   sections,
   chosen,
   onChoose,
+  manual,
 }: {
   sections: readonly string[];
   chosen: readonly string[];
   onChoose: (sections: string[]) => void;
+  manual: boolean;
 }) {
+  const notes = RANGE_NOTES[manual ? "manual" : "automatic"];
   // all of them are all sections, a removed or renamed one is not chosen
   const choose = (next: string[]) =>
     onChoose(next.length === sections.length ? [] : next);
@@ -96,9 +113,7 @@ function RangeSections({
         ))}
       </div>
       <small class="muted popover-note">
-        {chosen.length
-          ? "The range of the values of the chosen sections."
-          : "The range of the values of all sections."}
+        {chosen.length ? notes.chosen : notes.all}
       </small>
     </fieldset>
   );
@@ -306,8 +321,9 @@ export function ContourSettings({
   const changed =
     JSON.stringify(settings) !== JSON.stringify(defaultContour()) ||
     chosen.length > 0;
-  // the sections of an automatic range (#377), and then the other sections (#396)
-  const ranged = settings.range !== "manual" && sections.length > 1 && onChoose;
+  // the sections of the range (#377), also of a manual one (#627), and then the
+  // other sections (#396)
+  const ranged = sections.length > 1 && onChoose;
   // the values are projected if they cannot be shifted to the points (#231)
   const fallback = settings.values === "topoints" && shift === false;
   const values = fallback ? "project" : settings.values;
@@ -387,6 +403,7 @@ export function ContourSettings({
               sections={sections}
               chosen={chosen}
               onChoose={onChoose}
+              manual={settings.range === "manual"}
             />
           )}
           {ranged && chosen.length > 0 && (

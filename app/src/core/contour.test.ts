@@ -180,22 +180,17 @@ describe("the range of chosen sections (#377)", () => {
   const sections = ["rubber", "steel", "air"];
 
   it("chooses the sections of the results, in their order", () => {
-    expect(rangeSectionsOf(DEFAULT_CONTOUR, undefined, sections)).toEqual([]);
-    expect(rangeSectionsOf(DEFAULT_CONTOUR, [], sections)).toEqual([]);
-    expect(
-      rangeSectionsOf(DEFAULT_CONTOUR, ["steel", "rubber"], sections),
-    ).toEqual(["rubber", "steel"]);
+    expect(rangeSectionsOf(undefined, sections)).toEqual([]);
+    expect(rangeSectionsOf([], sections)).toEqual([]);
+    expect(rangeSectionsOf(["steel", "rubber"], sections)).toEqual([
+      "rubber",
+      "steel",
+    ]);
     // a removed or renamed section leaves the choice, none left is all sections
-    expect(
-      rangeSectionsOf(DEFAULT_CONTOUR, ["glass", "rubber"], sections),
-    ).toEqual(["rubber"]);
-    expect(rangeSectionsOf(DEFAULT_CONTOUR, ["glass"], sections)).toEqual([]);
-    // all of them are all sections; a manual range does not need them
-    expect(rangeSectionsOf(DEFAULT_CONTOUR, sections, sections)).toEqual([]);
-    const manual = { ...DEFAULT_CONTOUR, range: "manual" as const };
-    expect(rangeSectionsOf(manual, ["rubber"], sections)).toEqual([]);
-    const job = { ...DEFAULT_CONTOUR, range: "job" as const };
-    expect(rangeSectionsOf(job, ["rubber"], sections)).toEqual(["rubber"]);
+    expect(rangeSectionsOf(["glass", "rubber"], sections)).toEqual(["rubber"]);
+    expect(rangeSectionsOf(["glass"], sections)).toEqual([]);
+    // all of them are all sections
+    expect(rangeSectionsOf(sections, sections)).toEqual([]);
   });
 
   it("takes the range and the extremes of the chosen sections", () => {

@@ -25,7 +25,7 @@ describe("the popover of the contour settings", () => {
   });
 });
 
-describe("the sections of an automatic range (#377)", () => {
+describe("the sections of the range (#377)", () => {
   /** The popover with the sections of the results and a stored choice. */
   function open(chosen?: string[], settings = DEFAULT_CONTOUR) {
     const onChoose = vi.fn();
@@ -85,11 +85,29 @@ describe("the sections of an automatic range (#377)", () => {
     expect(onChoose).toHaveBeenLastCalledWith([]);
   });
 
-  it("are not offered for a manual range or a single section", () => {
-    const manual = { ...DEFAULT_CONTOUR, range: "manual" as const };
-    open(["inner"], manual);
-    expect(screen.queryByRole("group", { name: "Range of" })).toBeNull();
+  it("are offered for a manual range too (#627)", () => {
+    const manual = {
+      ...DEFAULT_CONTOUR,
+      range: "manual" as const,
+      min: 0,
+      max: 1,
+    };
+    const { onChoose, box } = open(["inner"], manual);
+    expect(screen.getByRole("group", { name: "Range of" })).toBeTruthy();
+    expect(box("inner").checked).toBe(true);
+    expect(
+      screen.getByText(
+        "The manual range for the chosen sections, with their minimum and maximum.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(box("soft_body"));
+    expect(onChoose).toHaveBeenLastCalledWith(["soft_body", "inner"]);
     cleanup();
+    open(undefined, manual);
+    expect(screen.getByText("The manual range for all sections.")).toBeTruthy();
+  });
+
+  it("are not offered for a single section", () => {
     render(
       <ContourSettings
         settings={DEFAULT_CONTOUR}
@@ -121,11 +139,11 @@ describe("the other sections of chosen sections (#396)", () => {
     return { onChange, group, view };
   }
 
-  it("are offered only for chosen sections of an automatic range", () => {
+  it("are offered only for chosen sections, also of a manual range", () => {
     expect(open().group()).toBeNull();
     cleanup();
     const manual = { ...DEFAULT_CONTOUR, range: "manual" as const };
-    expect(open(["inner"], manual).group()).toBeNull();
+    expect(open(["inner"], manual).group()).toBeTruthy();
     cleanup();
     expect(open(["inner"]).group()).toBeTruthy();
   });
