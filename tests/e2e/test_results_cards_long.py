@@ -91,12 +91,23 @@ def test_long_names_and_vectors_stay_in_the_cards(url, size):
         assert axes.get_by_role("button", name="Curve settings").is_visible()
         assert curve.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
         if not phone:
-            # one line on the desktop: the long name is cut, y does not wrap (#628)
-            tops = [
-                box["y"]
-                for box in map(lambda s: s.bounding_box(), axes.locator("select").all())
-            ]
-            assert max(tops) - min(tops) <= 1, tops
+            # one line on the desktop: the long name is cut, y does not wrap (#628),
+            # also in a wider font where Inter is not installed
+            for font in [None, "DejaVu Sans"]:
+                if font:
+                    page.evaluate(
+                        "f => document.documentElement.style"
+                        ".setProperty('--font-sans', f)",
+                        font,
+                    )
+                    page.wait_for_timeout(100)
+                tops = [
+                    box["y"]
+                    for box in map(
+                        lambda s: s.bounding_box(), axes.locator("select").all()
+                    )
+                ]
+                assert max(tops) - min(tops) <= 1, (font, tops)
 
         # the force of a point with a long vector: the table scrolls in the card,
         # and its last cell is reached

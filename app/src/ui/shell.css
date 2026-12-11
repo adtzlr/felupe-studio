@@ -3269,7 +3269,8 @@ button {
 
 .curve-axes .curve-of {
   flex: 1 1 0;
-  min-width: 10em;
+  /* with room for x and y also in a wider font than Inter, e.g. DejaVu Sans */
+  min-width: 7em;
 }
 
 .curve-axes .curve-of select {
