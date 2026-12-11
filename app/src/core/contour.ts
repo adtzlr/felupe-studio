@@ -1,8 +1,9 @@
 // The settings of the contour of results (#139): the color map, the bands and the
 // range, and what the viewer draws from them (its lookup table, bands and range),
 // and the values of the strains and the stresses at the cells or the points (#231).
-// The automatic range may come from chosen sections (#377), and the other sections
-// are then drawn with their contour, in one color or not at all (#396).
+// The automatic range may come from chosen sections (#377), a manual one may be for
+// chosen sections (#627), and the other sections are then drawn with their contour,
+// in one color or not at all (#396).
 import { currentBrand, storageKey } from "../brand";
 import type {
   Quantity,
@@ -166,17 +167,17 @@ export function contourRange(
 }
 
 /**
- * The chosen sections of the automatic range of a contour (#377), among the
- * sections of the results and in their order. None, for all sections: without a
- * choice, with a manual range, if all of them are chosen, or if none of them is in
- * the results (e.g. removed or renamed).
+ * The chosen sections of the range of a contour (#377), among the sections of the
+ * results and in their order: those of an automatic range, or those of a manual one
+ * (#627), whose minimum and maximum the scene shows. None, for all sections:
+ * without a choice, if all of them are chosen, or if none of them is in the results
+ * (e.g. removed or renamed).
  */
 export function rangeSectionsOf(
-  settings: ContourSettings,
   chosen: readonly string[] | undefined,
   sections: readonly string[],
 ): string[] {
-  if (settings.range === "manual" || !chosen?.length) return [];
+  if (!chosen?.length) return [];
   const result = sections.filter((s) => chosen.includes(s));
   return result.length === sections.length ? [] : result;
 }
