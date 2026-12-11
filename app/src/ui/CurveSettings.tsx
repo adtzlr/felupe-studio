@@ -1,6 +1,6 @@
 // The options of the axes of the curve (#197) in a popover of the curve card: per
-// axis the scale (linear or log), negated values and a fixed range. Esc or a click
-// outside closes it; like the contour settings (#139).
+// axis the scale (linear or log), negated values, a factor of the values (#628) and
+// a fixed range. Esc or a click outside closes it; like the contour settings (#139).
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   type CurveAxis,
@@ -35,9 +35,10 @@ function AxisOptions({
   current: [number, number];
   onChange: (axis: CurveAxis) => void;
 }) {
-  // the typed limits of a fixed range, while they are edited
+  // the typed limits of a fixed range and the typed factor, while they are edited
   const [min, setMin] = useState(numberText(axis.min));
   const [max, setMax] = useState(numberText(axis.max));
+  const [factor, setFactor] = useState(numberText(axis.factor));
   const fixed = axis.min !== undefined && axis.max !== undefined;
   const set = (change: Partial<CurveAxis>) => onChange({ ...axis, ...change });
 
@@ -54,9 +55,27 @@ function AxisOptions({
     )
       set({ min: a, max: b });
   };
+  /** The factor of the values (#628): kept if it is a number other than zero. */
+  const typeFactor = (text: string) => {
+    setFactor(text);
+    const value = Number(text.trim());
+    if (text.trim() === "" || value === 1) {
+      const next = { ...axis };
+      delete next.factor;
+      onChange(next);
+    } else if (Number.isFinite(value) && value !== 0) set({ factor: value });
+  };
+  const factorError =
+    factor.trim() !== "" &&
+    !(Number.isFinite(Number(factor.trim())) && Number(factor.trim()) !== 0)
+      ? "A number other than zero."
+      : undefined;
   const chooseFixed = (on: boolean) => {
     if (!on) {
-      onChange({ scale: axis.scale, negate: axis.negate });
+      const next = { ...axis };
+      delete next.min;
+      delete next.max;
+      onChange(next);
       return;
     }
     // start with the shown range
@@ -112,6 +131,27 @@ function AxisOptions({
           />
           Fixed range
         </label>
+      </div>
+      <div class="curve-factor">
+        <label>
+          <span>Factor</span>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={factor}
+            placeholder="1"
+            aria-invalid={factorError ? true : undefined}
+            aria-describedby={`curve-factor-note-${id}`}
+            onInput={(event) => typeFactor(event.currentTarget.value)}
+          />
+        </label>
+        <small
+          id={`curve-factor-note-${id}`}
+          class={factorError ? "field-error" : "muted"}
+        >
+          {factorError ??
+            "Of the values, e.g. 2 for a half model by symmetry or 0.001 for kN."}
+        </small>
       </div>
       {fixed && (
         <div class="popover-limits">
@@ -202,7 +242,7 @@ export function CurveSettings({ settings, onChange, names, current }: Props) {
         type="button"
         class="link-button"
         aria-label="Curve settings"
-        title="Scales, negated values and ranges of the axes"
+        title="Scales, negated values, factors and ranges of the axes"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-pressed={changed}

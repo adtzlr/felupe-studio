@@ -370,6 +370,11 @@ export interface CurveAxis {
   scale: "linear" | "log";
   /** Plot the negative values, e.g. a compression as positive values. */
   negate: boolean;
+  /**
+   * A factor of the values (#628), e.g. 2 for a half of a part by symmetry or 0.001
+   * for kN of N; 1 if not given.
+   */
+  factor?: number;
   /** A fixed range (both limits), else the range of the values. */
   min?: number;
   max?: number;
@@ -395,13 +400,36 @@ export function fixedRange(axis: CurveAxis): [number, number] | undefined {
   return [min, max];
 }
 
+/** The factor of an axis (#628): a finite number other than zero, else 1. */
+export const factorOf = (axis: CurveAxis): number =>
+  typeof axis.factor === "number" &&
+  Number.isFinite(axis.factor) &&
+  axis.factor !== 0
+    ? axis.factor
+    : 1;
+
+/** The factor of an axis as a text before its symbol, e.g. "2 × "; none for 1. */
+export function factorText(axis: CurveAxis): string {
+  const factor = factorOf(axis);
+  return factor === 1 ? "" : `${+factor.toPrecision(6)} × `;
+}
+
 /**
- * A value as it is plotted on an axis: negated, and on a log scale the logarithm of
- * its absolute value (none for zero).
+ * A value of an axis: times its factor (#628) and negated, as the table, the hover
+ * and the plot show it.
+ */
+export function axisValue(value: number, axis: CurveAxis): number {
+  const v = value * factorOf(axis);
+  return axis.negate ? -v : v;
+}
+
+/**
+ * A value as it is plotted on an axis: times its factor, negated, and on a log
+ * scale the logarithm of its absolute value (none for zero).
  */
 export function plotted(value: number | null, axis: CurveAxis): number | null {
   if (value === null) return null;
-  const v = axis.negate ? -value : value;
+  const v = axisValue(value, axis);
   if (axis.scale === "linear") return v;
   return v === 0 ? null : Math.log10(Math.abs(v));
 }
@@ -471,6 +499,7 @@ function axisOf(value: unknown): CurveAxis {
     scale: v.scale === "log" ? "log" : "linear",
     negate: v.negate === true,
   };
+  if (factorOf(v as CurveAxis) !== 1) axis.factor = v.factor;
   if (typeof v.min === "number" && typeof v.max === "number") {
     axis.min = v.min;
     axis.max = v.max;

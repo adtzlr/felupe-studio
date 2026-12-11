@@ -2,12 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { Command } from "./resolved";
 import {
   axisTicks,
+  axisValue,
   curveChoices,
   curveCsv,
   curveQuantities,
   curveOf,
   DEFAULT_CURVE,
   defaultSeries,
+  factorOf,
+  factorText,
   finitePoints,
   fixedRange,
   hasCurve,
@@ -390,6 +393,22 @@ describe("axes of the curve (#197)", () => {
     expect(points[3].f).toBe(-3);
   });
 
+  it("multiplies the values by the factor of the axis (#628)", () => {
+    const half = { scale: "linear", negate: true, factor: 2 } as const;
+    expect(factorOf(half)).toBe(2);
+    expect(axisValue(-3, half)).toBe(6);
+    expect(plotted(-3, half)).toBe(6);
+    expect(plotted(-50, { ...half, scale: "log" })).toBe(2);
+    expect(factorText(half)).toBe("2 × ");
+    expect(factorText({ ...half, factor: 1 / 3 })).toBe("0.333333 × ");
+    // none, zero or not a number is a factor of 1
+    for (const factor of [undefined, 0, Number.NaN, Infinity]) {
+      const axis = { scale: "linear", negate: false, factor } as const;
+      expect(factorOf(axis)).toBe(1);
+      expect(factorText(axis)).toBe("");
+    }
+  });
+
   it("has ticks of the values, of a fixed range, or of powers of ten", () => {
     expect(axisTicks([0.1, 0.3], DEFAULT_CURVE.x)).toEqual({
       domain: [0, 0.3],
@@ -452,10 +471,16 @@ describe("axes of the curve (#197)", () => {
     expect(loadCurves(fake).defaults).toEqual(DEFAULT_CURVE);
     const settings = {
       x: { scale: "log", negate: false, min: 0.1, max: 10 },
-      y: { scale: "linear", negate: true },
+      y: { scale: "linear", negate: true, factor: 2 },
     } as const;
     saveCurves({ defaults: settings, curves: {} }, fake);
     expect(loadCurves(fake).defaults).toEqual(settings);
+    // a factor of 1, zero or a text is none (#628)
+    storage.set(
+      "felupe-studio.curve",
+      '{"defaults": {"x": {"factor": 1}, "y": {"factor": "2"}}}',
+    );
+    expect(loadCurves(fake).defaults).toEqual(DEFAULT_CURVE);
     storage.set("felupe-studio.curve", '{"x": {"scale": "cubic", "min": 1}}');
     expect(loadCurves(fake).defaults).toEqual(DEFAULT_CURVE);
     storage.set("felupe-studio.curve", "not json");
