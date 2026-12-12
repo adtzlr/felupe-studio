@@ -231,6 +231,12 @@ describe("context menu of an object (#138)", () => {
   it("hides a group with its eye, dims its objects, and shows all from its menu (#473)", () => {
     const { item } = setup();
     const group = item("Point Sets");
+    // a point set is hidden by its own eye by default
+    expect(item("left").className).toContain("hidden-object");
+    fireEvent.click(
+      within(item("left")).getByRole("button", { name: "Show left" }),
+    );
+    expect(item("left").className).not.toContain("hidden-object");
     fireEvent.click(
       within(group).getByRole("button", { name: "Hide Point Sets" }),
     );
