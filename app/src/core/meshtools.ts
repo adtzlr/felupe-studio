@@ -600,16 +600,22 @@ export function usersOf(
 }
 
 /**
- * The hidden objects: those that the user hid, and the meshes that another tool
- * uses (hidden by default, like the history of a CAD model, ADR 0019) unless the
- * user showed them. `toggled` are the objects whose visibility the user changed.
+ * The hidden objects: those that the user hid, and the objects hidden by default
+ * unless the user showed them: the meshes that another tool uses (like the history
+ * of a CAD model, ADR 0019) and the point sets, whose markers would cover the model,
+ * e.g. of a point set of the whole surface (the selected one is drawn anyway, see
+ * `hiddenInViewport`). `toggled` are the objects whose visibility the user changed.
  */
 export function hiddenObjects(
   commands: readonly { command: string; name: string; inputs?: unknown }[],
   toggled: ReadonlySet<string>,
 ): Set<string> {
   const result = new Set(toggled);
-  for (const name of usersOf(commands).keys())
+  const byDefault = [
+    ...usersOf(commands).keys(),
+    ...commands.filter((c) => c.command === "pointset.add").map((c) => c.name),
+  ];
+  for (const name of new Set(byDefault))
     if (!result.delete(name)) result.add(name);
   return result;
 }
