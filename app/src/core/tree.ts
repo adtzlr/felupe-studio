@@ -198,7 +198,7 @@ const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
   const items = (ramp?.items ?? []).map((i) => {
     const unit = unitOf(rampedQuantity(commands, i.target), units);
     const from = valueText(i.start ?? 0);
-    return `${i.target}: ${from} → ${valueWithUnit(valueText(i.end), unit)}`;
+    return `${i.target}: ${from} to ${valueWithUnit(valueText(i.end), unit)}`;
   });
   return joined(
     ramp ? `${items.join(", ")} (${ramp.num})` : "no ramp",
@@ -282,7 +282,7 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     `${cmd.faces} · ${valueWithUnit(String(cmd.pressure), unitOf("stress", units))}`,
   "contact.add": (cmd) =>
     joined(
-      `${cmd.points} → ${cmd.surface}`,
+      `${cmd.points} with ${cmd.surface}`,
       cmd.friction && `μ = ${cmd.friction}`,
     ),
   // the sections of a contact between bodies (#462), or one section with itself,
@@ -290,14 +290,14 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
   "bodycontact.add": (cmd) =>
     joined(
       cmd.primary && cmd.primary !== cmd.section
-        ? `${cmd.section} → ${cmd.primary}`
+        ? `${cmd.section} with ${cmd.primary}`
         : cmd.section,
       cmd.self_contact && "self-contact",
       cmd.friction && `μ = ${cmd.friction}`,
     ),
   "mpc.add": (cmd) =>
     joined(
-      `${cmd.points} → ${cmd.center}`,
+      `${cmd.points} to ${cmd.center}`,
       cmd.constrained.length < 3 && components(cmd.constrained),
       cmd.rotation && `rotation ${cmd.rotation}`,
     ),

@@ -244,7 +244,7 @@ function ResultsToolbar({
       <ToggleButton
         label="Edges"
         icon="edges"
-        title="Show the edges of the cells on the deformed shape"
+        title="Show cell edges on the deformed shape"
         pressed={edges[0]}
         onToggle={edges[1]}
       />
@@ -253,7 +253,7 @@ function ResultsToolbar({
           label="Constraints"
           icon="constraint"
           title={withHint(
-            "Show the multi-point constraints and the control points",
+            "Show multi-point constraints and control points",
             "constraints",
           )}
           pressed={constraints[0]}
@@ -264,7 +264,7 @@ function ResultsToolbar({
         <ToggleButton
           label="Min/Max"
           icon="extremes"
-          title="Show the minimum and the maximum of the contour; a click or a tap on a marker selects it"
+          title="Show minimum and maximum of the contour. Click a marker to select it"
           pressed={extremes[0]}
           onToggle={extremes[1]}
         />
@@ -273,7 +273,7 @@ function ResultsToolbar({
         <ToggleButton
           label="Points"
           icon="table"
-          title="Show the displacements and forces of the control points"
+          title="Show displacements and forces of the control points"
           pressed={points[0]}
           onToggle={points[1]}
         />
@@ -342,7 +342,7 @@ function LiveStatus({
   return (
     <p class="viewport-status live-status" role="status">
       {live.status}
-      {other && " · the cut applies after the run"}
+      {other && ". The cut applies after the run."}
     </p>
   );
 }
@@ -366,11 +366,11 @@ function messageOf({
   if (live)
     return live.scene
       ? undefined
-      : "Solving … the view follows the converged substeps.";
-  if (running) return "Solving …";
-  if (!view) return "Solve the model to see its results.";
-  if (error) return `The results could not be shown: ${error}`;
-  return !scene && loading ? "Loading the results …" : undefined;
+      : "Solving… The view shows the converged substeps.";
+  if (running) return "Solving…";
+  if (!view) return "Solve the model to show results.";
+  if (error) return `Results could not be shown: ${error}`;
+  return !scene && loading ? "Loading results…" : undefined;
 }
 
 /**
@@ -604,7 +604,7 @@ export function ResultsView({
         {live && <LiveStatus live={live} cut={shownCutOf} />}
         {!live && shown && loading && (
           <p class="viewport-status muted" role="status">
-            Loading …
+            Loading…
           </p>
         )}
       </div>

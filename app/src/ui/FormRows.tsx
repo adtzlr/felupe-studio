@@ -267,7 +267,7 @@ export function RowsField({ form, spec }: FieldProps) {
           type="button"
           class="button"
           disabled={full}
-          title={full ? "Every object is used" : undefined}
+          title={full ? "All objects are used" : undefined}
           onClick={() => form.change(spec, addRow(type, spec, draft, context))}
         >
           + Add row

@@ -29,13 +29,13 @@ export function argumentFields(files: MeshFiles): NonNullable<Context["keys"]> {
         ? {
             name: argument.name,
             required: true,
-            hint: `An argument of ${name} without a default value`,
+            hint: `Argument of ${name} without a default value`,
           }
         : {
             name: argument.name,
             placeholder:
               argument.default === null ? "default" : String(argument.default),
-            hint: `An argument of ${name}; empty: its default value`,
+            hint: `Argument of ${name}. Empty uses the default value`,
           },
     );
     if (signature.kwargs) return fields;
@@ -50,7 +50,7 @@ export function argumentFields(files: MeshFiles): NonNullable<Context["keys"]> {
         .filter((argument) => !known.has(argument))
         .map((argument) => ({
           name: argument,
-          hint: `${name} has no argument '${argument}': clear the field`,
+          hint: `${name} has no argument '${argument}'. Clear the field`,
         })),
     ];
   };

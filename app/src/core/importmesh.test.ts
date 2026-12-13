@@ -93,14 +93,14 @@ describe("scale of a mesh (#135)", () => {
     // a block of 40 x 40 x 20 mm, made in m
     expect(suggestScale([0.04, 0.04, 0.02], mm)).toEqual({
       scale: 1000,
-      reason: "The mesh is smaller than 1 mm: was it made in m?",
+      reason: "The mesh is smaller than 1 mm. Was it created in m?",
     });
     expect(suggestScale([40, 40, 20], mm)).toBeUndefined();
     expect(suggestScale([0.04, 0.04, 0.02], m)).toBeUndefined();
     // and made in mm for a model in m
     expect(suggestScale([40, 40, 20], m)).toEqual({
       scale: 0.001,
-      reason: "The mesh is larger than 10 m: was it made in mm?",
+      reason: "The mesh is larger than 10 m. Was it created in mm?",
     });
     // without units only very small or very large meshes
     expect(suggestScale([0.04, 0.04, 0.02], undefined)).toBeUndefined();

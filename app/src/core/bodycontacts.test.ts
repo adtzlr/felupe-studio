@@ -26,7 +26,7 @@ describe("a contact between bodies", () => {
     expect(validate(model)).toEqual([]);
     const group = deriveTree(model).find((n) => n.id === "group:contact");
     expect(group?.children.map((c) => [c.label, c.detail, c.icon])).toEqual([
-      ["touch", "section_soft → section_hard · self-contact", "contact"],
+      ["touch", "section_soft with section_hard · self-contact", "contact"],
     ]);
   });
 
@@ -34,7 +34,7 @@ describe("a contact between bodies", () => {
     const model = [...commands, { ...contact, friction: 0.3 } as Command];
     const group = deriveTree(model).find((n) => n.id === "group:contact");
     expect(group?.children[0].detail).toBe(
-      "section_soft → section_hard · self-contact · μ = 0.3",
+      "section_soft with section_hard · self-contact · μ = 0.3",
     );
   });
 

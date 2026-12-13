@@ -22,7 +22,7 @@ export function FitButton({ viewer }: { viewer: ViewerRef }) {
     <button
       type="button"
       aria-label="Fit"
-      title={withHint("Fit the model into the view", "fit")}
+      title={withHint("Fit to view", "fit")}
       onClick={() => viewer.current?.fit()}
     >
       <Icon name="fit" />
@@ -36,7 +36,7 @@ export function ViewsMenu({ viewer }: { viewer: ViewerRef }) {
     <Menu
       kind="toolbar"
       label="Views"
-      title={`The default view and the views onto the planes of the axes (${hint("view-iso")} to ${hint("view-yz")})`}
+      title={`Default view and views of the coordinate planes (${hint("view-iso")} to ${hint("view-yz")})`}
       button={
         <>
           <Icon name="axes" />
@@ -84,7 +84,7 @@ export function CameraMenu({
     <Menu
       kind="toolbar"
       label="Camera"
-      title={`Settings of the camera: ${settings.map((s) => s.label).join(", ")}`}
+      title={`Camera settings: ${settings.map((s) => s.label).join(", ")}`}
       hints
       button={
         <>

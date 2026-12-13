@@ -42,12 +42,12 @@ const FORMATS: { id: ProjectFormat; label: string; hint: string }[] = [
   {
     id: "file",
     label: `Project file (${SUFFIX})`,
-    hint: "The commands as text, e.g. for version control. Keep the mesh files next to it.",
+    hint: "Text file of the commands, e.g. for version control. Keep the mesh files in the same folder.",
   },
   {
     id: "archive",
     label: `Project archive (${ARCHIVE_SUFFIX})`,
-    hint: "One file with the project and its mesh files, to open it anywhere in one step.",
+    hint: "Single file with the project and its mesh files.",
   },
 ];
 
@@ -150,8 +150,8 @@ export function SaveAsDialog({
                 Include the Python script{" "}
                 <small class="muted">
                   {scriptAvailable
-                    ? `${name || "untitled"}.py runs with FElupe in the unpacked folder`
-                    : "once Python is ready"}
+                    ? `${name || "untitled"}.py, runs with FElupe in the extracted folder`
+                    : "available once Python has loaded"}
                 </small>
               </span>
             </label>
@@ -178,8 +178,8 @@ export function SaveAsDialog({
             </div>
             {missing.length > 0 && (
               <p class="scale-suggestion" role="note">
-                The archive lacks the mesh files that are not loaded. Choose
-                them in the properties of their meshes first, or save anyway.
+                Mesh files that are not loaded are missing from the archive.
+                Choose them in the mesh properties first, or save anyway.
               </p>
             )}
           </>

@@ -99,8 +99,8 @@ function downloadFile(name: string, data: string | Blob) {
  * dialog, or as a download.
  */
 export function saveHint(into: string | undefined, dialog: boolean): string {
-  if (into) return `Into ${into}, the file of its last save`;
-  const format = "in its format: a project file or an archive";
+  if (into) return `To ${into}, the file of the last save`;
+  const format = "as project file or archive";
   return dialog ? `In the save dialog, ${format}` : `As a download, ${format}`;
 }
 
@@ -281,8 +281,7 @@ export function App({
   // Solve this job (#574), in the browser and the properties
   const solveJob: SolveJob = {
     blocker:
-      blocker ??
-      (run.state === "running" ? "The jobs are running." : undefined),
+      blocker ?? (run.state === "running" ? "Jobs are running." : undefined),
     onSolve: (job) => void results.solve(job),
   };
 
@@ -452,9 +451,9 @@ export function App({
         }
         script={
           <p class="ribbon-note muted">
-            The FElupe script of the model, as it is exported, updated after
-            every change. Select an object to highlight its lines, or click a
-            line to select its object.
+            The exported FElupe script of the model, updated with every change.
+            Select an object to highlight its lines, or click a line to select
+            its object.
           </p>
         }
         results={

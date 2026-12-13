@@ -366,7 +366,7 @@ export function Viewport({
         )}
         {shown && content.reading.length > 0 && (
           <p class="viewport-status muted" role="status">
-            Reading {content.reading.join(", ")} …
+            Reading {content.reading.join(", ")}…
           </p>
         )}
       </div>

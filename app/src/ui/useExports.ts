@@ -142,14 +142,14 @@ export function useExports({
     const mesh = store.get(name);
     if (!mesh || !isMeshObject(mesh)) return "";
     if (mesh.command === "mesh.generate")
-      return `Made by the tool ${mesh.tool}`;
+      return `Created by the tool ${mesh.tool}`;
     if (mesh.command === "mesh.import")
       return mesh.scale !== undefined && mesh.scale !== 1
         ? `From ${mesh.file}, scaled by ${mesh.scale}`
         : `From ${mesh.file}`;
     const count = Object.keys(scriptParameters(mesh, store.commands)).length;
     const item = mesh.item ? `, item ${mesh.item}` : "";
-    return `Made by ${mesh.file} with ${count} parameter${count === 1 ? "" : "s"}${item}`;
+    return `Created by ${mesh.file} with ${count} parameter${count === 1 ? "" : "s"}${item}`;
   };
 
   /** Why a mesh cannot be exported, if so (#230). */
@@ -169,7 +169,7 @@ export function useExports({
       return `The mesh has an error: ${status.message}`;
     if (status?.state !== "ready")
       return mesh.command === "mesh.generate"
-        ? "The mesh is not made yet."
+        ? "The mesh has not been created yet."
         : mesh.command === "mesh.script"
           ? `Choose the script ${mesh.file} first.`
           : `Choose the mesh file ${mesh.file} first.`;
@@ -225,13 +225,13 @@ export function useExports({
     {
       id: "script",
       label: "Python script",
-      hint: "The FElupe script of the model; it reads the mesh files from its folder.",
+      hint: "FElupe script of the model. Reads the mesh files from its folder.",
       blocker: !client
         ? "Python is not available."
         : store.issues.length
-          ? "Fix the issues of the model first."
+          ? "Resolve the model issues first."
           : run.state === "running"
-            ? "Wait until the jobs have run."
+            ? "Wait until the jobs have finished."
             : runtime.state === "loading"
               ? "Python is still loading."
               : runtime.state === "error"
@@ -243,7 +243,7 @@ export function useExports({
       id: "xdmf",
       label: "Results of the job (XDMF)",
       hint: view
-        ? `All substeps of ${view.job}: displacements, strains and stresses, for ParaView.`
+        ? `All substeps of ${view.job} with displacements, strains and stresses, for ParaView.`
         : "All substeps of the job, for ParaView.",
       blocker: results.blocker,
       onSelect: () =>
@@ -255,8 +255,8 @@ export function useExports({
       id: "vtu",
       label: "Results of the substep (VTU)",
       hint: view
-        ? `Substep ${view.substep} of ${view.job} (as shown in the Results workspace).`
-        : "The substep shown in the Results workspace.",
+        ? `Substep ${view.substep} of ${view.job}, as shown in Results.`
+        : "The substep shown in Results.",
       blocker: results.blocker,
       onSelect: () =>
         void exportResults("vtu").catch(
@@ -271,8 +271,8 @@ export function useExports({
             id: "points",
             label: "Control points (CSV)",
             hint: view
-              ? `Displacements and forces of the control points of all substeps of ${view.job}.`
-              : "Displacements and forces of the control points of all substeps.",
+              ? `Control point displacements and forces of all substeps of ${view.job}.`
+              : "Control point displacements and forces of all substeps.",
             blocker: results.blocker,
             onSelect: () =>
               void exportResults("csv").catch(
@@ -284,9 +284,11 @@ export function useExports({
     {
       id: "report",
       label: "Report (HTML)",
-      hint: "The model and the jobs with their curves and the pictures of the views at the end of every step; print it as a PDF in the browser.",
+      hint: "Model, jobs, curves and pictures at the end of every step. Print to PDF from the browser.",
       blocker:
-        run.state === "running" ? "Wait until the jobs have run." : undefined,
+        run.state === "running"
+          ? "Wait until the jobs have finished."
+          : undefined,
       onSelect: () =>
         void report
           .exportReport()
@@ -295,7 +297,7 @@ export function useExports({
     {
       id: "picture",
       label: "Picture of the view",
-      hint: "A PNG of the 3D view with its scalar bar, legend and axes.",
+      hint: "PNG of the view with scalar bar, legend and axes.",
       onSelect: () =>
         void exportPicture().catch(
           failed("The picture could not be exported."),

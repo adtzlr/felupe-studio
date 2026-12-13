@@ -29,7 +29,7 @@ function templateActions(save: Save): Actions {
     file: {
       label: "Download template",
       title:
-        "A minimal script of the chosen kind, saved under the name in Script: edit it, then choose it",
+        "Save a minimal script of the chosen kind under the name in Script. Edit it, then choose it",
       run: async (form, spec) => {
         const { kind, file } = form.draft as Partial<MaterialScript>;
         const name = file || TEMPLATE_FILE;
@@ -37,10 +37,9 @@ function templateActions(save: Save): Actions {
         try {
           saved = await saveTemplate(save, kind ?? "constitutive", name);
         } catch (error) {
-          throw new Error(
-            `The template was not saved: ${(error as Error).message}`,
-            { cause: error },
-          );
+          throw new Error(`Template not saved: ${(error as Error).message}`, {
+            cause: error,
+          });
         }
         if (saved && saved.name !== file) form.change(spec, saved.name);
       },

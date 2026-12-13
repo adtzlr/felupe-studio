@@ -31,8 +31,8 @@ export function Welcome({
         {/* the text of the brand (ADR 0020), then where Python runs */}
         {BRAND.welcome && `${BRAND.welcome} `}
         {local
-          ? "Python runs on this computer: nothing leaves it."
-          : "Python runs here in the browser: nothing is uploaded."}
+          ? "Python runs locally. No data leaves this computer."
+          : "Python runs in the browser. No data is uploaded."}
       </p>
       <div class="welcome-actions">
         <button type="button" class="button primary" onClick={onImportMesh}>
@@ -43,7 +43,7 @@ export function Welcome({
           <Icon name="open" size={16} />
           Open project
         </button>
-        <span class="muted">or drop mesh files or a project file here</span>
+        <span class="muted">or drop mesh or project files here</span>
       </div>
       {/* without samples in the build, no section (#279, #350) */}
       {samples.length > 0 && (

@@ -91,8 +91,8 @@ export function AboutDialog({ runtime, onClose }: Props) {
       <div class="about">
         <p>
           {runtime.local
-            ? "A graphical modeling environment for FElupe, served by felupe-studio serve: Python runs on this computer. Every object of a model is a FElupe object; nothing leaves this computer."
-            : "A graphical modeling environment for FElupe that runs entirely in the browser. Every object of a model is a FElupe object; nothing is uploaded."}
+            ? "A graphical modeling environment for FElupe, served by felupe-studio serve. Python runs locally, and every object of a model is a FElupe object. No data leaves this computer."
+            : "A graphical modeling environment for FElupe that runs entirely in the browser. Every object of a model is a FElupe object. No data is uploaded."}
         </p>
         {error && (
           <div class="about-error" role="alert">
@@ -112,9 +112,9 @@ export function AboutDialog({ runtime, onClose }: Props) {
         )}
         {other && (
           <p class="warning" role="note">
-            The package felupe-studio {other} of the runtime differs from this
-            app ({formatVersion(__APP_VERSION__)}): build the app again, or
-            update the package.
+            The runtime package felupe-studio {other} differs from this app (
+            {formatVersion(__APP_VERSION__)}). Rebuild the app or update the
+            package.
           </p>
         )}
         <dl class="summary" aria-label="Versions">
@@ -129,9 +129,9 @@ export function AboutDialog({ runtime, onClose }: Props) {
             {runtime.state === "ready"
               ? `${runtime.seconds.toFixed(1)} s`
               : runtime.state === "loading"
-                ? "Python is loading …"
+                ? "Loading Python…"
                 : runtime.local
-                  ? "The local Python is not reachable"
+                  ? "Local Python not reachable"
                   : "Python could not be loaded"}
           </dd>
         </dl>

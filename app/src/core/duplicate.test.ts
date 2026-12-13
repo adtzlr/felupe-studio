@@ -27,7 +27,7 @@ describe("duplicate (#138)", () => {
   it("is not possible for a setting of the model", () => {
     expect(
       duplicateBlocker({ command: "model.settings", name: "settings" }),
-    ).toBe("A model has at most one of these settings.");
+    ).toBe("A model can have only one of these settings.");
     expect(duplicateBlocker(commands[0])).toBeUndefined();
   });
 

@@ -149,7 +149,7 @@ describe("material registry", () => {
       [
         "Mullins effect",
         undefined,
-        "Softer after the first loading, up to the largest strain energy density of the load history (Ogden-Roxburgh)",
+        "Stress softening after the first loading (Ogden-Roxburgh)",
         undefined,
       ],
     ]);

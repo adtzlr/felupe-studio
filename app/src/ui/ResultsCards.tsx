@@ -192,8 +192,8 @@ export function PointsCard({
         </table>
       </div>
       <p class="muted">
-        Of a rotation point: the rotation φ in rad and the moment M. All
-        substeps: Export ▸ Control points (CSV).
+        Rotation points show the rotation φ in rad and the moment M. For all
+        substeps, use Export ▸ Control points (CSV).
       </p>
     </section>
   );

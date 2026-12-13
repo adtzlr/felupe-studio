@@ -240,17 +240,17 @@ describe("import dialog", () => {
     const scale = within(dialog()).getByLabelText("Scale") as HTMLInputElement;
     expect(scale.value).toBe("1");
     expect(dialog().textContent).toContain(
-      "Multiplies the coordinates · size 0.003 × 0.001 × 0.001 mm",
+      "Coordinate factor. Size: 0.003 × 0.001 × 0.001 mm",
     );
     expect(within(dialog()).getByRole("note").textContent).toContain(
-      "The mesh is smaller than 1 mm: was it made in m?",
+      "The mesh is smaller than 1 mm. Was it created in m?",
     );
     fireEvent.click(
       within(dialog()).getByRole("button", { name: "Scale by 1000" }),
     );
     expect(scale.value).toBe("1000");
     expect(within(dialog()).queryByRole("note")).toBeNull();
-    expect(dialog().textContent).toContain("size 3 × 1 × 1 mm");
+    expect(dialog().textContent).toContain("Size: 3 × 1 × 1 mm");
 
     fireEvent.input(scale, { target: { value: "0" } });
     expect(dialog().textContent).toContain("Must be greater than 0.");
@@ -277,18 +277,13 @@ describe("import dialog", () => {
     await waitFor(() => expect(importButton().disabled).toBe(false));
     expect(dialog().textContent).toContain("Ignored");
     expect(
-      within(dialog()).queryByLabelText("One per value of the cell tag"),
+      within(dialog()).queryByLabelText("One per cell tag value"),
     ).toBeNull();
     expect(
-      (
-        within(dialog()).getByLabelText(
-          "One with all cells",
-        ) as HTMLInputElement
-      ).checked,
+      (within(dialog()).getByLabelText("One for all cells") as HTMLInputElement)
+        .checked,
     ).toBe(true);
-    fireEvent.click(
-      within(dialog()).getByLabelText("None, I create them later"),
-    );
+    fireEvent.click(within(dialog()).getByLabelText("None, create later"));
     fireEvent.click(importButton());
     expect(store.commands).toEqual([
       { command: "mesh.import", name: "plain", file: "plain.vtu" },
@@ -313,7 +308,7 @@ describe("import dialog", () => {
     expect(within(dialog()).queryByText("Cell sets")).toBeNull();
     expect(within(dialog()).getByText("Cell tag")).toBeTruthy();
     expect(dialog().textContent).toContain(
-      "A construction mesh has no cell sets: the body that a tool makes of it has them, e.g. Revolve or Expand of the Mesh tab, of the values of the cell tag that the tool keeps.",
+      "A construction mesh has no cell sets. Bodies created from it by mesh tools, e.g. Revolve or Expand, have them, based on the retained cell tag values.",
     );
     expect(within(dialog()).getByLabelText("Will be created").textContent).toBe(
       "Createsmesh profile quad, 12 cells, tag material, construction",
@@ -345,9 +340,9 @@ describe("import dialog", () => {
     pick("profile.vtu");
     await waitFor(() => expect(importButton().disabled).toBe(false));
     fireEvent.click(within(dialog()).getByLabelText("None"));
-    expect(within(dialog()).queryByText("One with all cells")).toBeNull();
+    expect(within(dialog()).queryByText("One for all cells")).toBeNull();
     expect(dialog().textContent).toContain(
-      "e.g. Revolve or Expand of the Mesh tab.",
+      "e.g. Revolve or Expand, have them.",
     );
     expect(within(dialog()).getByLabelText("Will be created").textContent).toBe(
       "Createsmesh profile quad, 12 cells, construction",
@@ -427,7 +422,7 @@ describe("import dialog", () => {
     const text = dialog().textContent;
     expect(text).toContain("96 hexahedron cells, 576 tetra cells · 400 points");
     expect(text).toContain("x 0 … 3, y 0 … 1, z 0 … 1");
-    expect(text).toContain("8 wedge cells (FElupe has no region for them)");
+    expect(text).toContain("8 wedge cells (not supported by FElupe)");
     const plan = within(dialog()).getByLabelText("Will be created");
     expect(plan.textContent).toContain(
       "mesh hybrid_hexahedron hexahedron, 96 cells",

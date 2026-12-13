@@ -111,7 +111,7 @@ export function CutControls({ cut: given, onCut, bounds, planar }: Props) {
     <span class="cut-controls">
       <select
         aria-label="Cut"
-        title="Cut the view by a plane normal to an axis, through the undeformed model"
+        title="Cut the view with a plane normal to an axis, through the undeformed model"
         value={cut?.axis ?? ""}
         onChange={(event) => choose(event.currentTarget.value)}
       >
@@ -127,7 +127,7 @@ export function CutControls({ cut: given, onCut, bounds, planar }: Props) {
           <button
             type="button"
             class="cut-half"
-            title={`Hide the half ${cut.axis} ${hidden} ${shown}; click to hide ${cut.axis} ${other} ${shown} instead`}
+            title={`Hides ${cut.axis} ${hidden} ${shown}. Click to hide ${cut.axis} ${other} ${shown} instead`}
             onClick={() =>
               onCut({ ...cut, half: cut.half === "-" ? "+" : "-" })
             }
@@ -137,7 +137,7 @@ export function CutControls({ cut: given, onCut, bounds, planar }: Props) {
           <input
             type="number"
             class="cut-value"
-            aria-label={`Coordinate of the cut, ${cut.axis}`}
+            aria-label={`Cut coordinate ${cut.axis}`}
             step={slider?.step ?? "any"}
             value={shown}
             onInput={(event) => setDraft(event.currentTarget.value)}
@@ -147,7 +147,7 @@ export function CutControls({ cut: given, onCut, bounds, planar }: Props) {
             <input
               type="range"
               class="cut-slider"
-              aria-label={`Position of the cut along ${cut.axis}`}
+              aria-label={`Cut position along ${cut.axis}`}
               min={slider.min}
               max={slider.max}
               step={slider.step}

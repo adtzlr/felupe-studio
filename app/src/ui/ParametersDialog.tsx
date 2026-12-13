@@ -190,8 +190,8 @@ export function ParametersDialog({
       <form class="parameters-dialog" onSubmit={apply} noValidate>
         {opening && rows.length > 0 && (
           <p class="muted">
-            Set the values of the parameters before the meshes are made, or keep
-            the saved values.
+            Set the parameter values before the meshes are created, or keep the
+            saved values.
           </p>
         )}
         <div class="parameter-rows">
@@ -271,10 +271,10 @@ export function ParametersDialog({
           <div
             class="plan warning-plan"
             role="note"
-            aria-label="Problems of the expressions"
+            aria-label="Expression problems"
           >
             <span>
-              With these values, expressions of the model have problems:
+              These values cause problems in expressions of the model:
             </span>
             <ul>
               {expressions.map((problem) => (
@@ -288,13 +288,13 @@ export function ParametersDialog({
         {scripts.length > 0 && (
           <div class="plan" role="note" aria-label="Scripts of the project">
             <span>
-              The project makes its {made} with{" "}
+              The project creates its {made} with{" "}
               {scripts.length === 1
-                ? "a Python script, which runs"
-                : "Python scripts, which run"}{" "}
+                ? "a Python script. It runs"
+                : "Python scripts. They run"}{" "}
               {local
-                ? "on this computer with your rights, in the local Python of felupe-studio serve, like the jobs:"
-                : "in this browser (in the worker of Python, like the jobs):"}
+                ? "on this computer with your user permissions (felupe-studio serve), like the jobs:"
+                : "in the browser, like the jobs:"}
             </span>
             <ul>
               {scripts.map((name) => {

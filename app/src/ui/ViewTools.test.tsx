@@ -18,7 +18,7 @@ describe("the parts of the toolbar of a view (#530)", () => {
     const fit = screen.getByRole("button", { name: "Fit" });
     expect(fit.textContent).toBe("");
     expect(fit.querySelector("svg")).toBeTruthy();
-    expect(fit.title).toBe("Fit the model into the view (F)");
+    expect(fit.title).toBe("Fit to view (F)");
     fireEvent.click(fit);
     expect(viewer.fit).toHaveBeenCalledOnce();
   });
@@ -37,7 +37,7 @@ describe("the parts of the toolbar of a view (#530)", () => {
       "4",
     ]);
     fireEvent.click(
-      screen.getByRole("menuitem", { name: /View onto the yz-plane/ }),
+      screen.getByRole("menuitem", { name: /View of the yz-plane/ }),
     );
     expect(viewer.setView).toHaveBeenCalledWith("yz");
     expect(screen.queryByRole("menu")).toBeNull();

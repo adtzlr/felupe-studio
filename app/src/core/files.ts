@@ -53,10 +53,10 @@ export function projectNameProblem(
   if (!name) return "Enter a name.";
   // eslint-disable-next-line no-control-regex
   if (/[\\/:*?"<>|\u0000-\u001f]/.test(name))
-    return 'A name has none of the characters \\ / : * ? " < > |.';
-  if (name.startsWith(".")) return "A name does not start with a dot.";
+    return 'A name cannot contain any of the characters \\ / : * ? " < > |.';
+  if (name.startsWith(".")) return "A name cannot start with a dot.";
   if (script && files.includes(`${name}.py`))
-    return `${name}.py is a script of the project: the archive would have two files ${name}.py. Take another name or no script.`;
+    return `${name}.py is already a script of the project. Choose another name or exclude the script.`;
   return undefined;
 }
 

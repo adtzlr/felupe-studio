@@ -90,7 +90,7 @@ export function useSelection(
     if (dependents.length > 0) {
       onError({
         title: `${name} cannot be deleted.`,
-        lines: [`It is used by ${dependents.join(", ")}: delete these first.`],
+        lines: [`It is used by ${dependents.join(", ")}. Delete these first.`],
       });
       return;
     }
@@ -190,7 +190,7 @@ export function objectMenu(
           {
             id: "export-mesh",
             label: "Export mesh…",
-            hint: "As a VTU, VTK, Gmsh, Abaqus or Nastran file",
+            hint: "As VTU, VTK, Gmsh, Abaqus or Nastran file",
             ...(meshBlocker ? { blocker: meshBlocker } : {}),
             onSelect: () => onExportMesh(name),
           },
@@ -204,7 +204,7 @@ export function objectMenu(
           {
             id: "solve-job",
             label: "Solve this job",
-            hint: "With the jobs that it starts from",
+            hint: "Including the jobs it starts from",
             ...(solve.blocker ? { blocker: solve.blocker } : {}),
             onSelect: () => solve.onSolve(name),
           },
@@ -234,7 +234,7 @@ export function objectMenu(
       label: "Delete",
       shortcut: keys("delete"),
       ...(dependents.length
-        ? { blocker: `Used by ${dependents.join(", ")}: delete these first.` }
+        ? { blocker: `Used by ${dependents.join(", ")}. Delete these first.` }
         : {}),
       onSelect: () => selection.remove(name),
     },

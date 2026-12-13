@@ -68,8 +68,8 @@ export function Sidebar({
         </div>
         {empty ? (
           <p class="muted empty-model">
-            No model yet. Import a mesh, open a project or a sample; the objects
-            of the model are listed here.
+            No model yet. Import a mesh or open a project or sample to list its
+            objects here.
           </p>
         ) : (
           <Browser

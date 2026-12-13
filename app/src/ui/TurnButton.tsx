@@ -19,22 +19,22 @@ export const TURN_AXES: readonly {
   {
     id: "up",
     label: "View up",
-    hint: "The vertical of the view when the turn starts",
+    hint: "Vertical axis of the view at the start",
   },
   {
     id: "x",
     label: "x axis",
-    hint: "The x axis of the model, first made vertical in the view",
+    hint: "x axis of the model, aligned vertically first",
   },
   {
     id: "y",
     label: "y axis",
-    hint: "The y axis of the model, first made vertical in the view",
+    hint: "y axis of the model, aligned vertically first",
   },
   {
     id: "z",
     label: "z axis",
-    hint: "The z axis of the model, first made vertical in the view",
+    hint: "z axis of the model, aligned vertically first",
   },
 ];
 
@@ -80,8 +80,8 @@ export function TurnButton({
   const [axis] = turnAxis.use();
   const about = TURN_AXES.find((a) => a.id === axis)!;
   const title = turning
-    ? "Stop turning"
-    : `Turn the model slowly about the ${axis === "up" ? "vertical of the view" : about.label}`;
+    ? "Stop rotation"
+    : `Rotate the model slowly about the ${axis === "up" ? "vertical axis of the view" : about.label}`;
   return (
     <button
       type="button"

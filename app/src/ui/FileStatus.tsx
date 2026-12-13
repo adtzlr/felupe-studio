@@ -64,7 +64,7 @@ export function FileStatus({
     try {
       await saveTemplate(save, material.kind, material.file);
     } catch (error) {
-      setSaveError(`The template was not saved: ${(error as Error).message}`);
+      setSaveError(`Template not saved: ${(error as Error).message}`);
     }
   };
 
@@ -76,10 +76,10 @@ export function FileStatus({
         {status?.state === "reading" && (
           <span class="muted">
             {command.command === "mesh.script"
-              ? "making the mesh …"
+              ? "creating mesh…"
               : material && file?.status.state === "script"
-                ? "running the script …"
-                : "reading …"}
+                ? "running script…"
+                : "reading…"}
           </span>
         )}
         {read && (
@@ -97,7 +97,7 @@ export function FileStatus({
       </div>
       {status?.state === "error" && status.traceback && (
         <details class="traceback">
-          <summary>Traceback of the script</summary>
+          <summary>Script traceback</summary>
           <pre>{status.traceback}</pre>
         </details>
       )}
@@ -105,7 +105,7 @@ export function FileStatus({
         <button
           type="button"
           class="button"
-          title={`${file ? "Replace" : "Choose"} ${command.file}: the chosen file is stored under this name, whatever its own name`}
+          title={`${file ? "Replace" : "Choose"} ${command.file}. The chosen file is stored under this name`}
           onClick={() => input.current?.click()}
         >
           <Icon name="open" size={14} />
@@ -115,7 +115,7 @@ export function FileStatus({
           <button
             type="button"
             class="button"
-            title={`A minimal script of this kind, saved as ${command.file}: edit it, then choose it`}
+            title={`Save a minimal script of this kind as ${command.file}. Edit it, then choose it`}
             onClick={() => void downloadTemplate(command)}
           >
             <Icon name="export" size={14} />

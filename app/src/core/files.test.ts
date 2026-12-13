@@ -66,19 +66,23 @@ describe("the name of a project (#205)", () => {
     expect(projectNameProblem("bar")).toBeUndefined();
     expect(projectNameProblem(" spring 2 ")).toBeUndefined();
     expect(projectNameProblem("  ")).toBe("Enter a name.");
-    expect(projectNameProblem("a/b")).toContain("none of the characters");
-    expect(projectNameProblem("a:b")).toContain("none of the characters");
-    expect(projectNameProblem("tab\there")).toContain("none of the characters");
-    expect(projectNameProblem(".bar")).toBe(
-      "A name does not start with a dot.",
+    expect(projectNameProblem("a/b")).toContain(
+      "cannot contain any of the characters",
     );
+    expect(projectNameProblem("a:b")).toContain(
+      "cannot contain any of the characters",
+    );
+    expect(projectNameProblem("tab\there")).toContain(
+      "cannot contain any of the characters",
+    );
+    expect(projectNameProblem(".bar")).toBe("A name cannot start with a dot.");
   });
 
   it("is not the name of a mesh script of an archive with the script", () => {
     const files = ["bushing.py", "plate.vtu"];
     expect(projectNameProblem("bushing", { files })).toBeUndefined();
     expect(projectNameProblem("bushing", { files, script: true })).toBe(
-      "bushing.py is a script of the project: the archive would have two files bushing.py. Take another name or no script.",
+      "bushing.py is already a script of the project. Choose another name or exclude the script.",
     );
     expect(
       projectNameProblem("plate", { files, script: true }),

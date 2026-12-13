@@ -107,11 +107,11 @@ def test_an_agent_builds_and_solves_on_the_open_app(port):
             port,
             lambda c: c.call_tool("write_file", {"name": "cube.py", "content": SCRIPT}),
         )
-        consent = page.get_by_role("dialog", name="A Python script of the agent")
+        consent = page.get_by_role("dialog", name="Python script from the agent")
         consent.wait_for(timeout=15_000)
-        consent.get_by_role("button", name="Show the script").click()
+        consent.get_by_role("button", name="Show script").click()
         assert "fem.Cube(n=n)" in consent.inner_text()
-        consent.get_by_role("button", name="Run it", exact=True).click()
+        consent.get_by_role("button", name="Run script", exact=True).click()
         thread.join(30)
         assert answer(box["value"]) == {"written": "cube.py", "bytes": len(SCRIPT)}
 

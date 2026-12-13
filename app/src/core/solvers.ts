@@ -80,8 +80,8 @@ export function roundoffNote(
     };
   return {
     text:
-      `Single precision: the round-off of the forces may be ${value} % of the ` +
-      "reaction forces. Check the results in double precision (Model settings).",
+      `Single precision: round-off of up to ${value} % of the reaction forces. ` +
+      "Verify the results in double precision (Model settings).",
     warning: true,
   };
 }

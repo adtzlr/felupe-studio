@@ -39,7 +39,7 @@ export function SampleCard({ sample, opening, onOpen, details }: Props) {
         )}
         {busy && (
           <span class="sample-opening" role="status">
-            Opening …
+            Opening…
           </span>
         )}
       </div>

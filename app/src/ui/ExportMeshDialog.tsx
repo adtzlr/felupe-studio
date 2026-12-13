@@ -90,8 +90,8 @@ export function ExportMeshDialog({
           ))}
         </fieldset>
         <p class="muted">
-          The solid cells with their tags and the points in 3D (z = 0 of a 2D
-          mesh), written by meshio.
+          Solid cells with their tags and points in 3D (z = 0 for a 2D mesh),
+          written by meshio.
         </p>
         <div class="actions">
           <button type="button" class="button" onClick={onClose}>

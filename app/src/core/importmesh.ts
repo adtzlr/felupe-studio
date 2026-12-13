@@ -105,16 +105,16 @@ export function suggestScale(
     return {
       scale: 1000,
       reason: length
-        ? "The mesh is smaller than 1 mm: was it made in m?"
-        : "The mesh is very small: is it in m and the model in mm?",
+        ? "The mesh is smaller than 1 mm. Was it created in m?"
+        : "The mesh is very small. Is it in m and the model in mm?",
     };
   }
   if (length === "m" ? largest > 10 : !length && largest > 1e4) {
     return {
       scale: 0.001,
       reason: length
-        ? "The mesh is larger than 10 m: was it made in mm?"
-        : "The mesh is very large: is it in mm and the model in m?",
+        ? "The mesh is larger than 10 m. Was it created in mm?"
+        : "The mesh is very large. Is it in mm and the model in m?",
     };
   }
   return undefined;

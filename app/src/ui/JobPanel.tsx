@@ -73,7 +73,7 @@ function Running({
   const position = job
     ? `${jobs.length > 1 ? `Job ${jobs.indexOf(job) + 1} of ${jobs.length} · ` : ""}` +
       `Step ${progress.step} of ${progress.steps} · substep ${progress.substep} of ${progress.substeps}`
-    : "Preparing the model …";
+    : "Preparing model…";
   const newton =
     job && progress.iteration > 0
       ? `Newton iteration ${progress.iteration} of ${maxiter}` +
@@ -136,7 +136,9 @@ function Kept({ progress }: { progress: JobProgress }) {
   if (!progress.kept.length) return null;
   const names = progress.kept.join(", ");
   return (
-    <p class="muted">From the kept end of {names}, which did not run again.</p>
+    <p class="muted">
+      Continued from the kept end of {names} (not solved again).
+    </p>
   );
 }
 
@@ -146,8 +148,8 @@ function Cutbacks({ progress }: { progress: JobProgress }) {
   if (!n) return null;
   return (
     <p class="warning" title={progress.failed.join("\n")}>
-      {n === 1 ? "1 attempt" : `${n} attempts`} did not converge and{" "}
-      {n === 1 ? "was" : "were"} retried with smaller increments.
+      {n === 1 ? "1 attempt" : `${n} attempts`} did not converge, retried with
+      smaller increments.
     </p>
   );
 }
@@ -307,8 +309,8 @@ export function JobPanel({
           <p class="error">{exceptionOf(run.message)}</p>
           {run.message.includes("NewtonConvergenceError") && (
             <p>
-              Use more substeps in the ramp of the step, enable the cutback of
-              the job or loosen its tolerance.
+              Use more increments in the ramp of the step, enable the cutback of
+              the job or relax its tolerance.
             </p>
           )}
           <details>
@@ -318,7 +320,7 @@ export function JobPanel({
         </>
       )}
       {run.state === "cancelled" && (
-        <p class="muted">The job was stopped; Python is loaded again.</p>
+        <p class="muted">The job was stopped and Python was reloaded.</p>
       )}
     </section>
   );

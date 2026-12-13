@@ -112,7 +112,7 @@ describe("the local runtime (#240)", () => {
 
   it("is named in the status bar", () => {
     expect(runtimeText({ state: "loading", local: true })).toBe(
-      "Starting the local Python …",
+      "Starting local Python…",
     );
     expect(runtimeText(local())).toBe(
       "FElupe 12.1.0 ready, local Python 3.13.1 (1.3 s)",
@@ -123,12 +123,12 @@ describe("the local runtime (#240)", () => {
     // an error in short; the whole message is behind Details (#526)
     expect(
       runtimeText({ state: "error", local: true, message: "Not reachable." }),
-    ).toBe("The local Python is not reachable");
+    ).toBe("Local Python not reachable");
     expect(runtimeText({ state: "error", message: "offline" })).toBe(
       "Python could not be loaded",
     );
     expect(runtimeText({ state: "loading" })).toBe(
-      "Loading Python and FElupe …",
+      "Loading Python and FElupe…",
     );
   });
 
@@ -145,7 +145,7 @@ describe("the local runtime (#240)", () => {
     expect(versions).toContain("felupe-faernot installed");
     expect(versions).not.toContain("Pyodide");
     expect(screen.getByRole("note").textContent).toContain(
-      "The package felupe-studio 0.0.1 of the runtime differs from this app",
+      "The runtime package felupe-studio 0.0.1 differs from this app",
     );
   });
 });

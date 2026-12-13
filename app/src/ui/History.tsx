@@ -132,7 +132,7 @@ export function History({
           aria-label="Commands"
           aria-controls="history-sheet"
           aria-expanded={open}
-          title={`The ${store.commands.length} commands of the model`}
+          title={`${store.commands.length} commands`}
           onClick={() => setOpen(!open)}
         >
           <Icon name="history" />

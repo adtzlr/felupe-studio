@@ -291,7 +291,7 @@ describe("App shell", () => {
     rename();
     fireEvent.input(field(), { target: { value: " .hidden" } });
     expect(within(banner).getByRole("alert").textContent).toBe(
-      "A name does not start with a dot.",
+      "A name cannot start with a dot.",
     );
     fireEvent.submit(field());
     expect(field()).toBeTruthy();
@@ -419,16 +419,12 @@ describe("narrow windows (#131)", () => {
     const logo = screen.getByRole("button", { name: "Browser" });
     const body = document.querySelector(".body")!;
     expect(logo.getAttribute("aria-expanded")).toBe("true");
-    expect(logo.getAttribute("title")).toBe(
-      "Hide the browser of the model (Ctrl+B)",
-    );
+    expect(logo.getAttribute("title")).toBe("Hide model browser (Ctrl+B)");
     expect(screen.getByRole("tree")).toBeTruthy();
 
     fireEvent.click(logo);
     expect(logo.getAttribute("aria-expanded")).toBe("false");
-    expect(logo.getAttribute("title")).toBe(
-      "Show the browser of the model (Ctrl+B)",
-    );
+    expect(logo.getAttribute("title")).toBe("Show model browser (Ctrl+B)");
     expect(body.classList.contains("browser-hidden")).toBe(true);
     expect(localStorage.getItem(storageKey("browser"))).toBe("off");
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
@@ -823,7 +819,7 @@ describe("script view (#130)", () => {
     // a model with issues shows the issues instead of the script
     act(() => store.apply({ type: "remove", name: "umat_soft" }));
     expect(
-      within(view).getByText("Fix the issues of the model first:"),
+      within(view).getByText("Resolve the model issues first:"),
     ).toBeTruthy();
     expect(
       within(view).queryByRole("region", { name: "FElupe script" }),
@@ -849,7 +845,7 @@ describe("keyboard shortcuts (#129)", () => {
     key({ key: "?", shiftKey: true });
     expect(
       screen.getByRole("dialog", { name: "Keyboard shortcuts" }).textContent,
-    ).toContain("Ctrl+SSave the project");
+    ).toContain("Ctrl+SSave project");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
 
     // a used object is not deleted; the reason is shown
@@ -1009,7 +1005,7 @@ describe("updates", () => {
     act(() => report("new"));
     const banner = screen.getByRole("status", { name: "Update" });
     expect(banner.textContent).toContain("A new version of FElupe Studio");
-    expect(banner.textContent).toContain("Reload the page to use it.");
+    expect(banner.textContent).toContain("Reload the page to update.");
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     expect(reload).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss the update" }));
@@ -1217,7 +1213,7 @@ describe("solve", () => {
     fireEvent.click(item("plate"));
     const dialog = screen.getByRole("dialog", { name: "Export mesh plate" });
     expect(dialog.textContent).toContain(
-      "Made by plate.py with 1 parameter, item rubber",
+      "Created by plate.py with 1 parameter, item rubber",
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "Export" }));
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
@@ -1303,7 +1299,7 @@ describe("solve", () => {
 
     fireEvent.click(item("block"));
     const dialog = screen.getByRole("dialog", { name: "Export mesh block" });
-    expect(dialog.textContent).toContain("Made by the tool Cube");
+    expect(dialog.textContent).toContain("Created by the tool Cube");
     fireEvent.click(within(dialog).getByRole("button", { name: "Export" }));
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     // the commands of the tools with the values of their expressions
@@ -1339,7 +1335,7 @@ describe("solve", () => {
     );
 
     const panel = screen.getByRole("region", { name: "Job" });
-    expect(panel.textContent).toContain("Preparing the model");
+    expect(panel.textContent).toContain("Preparing model");
     jobs.emit({ event: "start", jobs: ["job_1"], substeps: { job_1: [4] } });
     jobs.emit({
       event: "substep",
@@ -1477,7 +1473,7 @@ describe("solve", () => {
       kept: ["job_1"],
     });
     const panel = screen.getByRole("region", { name: "Job" });
-    const note = "From the kept end of job_1, which did not run again.";
+    const note = "Continued from the kept end of job_1 (not solved again).";
     expect(panel.textContent).toContain(note);
     await act(async () =>
       jobs.settle().resolve({ job_2: { substeps: 4, time: 0.1 } }),
@@ -1527,7 +1523,7 @@ describe("solve", () => {
       expect.stringContaining("Solve job_3"),
     ]);
     expect(items[1].textContent).toContain("From the undeformed model");
-    expect(items[2].textContent).toContain("With job_1, which it starts from");
+    expect(items[2].textContent).toContain("Also solves job_1");
     fireEvent.click(items[2]);
     await waitFor(() => expect(jobs.run).toHaveBeenCalledTimes(1));
     expect(jobs.run.mock.calls[0][3]).toEqual(["job_2"]);
@@ -1632,9 +1628,9 @@ describe("solve", () => {
       fireEvent.click(screen.getByRole("button", { name }));
     workspace("Results");
     const results = screen.getByRole("main", { name: "Results" });
-    expect(results.textContent).toContain("Solve the model to see its results");
+    expect(results.textContent).toContain("Solve the model to show results");
     expect(screen.getByRole("tabpanel").textContent).toContain(
-      "Results will appear here",
+      "Results appear here",
     );
 
     workspace("Model");
@@ -1663,7 +1659,7 @@ describe("solve", () => {
         .hidden,
     ).toBe(true);
     await waitFor(() => expect(scenes).toEqual([["job_1", 6, "displacement"]]));
-    expect(results.textContent).toContain("Loading the results");
+    expect(results.textContent).toContain("Loading results");
 
     const panel = screen.getByRole("tabpanel");
     expect(panel.textContent).toContain("Substep 6 of 6");
@@ -2039,7 +2035,7 @@ describe("solve", () => {
     expect(dialog).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Results" }));
     const panel = screen.getByRole("tabpanel");
-    expect(panel.textContent).toContain("Results will appear here");
+    expect(panel.textContent).toContain("Results appear here");
     fireEvent.click(
       within(panel).getByRole("button", { name: "Import results…" }),
     );
@@ -2096,7 +2092,7 @@ describe("solve", () => {
       { name: /Results of the job/ },
     );
     expect(item.getAttribute("aria-disabled")).toBe("true");
-    expect(item.textContent).toContain("The results shown are of a file");
+    expect(item.textContent).toContain("The results shown are from a file");
     fireEvent.keyDown(document, { key: "Escape" });
 
     // a run replaces them; no import while it runs
@@ -2107,7 +2103,7 @@ describe("solve", () => {
       screen.getByRole("menu", { name: "File" }),
     ).getByRole("menuitem", { name: /Import results/ });
     expect(importItem.getAttribute("aria-disabled")).toBe("true");
-    expect(importItem.title).toBe("Wait until the jobs have run.");
+    expect(importItem.title).toBe("Wait until the jobs have finished.");
     fireEvent.keyDown(document, { key: "Escape" });
     await act(async () =>
       jobs.settle().resolve({ job_1: { substeps: 2, time: 0.1 } }),
@@ -2206,7 +2202,7 @@ describe("solve", () => {
     live(1, false);
     const results = () => screen.getByRole("main", { name: "Results" });
     expect(results().textContent).toContain(
-      "Solving … the view follows the converged substeps.",
+      "Solving… The view shows the converged substeps.",
     );
     live(2);
     live(3, false);
@@ -2230,7 +2226,7 @@ describe("solve", () => {
       target: { value: "stress_mises" },
     });
     expect(panel.textContent).toContain(
-      "Live: Displacement (magnitude) · changes apply after the run",
+      "Live: Displacement (magnitude). Changes apply after the run.",
     );
     // at the end, the results replace the live view, with the chosen quantity
     await act(async () =>
@@ -2829,7 +2825,7 @@ describe("solve", () => {
       expect(item(/Python script/).getAttribute("aria-disabled")).toBeNull(),
     );
     expect(item(/Python script/).textContent).toContain(
-      "reads the mesh files from its folder",
+      "Reads the mesh files from its folder",
     );
     fireEvent.click(item(/Python script/));
     expect(screen.queryByRole("menu", { name: "Export" })).toBeNull();
@@ -2863,7 +2859,7 @@ describe("solve", () => {
     open();
     expect(item(/Python script/).getAttribute("aria-disabled")).toBe("true");
     expect(item(/Python script/).textContent).toContain(
-      "Fix the issues of the model first.",
+      "Resolve the model issues first.",
     );
     fireEvent.click(item(/Python script/));
     expect(script).toHaveBeenCalledTimes(1);
@@ -2878,7 +2874,7 @@ describe("solve", () => {
     render(<App store={new ModelStore(fixture as CommandList)} />);
     expect(solveButton().getAttribute("aria-disabled")).toBe("true");
     expect(solveButton().title).toBe(
-      "Load the files of the model first, and fix their errors.",
+      "Load the model files first and resolve their errors.",
     );
   });
 
@@ -2976,7 +2972,7 @@ describe("solve", () => {
       // (the scene with a control point is shown)
       const results = screen.getByRole("main", { name: "Results" });
       await waitFor(() =>
-        expect(results.textContent).not.toContain("Loading the results"),
+        expect(results.textContent).not.toContain("Loading results"),
       );
       expect(
         screen.queryByRole("region", { name: "Control points" }),
@@ -3100,7 +3096,9 @@ describe("samples", () => {
     expect(meshes.textContent).toContain(sample.files[0]);
     expect(meshes.textContent).toMatch(/\d+(\.\d)? kB/);
     fireEvent.input(name, { target: { value: "a/b" } });
-    expect(saveAs.textContent).toContain("A name has none of the characters");
+    expect(saveAs.textContent).toContain(
+      "A name cannot contain any of the characters",
+    );
     expect(
       (
         within(saveAs).getByRole("button", {
@@ -3281,7 +3279,7 @@ describe("project archives (#149, #150)", () => {
     );
     const note = screen.getByRole("status", { name: "Note" });
     expect(note.textContent).toContain(
-      "Files of bar (1).felupe.zip that the project does not use were not opened:notes.txt",
+      "Files not used by bar (1).felupe.zip were not opened:notes.txt",
     );
 
     // saved in its format, with the mesh files
@@ -3316,14 +3314,14 @@ describe("project archives (#149, #150)", () => {
     await waitFor(() => expect(store.commands).toEqual(fixture.commands));
     await waitFor(() =>
       expect(solve().title).toContain(
-        "Load the files of the model first, and fix their errors.",
+        "Load the model files first and resolve their errors.",
       ),
     );
     // saved without the missing file, with a note
     fireEvent.click(screen.getByRole("button", { name: "Save project" }));
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     expect(screen.getByRole("status", { name: "Note" }).textContent).toContain(
-      "bar.felupe.zip was saved without the mesh files that are not loaded:specimen.vtu",
+      "bar.felupe.zip was saved without these mesh files, which are not loaded:specimen.vtu",
     );
 
     // an archive without a project: its mesh files are imported
@@ -3363,7 +3361,7 @@ describe("project archives (#149, #150)", () => {
       "specimen.vtu not loaded",
     );
     expect(within(saveAs).getByRole("note").textContent).toContain(
-      "lacks the mesh files that are not loaded",
+      "are missing from the archive",
     );
     // without Python, no script
     expect(
@@ -3472,9 +3470,9 @@ describe("session in the browser", () => {
     await waitFor(() =>
       expect(files.dataOf("specimen.vtu")).toEqual(new Uint8Array([1, 2])),
     );
-    await waitFor(() => expect(status()).toContain("Kept in this browser"));
-    expect(screen.getByText("Kept in this browser").title).toContain(
-      "kept in this browser only",
+    await waitFor(() => expect(status()).toContain("Stored in browser"));
+    expect(screen.getByText("Stored in browser").title).toContain(
+      "stored in this browser only",
     );
   });
 
@@ -3515,7 +3513,9 @@ describe("session in the browser", () => {
     // a new project (with a confirmation of the unsaved changes) clears it
     fileMenu("New project");
     const dialog = screen.getByRole("dialog", { name: "New project" });
-    expect(dialog.textContent).toContain("discards them, also in this browser");
+    expect(dialog.textContent).toContain(
+      "discards them, including the copy in this browser",
+    );
     fireEvent.click(
       within(dialog).getByRole("button", { name: "New project" }),
     );
@@ -3538,13 +3538,10 @@ describe("session in the browser", () => {
     };
     const store = new ModelStore(fixture as CommandList);
     render(<App store={store} session={broken} />);
-    await waitFor(
-      () => expect(status()).toContain("Not kept in this browser"),
-      {
-        timeout: 3000,
-      },
-    );
-    expect(screen.getByText("Not kept in this browser").title).toBe(
+    await waitFor(() => expect(status()).toContain("Not stored in browser"), {
+      timeout: 3000,
+    });
+    expect(screen.getByText("Not stored in browser").title).toBe(
       "The storage is blocked.",
     );
     // without changes, a new project needs no confirmation
@@ -3745,7 +3742,7 @@ describe("the save dialog of the system (#400)", () => {
     // a note, not an error, and the project is saved
     const note = screen.getByRole("status", { name: "Note" });
     expect(note.textContent).toContain(
-      "The browser does not let FElupe Studio choose where files are saved, so they are downloaded.",
+      "This browser does not allow choosing a save location, so files are downloaded.",
     );
     expect(note.textContent).toContain("site setting File editing");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -3774,7 +3771,7 @@ describe("the save dialog of the system (#400)", () => {
       within(screen.getByRole("menu", { name: "File" }))
         .getByRole("menuitem", { name: /^Save project(?! as)/ })
         .getAttribute("title"),
-    ).toBe("Into spring.felupe.json, the file of its last save");
+    ).toBe("To spring.felupe.json, the file of the last save");
   });
 
   it("asks for an export with the folder of the exports", async () => {

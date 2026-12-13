@@ -129,7 +129,7 @@ function ColorControl({ form, spec, common, value }: Args<"color">) {
       <button
         type="button"
         class="button"
-        title="The color of its position in the model"
+        title="Automatic color by position in the model"
         disabled={value === undefined}
         onClick={() => form.change(spec, undefined)}
       >
@@ -524,7 +524,7 @@ function SequenceReferences({
 }
 
 /** The hint of a section without volume in the sections of a step (#429). */
-export const OFF_HINT = "no volume (V = 0): off in every step";
+export const OFF_HINT = "zero volume (V = 0), inactive in all steps";
 
 /**
  * The lists of a step whose default is all objects of the kind (#563): a checkbox

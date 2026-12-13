@@ -17,8 +17,8 @@ export function UpdateBanner({ project, onReload, onDismiss }: UpdateProps) {
       <div>
         <strong>A new version of {APP_NAME} is available.</strong>{" "}
         {project
-          ? "Save your project first; after the reload, open it again with its mesh files."
-          : "Reload the page to use it."}
+          ? "Save your project first, then reopen it with its mesh files after the reload."
+          : "Reload the page to update."}
       </div>
       <div class="banner-actions">
         <button type="button" class="button" onClick={onReload}>
@@ -84,8 +84,8 @@ export function ReportBanner({ done, total, onCancel }: ReportProps) {
   return (
     <div class="banner info" role="status" aria-label="Report">
       <div>
-        <strong>Making the report:</strong> picture {done} of {total}. The views
-        change until the last one.
+        <strong>Creating report:</strong> picture {done} of {total}. The view
+        changes until the last picture is taken.
       </div>
       <div class="banner-actions">
         <button type="button" class="button" onClick={onCancel}>

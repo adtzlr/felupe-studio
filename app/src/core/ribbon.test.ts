@@ -338,7 +338,7 @@ describe("unavailable", () => {
         commands: [settings("axisymmetric"), ...commands],
       }),
     ).toBe(
-      "An axisymmetric model has no direction around its axis: a boundary holds or moves its points radially (y) or axially (x).",
+      "Not available in axisymmetric models. Use a boundary to hold or move points radially (y) or axially (x).",
     );
     expect(
       unavailable("cylindrical.add", {
@@ -354,7 +354,7 @@ describe("unavailable", () => {
       decimals: 6,
     };
     expect(unavailable("mesh.merge", { commands: [...commands, merge] })).toBe(
-      "The model has a merge setting already; edit it in the browser.",
+      "The model already has a merge setting. Edit it in the browser.",
     );
   });
 });

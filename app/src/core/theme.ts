@@ -19,12 +19,12 @@ export const THEME_CHOICES: readonly {
   {
     id: "light",
     label: "Light",
-    hint: "Dark text on light surfaces, and light pictures of the view, e.g. for reports",
+    hint: "Dark text on light surfaces; light view pictures, e.g. for reports",
   },
   {
     id: "system",
     label: "System",
-    hint: "The color scheme of the system or the browser",
+    hint: "Follow the system or browser setting",
   },
 ];
 

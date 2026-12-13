@@ -69,14 +69,14 @@ describe("Download template in the dialog of a new material of a file (#453)", (
       field("Script").getAttribute("aria-describedby") ?? "",
     );
     expect(hint?.textContent).toBe(
-      "A Python file opened with the project, e.g. of Download template",
+      "Python file of the project, e.g. from Download template",
     );
     expect(hint?.contains(link())).toBe(true);
     expect(
       document.getElementById(
         field("Function").getAttribute("aria-describedby") ?? "",
       )?.textContent,
-    ).toBe("The function of the file, e.g. of the template");
+    ).toBe("Function name in the script");
   });
 
   it("saves the template of the kind as material.py, which Script takes", async () => {
@@ -138,7 +138,7 @@ describe("Download template in the dialog of a new material of a file (#453)", (
     fireEvent.click(link());
     await waitFor(() =>
       expect(dialog.textContent).toContain(
-        "The template was not saved: The disk is full.",
+        "Template not saved: The disk is full.",
       ),
     );
     expect(field("Script").value).toBe("");

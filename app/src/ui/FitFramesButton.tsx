@@ -20,7 +20,7 @@ export const fitFramesSetting = (
 ): CameraSetting => ({
   id: "fit-frames",
   label: "Fit while playing",
-  hint: "Fit the model into the view with every substep; off keeps the camera while the substeps play, to see the motion of the model (Fit fits by hand)",
+  hint: "Fit the view at every substep. Turn off to keep the camera fixed and see the motion",
   on,
   toggle,
 });

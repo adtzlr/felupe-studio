@@ -85,7 +85,7 @@ describe("strain energy functions of files (#424)", () => {
       expressions: true,
     });
     expect(fields[1].hint).toBe(
-      "An argument of strain_energy; empty: its default value",
+      "Argument of strain_energy. Empty uses the default value",
     );
     // the function of the draft, and a value of an argument that it does not have
     const other = { ...material, function: "any", arguments: { c: 1 } };
@@ -98,7 +98,7 @@ describe("strain energy functions of files (#424)", () => {
     const [, , c] = fieldSpecs("material.script", unknown, context).filter(
       (s) => s.path[0] === "arguments",
     );
-    expect(c.hint).toBe("strain_energy has no argument 'c': clear the field");
+    expect(c.hint).toBe("strain_energy has no argument 'c'. Clear the field");
   });
 
   it("need a value of an argument without a default", async () => {
@@ -211,7 +211,7 @@ describe("strain-based functions of files (#425)", () => {
     const [, , old] = fieldSpecs("material.script", renamed, context).filter(
       (s) => s.path[0] === "arguments",
     );
-    expect(old.hint).toBe("material has no argument 'Nu': clear the field");
+    expect(old.hint).toBe("material has no argument 'Nu'. Clear the field");
   });
 
   it("take the shapes of their state variables as a tuple of Python", () => {

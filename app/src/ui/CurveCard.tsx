@@ -278,7 +278,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
         <button
           type="button"
           class="link-button"
-          title="Save the curve (all components) as CSV"
+          title="Save curve (all components) as CSV"
           onClick={() =>
             saveFile(
               selected.point === undefined
@@ -295,8 +295,8 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
           class="icon-button"
           title={
             copied === "failed"
-              ? "The clipboard is not available here"
-              : "Copy the curve (all components) as CSV with tabs to the clipboard"
+              ? "Clipboard not available"
+              : "Copy curve (all components) as tab-separated values"
           }
           aria-label="Copy the curve"
           onClick={() => void copyCurve()}
@@ -305,9 +305,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
         </button>
         {copied && (
           <span class="visually-hidden" role="status">
-            {copied === "copied"
-              ? "Copied the curve"
-              : "The clipboard is not available here"}
+            {copied === "copied" ? "Curve copied" : "Clipboard not available"}
           </span>
         )}
         <button
@@ -328,7 +326,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
               disabled={choices.length < 2}
               title={
                 choices.length < 2
-                  ? "Add a control point to the model to show its curve"
+                  ? "Add a control point to show its curve"
                   : labelOf(choices, selected.point)
               }
               value={selected.point ?? ""}
@@ -554,7 +552,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
             )}
           {logNote && (
             <p class="curve-note muted">
-              A log scale shows the absolute values; zeros are left out.
+              Log scale shows absolute values; zeros are omitted.
             </p>
           )}
         </div>

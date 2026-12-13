@@ -65,7 +65,7 @@ describe("the app of a brand (ADR 0020)", () => {
     render(<App store={new ModelStore()} fetchSample={list} />);
     const welcome = screen.getByRole("region", { name: "Welcome to ACME FEM" });
     expect(welcome.textContent).toContain(
-      "Simulate the rubber parts of ACME. Python runs here in the browser",
+      "Simulate the rubber parts of ACME. Python runs in the browser",
     );
     expect(
       within(welcome).getByRole("link", { name: "User guide" }),

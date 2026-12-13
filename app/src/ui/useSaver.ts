@@ -14,9 +14,9 @@ import type { Banner } from "./useProject";
 /** The note of a browser that refuses the save dialog (#439). */
 export const REFUSED: Banner = {
   title:
-    "The browser does not let FElupe Studio choose where files are saved, so they are downloaded.",
+    "This browser does not allow choosing a save location, so files are downloaded.",
   lines: [
-    "Chrome and Edge allow it with the site setting File editing, unless a policy of the browser blocks it. Reload the page after a change.",
+    "In Chrome and Edge, enable the site setting File editing (unless blocked by a browser policy), then reload the page.",
   ],
   info: true,
 };

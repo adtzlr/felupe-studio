@@ -26,7 +26,7 @@ export function duplicateName(
 /** Why an object cannot be duplicated, or undefined if it can. */
 export function duplicateBlocker(command: Command): string | undefined {
   return REGISTRY[command.command].single
-    ? "A model has at most one of these settings."
+    ? "A model can have only one of these settings."
     : undefined;
 }
 

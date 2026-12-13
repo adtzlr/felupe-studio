@@ -992,13 +992,13 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         thread.start()
         consent = page.get_by_role("dialog", name="A Python script of the agent")
         consent.wait_for(timeout=60_000)
-        consent.get_by_role("button", name="Show the script").click()
+        consent.get_by_role("button", name="Show script").click()
         page.wait_for_timeout(800)
         path = out / "agent.png"
         page.screenshot(path=str(path))
         shrink(path)
         report(path)
-        consent.get_by_role("button", name="Run it", exact=True).click()
+        consent.get_by_role("button", name="Run script", exact=True).click()
         thread.join(60)
         context.close()
     finally:

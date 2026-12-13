@@ -110,17 +110,17 @@ export function ScriptView({
   };
 
   const message = !client
-    ? "The script needs Python, which is not available here."
+    ? "The script requires Python, which is not available."
     : runtime.state === "loading"
-      ? "Python is loading …"
+      ? "Loading Python…"
       : runtime.state === "error"
         ? "Python could not be loaded."
         : issues.length
-          ? "Fix the issues of the model first:"
+          ? "Resolve the model issues first:"
           : error
-            ? `The script could not be made: ${error}`
+            ? `The script could not be generated: ${error}`
             : !view
-              ? "Making the script …"
+              ? "Generating script…"
               : undefined;
 
   return (
@@ -128,7 +128,7 @@ export function ScriptView({
       <div class="script-bar">
         <span class="muted" role="status">
           {view && !message
-            ? `${lines.length} lines${updating ? " · updating …" : ""}`
+            ? `${lines.length} lines${updating ? " · updating…" : ""}`
             : ""}
         </span>
         <button

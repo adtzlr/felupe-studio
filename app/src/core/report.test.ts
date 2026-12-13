@@ -284,7 +284,7 @@ describe("the report (#631)", () => {
     const changed = { ...input, commands: commands.slice(0, -1) };
     expect(changedSinceRun(changed)).toBe(true);
     expect(reportHtml(changed)).toContain(
-      "The results are of a run of an earlier state of the model.",
+      "The results belong to an earlier state of the model.",
     );
     expect(changedSinceRun({ ...input, run: undefined })).toBe(false);
   });

@@ -33,13 +33,13 @@ export function SamplesDialog({ modified, samples, onOpen, onClose }: Props) {
   return (
     <Dialog
       title="Samples"
-      subtitle="Finished models with their mesh files"
+      subtitle="Complete models with their mesh files"
       onClose={onClose}
       wide
     >
       {modified && (
         <p class="warning" role="note">
-          A sample replaces the current model, which has unsaved changes.
+          Opening a sample replaces the current model and its unsaved changes.
         </p>
       )}
       <div class="samples-scroll">

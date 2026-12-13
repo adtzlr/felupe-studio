@@ -9,14 +9,14 @@ export function ScriptConsent({ request }: { request: ScriptRequest }) {
   const [shown, setShown] = useState(false);
   return (
     <Dialog
-      title="A Python script of the agent"
+      title="Python script from the agent"
       onClose={() => request.answer(false)}
     >
       <div class="script-consent">
         <p>
           The agent wrote the Python script <code>{request.name}</code>. It runs
-          on this computer with your rights, like a program that you start. Run
-          it only if you trust what it does.
+          on this computer with your user permissions, like any program you
+          start. Run it only if you trust it.
         </p>
         <button
           type="button"
@@ -24,7 +24,7 @@ export function ScriptConsent({ request }: { request: ScriptRequest }) {
           aria-expanded={shown}
           onClick={() => setShown(!shown)}
         >
-          {shown ? "Hide the script" : "Show the script"}
+          {shown ? "Hide script" : "Show script"}
         </button>
         {shown && <pre class="script-text">{request.content}</pre>}
         <div class="actions">
@@ -33,14 +33,14 @@ export function ScriptConsent({ request }: { request: ScriptRequest }) {
             class="button"
             onClick={() => request.answer(false)}
           >
-            Do not run it
+            Don't run
           </button>
           <button
             type="button"
             class="button primary"
             onClick={() => request.answer(true)}
           >
-            Run it
+            Run script
           </button>
         </div>
       </div>

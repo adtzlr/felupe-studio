@@ -47,13 +47,13 @@ interface Props {
 /** The notes below *Range of*: of an automatic or a manual range (#627). */
 const RANGE_NOTES = {
   automatic: {
-    all: "The range of the values of all sections.",
-    chosen: "The range of the values of the chosen sections.",
+    all: "Range of all sections.",
+    chosen: "Range of the selected sections.",
   },
   manual: {
-    all: "The manual range for all sections.",
+    all: "Manual range for all sections.",
     chosen:
-      "The manual range for the chosen sections, with their minimum and maximum.",
+      "Manual range for the selected sections, with their minimum and maximum marked.",
   },
 };
 
@@ -176,7 +176,7 @@ function OtherSections({
             aria-label="Color of the other sections"
             value={text}
             placeholder={gray}
-            title="An own color, #rrggbb; empty for the gray of the view"
+            title="Custom color as #rrggbb; empty for the default gray"
             aria-invalid={invalid ? true : undefined}
             autocomplete="off"
             spellcheck={false}
@@ -185,7 +185,7 @@ function OtherSections({
           <button
             type="button"
             class="button"
-            title="The gray of the view"
+            title="Default gray"
             disabled={!settings.othersColor && !text}
             onClick={() => color("")}
           >
@@ -194,9 +194,7 @@ function OtherSections({
         </div>
       )}
       <small class={`popover-note ${invalid ? "field-error" : "muted"}`}>
-        {invalid
-          ? "A color like #7f8c8d: # and six hexadecimal digits."
-          : mode?.hint}
+        {invalid ? "Enter a color as #rrggbb, e.g. #7f8c8d." : mode?.hint}
       </small>
     </fieldset>
   );
@@ -335,7 +333,7 @@ export function ContourSettings({
         type="button"
         class="icon-button contour-button"
         aria-label="Contour settings"
-        title="Color map, bands and range of the contour, and the values at the cells or the points"
+        title="Color map, bands, range and evaluation of the contour"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => (open ? close(false) : show())}
@@ -432,7 +430,8 @@ export function ContourSettings({
                 />
               </label>
               <small class={invalid ? "field-error" : "muted"}>
-                {invalid ?? "Values outside are drawn in an extra color."}
+                {invalid ??
+                  "Values outside the range are drawn in a separate color."}
               </small>
             </div>
           )}
@@ -441,7 +440,7 @@ export function ContourSettings({
             <select
               id="contour-values"
               value={values}
-              title="The values of the strains and the stresses"
+              title="Evaluation of strains and stresses"
               aria-describedby="contour-values-note"
               onChange={(event) =>
                 set({ values: event.currentTarget.value as ValuesMethod })
@@ -459,7 +458,7 @@ export function ContourSettings({
             </select>
             <small id="contour-values-note" class="muted popover-note">
               {fallback
-                ? "The quadrature points of the cells are not at their points (e.g. of tetrahedrons): the values are projected instead of shifted."
+                ? "The quadrature points are not at the nodes (e.g. tetrahedrons), so values are projected instead of shifted."
                 : VALUES_METHODS.find((m) => m.id === values)?.hint}
             </small>
           </div>
