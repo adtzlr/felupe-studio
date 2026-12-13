@@ -54,25 +54,25 @@ export const VIEWS = [
   {
     id: "iso",
     label: "Iso",
-    title: "Default view, as the viewer opens",
+    title: "Default view",
     shortcut: "view-iso",
   },
   {
     id: "xy",
     label: "XY",
-    title: "View onto the xy-plane",
+    title: "View of the xy-plane",
     shortcut: "view-xy",
   },
   {
     id: "xz",
     label: "XZ",
-    title: "View onto the xz-plane",
+    title: "View of the xz-plane",
     shortcut: "view-xz",
   },
   {
     id: "yz",
     label: "YZ",
-    title: "View onto the yz-plane",
+    title: "View of the yz-plane",
     shortcut: "view-yz",
   },
 ] as const;

@@ -116,7 +116,7 @@ function LiveSwitch({
   return (
     <Toggle
       label="Live results"
-      title="Show the deformed model of a running job, after converged substeps (applies to the next run; off for the fastest run)"
+      title="Show the deformed model after each converged substep of a running job. Applies to the next run; turn off for the fastest run"
       on={on}
       onChange={onChange}
     />
@@ -171,7 +171,7 @@ function LiveNote({ view, live }: Pick<Shown, "view" | "live">) {
   if (!live?.quantity || live.quantity === view.quantity) return null;
   return (
     <span class="muted live-note" role="note">
-      Live: {quantityLabel(live.quantity)} · changes apply after the run
+      Live: {quantityLabel(live.quantity)}. Changes apply after the run.
     </span>
   );
 }
@@ -242,8 +242,8 @@ function PlayButton({
         player.playing
           ? "Pause"
           : range === "job"
-            ? "Play the substeps"
-            : "Play the substeps (the range of all substeps in the contour settings keeps the colors comparable)",
+            ? "Play substeps"
+            : "Play substeps. For comparable colors, set the contour range to All substeps",
         "play",
       )}
       disabled={total < 2 || !!live}
@@ -269,7 +269,7 @@ function BounceButton({
       class="icon-button play-button"
       aria-label="Back and forth"
       aria-pressed={player.mode === "bounce"}
-      title="Back and forth: after the last substep backward to the first one, and forward again (off: in a loop, after the last substep the first one)"
+      title="Play forward and backward. Off: restart from the first substep"
       disabled={total < 2 || !!live}
       onClick={() =>
         player.setMode(player.mode === "bounce" ? "loop" : "bounce")
@@ -294,7 +294,7 @@ function SubstepField({
   return (
     <label
       class="field substep"
-      title={`${hint("substep-previous")} and ${hint("substep-next")} step through the substeps, ${hint("substep-first")} and ${hint("substep-last")} go to the first and the last one`}
+      title={`${hint("substep-previous")} / ${hint("substep-next")}: previous or next substep, ${hint("substep-first")} / ${hint("substep-last")}: first or last substep`}
     >
       {compact ? (
         <span class="visually-hidden">
@@ -466,7 +466,7 @@ function ShapeFields({ run, view, set }: Shown) {
           min={0}
           step="any"
           value={view.scale}
-          title="Scale of the displacements of the deformed shape"
+          title="Displacement scale factor of the deformed shape"
           onChange={(event) => {
             const scale = Number(event.currentTarget.value);
             if (Number.isFinite(scale) && scale >= 0) set({ scale });
@@ -477,14 +477,14 @@ function ShapeFields({ run, view, set }: Shown) {
       <div class="toggle-group" role="group" aria-label="Show">
         <Toggle
           label="Undeformed"
-          title="Show the undeformed shape as a ghost"
+          title="Show the undeformed shape, semi-transparent"
           on={view.undeformed}
           onChange={(undeformed) => set({ undeformed })}
         />
         {hasCurve(run.results[view.job]) && (
           <Toggle
             label="Curve"
-            title="Show the force-displacement curve of the job"
+            title="Show the force-displacement curve"
             on={view.curve}
             onChange={(curve) => set({ curve })}
           />
@@ -556,22 +556,20 @@ export function ResultsControls(props: Props) {
   if (running && !live)
     return (
       <div class="results-controls">
-        <span class="muted">Solving …</span>
+        <span class="muted">Solving…</span>
         {liveSwitch}
       </div>
     );
   if (!results)
     return (
       <div class="results-controls">
-        <span class="muted">
-          Results will appear here after the jobs have run (Solve).
-        </span>
+        <span class="muted">Results appear here after solving.</span>
         {liveSwitch}
         {props.onImport && (
           <button
             type="button"
             class="button"
-            title="The results of a job of an XDMF file exported before (File ▸ Export ▸ Results of the job), whatever model is loaded"
+            title="Results of a job from an XDMF file (File ▸ Export ▸ Results of the job), independent of the open model"
             onClick={props.onImport}
           >
             Import results…

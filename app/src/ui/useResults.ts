@@ -44,9 +44,9 @@ function blockerOf(
   finished: Finished | undefined,
   view: ResultView | undefined,
 ) {
-  if (run.state === "running") return "Wait until the jobs have run.";
+  if (run.state === "running") return "Wait until the jobs have finished.";
   if (finished?.imported)
-    return "The results shown are of a file; solve the model to export its results.";
+    return "The results shown are from a file. Solve the model to export its results.";
   return !finished || !view ? "Solve the model first." : undefined;
 }
 

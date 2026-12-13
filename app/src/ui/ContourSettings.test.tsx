@@ -64,7 +64,7 @@ describe("the sections of the range (#377)", () => {
     expect(box("All sections").checked).toBe(false);
     expect(box("outer").checked).toBe(true);
     expect(
-      screen.getByText(/values of the other sections outside of the range/),
+      screen.getByText(/Values of other sections outside the range/),
     ).toBeTruthy();
     fireEvent.click(box("soft_body"));
     expect(onChoose).toHaveBeenLastCalledWith(["soft_body", "outer"]);
@@ -97,14 +97,14 @@ describe("the sections of the range (#377)", () => {
     expect(box("inner").checked).toBe(true);
     expect(
       screen.getByText(
-        "The manual range for the chosen sections, with their minimum and maximum.",
+        "Manual range for the selected sections, with their minimum and maximum marked.",
       ),
     ).toBeTruthy();
     fireEvent.click(box("soft_body"));
     expect(onChoose).toHaveBeenLastCalledWith(["soft_body", "inner"]);
     cleanup();
     open(undefined, manual);
-    expect(screen.getByText("The manual range for all sections.")).toBeTruthy();
+    expect(screen.getByText("Manual range for all sections.")).toBeTruthy();
   });
 
   it("are not offered for a single section", () => {
@@ -185,7 +185,7 @@ describe("the other sections of chosen sections (#396)", () => {
     // a typed color is kept once it is valid
     fireEvent.input(text, { target: { value: "#3366" } });
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByText(/A color like #7f8c8d/)).toBeTruthy();
+    expect(screen.getByText(/Enter a color as #rrggbb/)).toBeTruthy();
     expect(text.getAttribute("aria-invalid")).toBe("true");
     fireEvent.input(text, { target: { value: "#336699" } });
     expect(onChange).toHaveBeenLastCalledWith({

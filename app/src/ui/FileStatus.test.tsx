@@ -102,7 +102,7 @@ describe("the script of a material in its properties (#423)", () => {
         screen.getByText("NameError: name 'bulk' is not defined"),
       ).toBeTruthy(),
     );
-    expect(screen.getByText("Traceback of the script")).toBeTruthy();
+    expect(screen.getByText("Script traceback")).toBeTruthy();
     expect(document.querySelector(".traceback pre")!.textContent).toBe(
       traceback,
     );
@@ -160,7 +160,7 @@ describe("the script of a material in its properties (#423)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Download template" }));
     await waitFor(() =>
       expect(
-        screen.getByText("The template was not saved: The disk is full."),
+        screen.getByText("Template not saved: The disk is full."),
       ).toBeTruthy(),
     );
   });
@@ -198,11 +198,11 @@ describe("the name of a chosen file (#493)", () => {
     const { files } = setup({ file: "soft.py", type: "NeoHooke" });
     const button = () => screen.getByRole("button", { name: /file…$/ });
     expect(button().getAttribute("title")).toBe(
-      "Choose soft.py: the chosen file is stored under this name, whatever its own name",
+      "Choose soft.py. The chosen file is stored under this name",
     );
     await files.add("soft.py", new Uint8Array([1]));
     await waitFor(() =>
-      expect(button().getAttribute("title")).toContain("Replace soft.py:"),
+      expect(button().getAttribute("title")).toContain("Replace soft.py."),
     );
   });
 

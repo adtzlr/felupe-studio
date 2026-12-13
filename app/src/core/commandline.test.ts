@@ -155,18 +155,18 @@ describe("createCommand", () => {
     [
       "mesh.import",
       { file: "a.vtu", color: "red" },
-      "color: A color like #7f8c8d: # and six hexadecimal digits.",
+      "color: Enter a color as #rrggbb, e.g. #7f8c8d.",
     ],
     // also that of a section and of a cell set (#376)
     [
       "section.add",
       { cellset: "hard", material: "umat_hard", color: "#7f8c8" },
-      "color: A color like #7f8c8d: # and six hexadecimal digits.",
+      "color: Enter a color as #rrggbb, e.g. #7f8c8d.",
     ],
     [
       "cellset.from_file",
       { mesh: "specimen", color: "gray" },
-      "color: A color like #7f8c8d: # and six hexadecimal digits.",
+      "color: Enter a color as #rrggbb, e.g. #7f8c8d.",
     ],
   ])("rejects %s %j", async (type, values, message) => {
     const { command, errors } = await createCommand(

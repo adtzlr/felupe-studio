@@ -108,8 +108,8 @@ export function runtimeText(runtime: Runtime): string {
   switch (runtime.state) {
     case "loading":
       return runtime.local
-        ? "Starting the local Python …"
-        : "Loading Python and FElupe …";
+        ? "Starting local Python…"
+        : "Loading Python and FElupe…";
     case "ready": {
       const { felupe, python } = runtime.ready.versions;
       const seconds = `${runtime.seconds.toFixed(1)} s`;
@@ -123,7 +123,7 @@ export function runtimeText(runtime: Runtime): string {
     case "error":
       // short in the status bar, the whole message in its details (#526)
       return runtime.local
-        ? "The local Python is not reachable"
+        ? "Local Python not reachable"
         : "Python could not be loaded";
   }
 }
@@ -137,7 +137,7 @@ export function runtimeError(
     ? { message: runtime.message }
     : {
         message: `Python could not be loaded: ${runtime.message}`,
-        hint: "Python and FElupe are loaded into this browser when the app starts. Check the connection and reload the page; without internet access, run FElupe Studio on this computer with felupe-studio serve.",
+        hint: "Python and FElupe are loaded into the browser when the app starts. Check the connection and reload the page. Without internet access, run FElupe Studio locally with felupe-studio serve.",
       };
 }
 

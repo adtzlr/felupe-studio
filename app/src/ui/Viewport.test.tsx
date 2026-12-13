@@ -212,7 +212,7 @@ describe("viewport content", () => {
   it("explains why nothing is shown", async () => {
     const { files, release } = meshFiles();
     expect(viewportContent([], files, new Set())).toMatchObject({
-      message: "Import a mesh to see it here.",
+      message: "Import a mesh to display it here.",
       // with the next step (#526)
       next: { action: "import" },
     });
@@ -235,7 +235,7 @@ describe("viewport content", () => {
     const reading = viewportContent([mesh("a", "slow.vtu")], files, new Set());
     expect(reading).toMatchObject({
       reading: ["slow.vtu"],
-      message: "Reading slow.vtu …",
+      message: "Reading slow.vtu…",
     });
     release();
     await pending;
@@ -271,9 +271,7 @@ describe("Viewport", () => {
     // a mesh without its file: its properties choose it
     act(() => store.apply({ type: "add", command: mesh("a", "a.vtu") }));
     rerender(view());
-    expect(
-      screen.getByText(/mesh files of the model are not loaded/),
-    ).toBeTruthy();
+    expect(screen.getByText(/mesh files are not loaded/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose mesh files" }));
     expect(onSelect).toHaveBeenCalledWith("a");
   });
@@ -291,7 +289,7 @@ describe("Viewport", () => {
       />
     );
     const { rerender } = render(view());
-    expect(screen.getByText("Import a mesh to see it here.")).toBeTruthy();
+    expect(screen.getByText("Import a mesh to display it here.")).toBeTruthy();
     expect(viewer.calls).not.toHaveBeenCalled();
     expect(screen.queryByRole("toolbar")).toBeNull();
 
@@ -305,12 +303,12 @@ describe("Viewport", () => {
     const scene = viewer.handle.update.mock.lastCall![0];
     expect(scene.objects).toHaveLength(1);
     expect(scene.objects[0]).toMatchObject({ color: CATEGORICAL[0] });
-    expect(screen.queryByText("Import a mesh to see it here.")).toBeNull();
+    expect(screen.queryByText("Import a mesh to display it here.")).toBeNull();
 
     // camera presets, in the menu Views (#530)
     fireEvent.click(screen.getByRole("button", { name: "Views" }));
     fireEvent.click(
-      screen.getByRole("menuitem", { name: /View onto the xz-plane/ }),
+      screen.getByRole("menuitem", { name: /View of the xz-plane/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     expect(viewer.handle.setView.mock.calls).toEqual([["xz"], [null]]);
@@ -344,7 +342,7 @@ describe("Viewport", () => {
     fireEvent.keyDown(document.body, { key: "N" });
     await act(async () => {});
     expect(nodes.getAttribute("aria-pressed")).toBe("false");
-    expect(nodes.title).toBe("Show the nodes of the meshes (N)");
+    expect(nodes.title).toBe("Show mesh nodes (N)");
 
     // hiding the mesh empties the scene, the viewer stays
     rerender(view(new Set(["a"])));
@@ -666,7 +664,7 @@ describe("Viewport", () => {
     // a control point at a node is merged with it
     rerender(view("corner"));
     await act(async () => {});
-    expect(screen.getByText(/corner is at a node of the meshes/)).toBeTruthy();
+    expect(screen.getByText(/corner coincides with a mesh node/)).toBeTruthy();
     // hidden control points are neither drawn nor picked
     rerender(view(undefined, ["control", "corner"]));
     await act(async () => {});
@@ -956,7 +954,7 @@ describe("Viewport", () => {
       [HIGHLIGHT, 3],
     ]);
     expect(screen.getAllByRole("status").map((e) => e.textContent)).toEqual([
-      "off: no node of the meshes on the plane y = 5",
+      "off: no mesh nodes on the plane y = 5",
     ]);
   });
 
@@ -978,7 +976,7 @@ describe("Viewport", () => {
     render(view);
     await act(async () => {});
     expect(screen.getByRole("note", { name: "Tip" }).textContent).toContain(
-      "Click faces to pick their surfaces for a point set or a face set",
+      "Click a face to pick its surface for a point set or face set",
     );
     const canvas = viewer.handle.root.querySelector("canvas")!;
     await act(async () => {
@@ -1036,9 +1034,9 @@ describe("Viewport", () => {
       );
       await act(async () => {});
       expect(screen.getByRole("note", { name: "Tip" }).textContent).toContain(
-        "Tap faces to pick their surfaces for a point set or a face set, " +
-          "again to exclude them and a third time to deselect them. " +
-          "Long-press single faces.",
+        "Tap a face to pick its surface for a point set or face set. " +
+          "Tap again to exclude it, a third time to deselect it. " +
+          "Long-press to pick single faces.",
       );
       const canvas = viewer.handle.root.querySelector("canvas")!;
       await act(async () => {
@@ -1535,7 +1533,7 @@ describe("Viewport", () => {
 
     // a typed coordinate, then no cut
     const field = screen.getByRole("spinbutton", {
-      name: "Coordinate of the cut, x",
+      name: "Cut coordinate x",
     });
     await act(async () => {
       fireEvent.change(field, { target: { value: "0.5" } });
@@ -1606,7 +1604,7 @@ describe("Viewport", () => {
     const failed = () =>
       screen
         .queryAllByRole("status")
-        .filter((s) => s.textContent!.includes("the cut failed"));
+        .filter((s) => s.textContent!.includes("cut failed"));
     expect(failed()).toHaveLength(0);
 
     const select = screen.getByRole("combobox", { name: "Cut" });
@@ -1616,7 +1614,7 @@ describe("Viewport", () => {
     await act(async () => {});
     // one line per exception, with the meshes that it failed
     expect(failed().map((s) => s.textContent)).toEqual([
-      "a, b: the cut failed with ValueError: negative axis 1 index: -26780",
+      "a, b: cut failed (ValueError: negative axis 1 index: -26780)",
     ]);
     const objects = viewer.handle.update.mock.lastCall![0].objects;
     const drawn = objects.filter((o) => o.type === "surface");

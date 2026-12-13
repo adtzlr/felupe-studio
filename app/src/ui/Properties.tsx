@@ -94,7 +94,7 @@ export function Properties({
         <strong>{head?.label ?? KIND_LABELS[kind]}</strong>
         <code
           class="muted"
-          title="The command of the object in the command line and the project file"
+          title="Command of this object in the command line and the project file"
         >
           {command.command}
         </code>
@@ -136,7 +136,7 @@ export function Properties({
           disabled={dependents.length > 0}
           title={
             dependents.length > 0
-              ? `Used by ${dependents.join(", ")}: delete these first.`
+              ? `Used by ${dependents.join(", ")}. Delete these first.`
               : `Delete ${command.name}`
           }
           onClick={() => store.apply({ type: "remove", name: command.name })}
@@ -151,7 +151,7 @@ export function Properties({
             aria-disabled={solveJob.blocker ? true : undefined}
             title={
               solveJob.blocker ??
-              `Solve ${command.name} with the jobs that it starts from`
+              `Solve ${command.name} and the jobs it starts from`
             }
             onClick={() => !solveJob.blocker && solveJob.onSolve(command.name)}
           >
@@ -163,15 +163,15 @@ export function Properties({
       {rotation && (
         <p class="muted note">
           {command.command === "boundary.add"
-            ? `${command.pointset} is the rotation point of ${rotation.name}: the values are rotations about its center point in rad, a curve shows the moment over the rotation.`
-            : `The rotation point of ${rotation.name}: its values are rotations about the center point in rad; its coordinates are not used.`}
+            ? `${command.pointset} is the rotation point of ${rotation.name}. Values are rotations in rad about its center point; the curve shows moment over rotation.`
+            : `Rotation point of ${rotation.name}. Values are rotations in rad about the center point; the coordinates are not used.`}
         </p>
       )}
       {volume === 0 && (
         <p class="muted note">
           {withoutVolume.has(command.name)
-            ? "Volume 0 (V = 0): off in every step."
-            : "Volume 0 (V = 0): its forces are not numbers, leave it out of the steps."}
+            ? "Zero volume (V = 0), inactive in all steps."
+            : "Zero volume (V = 0) gives invalid forces. Exclude it from the steps."}
         </p>
       )}
       {messages.length > 0 && (

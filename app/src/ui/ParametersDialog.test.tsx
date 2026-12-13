@@ -194,7 +194,7 @@ describe("the parameters of a project (#183)", () => {
       name: "Scripts of the project",
     });
     expect(note.textContent).toContain(
-      "makes its meshes with a Python script, which runs in this browser",
+      "creates its meshes with a Python script. It runs in the browser",
     );
     fireEvent.click(within(note).getByRole("button", { name: "Show" }));
     expect(note.querySelector("pre")!.textContent).toBe("mesh = None\n");
@@ -216,7 +216,7 @@ describe("the scripts of the materials of a project (ADR 0025)", () => {
       name: "Scripts of the project",
     });
     expect(note.textContent).toContain(
-      "makes its meshes and materials with Python scripts, which run in this browser",
+      "creates its meshes and materials with Python scripts. They run in the browser",
     );
     // the script of the material is not loaded yet
     expect(note.textContent).toContain("soft.py not loaded");
@@ -256,7 +256,7 @@ describe("the parameters and the expressions (#242)", () => {
     const layers = within(dialog).getByRole("spinbutton", { name: /^layers/ });
     fireEvent.input(layers, { target: { value: "2" } });
     const note = within(dialog).getByRole("note", {
-      name: "Problems of the expressions",
+      name: "Expression problems",
     });
     expect(note.textContent).toContain(
       "'ramp.num' of 'step': '2 * layers - 4' is 0, it must be at least 1.",
@@ -264,7 +264,7 @@ describe("the parameters and the expressions (#242)", () => {
     fireEvent.input(layers, { target: { value: "4" } });
     expect(
       within(dialog).queryByRole("note", {
-        name: "Problems of the expressions",
+        name: "Expression problems",
       }),
     ).toBeNull();
     // the problems do not keep the values from being applied
@@ -279,7 +279,7 @@ describe("the scripts in the local runtime (#240)", () => {
   it("run on this computer", async () => {
     const { dialog } = await setup(true, [], true);
     expect(dialog.textContent).toContain(
-      "on this computer with your rights, in the local Python of felupe-studio serve",
+      "on this computer with your user permissions (felupe-studio serve)",
     );
   });
 

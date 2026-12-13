@@ -78,14 +78,14 @@ describe("deriveTree", () => {
     expect(find(tree, "left")!.detail).toBe("x == 0");
     expect(find(tree, "fixed")!.detail).toBe("left · x, y, z");
     expect(find(tree, "move")!.detail).toBe("right · x");
-    expect(find(tree, "step_1")!.detail).toBe("move: 0 → 0.5 (5)");
+    expect(find(tree, "step_1")!.detail).toBe("move: 0 to 0.5 (5)");
     expect(find(tree, "job_1")!.detail).toBe("step_1 · curve move");
     // the boundaries that are off in a step (#393)
     const released = commands.map((c) =>
       c.command === "step.add" ? { ...c, boundaries: ["fixed"] } : c,
     ) as Command[];
     expect(find(deriveTree(released), "step_1")!.detail).toBe(
-      "move: 0 → 0.5 (5) · off: move",
+      "move: 0 to 0.5 (5) · off: move",
     );
     const free = commands.map((c) =>
       c.command === "step.add"
@@ -125,7 +125,7 @@ describe("deriveTree", () => {
       "right · x, z = (0.1, -0.2)",
     );
     expect(find(deriveTree(values), "step_1")!.detail).toBe(
-      "move: 0 → (0.1, -0.2) (5)",
+      "move: 0 to (0.1, -0.2) (5)",
     );
     const jobs = commands.map((c) =>
       c.command === "job.add"
@@ -236,7 +236,7 @@ describe("deriveTree", () => {
       "outer surface",
       "of body",
     ]);
-    expect(find(tree, "step_1")!.detail).toBe("move: 0 → 0.5 mm (5)");
+    expect(find(tree, "step_1")!.detail).toBe("move: 0 to 0.5 mm (5)");
     expect(find(tree, "fixed")!.detail).toBe("left · x, y, z");
     const load = {
       command: "load.add",
@@ -421,7 +421,9 @@ describe("deriveTree", () => {
     expect(group.label).toBe("Contacts");
     expect(
       group.children.map((c) => [c.label, c.kind, c.icon, c.detail]),
-    ).toEqual([["touch", "constraint", "contact", "right → plate · μ = 0.3"]]);
+    ).toEqual([
+      ["touch", "constraint", "contact", "right with plate · μ = 0.3"],
+    ]);
   });
 
   it("lists the constraints in a group of their own", () => {
@@ -441,7 +443,7 @@ describe("deriveTree", () => {
     const tree = deriveTree([...commands, control, mpc]);
     expect(find(tree, "group:constraint")!.label).toBe("Constraints");
     expect(find(tree, "glue")!.detail).toBe(
-      "right → plate · x, y · rotation turn",
+      "right to plate · x, y · rotation turn",
     );
     expect(
       find(
@@ -456,7 +458,7 @@ describe("deriveTree", () => {
         ]),
         "glue",
       )!.detail,
-    ).toBe("right → plate");
+    ).toBe("right to plate");
     expect(find(deriveTree(commands), "group:constraint")).toBeUndefined();
     // a cylindrical constraint (#422): its directions about its axis
     const twist = {

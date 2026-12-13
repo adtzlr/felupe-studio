@@ -411,15 +411,15 @@ export function viewportContent(
   }
   if (meshes.length + construction.length + vertices.length > 0) return content;
   if (imports.length === 0) {
-    content.message = "Import a mesh to see it here.";
+    content.message = "Import a mesh to display it here.";
     content.next = { action: "import" };
   } else if (reading.size > 0) {
-    content.message = `Reading ${[...reading].join(", ")} …`;
+    content.message = `Reading ${[...reading].join(", ")}…`;
   } else if (imports.every((c) => hidden.has(c.name))) {
     content.message = "All meshes are hidden.";
   } else {
     content.message =
-      "The mesh files of the model are not loaded. Choose them in the properties of the meshes.";
+      "The mesh files are not loaded. Choose them in the mesh properties.";
     // the first shown mesh without its file, e.g. of a project opened without them;
     // none if the files are there, but not read, e.g. without Python
     const missing = imports.find(

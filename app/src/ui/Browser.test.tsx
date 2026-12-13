@@ -204,7 +204,7 @@ describe("context menu of an object (#138)", () => {
       within(menu())
         .getByRole("menuitem", { name: /Delete/ })
         .getAttribute("title"),
-    ).toBe("Used by section_soft: delete these first.");
+    ).toBe("Used by section_soft. Delete these first.");
     expect(document.activeElement).toBe(
       within(menu()).getAllByRole("menuitem")[0],
     );
@@ -344,7 +344,7 @@ describe("properties panel (#83)", () => {
     const head = properties().querySelector(".properties-head")!;
     expect(head.querySelector("strong")?.textContent).toBe("Material");
     expect(head.querySelector("code.muted")?.getAttribute("title")).toBe(
-      "The command of the object in the command line and the project file",
+      "Command of this object in the command line and the project file",
     );
     expect(body().classList.contains("inspecting")).toBe(true);
     // the browser has the left sidebar for itself

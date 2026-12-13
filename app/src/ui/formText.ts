@@ -122,4 +122,4 @@ export const numberText = (value: unknown) =>
 
 /** The hint of a field that takes expressions of the parameters (#242). */
 export const EXPRESSION_HINT =
-  "A number, or an expression of the parameters, e.g. 2 * height";
+  "Number or parameter expression, e.g. 2 * height";

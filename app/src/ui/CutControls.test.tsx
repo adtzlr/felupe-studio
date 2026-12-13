@@ -84,11 +84,11 @@ describe("Cut of the view toolbar (#395)", () => {
     );
     const { rerender } = render(view(cut));
     const slider = screen.getByRole("slider", {
-      name: "Position of the cut along y",
+      name: "Cut position along y",
     }) as HTMLInputElement;
     expect([slider.min, slider.max, slider.step]).toEqual(["-1", "1", "0.01"]);
     const field = screen.getByRole("spinbutton", {
-      name: "Coordinate of the cut, y",
+      name: "Cut coordinate y",
     }) as HTMLInputElement;
     // the field follows the slider, a new cut when it stops
     fireEvent.input(slider, { target: { value: "0.37" } });
@@ -107,9 +107,7 @@ describe("Cut of the view toolbar (#395)", () => {
     expect(field.value).toBe("0.37");
 
     const half = screen.getByRole("button", { name: "Hide y >" });
-    expect(half.title).toBe(
-      "Hide the half y > 0.37; click to hide y < 0.37 instead",
-    );
+    expect(half.title).toBe("Hides y > 0.37. Click to hide y < 0.37 instead");
     fireEvent.click(half);
     expect(onCut).toHaveBeenLastCalledWith({ ...cut, value: 0.37, half: "-" });
     rerender(view({ ...cut, half: "-" }));

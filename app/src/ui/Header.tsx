@@ -176,7 +176,7 @@ function ProjectName({
       ref={button}
       type="button"
       class="project-name"
-      title="Rename the project"
+      title="Rename project"
       onClick={() => onEditing(true)}
     >
       {fileName}
@@ -206,10 +206,7 @@ function BrandMark({
         aria-controls="browser"
         aria-expanded={open}
         aria-keyshortcuts={ariaKeys("browser")}
-        title={withHint(
-          `${open ? "Hide" : "Show"} the browser of the model`,
-          "browser",
-        )}
+        title={withHint(`${open ? "Hide" : "Show"} model browser`, "browser")}
         onClick={onToggle}
       >
         <img
@@ -254,11 +251,9 @@ export function solveHint(
   const others = runs.filter((r) => r !== name).join(", ");
   if (kept !== undefined)
     return others
-      ? `With ${others}, from the kept end of ${kept}`
+      ? `Also solves ${others}, from the kept end of ${kept}`
       : `From the kept end of ${kept}`;
-  return others
-    ? `With ${others}, which it starts from`
-    : "From the undeformed model";
+  return others ? `Also solves ${others}` : "From the undeformed model";
 }
 
 /** The menu of the theme (#375), with the icon of the choice. */
@@ -282,7 +277,7 @@ function SolveMenu({ solve }: { solve: Props["solve"] }) {
       label="Solve a job"
       class="solve-menu"
       button={<Icon name="chevronDown" size={12} />}
-      title="Solve all jobs or one job"
+      title="Solve all jobs or a single job"
       sections={[
         {
           items: [
@@ -295,7 +290,7 @@ function SolveMenu({ solve }: { solve: Props["solve"] }) {
             },
           ],
         },
-        { label: "One job", items: one },
+        { label: "Single job", items: one },
       ]}
       hints
       end
@@ -395,7 +390,7 @@ function openItems({
     {
       id: "open",
       label: "Open project…",
-      hint: "A project file with its mesh files, a project archive, or mesh files to import",
+      hint: "Project file, project archive or mesh files",
       shortcut: { text: hint("open"), aria: ariaKeys("open") },
       onSelect: onOpen,
     },
@@ -408,8 +403,8 @@ function openItems({
           {
             id: "import-results",
             label: "Import results…",
-            hint: "The results of a job of an XDMF file exported before, whatever model is loaded",
-            blocker: running ? "Wait until the jobs have run." : undefined,
+            hint: "Results of a job from an exported XDMF file, independent of the open model",
+            blocker: running ? "Wait until the jobs have finished." : undefined,
             onSelect: onImportResults,
           },
         ]
@@ -465,15 +460,14 @@ export function Header({
                   {
                     id: "save",
                     label: "Save project",
-                    hint:
-                      saveHint ?? "In its format: a project file or an archive",
+                    hint: saveHint ?? "As project file or archive",
                     shortcut: { text: hint("save"), aria: ariaKeys("save") },
                     onSelect: onSave,
                   },
                   {
                     id: "save-as",
                     label: "Save project as…",
-                    hint: "With another name, as a project file or an archive with the mesh files",
+                    hint: "Under a new name, as project file or archive with mesh files",
                     shortcut: {
                       text: hint("save-as"),
                       aria: ariaKeys("save-as"),
@@ -483,7 +477,7 @@ export function Header({
                   {
                     id: "rename",
                     label: "Rename project…",
-                    hint: "The name of the next save and of the exports, without saving",
+                    hint: "Name for the next save and exports, without saving",
                     // after the menu has closed and given back the focus
                     onSelect: () => setTimeout(() => setRenaming(true)),
                   },
@@ -513,7 +507,7 @@ export function Header({
           class="icon-button header-open"
           aria-label="Open project"
           title={withHint(
-            "Open a project file with its mesh files, a project archive, or mesh files to import",
+            "Open project file, project archive or mesh files",
             "open",
           )}
           onClick={onOpen}
@@ -533,7 +527,7 @@ export function Header({
           kind="icon"
           label="Export"
           button={<Icon name="export" />}
-          title="Export the script, the results or a picture"
+          title="Export script, results or picture"
           sections={[{ items: exports }]}
           hints
           class="header-export"
@@ -582,9 +576,7 @@ export function Header({
               class="button primary"
               aria-disabled={solve.blocker ? true : undefined}
               aria-describedby={solve.blocker ? "solve-blocker" : undefined}
-              title={
-                solve.blocker ?? withHint("Run the jobs of the model", "solve")
-              }
+              title={solve.blocker ?? withHint("Solve all jobs", "solve")}
               onClick={() => !solve.blocker && solve.onSolve()}
             >
               <Icon name="play" size={12} />

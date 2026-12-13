@@ -11,7 +11,7 @@ import type { Kept } from "./useSession";
 import { createSetting } from "./useSetting";
 
 const KEPT =
-  "The project and its mesh files are kept in this browser only, so that a reload restores them. Save the project file to keep it elsewhere.";
+  "The project and its mesh files are stored in this browser only and restored on reload. Save the project to keep a copy.";
 
 /** Where the session is kept, for the status bar. */
 function keptText(
@@ -21,19 +21,19 @@ function keptText(
     case "off":
       return undefined;
     case "restoring":
-      return { text: "Restoring the last session …", title: KEPT };
+      return { text: "Restoring last session…", title: KEPT };
     case "kept":
       return kept.files
-        ? { text: "Kept in this browser", title: KEPT }
+        ? { text: "Stored in browser", title: KEPT }
         : {
-            text: "Kept in this browser without mesh files",
+            text: "Stored in browser without mesh files",
             title:
-              "The mesh files do not fit into the storage of this browser; a reload restores the project, but its mesh files have to be chosen again.",
+              "The mesh files exceed the browser storage. After a reload, the project is restored, but the mesh files must be chosen again.",
             warning: true,
           };
     case "failed":
       return {
-        text: "Not kept in this browser",
+        text: "Not stored in browser",
         title: kept.message,
         warning: true,
       };
@@ -65,11 +65,11 @@ function agentText(state: AgentState): string | undefined {
     case "off":
       return undefined;
     case "connecting":
-      return "Connecting the agent …";
+      return "Connecting agent…";
     case "connected":
       return "Agent connected";
     case "replaced":
-      return "The agent is connected to another tab";
+      return "Agent connected in another tab";
     case "failed":
       return state.message;
   }
@@ -158,7 +158,7 @@ function Status({
             <button
               type="button"
               class="link"
-              title="The agent's tools stop working until you connect it again (Help ▸ Connect an agent)"
+              title="Disconnect the agent. Reconnect with Help ▸ Connect an agent."
               onClick={agent.onDisconnect}
             >
               Disconnect

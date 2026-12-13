@@ -481,7 +481,7 @@ describe("ResultsView", () => {
     await waitFor(() => expect(markers()).toEqual([0]));
     // the slider spans the whole model, Min/Max only the visible one
     const slider = screen.getByRole("slider", {
-      name: "Position of the cut along x",
+      name: "Cut position along x",
     }) as HTMLInputElement;
     expect([slider.min, slider.max]).toEqual(["0", "2"]);
     fireEvent.click(screen.getByRole("button", { name: "Min/Max" }));

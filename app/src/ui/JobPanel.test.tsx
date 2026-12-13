@@ -50,7 +50,7 @@ describe("the panel of a running job", () => {
   };
 
   it("has the same lines before, during and between the iterations", () => {
-    expect(lines({})).toEqual(["Preparing the model …", " "]);
+    expect(lines({})).toEqual(["Preparing model…", " "]);
     expect(lines(substep)).toEqual(["Step 1 of 1 · substep 3 of 4", " "]);
     expect(lines({ ...substep, iteration: 2, fnorm: 1.5e-7 })).toEqual([
       "Step 1 of 1 · substep 3 of 4",
@@ -74,7 +74,7 @@ describe("the panel of a running job", () => {
 
   it("has a line for the retries of a cutback from the start", () => {
     expect(lines({}, { cutback: {} })).toEqual([
-      "Preparing the model …",
+      "Preparing model…",
       " ",
       "Cutback: no retries",
     ]);
@@ -132,6 +132,6 @@ describe("the panel of a finished job", () => {
     expect(panel.contains(note) && note.classList.contains("warning")).toBe(
       true,
     );
-    expect(note.textContent).toContain("may be 43 % of the reaction forces");
+    expect(note.textContent).toContain("up to 43 % of the reaction forces");
   });
 });

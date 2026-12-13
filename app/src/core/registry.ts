@@ -261,12 +261,12 @@ const AXES = { x: "x", y: "y", z: "z" };
 const FRAMEWORK: Record<string, FieldInfo> = {
   framework: {
     label: "Framework",
-    hint: "The strain and the stress of a strain-based material, fem.MaterialStrain",
+    hint: "Strain and stress measures of a strain-based material (fem.MaterialStrain)",
     placeholder: "small-strain",
   },
   strain_exponent: {
     label: "Strain exponent m",
-    hint: "Of the Seth-Hill strain: 0 logarithmic (Hencky), 1 Biot, 2 Green-Lagrange",
+    hint: "Seth-Hill strain exponent: 0 logarithmic (Hencky), 1 Biot, 2 Green-Lagrange",
     default: 0,
   },
 };
@@ -283,25 +283,25 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     tab: "mesh",
     prefix: "mesh",
     fields: {
-      file: { label: "File", hint: "File name of the mesh, read with meshio" },
+      file: { label: "File", hint: "Mesh file, read with meshio" },
       tag: {
         label: "Cell tag",
-        hint: "Integer cell data for cell sets, e.g. material or gmsh:physical",
+        hint: "Integer cell data that defines the cell sets, e.g. material or gmsh:physical",
         placeholder: "none",
       },
       cell_type: {
         label: "Cell type",
-        hint: "Type of the solid cells, if the file has more than one",
+        hint: "Solid cell type, if the file contains several",
         placeholder: "the only one",
       },
       scale: {
         label: "Scale",
-        hint: "Multiplies the coordinates, e.g. 1000 from m to mm",
+        hint: "Coordinate factor, e.g. 1000 to convert m to mm",
         placeholder: "1",
       },
       color: {
         label: "Color",
-        hint: "Of the mesh in the viewport, with Color by: Meshes",
+        hint: "Mesh color in the viewport (Color by: Meshes)",
         placeholder: "automatic",
       },
     },
@@ -315,19 +315,19 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     prefix: "mesh",
     fields: {
       tool: { label: "Tool", default: "Cube" },
-      inputs: { label: "Mesh", hint: "Made by a tool before" },
+      inputs: { label: "Mesh", hint: "Mesh created by an earlier tool" },
       "parameters.axis": { label: "Axis" },
       "parameters.normalize": {
         label: "Normalize",
-        hint: "Keep the shape of the ends: the runouts become indents",
+        hint: "Keep the shape of the ends; runouts become indents",
       },
       "parameters.midfaces": {
         label: "Midfaces",
-        hint: "Points also at the middle of the faces and the volume: hexahedron27 and quad9",
+        hint: "Add face and volume midpoints (hexahedron27, quad9)",
       },
       color: {
         label: "Color",
-        hint: "Of the mesh in the viewport, with Color by: Meshes",
+        hint: "Mesh color in the viewport (Color by: Meshes)",
         placeholder: "automatic",
       },
     },
@@ -339,32 +339,32 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       file: {
         label: "Script",
-        hint: "A Python file opened with the project that makes a variable mesh",
+        hint: "Python file of the project that defines a variable mesh",
         placeholder: "e.g. bushing.py",
       },
       parameters: {
         label: "Parameters",
-        hint: "The parameters the script gets as variables",
+        hint: "Parameters passed to the script as variables",
         placeholder: "all",
       },
       item: {
         label: "Item",
-        hint: "Of a dict of meshes, e.g. soft",
+        hint: "Key in a dict of meshes, e.g. soft",
         placeholder: "none (one mesh)",
       },
       tag: {
         label: "Cell tag",
-        hint: "Integer cell data of a meshio mesh for cell sets",
+        hint: "Integer cell data of the meshio mesh that defines the cell sets",
         placeholder: "none",
       },
       cell_type: {
         label: "Cell type",
-        hint: "Type of the solid cells, if the mesh has more than one",
+        hint: "Solid cell type, if the mesh contains several",
         placeholder: "the only one",
       },
       color: {
         label: "Color",
-        hint: "Of the mesh in the viewport, with Color by: Meshes",
+        hint: "Mesh color in the viewport (Color by: Meshes)",
         placeholder: "automatic",
       },
     },
@@ -377,7 +377,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       decimals: {
         label: "Decimals",
-        hint: "Points are merged if their coordinates agree to this many decimals",
+        hint: "Merge points whose coordinates agree to this number of decimals",
         default: 6,
       },
     },
@@ -394,7 +394,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // an own color (#376), like that of a mesh (#336)
       color: {
         label: "Color",
-        hint: "Of the cell set in the viewport, with Color by: Cell sets",
+        hint: "Cell set color in the viewport (Color by: Cell sets)",
         placeholder: "automatic",
       },
     },
@@ -409,7 +409,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // an own color (#376), like that of a mesh (#336)
       color: {
         label: "Color",
-        hint: "Of the cell set in the viewport, with Color by: Cell sets",
+        hint: "Cell set color in the viewport (Color by: Cell sets)",
         placeholder: "automatic",
       },
     },
@@ -426,7 +426,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // an option of the hyperelastic materials (#346)
       mullins: {
         label: "Mullins effect",
-        hint: "Softer after the first loading, up to the largest strain energy density of the load history (Ogden-Roxburgh)",
+        hint: "Stress softening after the first loading (Ogden-Roxburgh)",
       },
     },
     options: { framework: FRAMEWORKS },
@@ -443,39 +443,39 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // Download template of the hint is a link that saves the template (#453)
       file: {
         label: "Script",
-        hint: "A Python file opened with the project, e.g. of Download template",
+        hint: "Python file of the project, e.g. from Download template",
         placeholder: "e.g. material.py",
       },
       // a function of a file (#424, #425): its arguments are fields of their own,
       // from the run of the file; the placeholder is its default name of the schema
       function: {
         label: "Function",
-        hint: "The function of the file, e.g. of the template",
+        hint: "Function name in the script",
       },
       mullins: {
         label: "Mullins effect",
-        hint: "Softer after the first loading, up to the largest strain energy density of the load history (Ogden-Roxburgh)",
+        hint: "Stress softening after the first loading (Ogden-Roxburgh)",
       },
       nstatevars: {
         label: "State variables",
-        hint: "Their number, of a function with the argument statevars",
+        hint: "Number of state variables of a function with the argument statevars",
       },
       // a strain-based function of a file (#425): the shapes of its state
       // variables and its framework, like a strain-based model of the registry
       statevars: {
         label: "State variables",
-        hint: "Their shapes, like statevars of fem.MaterialStrain, e.g. (1, (3, 3)) for a scalar and a tensor",
+        hint: "Shapes as in fem.MaterialStrain, e.g. (1, (3, 3)) for a scalar and a tensor",
         placeholder: "none",
       },
       ...FRAMEWORK,
       parameters: {
         label: "Parameters",
-        hint: "The parameters the script gets as variables",
+        hint: "Parameters passed to the script as variables",
         placeholder: "all",
       },
       volumetric: {
         label: "Volumetric part",
-        hint: "The umat has a volumetric part of its own, e.g. a bulk modulus: the displacement formulation u takes it, u-p-J one without",
+        hint: "The umat includes a volumetric part, e.g. a bulk modulus. Use formulation u with it, u-p-J without it",
       },
     },
     options: { framework: FRAMEWORKS },
@@ -491,18 +491,18 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       formulation: { label: "Formulation", default: "u" },
       bulk: {
         label: "Bulk modulus",
-        hint: "Of the volumetric part, fem.NearlyIncompressible",
+        hint: "Bulk modulus of the volumetric part (fem.NearlyIncompressible)",
         default: 5000,
       },
       volumetric: {
         label: "Volumetric part",
-        hint: "The strain energy U(J) with the bulk modulus K",
+        hint: "Volumetric strain energy U(J) with bulk modulus K",
         placeholder: "volume-ratio",
       },
       // an own color (#376), like that of a mesh (#336)
       color: {
         label: "Color",
-        hint: "Of the section in the viewport, with Color by: Sections",
+        hint: "Section color in the viewport (Color by: Sections)",
         placeholder: "automatic",
       },
     },
@@ -527,24 +527,24 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "select.value": { label: "Coordinate", default: 0 },
       "select.bound": {
         label: "Bound",
-        hint: "Of the meshes of the sections, also after they change",
+        hint: "Bounding box of the section meshes, updated when they change",
         default: "max",
       },
       "select.radius": {
         label: "Radius",
-        hint: "The distance of the points from the axis",
+        hint: "Distance of the points from the axis",
         default: 1,
       },
       "select.center": {
         label: "Center",
-        hint: "A point on the axis of the cylinder",
+        hint: "Point on the cylinder axis",
         placeholder: "0, 0, 0",
       },
       "select.atol": { label: "Tolerance", placeholder: "1e-8" },
       "select.surface": { label: "Surface", default: true },
       "select.section": {
         label: "Section",
-        hint: "All points of its cells, e.g. of a rigid part moved by boundaries",
+        hint: "All points of the section, e.g. a rigid part moved by boundaries",
       },
       "select.points": {
         label: "Nodes",
@@ -578,7 +578,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       section: {
         label: "Section",
-        hint: "Faces of the boundary of this section",
+        hint: "Boundary faces of this section",
       },
       select: { label: "Select" },
       "select.axis": { label: "Axis", default: "x" },
@@ -586,7 +586,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "select.atol": { label: "Tolerance", placeholder: "default" },
       "select.centers": {
         label: "Centers",
-        hint: "The centers of the faces, one per line: x, y, z",
+        hint: "Face centers, one per line: x, y, z",
         default: [],
       },
     },
@@ -608,7 +608,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       constrained: { label: "Constrained", default: ["x", "y", "z"] },
       value: {
         label: "Value",
-        hint: "Prescribed displacement, 0 if empty: one value, or one per constrained component (x, y, z), e.g. 0.5, -0.1",
+        hint: "Prescribed displacement, one value or one per constrained component (x, y, z), e.g. 0.5, -0.1. Empty means 0",
         placeholder: "0",
       },
     },
@@ -626,12 +626,12 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       type: { label: "Type", default: "uniaxial" },
       axis: {
         label: "Axis",
-        hint: "Direction of the loading, or of the shear",
+        hint: "Loading or shear direction",
         placeholder: "x",
       },
       second: {
         label: "Second axis",
-        hint: "Biaxial: also loaded; planar: constant width",
+        hint: "Biaxial: also loaded. Planar: held at constant width",
         placeholder: "y",
       },
       normal: {
@@ -641,15 +641,15 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       clamped: {
         label: "Clamped",
-        hint: "Rigid end faces, without transversal displacements",
+        hint: "Rigid end faces without transverse displacements",
       },
       symmetry: {
         label: "Symmetry planes",
-        hint: "At x = 0, y = 0 and z = 0; without, the opposite faces are at the smallest coordinates",
+        hint: "Symmetry planes at x = 0, y = 0 and z = 0. Otherwise, the opposite faces are at the smallest coordinates",
       },
       compression: {
         label: "Compression",
-        hint: "Displacement of the moving face along the normal, held",
+        hint: "Normal displacement of the moving face, held constant",
         placeholder: "0",
       },
     },
@@ -666,7 +666,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       axes: {
         label: "Planes normal to",
-        hint: "The normal displacement is zero on a plane, the others are free",
+        hint: "Zero normal displacement on each plane; other components are free",
         default: ["x"],
       },
       x: { label: "x of the plane", placeholder: "0" },
@@ -687,19 +687,19 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // the type of the model (#175): 3D, or 2D in the xy-plane
       analysis: {
         label: "Analysis",
-        hint: "Axisymmetric: x is the axis of rotation, y the radius, the forces are totals over the circumference. Plane strain: the forces are per unit thickness",
+        hint: "Axisymmetric: x is the axis of rotation, y the radius, forces are totals over the circumference. Plane strain: forces per unit thickness",
         placeholder: "3D",
       },
       units: {
         label: "Units",
-        hint: "What the numbers mean; nothing is converted",
+        hint: "Units of the input values. Values are not converted",
       },
       "units.length": { label: "Length", default: "mm" },
       "units.force": { label: "Force", default: "N" },
       // the model in single precision (ADR 0016, #297)
       precision: {
         label: "Precision",
-        hint: "Single: the regions, the fields and the linear system in float32, half the memory. The accuracy depends on the model; the job panel estimates it. Steel bonded to rubber needs double precision",
+        hint: "Single precision (float32) halves the memory. Accuracy depends on the model and is estimated in the job panel. Use double precision for steel bonded to rubber",
         placeholder: "double",
       },
     },
@@ -726,14 +726,14 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       value: { label: "Value", default: 1 },
       quantity: {
         label: "Quantity",
-        hint: "The unit of the value, from the model settings",
+        hint: "Physical quantity; sets the unit from the model settings",
         placeholder: "none (no unit)",
       },
       min: { label: "Minimum", placeholder: "none" },
       max: { label: "Maximum", placeholder: "none" },
       step: {
         label: "Step",
-        hint: "Of the value, e.g. of a slider",
+        hint: "Step size, e.g. of a slider",
         placeholder: "none",
       },
       integer: {
@@ -742,7 +742,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       description: {
         label: "Description",
-        hint: "What the parameter is, in a few words",
+        hint: "Short description",
         placeholder: "e.g. Radius of the disc",
       },
     },
@@ -758,7 +758,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       coordinates: {
         label: "Coordinates",
-        hint: "x, y, z; not a node of the meshes, e.g. a center moved off its face",
+        hint: "x, y, z. Independent of the mesh nodes, e.g. a center offset from its face",
         default: [0, 0, 0],
       },
     },
@@ -771,24 +771,24 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       coordinates: {
         label: "Reference point",
-        hint: "x, y, z: a point of the plane or of the axis; boundaries move the surface",
+        hint: "x, y, z of a point on the plane or axis. Boundaries on this point move the surface",
         default: [0, 0, 0],
       },
       shape: { label: "Shape" },
       "shape.normal": {
         label: "Normal",
-        hint: "Outward, towards the points that touch the plane",
+        hint: "Outward normal, towards the contacting points",
         default: [0, 0, 1],
       },
       "shape.radius": { label: "Radius", default: 1 },
       "shape.axis": {
         label: "Axis",
-        hint: "The direction of the axis",
+        hint: "Axis direction",
         default: [0, 0, 1],
       },
       "shape.inside": {
         label: "Inside",
-        hint: "The points are inside the cylinder (a tube), else outside (a roller)",
+        hint: "Points inside the cylinder (tube); otherwise outside (roller)",
       },
     },
     options: {
@@ -802,24 +802,24 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     prefix: "mpc",
     noun: "constraint",
     fields: {
-      points: { label: "Points", hint: "The connected points" },
+      points: { label: "Points", hint: "Connected points" },
       center: {
         label: "Center point",
-        hint: "A control point (or a point set of one point)",
+        hint: "Control point or single-point point set",
       },
       constrained: {
         label: "Connected",
-        hint: "Components that follow the center point; all with a rotation point",
+        hint: "Components that follow the center point. All components with a rotation point",
         default: ["x", "y", "z"],
       },
       multiplier: {
         label: "Multiplier",
-        hint: "Penalty of the relative displacements",
+        hint: "Penalty factor for relative displacements",
         placeholder: "1000",
       },
       rotation: {
         label: "Rotation point",
-        hint: "A control point whose values are the rotations in rad",
+        hint: "Control point whose values are rotations in rad",
         placeholder: "none (rotations locked)",
       },
     },
@@ -834,30 +834,30 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     prefix: "cartesian",
     noun: "Cartesian constraint",
     fields: {
-      points: { label: "Points", hint: "The held or moved points" },
+      points: { label: "Points", hint: "Held or moved points" },
       e1: {
         label: "e1",
-        hint: "The first direction, e.g. the normal of an inclined plane; any length",
+        hint: "First direction of any length, e.g. the normal of an inclined plane",
         default: [0, 0, 1],
       },
       e2: {
         label: "e2",
-        hint: "Orthogonal to e1, and e3 = e1 × e2. None in 2D: e1 turned by 90°",
+        hint: "Orthogonal to e1; e3 = e1 × e2. Not used in 2D (e1 rotated by 90°)",
         placeholder: "0, 1, 0",
       },
       constrained: {
         label: "Constrained",
-        hint: "Held or moved directions; the others are free, e.g. 1 on a plane normal to e1",
+        hint: "Held or moved directions; others are free. E.g. 1 for a plane normal to e1",
         default: ["1"],
       },
       value: {
         label: "Displacement",
-        hint: "In the constrained directions, 0 if empty: one value, or one per direction (1, 2, 3); a ramp of a step moves them",
+        hint: "One value or one per constrained direction (1, 2, 3). Empty means 0. Step ramps apply it",
         placeholder: "0",
       },
       multiplier: {
         label: "Multiplier",
-        hint: "Penalty per point and direction",
+        hint: "Penalty factor per point and direction",
         placeholder: "1000",
       },
     },
@@ -875,31 +875,31 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       points: {
         label: "Points",
-        hint: "The held or moved points, e.g. on a cylinder; none on the axis if held radially or around it",
+        hint: "Held or moved points, e.g. on a cylinder. Exclude points on the axis when held radially or circumferentially",
       },
       center: {
         label: "Center",
-        hint: "A point on the axis",
+        hint: "Point on the axis",
         placeholder: "0, 0, 0",
       },
       axis: {
         label: "Axis",
-        hint: "The direction of the axis; any length. In 2D, the axis is z",
+        hint: "Axis direction of any length. In 2D, the axis is z",
         placeholder: "0, 0, 1",
       },
       constrained: {
         label: "Constrained",
-        hint: "Held or moved directions; the others are free, e.g. r of a rigid sleeve",
+        hint: "Held or moved directions; others are free. E.g. r for a rigid sleeve",
         default: ["r"],
       },
       value: {
         label: "Displacement",
-        hint: "In the constrained directions, 0 if empty: one value, or one per direction (r, θ, z). Around the axis, the arc length on the radius R: the points turn by u / R. A ramp of a step moves them",
+        hint: "One value or one per constrained direction (r, θ, z). Empty means 0. For θ, the arc length at radius R (rotation u / R). Step ramps apply it",
         placeholder: "0",
       },
       multiplier: {
         label: "Multiplier",
-        hint: "Penalty per point and direction",
+        hint: "Penalty factor per point and direction",
         placeholder: "1000",
       },
     },
@@ -913,7 +913,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     initial: initialCylindrical,
     unavailable: (commands) =>
       analysisOf(commands) === "axisymmetric"
-        ? "An axisymmetric model has no direction around its axis: a boundary holds or moves its points radially (y) or axially (x)."
+        ? "Not available in axisymmetric models. Use a boundary to hold or move points radially (y) or axially (x)."
         : undefined,
   },
   // a contact with a rigid surface (#220) and a contact between bodies (#462): the
@@ -927,7 +927,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       points: {
         label: "Points",
-        hint: "A face set (its points) or a point set that may touch the surface",
+        hint: "Face set or point set that may touch the surface",
       },
       surface: { label: "Rigid surface" },
       friction: {
@@ -937,12 +937,12 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       multiplier: {
         label: "Multiplier",
-        hint: "Factor of the penalty, times the mean stiffness at the points",
+        hint: "Penalty factor, relative to the mean stiffness at the points",
         placeholder: "1",
       },
       elastic_slip: {
         label: "Elastic slip",
-        hint: "Allowable slip of sticking points, e.g. 1 % of a cell",
+        hint: "Allowed slip of sticking points, e.g. 1 % of a cell",
         placeholder: "none",
       },
     },
@@ -959,21 +959,21 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       section: {
         label: "Section",
-        hint: "Of the secondary surface: the softer and finer meshed one, e.g. the rubber",
+        hint: "Secondary surface: the softer, finer meshed body, e.g. the rubber",
       },
       primary: {
         label: "Primary section",
-        hint: "Of the primary surface; the same section if empty, so its bodies touch each other",
+        hint: "Primary surface. If empty, the bodies of the section contact each other",
         placeholder: "the same section",
       },
       points: {
         label: "Points",
-        hint: "Limit the faces of the section to those of a point set",
+        hint: "Limit the faces of the section to a point set",
         placeholder: "all faces on the outline",
       },
       points_primary: {
         label: "Primary points",
-        hint: "Limit the faces of the primary section to those of a point set",
+        hint: "Limit the faces of the primary section to a point set",
         placeholder: "all faces on the outline",
       },
       penalty: {
@@ -983,67 +983,67 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       penalty_scale: {
         label: "Penalty scale",
-        hint: "Factor of the estimated penalty: increase it to reduce the penetration, decrease it if the Newton-Raphson method does not converge",
+        hint: "Factor of the estimated penalty. Increase to reduce penetration, decrease if Newton-Raphson does not converge",
         placeholder: "10",
       },
       smoothing: {
         label: "Smoothing",
-        hint: "Length of the transition of the penalty; 0 turns it off",
+        hint: "Transition length of the penalty; 0 disables smoothing",
         placeholder: "1 % of a face",
       },
       two_pass: {
         label: "Two-pass",
-        hint: "Evaluate both surfaces as secondary ones, each with half of the contact: no bias of the choice, in twice the time",
+        hint: "Evaluate both surfaces as secondary, each with half the contact. Unbiased, but twice the time",
       },
       max_distance: {
         label: "Max. distance",
-        hint: "Largest penetration of the contact search in the last converged state, enlarged by the motion within a substep; smaller than the thickness of a body",
+        hint: "Maximum penetration of the contact search in the last converged state, plus the motion within a substep. Keep it below the body thickness",
         placeholder: "1 face",
       },
       candidates: {
         label: "Candidates",
-        hint: "Faces of the primary surface searched per point",
+        hint: "Primary faces searched per point",
         placeholder: "8",
       },
       tolerance: {
         label: "Tolerance",
-        hint: "Of the natural coordinates of a valid projection",
+        hint: "Tolerance of the natural coordinates of a valid projection",
         placeholder: "0.1",
       },
       facing: {
         label: "Facing",
-        hint: "Least opposition of the normals of faces that touch; -1 turns it off",
+        hint: "Minimum opposition of the normals of touching faces; -1 disables the check",
         placeholder: "0.1",
       },
       self_contact: {
         label: "Self-contact",
-        hint: "Faces of one body may touch each other, e.g. the walls of a tube squeezed flat",
+        hint: "Faces of one body may touch each other, e.g. the walls of a flattened tube",
       },
       geometric_stiffness: {
         label: "Geometric stiffness",
-        hint: "For the quadratic convergence of the Newton-Raphson method",
+        hint: "Required for quadratic convergence of Newton-Raphson",
       },
       // the friction (#463)
       friction: {
         label: "Friction",
-        hint: "Coulomb friction coefficient: a point sticks until its tangential traction reaches it times the contact pressure, then it slides",
+        hint: "Coulomb friction coefficient. A point slides once its tangential traction exceeds this value times the contact pressure",
         placeholder: "0, frictionless",
       },
       elastic_slip: {
         label: "Elastic slip",
-        hint: "Slip of a sticking point at which it starts to slide: decrease it to reduce the slip, increase it if the Newton-Raphson method does not converge",
+        hint: "Slip at which a sticking point starts to slide. Decrease to reduce slip, increase if Newton-Raphson does not converge",
         placeholder: "1 % of a face",
         needs: "friction",
       },
       penalty_tangential: {
         label: "Tangential penalty",
-        hint: "Tangential traction per unit slip, constant instead of the elastic slip",
+        hint: "Constant tangential traction per unit slip; replaces the elastic slip",
         placeholder: "by the elastic slip",
         needs: "friction",
       },
       symmetric: {
         label: "Symmetric",
-        hint: "The symmetric part of the stiffness of the friction, for minres and cg; it converges more slowly",
+        hint: "Use the symmetric part of the friction stiffness, for minres and cg. Converges more slowly",
         needs: "friction",
       },
     },
@@ -1057,11 +1057,11 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       points: {
         label: "Points",
-        hint: "A point set, a control point or a rigid surface",
+        hint: "Point set, control point or rigid surface",
       },
       force: {
         label: "Force",
-        hint: "fx, fy, fz at every point; a ramp of a step scales it",
+        hint: "fx, fy, fz per point, scaled by step ramps",
         default: [0, 0, 0],
       },
     },
@@ -1071,10 +1071,10 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     tab: "loads",
     prefix: "pressure",
     fields: {
-      faces: { label: "Faces", hint: "A face set" },
+      faces: { label: "Faces", hint: "Face set" },
       pressure: {
         label: "Pressure",
-        hint: "Per deformed area, positive onto the faces; a ramp of a step scales it",
+        hint: "Per deformed area, positive towards the faces, scaled by step ramps",
         default: 0,
       },
     },
@@ -1091,19 +1091,19 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // steps that switch boundaries on and off (#393)
       boundaries: {
         label: "Boundaries",
-        hint: "Boundaries, load cases and symmetry planes of the step; one that it does not have is off: its points are free",
+        hint: "Active boundaries, load cases and symmetry planes. Inactive ones release their points",
         placeholder: "all",
       },
       switched_on: {
         label: "Switched on",
-        hint: "The values of the boundaries that the step switches on (off in the step before it): the displacements of their points at the start of the step or of the job; a ramp adds to them",
+        hint: "Initial value of boundaries activated in this step: the displacement of their points at the start of the step or the job. Ramps add to it",
         placeholder: "step",
       },
       ramp: { label: "Ramp" },
       "ramp.num": { label: "Increments", default: 5 },
       "ramp.items": {
         label: "Ramped",
-        hint: "Boundaries, load cases or loads (a factor of the force), each from its start to its end value; a boundary may have one value per constrained component (x, y, z), e.g. 0.5, -0.1",
+        hint: "Boundaries, load cases or loads (as a force factor), each from start to end value. A boundary accepts one value per constrained component (x, y, z), e.g. 0.5, -0.1",
       },
       "ramp.items.target": { label: "Item", unique: true },
       "ramp.items.start": { label: "Start", placeholder: "0" },
@@ -1123,57 +1123,57 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       start: {
         label: "Start from",
-        hint: "An earlier job, whose end state this job takes: the displacements, the state variables of the materials and the values of the boundaries",
+        hint: "Continue from the end state of an earlier job: displacements, state variables and boundary values",
         placeholder: "undeformed model",
       },
       steps: { label: "Steps" },
       curve: {
         label: "Curve",
-        hint: "A boundary, load case or point load: its reaction force over its displacement",
+        hint: "Reaction force over displacement of a boundary, load case or point load",
         placeholder: "none",
       },
       tol: {
         label: "Tolerance",
-        hint: "Of the Newton iterations: residual forces relative to the reaction forces (or the forces of pressures and contacts), like commercial codes",
+        hint: "Newton tolerance: residual forces relative to the reaction forces (or the pressure and contact forces)",
         placeholder: "0.01",
       },
       maxiter: {
         label: "Max. iterations",
-        hint: "Newton iterations of a substep",
+        hint: "Newton iterations per substep",
         placeholder: "16",
       },
       solver: {
         label: "Linear solver",
-        hint: "Of the Newton iterations; without it, faer (felupe-faer)",
+        hint: "Solver of the linear systems. Default: faer (felupe-faer)",
       },
       "solver.type": { label: "Type", default: "superlu" },
       "solver.method": {
         label: "Method",
-        hint: "cg needs a positive definite matrix, minres a symmetric one",
+        hint: "cg requires a positive definite matrix, minres a symmetric one",
         default: "minres",
       },
       "solver.rtol": {
         label: "Rel. tolerance",
-        hint: "Of the iterative method, relative to the residual forces",
+        hint: "Relative to the residual forces",
         placeholder: "tolerance / 100",
       },
       "solver.maxiter": {
         label: "Max. iterations",
-        hint: "Of the iterative method",
+        hint: "Iterations of the iterative method",
         placeholder: "SciPy",
       },
       "solver.precision": {
         label: "Precision",
-        hint: "Single: the factorization in float32 needs half the memory; the results are those of double precision, with a few more iterations at tight tolerances",
+        hint: "Single precision (float32) halves the memory of the factorization. Results match double precision, with a few more iterations at tight tolerances",
         placeholder: "double",
       },
       cutback: {
         label: "Cutback",
-        hint: "Retries a substep that does not converge with smaller increments",
+        hint: "Retry a non-converged substep with smaller increments",
       },
       "cutback.factor": {
         label: "Factor",
-        hint: "Reduces the increment after a failed attempt",
+        hint: "Increment reduction after a failed attempt",
         placeholder: "0.5",
       },
       "cutback.max_cutbacks": {
@@ -1183,7 +1183,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       "cutback.growth": {
         label: "Growth",
-        hint: "Increases the increment after a converged one; 1 keeps it",
+        hint: "Increment growth after a converged substep; 1 keeps it constant",
         placeholder: "2",
       },
     },

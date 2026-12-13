@@ -21,7 +21,7 @@ export const inertiaSetting = (
 ): CameraSetting => ({
   id: "inertia",
   label: "Inertia",
-  hint: "After a drag the model goes on moving and slows down; off stops it with the pointer (the system setting for reduced motion turns it off as well)",
+  hint: "The model keeps rotating after a drag and slows down. Off when the system requests reduced motion",
   on,
   toggle,
 });

@@ -68,7 +68,7 @@ function AxisOptions({
   const factorError =
     factor.trim() !== "" &&
     !(Number.isFinite(Number(factor.trim())) && Number(factor.trim()) !== 0)
-      ? "A number other than zero."
+      ? "Enter a nonzero number."
       : undefined;
   const chooseFixed = (on: boolean) => {
     if (!on) {
@@ -87,7 +87,7 @@ function AxisOptions({
   const invalid =
     fixed && !fixedRange(axis)
       ? axis.scale === "log"
-        ? "On a log scale, the limits are positive and the minimum is less than the maximum."
+        ? "On a log scale, the limits must be positive and the minimum less than the maximum."
         : "The minimum must be less than the maximum."
       : undefined;
 
@@ -150,7 +150,7 @@ function AxisOptions({
           class={factorError ? "field-error" : "muted"}
         >
           {factorError ??
-            "Of the values, e.g. 2 for a half model by symmetry or 0.001 for kN."}
+            "Scales the values, e.g. 2 for a half model or 0.001 for kN."}
         </small>
       </div>
       {fixed && (
@@ -176,7 +176,7 @@ function AxisOptions({
             />
           </label>
           <small class={invalid ? "field-error" : "muted"}>
-            {invalid ?? "The curve is cut off outside."}
+            {invalid ?? "The curve is clipped outside this range."}
           </small>
         </div>
       )}
@@ -242,7 +242,7 @@ export function CurveSettings({ settings, onChange, names, current }: Props) {
         type="button"
         class="link-button"
         aria-label="Curve settings"
-        title="Scales, negated values, factors and ranges of the axes"
+        title="Scale, sign, factor and range of the axes"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-pressed={changed}

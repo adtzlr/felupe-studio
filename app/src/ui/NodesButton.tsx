@@ -28,7 +28,7 @@ export function NodesButton({
     <ToggleButton
       label="Nodes"
       icon="nodes"
-      title={withHint("Show the nodes of the meshes", "nodes")}
+      title={withHint("Show mesh nodes", "nodes")}
       pressed={pressed}
       onToggle={onToggle}
     />

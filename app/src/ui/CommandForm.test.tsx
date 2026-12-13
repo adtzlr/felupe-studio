@@ -143,7 +143,7 @@ describe("editing in the properties panel", () => {
     type("Color", "gray");
     expect(hex().getAttribute("aria-invalid")).toBe("true");
     expect(document.getElementById(`${hex().id}-error`)?.textContent).toBe(
-      "A color like #7f8c8d: # and six hexadecimal digits.",
+      "Enter a color as #rrggbb, e.g. #7f8c8d.",
     );
     type("Color", "#2B2D42");
     fireEvent.click(button("Apply"));
@@ -561,7 +561,7 @@ describe("the settings of a job (#133)", () => {
     expect(within(properties).queryByLabelText("Factor")).toBeNull();
     fireEvent.click(field("Cutback"));
     expect(properties.textContent).toContain(
-      "Retries a substep that does not converge with smaller increments",
+      "Retry a non-converged substep with smaller increments",
     );
     expect(field("Factor").placeholder).toBe("0.5");
     expect(field("Max. cutbacks").placeholder).toBe("10");
@@ -764,7 +764,7 @@ describe("sections without volume (#429)", () => {
         .parentElement!;
     expect(check("section_hard").className).toBe("check off");
     expect(check("section_hard").textContent).toBe(
-      "section_hardno volume (V = 0): off in every step",
+      "section_hardzero volume (V = 0), inactive in all steps",
     );
     expect(check("section_soft").className).toBe("check");
     // the choice of the step stays its own

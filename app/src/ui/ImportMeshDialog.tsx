@@ -68,7 +68,7 @@ function Summary({ info }: { info: MeshInfo }) {
             {info
               .unsupported!.map((u) => plural(u.cells, `${u.type} cell`))
               .join(", ")}{" "}
-            (FElupe has no region for them)
+            (not supported by FElupe)
           </dd>
         </>
       )}
@@ -115,8 +115,8 @@ function CellSetChoices({
             onChange={() => onMode({ mode: "tag", tag: tags[0].name })}
           />
           {construction
-            ? "Keep the cell tag for the body that a tool makes of it"
-            : "One per value of the cell tag"}
+            ? "Keep the cell tag for bodies created by mesh tools"
+            : "One per cell tag value"}
         </label>
       )}
       {mode.mode === "tag" && (
@@ -147,7 +147,7 @@ function CellSetChoices({
             checked={mode.mode === "all"}
             onChange={() => onMode({ mode: "all" })}
           />
-          One with all cells
+          One for all cells
         </label>
       )}
       <label class="check">
@@ -157,7 +157,7 @@ function CellSetChoices({
           checked={construction ? !tagged : mode.mode === "none"}
           onChange={() => onMode({ mode: "none" })}
         />
-        {construction ? "None" : "None, I create them later"}
+        {construction ? "None" : "None, create later"}
       </label>
     </fieldset>
   );
@@ -255,7 +255,7 @@ export function ImportMeshDialog({
         <div class="import-start">
           <FilePicker
             label="Drop a mesh file here"
-            hint="Any format meshio reads, e.g. VTK (.vtu, .vtk), Gmsh (.msh), Abaqus (.inp), XDMF, Medit, Exodus."
+            hint="All formats supported by meshio, e.g. VTK (.vtu, .vtk), Gmsh (.msh), Abaqus (.inp), XDMF, Medit, Exodus."
             onFiles={choose}
           />
           {unused.length > 0 && (
@@ -301,8 +301,8 @@ export function ImportMeshDialog({
           </div>
           {(!file || file.status.state === "reading") && (
             <p class="muted" role="status">
-              Reading the file with meshio … The first file waits until Python
-              is loaded.
+              Reading file with meshio… The first file is read once Python has
+              loaded.
             </p>
           )}
           {file?.status.state === "error" && (
@@ -354,7 +354,7 @@ export function ImportMeshDialog({
                   </small>
                 ) : (
                   <small id="import-scale-hint" class="muted">
-                    Multiplies the coordinates · size{" "}
+                    Coordinate factor. Size:{" "}
                     {valueWithUnit(scaled.join(" × "), unitOf("length", units))}
                   </small>
                 )}
@@ -391,8 +391,8 @@ export function ImportMeshDialog({
                       checked={!construction}
                       onChange={() => setConstruction(false)}
                     />
-                    Mesh of a 2D model: then set the analysis of the settings to
-                    plane strain or axisymmetric
+                    Mesh of a 2D model (set the analysis in the model settings
+                    to plane strain or axisymmetric)
                   </label>
                 </fieldset>
               )}
@@ -406,10 +406,10 @@ export function ImportMeshDialog({
               )}
               {asConstruction && (
                 <p class="muted" role="note">
-                  A construction mesh has no cell sets: the body that a tool
-                  makes of it has them, e.g. Revolve or Expand of the Mesh tab
+                  A construction mesh has no cell sets. Bodies created from it
+                  by mesh tools, e.g. Revolve or Expand, have them
                   {mode.mode === "tag"
-                    ? ", of the values of the cell tag that the tool keeps."
+                    ? ", based on the retained cell tag values."
                     : "."}
                 </p>
               )}

@@ -52,7 +52,7 @@ const KEYWORD_HINTS: Record<(typeof KEYWORDS)[number], string> = {
 
 export const HELP =
   'Type a command and a JSON object, e.g. material.add {"name": "soft", ' +
-  '"model": "NeoHooke", "parameters": {"mu": 1}}; a command alone opens its dialog. ' +
+  '"model": "NeoHooke", "parameters": {"mu": 1}}. A command alone opens its dialog. ' +
   "Also: delete <name>, select <name>, undo, redo. Tab completes.";
 
 const isType = (word: string): word is CommandType =>

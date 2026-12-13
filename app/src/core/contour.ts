@@ -81,17 +81,17 @@ export const OTHERS_MODES: readonly {
   {
     id: "contour",
     label: "Contour",
-    hint: "The values of the other sections outside of the range are drawn in an extra color.",
+    hint: "Values of other sections outside the range are drawn in a separate color.",
   },
   {
     id: "color",
     label: "One color",
-    hint: "The other sections are drawn without a contour, semi-transparent with Grayscale; the pointer still shows their values.",
+    hint: "Other sections are drawn semi-transparent without a contour (Grayscale). Values are still shown under the pointer.",
   },
   {
     id: "hidden",
     label: "Hidden",
-    hint: "The other sections are not drawn, also not undeformed.",
+    hint: "Other sections are not drawn, including their undeformed shape.",
   },
 ];
 
@@ -104,22 +104,22 @@ export const VALUES_METHODS: readonly {
   {
     id: "cells",
     label: "Cells",
-    hint: "The mean of the quadrature points of every cell, constant in the cell.",
+    hint: "Mean of the quadrature points, constant per cell.",
   },
   {
     id: "mean",
     label: "Points: means of the cells",
-    hint: "The means of the cells at a point, averaged (of the tensors; the principal values and von Mises at the point).",
+    hint: "Cell means averaged at the points. Principal values and von Mises stress are evaluated at the points.",
   },
   {
     id: "project",
     label: "Points: projected",
-    hint: "The tensors of the quadrature points projected to the points (L2 projection, fem.project), then the principal values and von Mises at the point: closer to the peaks, e.g. at a notch.",
+    hint: "Quadrature point tensors projected to the points (L2 projection, fem.project). Better resolves peaks, e.g. at a notch.",
   },
   {
     id: "topoints",
     label: "Points: shifted",
-    hint: "The values of the quadrature points shifted to the points (fem.topoints), averaged: for cells whose quadrature points are at their points, e.g. hexahedrons and quads.",
+    hint: "Quadrature point values shifted to the points and averaged (fem.topoints). For cells with quadrature points at their nodes, e.g. hexahedrons and quads.",
   },
 ];
 

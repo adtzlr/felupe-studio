@@ -123,7 +123,7 @@ describe("the axes of the curve card (#197)", () => {
     expect(ticks("x")).toEqual(["0.1", "1", "10"]);
     expect(ticks("y")).toEqual(["0.1", "1", "10", "100"]);
     // the zero of the first substep is left out
-    expect(card().textContent).toContain("zeros are left out");
+    expect(card().textContent).toContain("zeros are omitted");
     // a fixed range starts with the shown one
     fireEvent.click(within(vertical).getByLabelText("Fixed range"));
     const min = within(vertical).getByLabelText("Min") as HTMLInputElement;
@@ -134,7 +134,7 @@ describe("the axes of the curve card (#197)", () => {
     expect(ticks("y")).toEqual(["1", "10"]);
     // a log scale needs positive limits
     fireEvent.input(min, { target: { value: "0" } });
-    expect(within(vertical).getByText(/limits are positive/)).toBeTruthy();
+    expect(within(vertical).getByText(/limits must be positive/)).toBeTruthy();
     expect(ticks("y")).toEqual(["0.1", "1", "10", "100"]);
     // the table has the negated values
     fireEvent.keyDown(document, { key: "Escape" });
@@ -178,9 +178,7 @@ describe("the axes of the curve card (#197)", () => {
     expect(ticks("y").at(-1)).toBe("100");
     // a factor of zero or a text is an error of the field, the factor stays
     fireEvent.input(factor, { target: { value: "0" } });
-    expect(
-      within(vertical).getByText("A number other than zero."),
-    ).toBeTruthy();
+    expect(within(vertical).getByText("Enter a nonzero number.")).toBeTruthy();
     expect(labels()).toEqual(["Displacement uz", "2 × Force −Fz"]);
     fireEvent.input(factor, { target: { value: "2" } });
     // a fixed range is of the scaled values, and off it keeps the factor
@@ -383,7 +381,7 @@ describe("the copy of the curve to the clipboard (#500)", () => {
     expect(saved.mock.calls[0][1].replaceAll(",", "\t")).toBe(text);
     // the symbol shows that it was copied
     await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("Copied the curve"),
+      expect(screen.getByRole("status").textContent).toBe("Curve copied"),
     );
   });
 
@@ -437,12 +435,10 @@ describe("the copy of the curve to the clipboard (#500)", () => {
     fireEvent.click(button);
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toBe(
-        "The clipboard is not available here",
+        "Clipboard not available",
       ),
     );
-    expect(button.getAttribute("title")).toBe(
-      "The clipboard is not available here",
-    );
+    expect(button.getAttribute("title")).toBe("Clipboard not available");
   });
 });
 

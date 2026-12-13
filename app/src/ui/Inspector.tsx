@@ -122,8 +122,8 @@ export function Inspector({
         aria-label="Full height"
         title={
           full
-            ? "Half the height, so that the view shows above (or drag)"
-            : "Full height of the properties (or drag)"
+            ? "Half height, to show the view above (or drag)"
+            : "Full height (or drag)"
         }
         {...handle}
       />
@@ -133,7 +133,7 @@ export function Inspector({
           type="button"
           class="icon-button"
           aria-label="Close the properties"
-          title="Close the properties (a click on an object opens them again)"
+          title="Close the properties. Click an object to open them again"
           onClick={onClose}
         >
           ×

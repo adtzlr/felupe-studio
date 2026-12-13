@@ -75,7 +75,7 @@ export function useReport({
               pictures: taken.pictures,
               ...(taken.taken < taken.total
                 ? {
-                    note: `The pictures were stopped after ${taken.taken} of ${taken.total}.`,
+                    note: `Picture capture was stopped after ${taken.taken} of ${taken.total}.`,
                   }
                 : {}),
             }

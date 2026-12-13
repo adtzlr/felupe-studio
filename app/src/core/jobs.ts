@@ -307,9 +307,9 @@ export function solveBlocker({
   runtime: "loading" | "ready" | "error";
 }): string | undefined {
   if (!commands.some((c) => c.command === "job.add"))
-    return "Add a job to the model first (Steps & Job).";
-  if (issues) return "Fix the issues of the model first.";
-  if (notes) return "Load the files of the model first, and fix their errors.";
+    return "Add a job first (Steps & Job).";
+  if (issues) return "Resolve the model issues first.";
+  if (notes) return "Load the model files first and resolve their errors.";
   if (runtime === "loading") return "Python is still loading.";
   if (runtime === "error") return "Python could not be loaded.";
   return undefined;
@@ -444,7 +444,7 @@ export class JobRunner {
    * of a file of other content; the results stay then. Not while the jobs run.
    */
   async importResults(name: string, data: ArrayBuffer): Promise<void> {
-    if (this.running) throw new Error("Wait until the jobs have run.");
+    if (this.running) throw new Error("Wait until the jobs have finished.");
     const file = await this.client
       .importResults(name, data)
       .catch((error: Error) => {

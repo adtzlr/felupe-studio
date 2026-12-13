@@ -141,14 +141,14 @@ def test_a_sample_solved_with_the_local_python(url, page):
     # the token is kept for the tab, not in the address
     assert "token" not in page.url
     assert not page.evaluate("navigator.serviceWorker.controller")
-    assert "Python runs on this computer" in page.inner_text(".welcome")
+    assert "Python runs locally" in page.inner_text(".welcome")
 
     card = page.locator(".sample-card").filter(
         has_text="Elastic-plastic plate with a hole"
     )
     card.get_by_role("button", name="Open").click()
     dialog = page.get_by_role("dialog")
-    assert "on this computer with your rights" in dialog.inner_text()
+    assert "on this computer with your user permissions" in dialog.inner_text()
     dialog.get_by_role("button", name="Open", exact=True).click()
     page.get_by_text("14 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
@@ -405,7 +405,7 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
 
     page.get_by_role("button", name="Solve a job", exact=True).click()
     menu = page.get_by_role("menu", name="Solve a job")
-    assert "With cycle, which it starts from" in menu.inner_text()
+    assert "Also solves cycle" in menu.inner_text()
     menu.get_by_role("menuitem", name=re.compile("^Solve twist")).click()
     panel = page.get_by_role("region", name="Job")
     panel.get_by_text("Solving cycle (start of twist)").wait_for(timeout=60_000)
@@ -431,7 +431,7 @@ def test_one_job_solved_with_the_jobs_that_it_starts_from(url, page):
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
     text = panel.inner_text()
     assert "twist:" in text and "cycle:" not in text, text
-    assert "From the kept end of cycle, which did not run again." in text, text
+    assert "Continued from the kept end of cycle (not solved again)." in text, text
     assert page.errors == []
 
 
@@ -496,7 +496,7 @@ def test_the_report_of_the_jobs(url, page):
     assert "cycle · turn: Mx over φx" not in html
     assert html.count('<figure class="chart">') >= 8
     # the pictures so far: of the model, then of the first step of the cycle
-    taken = int(re.search(r"The pictures were stopped after (\d+) of 100\.", html)[1])
+    taken = int(re.search(r"Picture capture was stopped after (\d+) of 100\.", html)[1])
     assert 6 <= taken < 100
     assert html.count('<figure class="picture">') == taken
     assert "<figcaption>Model · 3D</figcaption>" in html
@@ -763,7 +763,7 @@ def test_downloads_where_the_browser_refuses_the_save_dialog(url, tmp_path):
         assert download.value.suggested_filename == "glued-plate.felupe.zip"
         assert Path(download.value.path()).read_bytes().startswith(b"PK")
         note = page.get_by_role("status", name="Note")
-        assert "so they are downloaded" in note.inner_text()
+        assert "so files are downloaded" in note.inner_text()
         assert "site setting File editing" in note.inner_text()
         assert page.get_by_role("alert").count() == 0
         # the next save and an export download without the dialog
@@ -1747,7 +1747,7 @@ def test_a_cut_of_the_model(url, page):
     ]
     # by x at the middle of the bushing, through its rubber and its sleeves
     cut.select_option("x")
-    field = page.get_by_role("spinbutton", name="Coordinate of the cut, x")
+    field = page.get_by_role("spinbutton", name="Cut coordinate x")
     assert field.input_value() == "0"
     half = changed(whole)
     page.get_by_role("button", name="Hide x >").click()
@@ -1778,10 +1778,7 @@ def test_a_cut_of_the_results(url, page):
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     # the cut of the Model workspace, by z at the middle: through the axis x
     page.get_by_role("combobox", name="Cut").select_option("z")
-    assert (
-        page.get_by_role("spinbutton", name="Coordinate of the cut, z").input_value()
-        == "0"
-    )
+    assert page.get_by_role("spinbutton", name="Cut coordinate z").input_value() == "0"
 
     page.get_by_role("button", name="Solve", exact=True).click()
     shown = page.get_by_role("button", name="Show results")
@@ -1802,7 +1799,7 @@ def test_a_cut_of_the_results(url, page):
     set_pressed(page.get_by_role("button", name="Undeformed", exact=True), False)
     # onto the cut face: the xy-plane, seen from the hidden half
     view.get_by_role("button", name="Views").click()
-    page.get_by_role("menuitem", name="View onto the xy-plane").click()
+    page.get_by_role("menuitem", name="View of the xy-plane").click()
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
 
     def picture():
@@ -2090,14 +2087,14 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     properties.get_by_text("NameError: name 'nu' is not defined").first.wait_for(
         timeout=60_000
     )
-    properties.get_by_text("Traceback of the script").click()
+    properties.get_by_text("Script traceback").click()
     assert "line 3, in <module>" in properties.locator(".traceback pre").inner_text()
 
     page.get_by_test_id("mesh-file").set_input_files(str(template))
     properties.get_by_text("umat: NeoHooke · no state variables").wait_for(
         timeout=60_000
     )
-    assert properties.get_by_text("Traceback of the script").count() == 0
+    assert properties.get_by_text("Script traceback").count() == 0
 
     for text in [
         'section.add {"name": "body", "cellset": "cells", "material": "rubber", '

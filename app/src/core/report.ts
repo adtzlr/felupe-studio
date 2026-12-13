@@ -476,7 +476,7 @@ function jobSection(input: ReportInput, name: string): string {
     `<section class="job"><h2>Job ${escapeHtml(name)}</h2>` +
     summary +
     (charts
-      ? `<h3>Curves</h3><p class="note">Components without a displacement and a force are left out.</p><div class="charts">${charts}</div>`
+      ? `<h3>Curves</h3><p class="note">Components without displacement and force are omitted.</p><div class="charts">${charts}</div>`
       : "") +
     figures(input.pictures?.[name] ?? []) +
     `</section>`
@@ -542,7 +542,7 @@ export function reportHtml(input: ReportInput): string {
     .filter((c) => c.command === "job.add")
     .map((c) => c.name);
   const changed = changedSinceRun(input)
-    ? `<p class="note">The results are of a run of an earlier state of the model.</p>`
+    ? `<p class="note">The results belong to an earlier state of the model.</p>`
     : "";
   const title = `Report of ${input.title}`;
   return (

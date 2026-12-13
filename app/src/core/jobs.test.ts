@@ -101,7 +101,7 @@ describe("solve", () => {
     expect(solveBlocker(base)).toBeUndefined();
     expect(solveBlocker({ ...base, commands: [] })).toContain("Add a job");
     expect(solveBlocker({ ...base, issues: 2 })).toContain("issues");
-    expect(solveBlocker({ ...base, notes: 1 })).toContain("files of the model");
+    expect(solveBlocker({ ...base, notes: 1 })).toContain("model files");
     expect(solveBlocker({ ...base, runtime: "loading" })).toContain("loading");
     expect(solveBlocker({ ...base, runtime: "error" })).toContain(
       "could not be loaded",
@@ -231,7 +231,7 @@ describe("solve", () => {
     let solved = runner.solve(commands, "{}");
     await expect(
       runner.importResults("bar-job_1.xdmf", new ArrayBuffer(8)),
-    ).rejects.toThrow("Wait until the jobs have run.");
+    ).rejects.toThrow("Wait until the jobs have finished.");
     expect(client.importResults).not.toHaveBeenCalled();
     settle().resolve({ job_1: { substeps: 5, time: 0.1 } });
     await solved;

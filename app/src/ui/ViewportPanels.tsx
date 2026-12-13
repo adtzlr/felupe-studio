@@ -101,7 +101,7 @@ export function ViewToolbar({
       <span class="toolbar-separator" aria-hidden="true" />
       <select
         aria-label="Color by"
-        title="Color the cells by mesh, cell set or section"
+        title="Color cells by mesh, cell set or section"
         value={colorBy}
         onChange={(event) => onColorBy(event.currentTarget.value as ColorBy)}
       >
@@ -166,8 +166,8 @@ export function PickTip({
     <div class="pick-panel tip" role="note" aria-label="Tip">
       <span class="muted">
         {nodesShown
-          ? `${capital(tap)} a node to pick it, ${more} for more.`
-          : `${capital(tap)} faces to pick their surfaces for a point set or a face set, again to exclude them and a third time to deselect them. ${capital(more)} single faces.`}
+          ? `${capital(tap)} a node to pick it. ${capital(more)} to add more.`
+          : `${capital(tap)} a face to pick its surface for a point set or face set. ${capital(tap)} again to exclude it, a third time to deselect it. ${capital(more)} to pick single faces.`}
       </span>
       {close("Dismiss the tip", onDismiss)}
     </div>
@@ -179,9 +179,8 @@ export function ProbeTip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div class="pick-panel tip" role="note" aria-label="Tip">
       <span class="muted">
-        Long-press the model to read the value under your finger; move the
-        finger to follow it. A tap on a marker of the minimum or the maximum
-        selects it.
+        Long-press the model to read the value under your finger, and move the
+        finger to follow it. Tap a minimum or maximum marker to select it.
       </span>
       {close("Dismiss the tip", onDismiss)}
     </div>
@@ -240,7 +239,7 @@ export function PickedFacePanel({ picking, model, create, more }: PickedProps) {
             <button
               type="button"
               class="button"
-              title={`The ${planeFaces.count} faces of ${planeFaces.section} on the plane`}
+              title={`${planeFaces.count} faces of ${planeFaces.section} on this plane`}
               onClick={created(() =>
                 create.faceSet!({
                   name: faceSetName(
@@ -271,7 +270,7 @@ export function PickedFacePanel({ picking, model, create, more }: PickedProps) {
       ) : (
         <span class="muted">
           This face is not normal to x, y or z. Point sets and face sets select
-          planes normal to an axis; {more} picks faces.
+          planes normal to an axis. Use {more} to pick faces.
         </span>
       )}
       {close("Clear the picked face", picking.clearPicked)}
@@ -378,8 +377,8 @@ function surfaceFaceSet(
 /** Why a face set cannot be made of the picked faces, if so. */
 function faceSetBlocker(sections: number): string | undefined {
   if (sections > 1)
-    return `A face set has faces of one section; the picked faces belong to ${sections} sections`;
-  return sections === 0 ? "No faces are picked" : undefined;
+    return `A face set belongs to one section. The picked faces belong to ${sections} sections`;
+  return sections === 0 ? "No faces picked" : undefined;
 }
 
 /** The picked surfaces (#189, #195), their feature angle and what they create. */
@@ -410,7 +409,7 @@ export function PickedFacesPanel({
       </span>
       <label
         class="pick-angle"
-        title="The largest angle between the normals of neighbouring faces of a picked surface"
+        title="Maximum angle between the normals of neighboring faces of a picked surface"
       >
         Angle{" "}
         <select
@@ -433,9 +432,7 @@ export function PickedFacesPanel({
           class="button primary"
           disabled={!points}
           title={
-            points
-              ? undefined
-              : "The picked faces have no points that are not excluded"
+            points ? undefined : "All points of the picked faces are excluded"
           }
           onClick={created(() =>
             create.pointSet!(surfacePointSet(surface, model)),
@@ -516,7 +513,7 @@ export function PickedNodesPanel({
         ) : (
           <strong>{pickedNodes.length} nodes</strong>
         )}{" "}
-        <span class="muted">· {more} for more</span>
+        <span class="muted">· {more} to add more</span>
       </span>
       <button type="button" class="button" onClick={picking.copyNodes}>
         {picking.copied ? "Copied" : "Copy"}
@@ -585,7 +582,7 @@ export function FailedCuts({
     <>
       {failed.map(({ names, error }) => (
         <p key={error} class="viewport-status warning" role="status">
-          {names.join(", ")}: the cut failed with {error}
+          {names.join(", ")}: cut failed ({error})
         </p>
       ))}
     </>
@@ -617,10 +614,10 @@ export function WarningsOf({
   return (
     <>
       {missing.length > 0 && warn(`${selected}: no node at ${listed(missing)}`)}
-      {selectsNone && warn(`${selected}: no node of the meshes is selected`)}
+      {selectsNone && warn(`${selected}: selects no mesh nodes`)}
       {emptySymmetry.length > 0 &&
         warn(
-          `${selected}: no node of the meshes on the ${
+          `${selected}: no mesh nodes on the ${
             emptySymmetry.length > 1 ? "planes" : "plane"
           } ${emptySymmetry.join(", ")}`,
         )}
@@ -633,16 +630,14 @@ export function WarningsOf({
               (o) =>
                 `${o.points} ${o.points === 1 ? "point is" : "points are"} also in ${o.boundary} (${o.components.join(", ")})`,
             )
-            .join("; ")}: over-constrained.`,
+            .join("; ")}. Over-constrained.`,
         )}
       {onAxis > 0 &&
         warn(
-          `${selected}: ${onAxis} ${onAxis === 1 ? "point is" : "points are"} on the axis, which FElupe cannot hold radially or around it: constrain them along the axis only, or choose points off the axis.`,
+          `${selected}: ${onAxis} ${onAxis === 1 ? "point is" : "points are"} on the axis and cannot be held radially or circumferentially. Constrain them axially only, or choose points off the axis.`,
         )}
       {atNode &&
-        warn(
-          `${selected} is at a node of the meshes: the script merges it with the node.`,
-        )}
+        warn(`${selected} coincides with a mesh node and is merged with it.`)}
     </>
   );
 }

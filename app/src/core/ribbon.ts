@@ -147,7 +147,7 @@ export function unavailable(
     context.commands.some((c) => c.command === type)
   ) {
     const label = KIND_LABELS[KINDS[type]].toLowerCase();
-    return `The model has ${article(label)} ${label} setting already; edit it in the browser.`;
+    return `The model already has ${article(label)} ${label} setting. Edit it in the browser.`;
   }
   const missing = new Set<Kind>();
   for (const spec of fieldSpecs(type, initialDraft(type, context))) {

@@ -20,7 +20,7 @@ export const perspectiveSetting = (
 ): CameraSetting => ({
   id: "perspective",
   label: "Perspective",
-  hint: "A perspective camera; off is the parallel projection (a flat model is always parallel)",
+  hint: "Perspective projection. Off: parallel projection (always used for flat models)",
   on,
   toggle,
 });

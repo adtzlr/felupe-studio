@@ -80,12 +80,12 @@ describe("the turntable of a view (#585)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Watch" }));
     expect(turnButton().getAttribute("aria-pressed")).toBe("false");
     expect(turnButton().getAttribute("title")).toBe(
-      "Turn the model slowly about the vertical of the view (T)",
+      "Rotate the model slowly about the vertical axis of the view (T)",
     );
     fireEvent.click(turnButton());
     expect(viewer.turn).toHaveBeenCalledWith("up");
     expect(turnButton().getAttribute("aria-pressed")).toBe("true");
-    expect(turnButton().getAttribute("title")).toBe("Stop turning (T)");
+    expect(turnButton().getAttribute("title")).toBe("Stop rotation (T)");
     fireEvent.click(turnButton());
     expect(viewer.stopTurn).toHaveBeenCalledOnce();
     expect(turnButton().getAttribute("aria-pressed")).toBe("false");
@@ -132,17 +132,14 @@ describe("the turntable of a view (#585)", () => {
     render(<View viewer={viewer} />);
     fireEvent.click(screen.getByRole("button", { name: "Camera" }));
     const items = screen.getAllByRole("menuitemradio");
-    expect(items.map((i) => i.textContent?.split("The")[0])).toEqual([
-      "View up",
-      "x axis",
-      "y axis",
-      "z axis",
-    ]);
+    expect(
+      items.map((i) => i.querySelector(".menu-label")?.textContent),
+    ).toEqual(["View up", "x axis", "y axis", "z axis"]);
     expect(items[0].getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^z axis/ }));
     expect(localStorage.getItem(storageKey("turn-axis"))).toBe("z");
     expect(turnButton().getAttribute("title")).toBe(
-      "Turn the model slowly about the z axis (T)",
+      "Rotate the model slowly about the z axis (T)",
     );
     fireEvent.click(turnButton());
     expect(viewer.turn).toHaveBeenCalledWith("z");

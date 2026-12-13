@@ -85,8 +85,8 @@ describe("roundoffNote", () => {
   it("warns from 1e-2 on, e.g. steel bonded to rubber", () => {
     expect(roundoffNote(0.4267)).toEqual({
       text:
-        "Single precision: the round-off of the forces may be 43 % of the " +
-        "reaction forces. Check the results in double precision (Model settings).",
+        "Single precision: round-off of up to 43 % of the reaction forces. " +
+        "Verify the results in double precision (Model settings).",
       warning: true,
     });
   });

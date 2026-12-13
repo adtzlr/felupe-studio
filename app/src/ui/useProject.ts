@@ -234,7 +234,7 @@ export function useProject(options: Options) {
     await files.addFiles(meshes);
     if (ignored.length) {
       setError({
-        title: `Files of ${name} that the project does not use were not opened:`,
+        title: `Files not used by ${name} were not opened:`,
         lines: ignored,
         info: true,
       });
@@ -409,7 +409,7 @@ export function useProject(options: Options) {
     if (!done) return;
     if (missing.length) {
       setError({
-        title: `${done.name} was saved without the mesh files that are not loaded:`,
+        title: `${done.name} was saved without these mesh files, which are not loaded:`,
         lines: missing,
         info: true,
       });

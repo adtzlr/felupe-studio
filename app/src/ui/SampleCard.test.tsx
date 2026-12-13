@@ -48,7 +48,7 @@ describe("the card of a sample (#531)", () => {
         <SampleCard sample={other} opening="plate" onOpen={() => {}} />
       </ul>,
     );
-    expect(screen.getByRole("status").textContent).toBe("Opening …");
+    expect(screen.getByRole("status").textContent).toBe("Opening…");
     for (const button of screen.getAllByRole("button"))
       expect((button as HTMLButtonElement).disabled).toBe(true);
     const [opening, waiting] = document.querySelectorAll(".sample-card");

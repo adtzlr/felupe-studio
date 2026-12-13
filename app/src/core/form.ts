@@ -1240,7 +1240,7 @@ export { isColor };
 const colorError: FieldError<"color"> = (_, __, value) =>
   isMissing(value) || isColor(value)
     ? undefined
-    : "A color like #7f8c8d: # and six hexadecimal digits.";
+    : "Enter a color as #rrggbb, e.g. #7f8c8d.";
 
 const numberFieldError: FieldError<"number"> = (
   spec,

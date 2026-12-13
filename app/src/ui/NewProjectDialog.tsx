@@ -22,9 +22,9 @@ export function NewProjectDialog({
   return (
     <Dialog title={action} onClose={onClose}>
       <p>
-        {fileName} has changes that are not saved as a file.{" "}
-        {opening ? `Opening ${opening}` : "A new project"} discards them, also
-        in this browser.
+        {fileName} has unsaved changes.{" "}
+        {opening ? `Opening ${opening}` : "A new project"} discards them,
+        including the copy in this browser.
       </p>
       <div class="actions">
         <button type="button" class="button" onClick={onClose}>
