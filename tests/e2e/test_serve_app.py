@@ -141,14 +141,14 @@ def test_a_sample_solved_with_the_local_python(url, page):
     # the token is kept for the tab, not in the address
     assert "token" not in page.url
     assert not page.evaluate("navigator.serviceWorker.controller")
-    assert "Python runs on this computer" in page.inner_text(".welcome")
+    assert "Python runs locally" in page.inner_text(".welcome")
 
     card = page.locator(".sample-card").filter(
         has_text="Elastic-plastic plate with a hole"
     )
     card.get_by_role("button", name="Open").click()
     dialog = page.get_by_role("dialog")
-    assert "on this computer with your rights" in dialog.inner_text()
+    assert "on this computer with your user permissions" in dialog.inner_text()
     dialog.get_by_role("button", name="Open", exact=True).click()
     page.get_by_text("14 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
@@ -496,7 +496,7 @@ def test_the_report_of_the_jobs(url, page):
     assert "cycle · turn: Mx over φx" not in html
     assert html.count('<figure class="chart">') >= 8
     # the pictures so far: of the model, then of the first step of the cycle
-    taken = int(re.search(r"The pictures were stopped after (\d+) of 100\.", html)[1])
+    taken = int(re.search(r"Picture capture was stopped after (\d+) of 100\.", html)[1])
     assert 6 <= taken < 100
     assert html.count('<figure class="picture">') == taken
     assert "<figcaption>Model · 3D</figcaption>" in html
@@ -763,7 +763,7 @@ def test_downloads_where_the_browser_refuses_the_save_dialog(url, tmp_path):
         assert download.value.suggested_filename == "glued-plate.felupe.zip"
         assert Path(download.value.path()).read_bytes().startswith(b"PK")
         note = page.get_by_role("status", name="Note")
-        assert "so they are downloaded" in note.inner_text()
+        assert "so files are downloaded" in note.inner_text()
         assert "site setting File editing" in note.inner_text()
         assert page.get_by_role("alert").count() == 0
         # the next save and an export download without the dialog
