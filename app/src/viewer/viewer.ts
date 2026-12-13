@@ -209,14 +209,26 @@ export interface Shown {
   method?: string;
 }
 
-/** A picture of a viewer from a preset direction of the camera (#631). */
+/**
+ * A picture of a viewer from a preset direction of the camera (#631). The views
+ * onto the planes XY, XZ and YZ are drawn without perspective, with the parallel
+ * projection, whatever the choice of *Perspective* (#640); the 3D view keeps it.
+ * Afterwards the camera has the projection of the choice again.
+ */
 export async function pictureFrom(
   viewer: Viewer | null,
   view: CameraView,
 ): Promise<Picture | undefined> {
   if (!viewer) return undefined;
-  viewer.setView(view);
-  return viewer.snapshotParts();
+  const perspective = viewer.hasPerspective();
+  const parallel = view !== "iso";
+  if (parallel) viewer.setPerspective(false);
+  try {
+    viewer.setView(view);
+    return await viewer.snapshotParts();
+  } finally {
+    if (parallel) viewer.setPerspective(perspective);
+  }
 }
 
 /** A PNG of a view and the boxes of its overlays (#631). */
@@ -734,6 +746,11 @@ export class Viewer {
    */
   setInertia(on: boolean): void {
     this.inertia.setEnabled(on);
+  }
+
+  /** Whether the camera is a perspective camera by the choice (#497, #640). */
+  hasPerspective(): boolean {
+    return this.perspective;
   }
 
   /**
