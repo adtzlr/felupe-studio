@@ -4,7 +4,7 @@ import type { Scene, ViewerHandle } from "../vendor/felupe-viewer/viewer.js";
 import { contourLook, DEFAULT_CONTOUR } from "../core/contour";
 import type { MeshSurface, ResultScene } from "../worker/protocol";
 import { VIEW_COLORS } from "./palette";
-import { type CreateViewer, LONG_PRESS, Viewer } from "./viewer";
+import { type CreateViewer, LONG_PRESS, pictureFrom, Viewer } from "./viewer";
 
 const surface: MeshSurface = {
   positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
@@ -135,6 +135,38 @@ describe("Viewer", () => {
     expect(handle.camera.parallel).toBe(true);
     viewer.setPerspective(false);
     viewer.setPerspective(true);
+    expect(handle.camera.parallel).toBe(true);
+  });
+
+  it("takes the pictures onto the planes without perspective (#640)", async () => {
+    const { handle, create } = fake();
+    // like the vendored viewer: every scene and every view resets the projection
+    const reset = () => void (handle.camera.parallel = false);
+    handle.update.mockImplementation(reset);
+    handle.setView.mockImplementation(reset);
+    const viewer = new Viewer(document.createElement("div"), create);
+    viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
+    await tick();
+    // the projection of the camera when the picture is taken
+    const drawn: boolean[] = [];
+    vi.spyOn(viewer, "snapshotParts").mockImplementation(async () => {
+      drawn.push(handle.camera.parallel);
+      return { png: new Blob(), overlays: [] };
+    });
+    for (const view of ["xy", "xz", "yz", "iso"] as const)
+      await pictureFrom(viewer, view);
+    expect(drawn).toEqual([true, true, true, false]);
+    // afterwards with the perspective of the choice
+    expect(viewer.hasPerspective()).toBe(true);
+    await pictureFrom(viewer, "xz");
+    expect(handle.camera.parallel).toBe(false);
+
+    // with the perspective off, all are parallel and it stays off
+    viewer.setPerspective(false);
+    drawn.length = 0;
+    for (const view of ["xy", "iso"] as const) await pictureFrom(viewer, view);
+    expect(drawn).toEqual([true, true]);
+    expect(viewer.hasPerspective()).toBe(false);
     expect(handle.camera.parallel).toBe(true);
   });
 
