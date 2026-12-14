@@ -3,7 +3,18 @@
 // of project folders (`felupe_studio.mcp`). A change is an undo step of the open
 // model and answers with the issues of the app; an error is an Error whose message
 // the agent gets.
-import type { Command } from "../core/commands";
+import type { Command, MaterialAdd, MeasurementImport } from "../core/commands";
+import {
+  curvesMaterial,
+  hasCurves,
+  stretchRanges,
+} from "../core/materialcurves";
+import { defaultFitted, fitParameters, withValues } from "../core/materialfit";
+import {
+  measuredPoints,
+  measurementRun,
+  measurementsOf,
+} from "../core/measurements";
 import type { JobRun, JobRunner } from "../core/jobs";
 import {
   isScript,
@@ -91,6 +102,17 @@ const string = (args: Record<string, unknown>, key: string): string => {
 const optional = <T>(args: Record<string, unknown>, key: string) =>
   args[key] === undefined || args[key] === null ? undefined : (args[key] as T);
 
+/**
+ * The message of a ValueError of Python without its traceback, like a ToolError
+ * of the MCP server, e.g. that no parameter is fitted.
+ */
+export function valueError(message: string): string {
+  const last = message.trim().split("\n").at(-1) ?? message;
+  return last.startsWith("ValueError: ")
+    ? last.slice("ValueError: ".length)
+    : message;
+}
+
 /** A blob as base64, e.g. a picture for the agent. */
 async function base64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -142,6 +164,59 @@ export function agentTools(host: AgentHost): Handler {
     if (!host.client) throw new Error("Python is not loaded.");
     return host.client;
   };
+
+  /** A hyperelastic material of the model with curves, like the MCP server. */
+  const material = (name: string): MaterialAdd => {
+    const command = find(name);
+    if (command.command !== "material.add")
+      throw new Error(`'${name}' is not a material.add.`);
+    if (!hasCurves(command))
+      throw new Error(
+        `'${name}' has no force-stretch curves: only a hyperelastic model of the ` +
+          "registry has them.",
+      );
+    return command;
+  };
+
+  /** The material with the values of its expressions (#242). */
+  const resolvedMaterial = (name: string) => {
+    const resolved = curvesMaterial(name, store.commands);
+    if (!resolved)
+      throw new Error(
+        `An expression of '${name}' has a problem: ${store.issues
+          .filter((i) => i.name === name)
+          .map((i) => i.message)
+          .join(" ")}`.trim(),
+      );
+    return resolved as unknown as Record<string, unknown>;
+  };
+
+  /** The measurements of names, by default all of the model, with their files. */
+  const measurementsNamed = (names?: readonly string[]) =>
+    (names ?? measurementsOf(store.commands).map((m) => m.name)).map((name) => {
+      const command = find(name);
+      if (command.command !== "measurement.import")
+        throw new Error(`'${name}' is not a measurement.import.`);
+      const status = files.get(command.file)?.status;
+      if (!status)
+        throw new Error(
+          `No file '${command.file}' of the measurement '${name}' in the files ` +
+            "of the model.",
+        );
+      if (status.state !== "data")
+        throw new Error(`'${command.file}' is not a CSV file.`);
+      return command;
+    });
+
+  /** Read the CSV file of a measurement with its command (ADR 0029). */
+  const readMeasurement = (measurement: MeasurementImport) => {
+    const run = measurementRun(measurement, store.commands);
+    return files.inspectMeasurement(run.key, measurement.file, run.measurement);
+  };
+
+  /** True if a parameter of a material is given by an expression. */
+  const isExpression = (command: MaterialAdd, key: string) =>
+    !!fitParameters(command).find((p) => p.key === key)?.expression;
 
   /** The jobs of a finished run: all jobs, or a job with its starts (#574). */
   const solved = (run: Extract<JobRun, { state: "finished" }>) => {
@@ -355,6 +430,62 @@ export function agentTools(host: AgentHost): Handler {
           ...(state.functions ? { functions: state.functions } : {}),
         };
       throw new Error(`The script '${file}' did not run.`);
+    },
+
+    // the force-stretch curves of a hyperelastic material (#644), over the
+    // stretches of the measurements of the model, like the chart (#650)
+    material_curves: async (args) => {
+      const name = string(args, "material");
+      material(name);
+      const resolved = resolvedMaterial(name);
+      const ranges = stretchRanges(measuredPoints(store.commands, files));
+      return needClient().materialCurves(resolved, ranges);
+    },
+
+    // the CSV file of a measurement read with its command (ADR 0029, #650)
+    inspect_measurement: async (args) => {
+      const [measurement] = measurementsNamed([string(args, "measurement")]);
+      const state = await readMeasurement(measurement);
+      if (state.state === "ready") return state.info;
+      if (state.state === "error")
+        return state.info ?? { file: measurement.file, error: state.message };
+      throw new Error(`The file '${measurement.file}' was not read.`);
+    },
+
+    // the fit of the parameters of a material on measurements (#646, #650)
+    fit_material: async (args) => {
+      const name = string(args, "material");
+      const command = material(name);
+      const resolved = resolvedMaterial(name);
+      const chosen = measurementsNamed(
+        optional<string[]>(args, "measurements"),
+      );
+      const fitted =
+        optional<string[]>(args, "fitted") ?? defaultFitted(command);
+      const apply = optional<boolean>(args, "apply") ?? false;
+      const given = fitted.filter((key) => isExpression(command, key));
+      if (apply && given.length)
+        throw new Error(
+          `Not applied: ${given.join(", ")} of '${name}' is given by an ` +
+            "expression; fit without it, or set its parameter.",
+        );
+      const measurements = chosen.map(
+        (m) => measurementRun(m, store.commands).measurement,
+      );
+      const result = await needClient()
+        .fitMaterial(
+          resolved,
+          measurements,
+          fitted,
+          optional<boolean>(args, "relative") ?? false,
+        )
+        .catch((error: Error) => {
+          throw new Error(valueError(error.message));
+        });
+      if (!apply) return { ...result, applied: false };
+      // one undo step of the open model, like Apply of its properties
+      store.update(name, withValues(command, result.values));
+      return { ...result, applied: true, updated: name, ...issues() };
     },
 
     check: async () => {

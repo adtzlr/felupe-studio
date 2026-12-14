@@ -137,6 +137,17 @@ def test_the_tools_act_on_the_tab():
                 tools["inspect_material"].description
                 == (DESCRIPTIONS["inspect_material"])
             )
+            # the fit of a material on measurements, in the app (#650)
+            fitted = await tool(
+                client, "fit_material", {"material": "rubber", "apply": True}
+            )
+            assert fitted.structured_content == {
+                "echo": {"material": "rubber", "relative": False, "apply": True}
+            }
+            assert tools["fit_material"].description.startswith(
+                DESCRIPTIONS["fit_material"]
+            )
+            assert {"material_curves", "inspect_measurement"} <= set(tools)
 
             progress = []
 

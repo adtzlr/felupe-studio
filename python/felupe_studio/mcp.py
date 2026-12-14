@@ -38,6 +38,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import __version__, checks, meshes, runner, scripts
 from . import commands as commands_
+from . import curves as curves_
+from . import fit as fit_
+from . import measurements as measurements_
 from . import results as results_
 from . import samples as samples_
 from .capabilities import capability_errors
@@ -45,6 +48,15 @@ from .codegen import codegen
 from .commands import SCHEMA_VERSION, file_names, script_names
 from .expressions import parameter_values, resolve
 from .project import ProjectError, dumps, loads
+
+
+def _expression(material, key):
+    """Whether a parameter of a material command is given by an expression."""
+    owner = material.get("mullins", {}) if key.startswith("mullins.") else None
+    value = (owner or material["parameters"]).get(key.split(".")[-1])
+    values = value if isinstance(value, list) else [value]
+    return any(isinstance(v, str) for v in values)
+
 
 # the samples and the documentation of a clone of the repository, else of the
 # package (its data, #275), or a folder of samples: FELUPE_STUDIO_SAMPLES
@@ -75,7 +87,9 @@ commands in the order of their references (schema shows the commands and their
 properties), fix the errors that every change returns, then solve and read the
 results (curve, extremes of a quantity). Mesh files go into the folder of the
 project; write mesh scripts and material scripts with write_file, and try them with
-inspect_mesh and, once a material.script uses it, inspect_material. Save the
+inspect_mesh and, once a material.script uses it, inspect_material. Tests of a
+material are CSV files in the folder (measurement.import, inspect_measurement):
+fit_material fits its parameters on them, material_curves shows its curves. Save the
 project: the user opens the *.felupe.json in the web app FElupe Studio. Lengths,
 forces and stresses are in the units of model.settings."""
 
@@ -111,6 +125,35 @@ DESCRIPTIONS = {
         "material and its number of state variables, or the error with the traceback "
         "of the file; of a function also the functions of the file with their "
         "arguments."
+    ),
+    "material_curves": (
+        "The force-stretch curves of a hyperelastic material of the model "
+        "(material.add of a hyperelastic model), with the values of its expressions: "
+        "`incompressible` (without a bulk modulus) and per load case (ux uniaxial, ps "
+        "planar shear, bx biaxial) the stretches l/L and the normal forces per "
+        "undeformed area N/A, or its error. They cover the stretches of the "
+        "measurements of the model."
+    ),
+    "inspect_measurement": (
+        "Read the CSV file of a measurement of the model (measurement.import): the "
+        "detected delimiter, decimal separator and header rows, the names of the "
+        "columns, the number of rows and of used rows, and the points of its load "
+        "case (stretch l/L and stress N/A, reduced to at most 200), or the error, "
+        "e.g. a column that is not in the file."
+    ),
+    "fit_material": (
+        "Fit the parameters of a hyperelastic material (material.add) on "
+        "measurements of the model (their names, all by default) with optimize() of "
+        "FElupe: least squares of the stresses at the measured stretches, absolute "
+        "or `relative`. `fitted` are the keys of the fitted parameters, e.g. "
+        '["C10", "C01"] or "mullins.r"; the others are held. By default the '
+        "parameters of the model are fitted, the bulk modulus, lmbda, the Mullins "
+        "effect and parameters given by an expression are held. Without a bulk "
+        "modulus the fit is incompressible; without the Mullins effect it takes the "
+        "loading branches of cyclic tests. Returns the fitted `values` and their "
+        "standard deviations `std` by key, the root mean square `rms` of the "
+        "residuals, the `points` by load case, `success` and `message`. With "
+        "`apply`, the fitted values replace those of the material."
     ),
     "check": (
         "The checks that need the mesh data: cells in no or in two sections, "
@@ -490,6 +533,103 @@ class Session:
         with contextlib.chdir(self.folder):
             return scripts.inspect_material(file, values, command)
 
+    # the materials and their measurements (#650, ADR 0029)
+
+    def _resolved(self, name, kind):
+        """A command of a kind with the values of its expressions, or a ToolError."""
+        _, command = self.find(name)
+        if command["command"] != kind:
+            raise ToolError(f"'{name}' is not a {kind}.")
+        resolved, problems = resolve(self.document)
+        index = self.commands.index(command)
+        problems = [p for p in problems if p.startswith(f"commands/{index}:")]
+        if problems:
+            raise ToolError(" ".join(problems))
+        # the numbers of the values, not their expressions
+        return json.loads(json.dumps(resolved["commands"][index]))
+
+    def _material(self, name):
+        material = self._resolved(name, "material.add")
+        if not curves_.has_curves(material):
+            raise ToolError(
+                f"'{name}' has no force-stretch curves: only a hyperelastic model "
+                "of the registry has them."
+            )
+        return material
+
+    def _measurements(self, names=None):
+        """The measurements of names, by default all of the model, with the values
+        of their expressions."""
+        if names is None:
+            names = [
+                c["name"] for c in self.commands if c["command"] == "measurement.import"
+            ]
+        measurements = [self._resolved(n, "measurement.import") for n in names]
+        for measurement in measurements:
+            if not self._file(measurement["file"]).is_file():
+                raise ToolError(
+                    f"No file '{measurement['file']}' of the measurement "
+                    f"'{measurement['name']}' in the project folder."
+                )
+        return measurements
+
+    def inspect_measurement(self, measurement):
+        (command,) = self._measurements([measurement])
+        with contextlib.chdir(self.folder):
+            return measurements_.inspect(command["file"], command)
+
+    def _ranges(self):
+        """The stretches of the read measurements by load case, like the chart."""
+        stretches = {}
+        for command in self._measurements():
+            with contextlib.chdir(self.folder):
+                info = measurements_.inspect(command["file"], command)
+            stretches.setdefault(command["load_case"], []).extend(
+                info.get("stretch", [])
+            )
+        ranges = {key: [min(v), max(v)] for key, v in stretches.items() if v}
+        return ranges or None
+
+    def material_curves(self, material):
+        command = self._material(material)
+        runner.load_tensortrax()
+        try:
+            ranges = self._ranges()
+        except ToolError:
+            ranges = None
+        return curves_.curves(command, ranges=ranges)
+
+    def fit_material(
+        self, material, measurements=None, fitted=None, relative=False, apply=False
+    ):
+        command = self._material(material)
+        chosen = self._measurements(measurements)
+        _, original = self.find(material)
+        if fitted is None:
+            # the parameters of the model, not those of expressions (#646)
+            fitted = [k for k in fit_.defaults(command) if not _expression(original, k)]
+        if apply:
+            given = [k for k in fitted if _expression(original, k)]
+            if given:
+                raise ToolError(
+                    f"Not applied: {', '.join(given)} of '{material}' is given by "
+                    "an expression; fit without it, or set its parameter."
+                )
+        runner.load_tensortrax()
+        with contextlib.chdir(self.folder):
+            try:
+                result = fit_.fit(command, chosen, fitted, relative)
+            except ValueError as error:
+                raise ToolError(str(error)) from None
+        if not apply:
+            return {**result, "applied": False}
+        changed = fit_.fitted_material(original, result["values"])
+        changes = {"parameters": changed["parameters"]}
+        if "mullins" in changed:
+            changes["mullins"] = changed["mullins"]
+        answer = self.update_command(material, changes)
+        return {**result, "applied": True, **answer}
+
     def check(self):
         self._need_folder()
         self._may_run(self._scripts())
@@ -727,6 +867,24 @@ def server(session=None):  # noqa: C901
         material: str, parameters: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         return session.inspect_material(material, parameters)
+
+    @mcp.tool(description=DESCRIPTIONS["material_curves"])
+    def material_curves(material: str) -> dict[str, Any]:
+        return session.material_curves(material)
+
+    @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
+    def inspect_measurement(measurement: str) -> dict[str, Any]:
+        return session.inspect_measurement(measurement)
+
+    @mcp.tool(description=DESCRIPTIONS["fit_material"])
+    def fit_material(
+        material: str,
+        measurements: list[str] | None = None,
+        fitted: list[str] | None = None,
+        relative: bool = False,
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        return session.fit_material(material, measurements, fitted, relative, apply)
 
     @mcp.tool(description=DESCRIPTIONS["check"])
     def check() -> dict[str, Any]:

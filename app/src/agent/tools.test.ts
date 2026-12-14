@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import fixture from "../../../tests/data/two_sections.json";
-import type { Command, CommandList } from "../core/commands";
+import type { Command, CommandList, MeasurementImport } from "../core/commands";
 import { MeshFiles } from "../core/meshfiles";
 import { ModelStore } from "../core/store";
 import type { RuntimeClient } from "../worker/client";
@@ -175,6 +175,146 @@ describe("the tools of the agent bridge in the app (#258)", () => {
     await call("write_file", { name: "cube.vtk", content: "# vtk" });
     expect(trust).toHaveBeenCalledTimes(2);
     expect(files.get("cube.vtk")?.status.state).toBe("ready");
+  });
+
+  it("fit a material on measurements, like the MCP server (#650)", async () => {
+    const info = {
+      load_case: "ux" as const,
+      delimiter: "comma" as const,
+      decimal: "point" as const,
+      header: 1,
+      columns: ["stretch", "stress"],
+      rows: 3,
+      used: 3,
+      stretch: [1, 2, 3],
+      stress: [0, 0.9, 1.4],
+    };
+    const files = new MeshFiles(undefined, {
+      write: async () => {},
+      measure: async (m) =>
+        m.x_column === 3
+          ? { ...info, error: "The file has 2 columns, not the column 3." }
+          : info,
+    });
+    const curves = vi.fn(async () => ({ incompressible: true, curves: [] }));
+    const fit = vi.fn(async (_m: unknown, _s: unknown, fitted: string[]) => {
+      if (!fitted.length)
+        throw new Error(
+          "Traceback …\nValueError: Choose at least one parameter to fit.",
+        );
+      return {
+        values: { C10: 0.2, C01: 0.05 },
+        std: { C10: 0.01, C01: 0.01 },
+        rms: 0.01,
+        relative: false,
+        points: { ux: 3 },
+        success: true,
+        message: "converged",
+      };
+    });
+    const client = {
+      materialCurves: curves,
+      fitMaterial: fit,
+    } as unknown as RuntimeClient;
+    const { call, store } = setup({ files, client });
+    store.apply([
+      {
+        type: "add",
+        command: { command: "parameter.add", name: "k", value: 1 },
+        index: 0,
+      },
+      {
+        type: "add",
+        command: {
+          command: "material.add",
+          name: "rubber",
+          model: "MooneyRivlin",
+          parameters: { C10: 0.5, C01: "k / 10" },
+        } as Command,
+      },
+      {
+        type: "add",
+        command: {
+          command: "measurement.import",
+          name: "tension",
+          file: "tension.csv",
+          load_case: "ux",
+          x_column: 1,
+          x_quantity: "stretch",
+          y_column: 2,
+          y_quantity: "stress",
+        },
+      },
+    ]);
+    await expect(call("fit_material", { material: "rubber" })).rejects.toThrow(
+      "No file 'tension.csv' of the measurement 'tension' in the files of the model.",
+    );
+    await files.add("tension.csv", new TextEncoder().encode("stretch,stress"));
+    expect(
+      await call("inspect_measurement", { measurement: "tension" }),
+    ).toEqual(info);
+    // the curves over the stretches of the measurements
+    await call("material_curves", { material: "rubber" });
+    expect(curves).toHaveBeenCalledWith(
+      expect.objectContaining({ parameters: { C10: 0.5, C01: 0.1 } }),
+      { ux: [1, 3] },
+    );
+    // C01 of an expression is held
+    expect(await call("fit_material", { material: "rubber" })).toMatchObject({
+      values: { C10: 0.2 },
+      applied: false,
+    });
+    expect(fit).toHaveBeenLastCalledWith(
+      expect.objectContaining({ parameters: { C10: 0.5, C01: 0.1 } }),
+      [expect.objectContaining({ name: "tension", file: "tension.csv" })],
+      ["C10"],
+      false,
+    );
+    await expect(
+      call("fit_material", {
+        material: "rubber",
+        fitted: ["C10", "C01"],
+        apply: true,
+      }),
+    ).rejects.toThrow("Not applied: C01 of 'rubber' is given by an expression");
+    await expect(
+      call("fit_material", { material: "rubber", fitted: [] }),
+    ).rejects.toThrow(/^Choose at least one parameter to fit\.$/);
+    // applied, as one undo step
+    store.update("rubber", {
+      command: "material.add",
+      name: "rubber",
+      model: "MooneyRivlin",
+      parameters: { C10: 0.5, C01: 0.1 },
+    } as Command);
+    const applied = (await call("fit_material", {
+      material: "rubber",
+      measurements: ["tension"],
+      fitted: ["C10", "C01"],
+      apply: true,
+    })) as { applied: boolean; errors: string[] };
+    expect(applied).toMatchObject({ applied: true, updated: "rubber" });
+    expect(store.get("rubber")).toMatchObject({
+      parameters: { C10: 0.2, C01: 0.05 },
+    });
+    store.undo();
+    expect(store.get("rubber")).toMatchObject({
+      parameters: { C10: 0.5, C01: 0.1 },
+    });
+    // errors of the tools
+    await expect(
+      call("material_curves", { material: "tension" }),
+    ).rejects.toThrow("'tension' is not a material.add.");
+    await expect(
+      call("fit_material", { material: "rubber", measurements: ["rubber"] }),
+    ).rejects.toThrow("'rubber' is not a measurement.import.");
+    store.update("tension", {
+      ...(store.get("tension") as MeasurementImport),
+      x_column: 3,
+    });
+    expect(
+      await call("inspect_measurement", { measurement: "tension" }),
+    ).toMatchObject({ error: "The file has 2 columns, not the column 3." });
   });
 
   it("run the file of a material once, like the MCP server (#423, #424)", async () => {

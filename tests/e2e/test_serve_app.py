@@ -2501,16 +2501,24 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     rows = [f"{s:.3f},{0.5 * (s - 1 / s**2):.6f}" for s in stretches]
     csv = tmp_path / "tension.csv"
     csv.write_text("stretch,stress\n" + "\n".join(rows))
-    line = command_line(page)
-    for command in (
-        'material.add {"name": "rubber", "model": "NeoHooke", '
-        '"parameters": {"mu": 1.0}}',
-        'measurement.import {"name": "tension", "file": "tension.csv", '
-        '"load_case": "ux", "x_column": 1, "x_quantity": "stretch", '
-        '"y_column": 2, "y_quantity": "stress"}',
+    for name, command in (
+        (
+            "rubber",
+            'material.add {"name": "rubber", "model": "NeoHooke", '
+            '"parameters": {"mu": 1.0}}',
+        ),
+        (
+            "tension",
+            'measurement.import {"name": "tension", "file": "tension.csv", '
+            '"load_case": "ux", "x_column": 1, "x_quantity": "stretch", '
+            '"y_column": 2, "y_quantity": "stress"}',
+        ),
     ):
+        # one after the other: the next one once the app created the last one
+        line = command_line(page)
         line.fill(command)
         line.press("Enter")
+        page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
     browser = page.get_by_role("navigation", name="Model browser")
     browser.get_by_text("tension", exact=True).click()
     page.get_by_test_id("mesh-file").set_input_files(str(csv))
