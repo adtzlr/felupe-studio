@@ -2,6 +2,7 @@ import copy
 import json
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import felupe as fem
@@ -11,6 +12,7 @@ import pytest
 from felupe_studio.commands import ValidationError
 from felupe_studio.runner import (
     LAST,
+    Progress,
     lazy_wheels,
     run,
     run_json,
@@ -109,6 +111,74 @@ def test_settings_of_the_cutback(monkeypatch):
     run(document, events.append)
     last = [e for e in events if e["event"] == "converged"][-1]
     assert last["increments"] == 3  # 0.25, 0.75 (growth 2) and 1
+    # the progress of the recovered substep (#647): every attempt of the cutback
+    # with the load factor reached so far and the attempted increment
+    increments = [e for e in events if e["event"] == "increment"]
+    assert [(e["load_factor"], e["increment"]) for e in increments] == [
+        (0.0, 0.25),
+        (0.25, 0.5),
+        (0.75, 0.25),
+    ]
+    assert increments[0] == {
+        "event": "increment",
+        "step": 0,
+        "substep": 1,
+        "load_factor": 0.0,
+        "increment": 0.25,
+        "left": 0,
+        "cutbacks": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    "end, options",
+    [
+        (-0.7, {}),
+        (-0.8, {"growth": 1.5}),
+        (-0.8, {"growth": 1.0}),
+        (-0.85, {"factor": 0.3}),
+        (-0.99, {"max_cutbacks": 3}),
+    ],
+)
+def test_the_progress_of_a_cutback(end, options):
+    # the load factors and the cutbacks that the progress follows from the attempts
+    # of the Newton-Raphson method (#647) are those of the cutback: of recovered
+    # substeps and of one that is not recovered
+    mesh = fem.Cube(n=3)
+    region = fem.RegionHexahedron(mesh)
+    field = fem.FieldContainer([fem.Field(region, dim=3)])
+    boundaries = fem.dof.uniaxial(field, clamped=True)
+    solid = fem.SolidBody(umat=fem.NeoHooke(mu=1.0, bulk=5.0), field=field)
+    move = fem.math.linsteps([0, end], num=1)
+    step = fem.Step(
+        items=[solid], ramp={boundaries["move"]: move}, boundaries=boundaries
+    )
+    cutback = fem.CutbackPlugin(**options)
+    job = fem.Job(steps=[step], plugins=[cutback])
+    events = []
+    job.dispatcher.add_plugin(Progress(events.append, "job", [2], cutback))
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        try:
+            job.evaluate(verbose=0)
+        except fem.NewtonConvergenceError:
+            pass
+    increments = [e for e in events if e["event"] == "increment"]
+    assert increments and all(e["substep"] == 1 for e in increments)
+    # the converged load factors: those reached by the attempts, and 1 at the end
+    reached = []
+    for e in increments[1:]:
+        if not reached or reached[-1] != e["load_factor"]:
+            reached.append(e["load_factor"])
+    if any(e["event"] == "converged" and e["substep"] == 1 for e in events):
+        reached.append(1.0)
+    np.testing.assert_allclose(reached, cutback.load_factors[1], rtol=1e-12)
+    assert increments[-1]["cutbacks"] == cutback.cutbacks[1]
+    # the cutbacks left down to the smallest increment
+    smallest = cutback.factor**cutback.max_cutbacks
+    for e in increments:
+        assert e["increment"] * cutback.factor ** e["left"] >= smallest * (1 - 1e-9)
+        assert e["increment"] * cutback.factor ** (e["left"] + 1) < smallest
 
 
 def test_maximum_iterations_of_a_job(monkeypatch):

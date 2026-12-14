@@ -3,6 +3,7 @@ import { useEffect, useRef } from "preact/hooks";
 import {
   exceptionOf,
   fraction,
+  type Recovering,
   type JobProgress,
   type JobRun,
 } from "../core/jobs";
@@ -69,6 +70,8 @@ function Running({
   solver?: string;
 }) {
   const percent = Math.round(fraction(progress) * 100);
+  // the load factor that a cutback reached in the running substep (#647)
+  const reached = Math.max(fraction(progress, true) * 100 - percent, 0);
   const { job, jobs, failed } = progress;
   const position = job
     ? `${jobs.length > 1 ? `Job ${jobs.indexOf(job) + 1} of ${jobs.length} · ` : ""}` +
@@ -97,18 +100,81 @@ function Running({
         aria-valuenow={percent}
       >
         <div style={{ width: `${percent}%` }} />
+        {progress.recovering && (
+          <div class="reached" style={{ width: `${reached}%` }} />
+        )}
       </div>
       <Line text={position} />
       <Line text={newton} class="muted" />
-      {(cutback || n > 0) && (
-        <p
-          class={`job-line ${n ? "warning" : "muted"}`}
-          title={n ? failed.join("\n") : undefined}
-        >
-          {retries}
-        </p>
+      {progress.recovering ? (
+        <Recovery progress={progress} recovering={progress.recovering} />
+      ) : (
+        (cutback || n > 0) && (
+          <p
+            class={`job-line ${n ? "warning" : "muted"}`}
+            title={n ? failed.join("\n") : undefined}
+          >
+            {retries}
+          </p>
+        )
       )}
     </>
+  );
+}
+
+/** An increment as a fraction of the substep, e.g. 1/64, or in percent. */
+export function incrementText(increment: number): string {
+  const parts = 1 / increment;
+  if (Math.abs(parts - Math.round(parts)) < 1e-6 * parts)
+    return `1/${Math.round(parts)}`;
+  return `${Number((increment * 100).toPrecision(2))} %`;
+}
+
+/**
+ * The progress of a substep that a cutback recovers (#647), in the line of the
+ * cutback, short enough for the width of the panel (its substep is in the line of
+ * the position): the load factor that its increments reached, as a small bar with
+ * the attempted increment, and the cutbacks left down to the smallest increment. A
+ * warning when at most one is left; the cutbacks so far are in its title.
+ */
+function Recovery({
+  progress,
+  recovering,
+}: {
+  progress: JobProgress;
+  recovering: Recovering;
+}) {
+  const { load_factor, increment, cutbacks, left } = recovering;
+  const percent = Math.floor(load_factor * 100);
+  const text = incrementText(increment);
+  const rest = `${left ? left : "none"} left down to the smallest increment`;
+  const label = `Substep ${progress.substep}: ${percent} %, increment ${text}, ${rest}`;
+  const title =
+    `Substep ${progress.substep} is recovered by smaller increments: ` +
+    `${cutbacks === 1 ? "1 cutback" : `${cutbacks} cutbacks`} so far, ${rest}.`;
+  return (
+    <p class={`job-line ${left <= 1 ? "warning" : "muted"}`} title={title}>
+      Cutback: {percent} %{" "}
+      <span
+        class="substep-progress"
+        role="progressbar"
+        aria-label="Progress of the substep"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={label}
+      >
+        <span class="reached" style={{ width: `${load_factor * 100}%` }} />
+        <span
+          class="attempt"
+          style={{
+            left: `${load_factor * 100}%`,
+            width: `${Math.min(increment, 1 - load_factor) * 100}%`,
+          }}
+        />
+      </span>{" "}
+      · increment {text}
+    </p>
   );
 }
 

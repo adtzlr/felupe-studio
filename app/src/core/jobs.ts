@@ -35,6 +35,11 @@ export interface JobProgress {
   /** Failed attempts of substeps (retried with a cutback, if enabled). */
   failed: string[];
   /**
+   * The running substep while a cutback recovers it (#647): the load factor that
+   * its increments reached, the attempted increment and its cutbacks.
+   */
+  recovering?: Recovering;
+  /**
    * The warnings of the run, e.g. of felupe-contact that no contact will be
    * detected (#462), also of the script before the start of the jobs.
    */
@@ -47,6 +52,12 @@ export interface JobProgress {
    */
   kept: string[];
 }
+
+/** The progress of a substep that a cutback recovers (#647). */
+export type Recovering = Omit<
+  Extract<JobEvent, { event: "increment" }>,
+  "event" | "step" | "substep"
+>;
 
 export const startProgress = (): JobProgress => ({
   jobs: [],
@@ -92,13 +103,20 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
         total: sum(substeps),
         iteration: 0,
         fnorm: null,
+        recovering: undefined,
       };
+    }
+    case "increment": {
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { event: _, step, substep, ...recovering } = event;
+      return { ...progress, recovering };
     }
     case "iteration":
       return { ...progress, iteration: event.iteration, fnorm: event.fnorm };
     case "failed":
       return {
         ...progress,
+        recovering: undefined,
         failed: [
           ...progress.failed,
           `Step ${event.step + 1}, substep ${event.substep + 1}: ${event.message}`,
@@ -107,7 +125,11 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
     case "warning":
       return { ...progress, warnings: [...progress.warnings, event.message] };
     case "converged":
-      return { ...progress, done: Math.min(progress.done + 1, progress.total) };
+      return {
+        ...progress,
+        done: Math.min(progress.done + 1, progress.total),
+        recovering: undefined,
+      };
     case "finished":
       return {
         ...progress,
@@ -185,14 +207,18 @@ export function advanceLive(live: Live, event: JobEvent): Live {
   };
 }
 
-/** The fraction of the converged substeps of all jobs of a run (0 … 1). */
-export function fraction(progress: JobProgress): number {
+/**
+ * The fraction of the converged substeps of all jobs of a run (0 … 1), with the
+ * load factor that a cutback reached in the running substep (#647).
+ */
+export function fraction(progress: JobProgress, reached = false): number {
   const jobs = progress.jobs.length;
   if (!jobs) return 0;
   const finished = Object.keys(progress.times).length;
+  const recovered = reached ? (progress.recovering?.load_factor ?? 0) : 0;
   const running =
     progress.job && !(progress.job in progress.times) && progress.total
-      ? progress.done / progress.total
+      ? Math.min(progress.done + recovered, progress.total) / progress.total
       : 0;
   return Math.min((finished + running) / jobs, 1);
 }
