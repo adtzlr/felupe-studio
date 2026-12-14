@@ -22,6 +22,7 @@ import type {
   JobResult,
   LiveSettings,
   LoadTimings,
+  MaterialCurves,
   MaterialInfo,
   MeshFormat,
   MeshInfo,
@@ -441,6 +442,22 @@ export class RuntimeClient {
     return JSON.parse(
       (message as Extract<FromWorker, { type: "text" }>).text,
     ) as MaterialInfo;
+  }
+
+  /**
+   * The force-stretch curves of a hyperelastic material (#644): the `material.add`
+   * command with the values of its expressions.
+   */
+  async materialCurves(
+    material: Record<string, unknown>,
+  ): Promise<MaterialCurves> {
+    const message = await this.request(
+      { type: "material-curves", material },
+      "text",
+    );
+    return JSON.parse(
+      (message as Extract<FromWorker, { type: "text" }>).text,
+    ) as MaterialCurves;
   }
 
   /**

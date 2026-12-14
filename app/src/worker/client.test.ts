@@ -232,6 +232,27 @@ describe("jobs", () => {
     await expect(inspected).resolves.toEqual(info);
   });
 
+  it("asks for the force-stretch curves of a material (#644)", async () => {
+    const { worker, client } = start();
+    worker.reply(ready);
+    const material = { command: "material.add", model: "NeoHooke" };
+    const asked = client.materialCurves(material);
+    await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
+    expect(worker.sent[1]).toEqual({
+      type: "material-curves",
+      id: 1,
+      material,
+    });
+    const curves = {
+      incompressible: true,
+      curves: [
+        { load_case: "ux", label: "Uniaxial", stretch: [1], force: [0] },
+      ],
+    };
+    worker.reply({ type: "text", id: 1, text: JSON.stringify(curves) });
+    await expect(asked).resolves.toEqual(curves);
+  });
+
   it("exports the results of a job", async () => {
     const { worker, client } = start();
     worker.reply(ready);

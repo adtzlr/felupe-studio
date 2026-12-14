@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { mediaType } from "../core/files";
 import type { SavePicker } from "../core/save";
 import { JobRunner, runsOf, solveBlocker } from "../core/jobs";
+import { CurvesCache } from "../core/materialcurves";
 import {
   contactNotes,
   faceSetNotes,
@@ -140,6 +141,10 @@ export function App({
   const runtime = useRuntime(client);
   useCapabilities(store, runtime);
   const [jobs] = useState(() => client && new JobRunner(client));
+  // the force-stretch curves of the hyperelastic materials, evaluated once (#644)
+  const [curves] = useState(
+    () => client && new CurvesCache((m) => client.materialCurves(m)),
+  );
   const [workspace, setWorkspace] = useState<Workspace>("model");
   // the compact layout of phones and short windows (#378)
   const compact = useMedia(COMPACT);
@@ -591,6 +596,7 @@ export function App({
             onClose={selection.closeInspector}
             save={save}
             solveJob={solveJob}
+            curves={curves}
           />
         )}
       </div>

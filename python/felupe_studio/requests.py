@@ -89,6 +89,17 @@ def _inspect_material(request, send):
     send({"type": "text", "id": request["id"], "text": json.dumps(info)})
 
 
+def _material_curves(request, send):
+    from .curves import curves
+    from .runner import load_tensortrax
+
+    # the models of tensortrax, e.g. fem.Hyperelastic, like a material of a file
+    load_tensortrax()
+    # the force-stretch curves of a material with the values of its parameters (#644)
+    result = curves(request["material"])
+    send({"type": "text", "id": request["id"], "text": json.dumps(result)})
+
+
 def _sources(request):
     """The meshes of files and scripts that the tools of a mesh take (#438), with
     plain file names."""
@@ -250,6 +261,7 @@ HANDLERS = {
     "make-mesh": _make_mesh,
     "generate-mesh": _generate_mesh,
     "inspect-material": _inspect_material,
+    "material-curves": _material_curves,
     "run": _run,
     "script": _script,
     "script-view": _script,

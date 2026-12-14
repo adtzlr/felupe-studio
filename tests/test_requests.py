@@ -343,3 +343,22 @@ def test_the_checks_need_jsonschema(monkeypatch):
     [error] = pyodide({"type": "check", "id": 1, "document": DOCUMENT})
     assert error["type"] == "error" and error["id"] == 1
     assert "need the local runtime of felupe-studio serve" in error["message"]
+
+
+def test_force_stretch_curves_of_a_material(answers):
+    # the curves of a hyperelastic material with the values of its parameters (#644)
+    material = {
+        "command": "material.add",
+        "name": "rubber",
+        "model": "Yeoh",
+        "parameters": {"C10": 0.5, "C20": -0.1, "C30": 0.02},
+    }
+    [answer] = answers({"type": "material-curves", "id": 3, "material": material})
+    assert answer["type"] == "text" and answer["id"] == 3
+    result = json.loads(answer["text"])
+    assert result["incompressible"] is True
+    assert [c["load_case"] for c in result["curves"]] == ["ux", "ps", "bx"]
+    # a material without curves is an error of the request
+    linear = {**material, "model": "LinearElastic", "parameters": {"E": 1, "nu": 0.3}}
+    [error] = answers({"type": "material-curves", "id": 4, "material": linear})
+    assert error["type"] == "error" and "no force-stretch curves" in error["message"]

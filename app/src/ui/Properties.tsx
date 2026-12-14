@@ -14,6 +14,8 @@ import { CommandForm } from "./CommandForm";
 import { formActions } from "./formActions";
 import { Icon, type IconName } from "./icons";
 import { FileStatus } from "./FileStatus";
+import { MaterialCurvesCard } from "./MaterialCurvesCard";
+import type { CurvesCache } from "../core/materialcurves";
 
 interface Props {
   store: ModelStore;
@@ -26,6 +28,8 @@ interface Props {
   save: Save;
   /** Solve the job with the jobs that it starts from (#574). */
   solveJob?: SolveJob;
+  /** The force-stretch curves of the hyperelastic materials (#644). */
+  curves?: CurvesCache;
 }
 
 export function Properties({
@@ -36,6 +40,7 @@ export function Properties({
   onSelect,
   save,
   solveJob,
+  curves,
 }: Props) {
   const command = selected ? store.get(selected) : undefined;
   if (!command) return <p class="muted">Select an object in the browser.</p>;
@@ -160,6 +165,11 @@ export function Properties({
           </button>
         )}
       </CommandForm>
+      <MaterialCurvesCard
+        name={command.name}
+        commands={store.commands}
+        curves={curves}
+      />
       {rotation && (
         <p class="muted note">
           {command.command === "boundary.add"

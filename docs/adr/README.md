@@ -31,5 +31,6 @@ Short records of decisions that shape felupe-studio. A record is changed by a ne
 | [0025](0025-user-defined-materials.md)      | User-defined materials         | Accepted |
 | [0026](0026-contact-between-bodies.md)      | Contact between bodies         | Accepted |
 | [0027](0027-start-from-a-job.md)            | Start from a job               | Accepted |
+| [0028](0028-force-stretch-curves-of-materials.md) | Force-stretch curves of the materials | Accepted |
 
 Template: Context, Decision, Consequences, Alternatives.

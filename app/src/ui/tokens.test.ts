@@ -139,6 +139,10 @@ function expectContrast(tokens: ReadonlyMap<string, string>) {
     .filter(([, , ratio]) => ratio < 4.5);
   expect(low).toEqual([]);
   // the markers of the minimum and the maximum (#140) on the view, as graphics
+  // and the lines of the load cases of the curves of a material (#644)
+  for (const series of ["series-ux", "series-ps", "series-bx"])
+    for (const surface of ["bar", "surface"])
+      expect(contrast(color(series), color(surface))).toBeGreaterThanOrEqual(3);
   for (const marker of ["min", "max"])
     for (const surface of [color("view"), panel])
       expect(contrast(color(marker), surface)).toBeGreaterThanOrEqual(3);
