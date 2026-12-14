@@ -100,6 +100,16 @@ def _material_curves(request, send):
     send({"type": "text", "id": request["id"], "text": json.dumps(result)})
 
 
+def _inspect_measurement(request, send):
+    from .measurements import inspect
+
+    # the measurement of a CSV file next to the project (ADR 0029): the command with
+    # the values of its expressions, read and converted at every use
+    command = request["measurement"]
+    info = inspect(safe_name(command["file"]), command)
+    send({"type": "text", "id": request["id"], "text": json.dumps(info)})
+
+
 def _sources(request):
     """The meshes of files and scripts that the tools of a mesh take (#438), with
     plain file names."""
@@ -262,6 +272,7 @@ HANDLERS = {
     "generate-mesh": _generate_mesh,
     "inspect-material": _inspect_material,
     "material-curves": _material_curves,
+    "inspect-measurement": _inspect_measurement,
     "run": _run,
     "script": _script,
     "script-view": _script,

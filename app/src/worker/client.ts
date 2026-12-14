@@ -24,6 +24,7 @@ import type {
   LoadTimings,
   MaterialCurves,
   MaterialInfo,
+  MeasurementInfo,
   MeshFormat,
   MeshInfo,
   MeshSource,
@@ -458,6 +459,22 @@ export class RuntimeClient {
     return JSON.parse(
       (message as Extract<FromWorker, { type: "text" }>).text,
     ) as MaterialCurves;
+  }
+
+  /**
+   * Read the CSV file of a measurement (ADR 0029): the `measurement.import` command
+   * with the values of its expressions.
+   */
+  async inspectMeasurement(
+    measurement: Record<string, unknown>,
+  ): Promise<MeasurementInfo> {
+    const message = await this.request(
+      { type: "inspect-measurement", measurement },
+      "text",
+    );
+    return JSON.parse(
+      (message as Extract<FromWorker, { type: "text" }>).text,
+    ) as MeasurementInfo;
   }
 
   /**

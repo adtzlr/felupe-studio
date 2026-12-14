@@ -185,14 +185,16 @@ def _type(node, command="", key=""):
 
 
 def _conditions(node):
-    """Required properties that depend on another one (``if``/``then``)."""
+    """Required properties that depend on another one (``if``/``then``), also of
+    several conditions (``allOf``)."""
     result = {}
-    condition = node.get("if", {}).get("properties", {})
-    required = node.get("then", {}).get("required", [])
-    for key, value in condition.items():
-        if "const" in value:
-            for name in required:
-                result[name] = f"if `{key}` is {_code(value['const'])}"
+    for part in [node, *node.get("allOf", [])]:
+        condition = part.get("if", {}).get("properties", {})
+        required = part.get("then", {}).get("required", [])
+        for key, value in condition.items():
+            if "const" in value:
+                for name in required:
+                    result[name] = f"if `{key}` is {_code(value['const'])}"
     return result
 
 

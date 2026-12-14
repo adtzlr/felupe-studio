@@ -253,6 +253,22 @@ describe("jobs", () => {
     await expect(asked).resolves.toEqual(curves);
   });
 
+  it("reads the CSV file of a measurement (ADR 0029)", async () => {
+    const { worker, client } = start();
+    worker.reply(ready);
+    const measurement = { command: "measurement.import", file: "ux.csv" };
+    const asked = client.inspectMeasurement(measurement);
+    await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
+    expect(worker.sent[1]).toEqual({
+      type: "inspect-measurement",
+      id: 1,
+      measurement,
+    });
+    const info = { load_case: "ux", columns: ["l", "P"], stretch: [1] };
+    worker.reply({ type: "text", id: 1, text: JSON.stringify(info) });
+    await expect(asked).resolves.toEqual(info);
+  });
+
   it("exports the results of a job", async () => {
     const { worker, client } = start();
     worker.reply(ready);

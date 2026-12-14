@@ -15,6 +15,8 @@ export interface Units {
  */
 export type Quantity =
   | "length"
+  /** An area, e.g. the cross section of a measurement (ADR 0029). */
+  | "area"
   | "displacement"
   | "force"
   | "stress"
@@ -51,6 +53,8 @@ export function unitOf(
     case "length":
     case "displacement":
       return units.length;
+    case "area":
+      return `${units.length}²`;
     case "force":
       return units.force;
     case "stress":

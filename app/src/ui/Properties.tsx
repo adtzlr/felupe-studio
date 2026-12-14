@@ -13,9 +13,11 @@ import { KINDS } from "../core/validate";
 import { CommandForm } from "./CommandForm";
 import { formActions } from "./formActions";
 import { Icon, type IconName } from "./icons";
-import { FileStatus } from "./FileStatus";
+import { FileStatus, hasFile } from "./FileStatus";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
+import { MeasurementCard } from "./MeasurementCard";
 import type { CurvesCache } from "../core/materialcurves";
+import { measuredPoints } from "../core/measurements";
 
 interface Props {
   store: ModelStore;
@@ -104,9 +106,7 @@ export function Properties({
           {command.command}
         </code>
       </div>
-      {(command.command === "mesh.import" ||
-        command.command === "mesh.script" ||
-        command.command === "material.script") && (
+      {hasFile(command) && (
         <FileStatus
           command={command}
           commands={store.commands}
@@ -169,6 +169,12 @@ export function Properties({
         name={command.name}
         commands={store.commands}
         curves={curves}
+        measured={measuredPoints(store.commands, files)}
+      />
+      <MeasurementCard
+        command={command}
+        commands={store.commands}
+        files={files}
       />
       {rotation && (
         <p class="muted note">

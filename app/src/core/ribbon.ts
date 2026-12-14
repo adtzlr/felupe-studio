@@ -69,7 +69,8 @@ export const RIBBON_GROUPS: Record<Tab, readonly (readonly CommandType[])[]> = {
     // the model
     ["model.settings", "parameter.add"],
   ],
-  materials: [["material.add", "material.script"]],
+  // the materials, and the measurements of their tests (ADR 0029)
+  materials: [["material.add", "material.script"], ["measurement.import"]],
   sections: [["section.add"]],
   loads: [
     // the boundaries

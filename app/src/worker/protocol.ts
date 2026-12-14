@@ -173,6 +173,28 @@ export interface MaterialCurves {
 }
 
 /**
+ * Result of `felupe_studio.measurements.inspect()` (ADR 0029): the detected format
+ * of the CSV file of a measurement and its reduced points, the stretches and the
+ * normal forces per undeformed area of its load case, or its error, e.g. a column
+ * that is not in the file.
+ */
+export interface MeasurementInfo {
+  load_case: LoadCase;
+  delimiter: "comma" | "semicolon" | "tab" | "space";
+  decimal: "point" | "comma";
+  /** The number of rows before the data. */
+  header: number;
+  /** The names of the columns, of the last rows of the header. */
+  columns: string[];
+  /** The number of rows after the header, and of those with numbers in both columns. */
+  rows: number;
+  used: number;
+  stretch?: number[];
+  stress?: number[];
+  error?: string;
+}
+
+/**
  * The signature of a function of a file: of a strain energy function (#424) or of a
  * strain-based function (#425).
  */
@@ -625,6 +647,15 @@ export type ToWorker =
       type: "material-curves";
       id: number;
       material: Record<string, unknown>;
+    }
+  /**
+   * Read the CSV file of a measurement (ADR 0029), the command with the values of
+   * its expressions: its `MeasurementInfo` as JSON text.
+   */
+  | {
+      type: "inspect-measurement";
+      id: number;
+      measurement: Record<string, unknown>;
     }
   | {
       type: "run";

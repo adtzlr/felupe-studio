@@ -3,6 +3,7 @@ import { mediaType } from "../core/files";
 import type { SavePicker } from "../core/save";
 import { JobRunner, runsOf, solveBlocker } from "../core/jobs";
 import { CurvesCache } from "../core/materialcurves";
+import { inspectMeasurements, measurementNotes } from "../core/measurements";
 import {
   contactNotes,
   faceSetNotes,
@@ -210,6 +211,8 @@ export function App({
     if (dialogs.parameters?.opening) return;
     makeMeshes(store.commands, files);
     inspectMaterials(store.commands, files);
+    // the CSV files of the measurements, read with their commands (ADR 0029)
+    inspectMeasurements(store.commands, files);
   }, [store.commands, files, files.revision, dialogs.parameters]);
   // notes about the mesh files, about face sets on cells without faces (#142), about
   // sections of cells that their formulation does not take (#420), about contacts
@@ -222,8 +225,10 @@ export function App({
   const cellNotes = formulationNotes(store.commands, files);
   const surfaceNotes = contactNotes(store.commands, files);
   const orientations = orientationNotes(store.commands, files);
+  // the files of the measurements (ADR 0029) are notes that do not block Solve
   const notes = new Map([
     ...meshNotes,
+    ...measurementNotes(store.commands, files),
     ...faceNotes,
     ...cellNotes,
     ...surfaceNotes,

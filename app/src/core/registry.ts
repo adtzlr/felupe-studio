@@ -241,6 +241,7 @@ export const KIND_LABELS: Record<Kind, string> = {
   merge: "Merge",
   cellset: "Cell set",
   material: "Material",
+  measurement: "Measurement",
   section: "Section",
   pointset: "Point set",
   rigid: "Rigid surface",
@@ -479,6 +480,77 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
     },
     options: { framework: FRAMEWORKS },
+  },
+  // a measurement of a CSV file next to the project (ADR 0029): the format of the
+  // file is detected, its fields are for the files that are read wrongly
+  "measurement.import": {
+    label: "Measurement",
+    tab: "materials",
+    prefix: "measurement",
+    fields: {
+      file: {
+        label: "File",
+        hint: "CSV file of a test, e.g. an export of the test machine",
+        placeholder: "e.g. tension.csv",
+      },
+      load_case: { label: "Load case", default: "ux" },
+      x_column: {
+        label: "Column of the stretch",
+        hint: "Column of the horizontal axis, the first column is 1",
+        default: 1,
+      },
+      x_quantity: { label: "Quantity", default: "stretch" },
+      gauge_length: {
+        label: "Gauge length",
+        hint: "Undeformed length L of the measured part, λ = 1 + Δl/L",
+      },
+      y_column: {
+        label: "Column of the force",
+        hint: "Column of the vertical axis, the first column is 1",
+        default: 2,
+      },
+      y_quantity: { label: "Quantity", default: "stress" },
+      area: {
+        label: "Cross section",
+        hint: "Undeformed area A of a force, P = N/A",
+      },
+      factor: {
+        label: "Factor",
+        hint: "Factor of the stress or force, e.g. 1000 for kN in a model in N",
+        placeholder: "1",
+      },
+      delimiter: { label: "Delimiter", placeholder: "detected" },
+      decimal: { label: "Decimal separator", placeholder: "detected" },
+      skip_rows: {
+        label: "Header rows",
+        hint: "Rows before the data",
+        placeholder: "detected",
+      },
+    },
+    options: {
+      load_case: {
+        ux: "Uniaxial tension or compression",
+        ps: "Planar shear",
+        bx: "Equi-biaxial tension",
+      },
+      x_quantity: {
+        stretch: "Stretch l/L",
+        strain: "Strain Δl/L",
+        strain_percent: "Strain in %",
+        displacement: "Displacement Δl",
+      },
+      y_quantity: {
+        stress: "Nominal stress N/A",
+        force: "Force N",
+      },
+      delimiter: {
+        comma: "Comma",
+        semicolon: "Semicolon",
+        tab: "Tab",
+        space: "Spaces",
+      },
+      decimal: { point: "Point", comma: "Comma" },
+    },
   },
   "section.add": {
     label: "Section",

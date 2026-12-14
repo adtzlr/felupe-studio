@@ -13,6 +13,13 @@ export type { LoadCase, MaterialCurves };
 /** The load cases in the order of FElupe, by their argument of `plot()` and `optimize()`. */
 export const LOAD_CASES: readonly LoadCase[] = ["ux", "ps", "bx"];
 
+/** The labels of the load cases, like `LOAD_CASES` of felupe_studio.curves. */
+export const LOAD_CASE_LABELS: Record<LoadCase, string> = {
+  ux: "Uniaxial",
+  ps: "Planar shear",
+  bx: "Biaxial",
+};
+
 /** The group of the models of the registry that have curves (`x-group`). */
 const GROUP = "Hyperelasticity";
 
@@ -85,18 +92,24 @@ export class CurvesCache {
   }
 }
 
+/** A series of the chart of the curves: its stretches and its forces per area. */
+export interface Series {
+  stretch?: readonly number[];
+  force?: readonly (number | null)[];
+}
+
 /**
- * The domains of the axes of the curves: the stretches, and the forces with zero,
- * so the undeformed state is in the chart.
+ * The domain of the chart of the curves: the stretches and the forces of the
+ * series, the stretch 1 and the force 0 included; undefined without a point.
  */
-export function curvesDomain(
-  result: MaterialCurves,
+export function seriesDomain(
+  series: readonly Series[],
 ): { x: [number, number]; y: [number, number] } | undefined {
   const xs: number[] = [];
   const ys: number[] = [0];
-  for (const curve of result.curves) {
-    curve.stretch?.forEach((s, i) => {
-      const f = curve.force?.[i];
+  for (const { stretch, force } of series) {
+    stretch?.forEach((s, i) => {
+      const f = force?.[i];
       if (f === null || f === undefined || !Number.isFinite(f)) return;
       xs.push(s);
       ys.push(f);
@@ -108,3 +121,10 @@ export function curvesDomain(
     y: [Math.min(...ys), Math.max(...ys)],
   };
 }
+
+/**
+ * The domain of the curves of a material, of their points that are numbers, with
+ * the stretch 1 and the force 0; undefined if no load case has a point.
+ */
+export const curvesDomain = (result: MaterialCurves) =>
+  seriesDomain(result.curves);

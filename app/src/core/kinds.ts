@@ -13,6 +13,7 @@ export type Kind =
   | "merge"
   | "cellset"
   | "material"
+  | "measurement"
   | "section"
   | "pointset"
   | "rigid"
@@ -26,14 +27,15 @@ export type Kind =
   | "job";
 
 /**
- * The commands of the files next to a project (ADR 0007): of the mesh files, and of
- * the Python scripts of meshes (#182) and of user-defined materials (ADR 0025), like
- * `FILES` of felupe_studio.commands.
+ * The commands of the files next to a project (ADR 0007): of the mesh files, of the
+ * Python scripts of meshes (#182) and of user-defined materials (ADR 0025), and of
+ * the CSV files of measurements (ADR 0029), like `FILES` of felupe_studio.commands.
  */
 export const FILE_COMMANDS: readonly string[] = [
   "mesh.import",
   "mesh.script",
   "material.script",
+  "measurement.import",
 ];
 
 /**
@@ -68,6 +70,8 @@ export const KINDS: Record<CommandType, Kind> = {
   // a user-defined material of a Python file (ADR 0025), referenced by a section
   // like a material of the registry
   "material.script": "material",
+  // a measurement of a CSV file (ADR 0029), not a part of the model of a job
+  "measurement.import": "measurement",
   "section.add": "section",
   "pointset.add": "pointset",
   // a control point is a point set of one point (boundaries, constraints, curves)

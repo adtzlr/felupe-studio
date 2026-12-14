@@ -2,9 +2,15 @@
 // to choose it: a mesh file, a script that makes a mesh with the parameters of the
 // model and its error with the traceback of the script (#182), or the script of a
 // material (ADR 0025): what it made with the parameters of the model, or its error
-// (#423), and its template to download.
+// (#423), and its template to download, or the CSV file of a measurement (ADR 0029).
 import { useRef, useState } from "preact/hooks";
-import type { Command, MaterialScript } from "../core/commands";
+import type {
+  Command,
+  MaterialScript,
+  MeasurementImport,
+} from "../core/commands";
+import { FILE_COMMANDS } from "../core/kinds";
+import { measurementStatus } from "../core/measurements";
 import {
   type MeshCommand,
   type MeshFiles,
@@ -26,13 +32,47 @@ export function madeMaterial({ type, statevars = 0 }: MaterialInfo): string {
   return `umat: ${type} · ${variables}`;
 }
 
+/** The accepted files of a command: scripts, CSV files, or any mesh file. */
+const ACCEPT: Partial<Record<Command["command"], string>> = {
+  "mesh.script": ".py",
+  "material.script": ".py",
+  "measurement.import": ".csv,.tsv,.txt",
+};
+
+/** The commands of a file next to the project, shown with its status. */
+type FileCommand = MeshCommand | MaterialScript | MeasurementImport;
+
+/** True if a command has a file next to the project (FILE_COMMANDS). */
+export const hasFile = (command: Command): command is FileCommand =>
+  FILE_COMMANDS.includes(command.command);
+
+/** The status of the mesh of a file or a script, else undefined. */
+const meshOf = (
+  command: FileCommand,
+  commands: readonly Command[],
+  files: MeshFiles,
+) =>
+  command.command === "mesh.import" || command.command === "mesh.script"
+    ? meshStatus(command, commands, files)
+    : undefined;
+
+/** The status of the measurement of a command, else undefined. */
+const measured = (
+  command: FileCommand,
+  commands: readonly Command[],
+  files: MeshFiles,
+) =>
+  command.command === "measurement.import"
+    ? measurementStatus(command, commands, files)
+    : undefined;
+
 export function FileStatus({
   command,
   commands,
   files,
   save,
 }: {
-  command: MeshCommand | MaterialScript;
+  command: FileCommand;
   commands: readonly Command[];
   files: MeshFiles;
   /** Saves the template of the script of a material (#423). */
@@ -49,12 +89,12 @@ export function FileStatus({
   const file = files.get(command.file);
   const renamed =
     chosenName?.file === command.file ? chosenName.name : undefined;
-  const script = command.command !== "mesh.import";
   const material = command.command === "material.script";
-  // the mesh of a file or a script, or the run of the script of a material
-  const mesh = material ? undefined : meshStatus(command, commands, files);
+  // the mesh of a file or a script, the run of the script of a material, or the
+  // read of a measurement
+  const mesh = meshOf(command, commands, files);
   const run = material ? materialStatus(command, commands, files) : undefined;
-  const status = mesh ?? run;
+  const status = mesh ?? run ?? measured(command, commands, files);
   const read = mesh?.state === "ready" ? mesh.info : undefined;
   const made = run?.state === "ready" ? run.info : undefined;
 
@@ -133,7 +173,7 @@ export function FileStatus({
         ref={input}
         type="file"
         hidden
-        accept={script ? ".py" : undefined}
+        accept={ACCEPT[command.command]}
         data-testid="mesh-file"
         onChange={async (event) => {
           const chosen = event.currentTarget.files?.[0];

@@ -213,6 +213,8 @@ interface Node {
   if?: Node;
   then?: Node;
   else?: { not?: Node };
+  /** Several conditions of an object (if / then / else), e.g. of a measurement. */
+  allOf?: Node[];
   anyOf?: Node[];
 }
 
@@ -296,29 +298,34 @@ function definition(type: CommandType, draft: Draft) {
   return { node, nodes, discriminator };
 }
 
-/** Required and hidden properties of an object for a value (if / then / else). */
+/**
+ * Required and hidden properties of an object for a value (if / then / else), also
+ * of several conditions (`allOf`), e.g. the gauge length and the area of a
+ * measurement (ADR 0029).
+ */
 function conditions(node: Node, value: Draft) {
   const required = new Set(node.required ?? []);
   const hidden = new Set<string>();
-  if (node.if) {
+  // properties that must not exist: not required, or not any of them, e.g. the
+  // options of an iterative solver otherwise and its precision with it (#152)
+  const forbid = (not?: Node) => {
+    for (const n of [not, ...(not?.anyOf ?? [])])
+      for (const key of n?.required ?? []) hidden.add(key);
+  };
+  for (const part of [node, ...(node.allOf ?? [])]) {
+    if (!part.if) continue;
     // a constant, or a type, e.g. the expression of a derived parameter (ADR 0021),
     // which has no range
-    const matches = Object.entries(node.if.properties ?? {}).every(
+    const matches = Object.entries(part.if.properties ?? {}).every(
       ([key, property]) =>
         typeof property.type === "string"
           ? typeof value[key] === property.type
           : value[key] === property.const,
     );
-    // properties that must not exist: not required, or not any of them, e.g. the
-    // options of an iterative solver otherwise and its precision with it (#152)
-    const forbid = (not?: Node) => {
-      for (const n of [not, ...(not?.anyOf ?? [])])
-        for (const key of n?.required ?? []) hidden.add(key);
-    };
     if (matches) {
-      for (const key of node.then?.required ?? []) required.add(key);
-      forbid(node.then?.not);
-    } else forbid(node.else?.not);
+      for (const key of part.then?.required ?? []) required.add(key);
+      forbid(part.then?.not);
+    } else forbid(part.else?.not);
   }
   // coordinates of axes that are not chosen (#186)
   for (const [name, property] of Object.entries(node.properties ?? {})) {

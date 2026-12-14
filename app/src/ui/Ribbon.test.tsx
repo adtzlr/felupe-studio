@@ -107,6 +107,8 @@ describe("ribbon commands", () => {
       "Strain-based elasticity",
       // a material of a Python file (ADR 0025): of its kinds (#424)
       "User-defined",
+      // the measurement of a test of a load case (ADR 0029)
+      "Measurement",
     ]);
     const hyperelasticity = command("Hyperelasticity");
     expect(hyperelasticity.getAttribute("aria-haspopup")).toBe("menu");
@@ -568,6 +570,7 @@ describe("the icons of the ribbon (#537)", () => {
       Hyperelasticity: "hyperelastic",
       "Strain-based elasticity": "plastic",
       "User-defined": "script",
+      Measurement: "measurement",
     });
     expect(icons("loads")).toMatchObject({
       "Load case": "loadcase",

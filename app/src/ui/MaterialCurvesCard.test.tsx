@@ -69,6 +69,36 @@ describe("the force-stretch curves of a material (#644)", () => {
     expect(evaluate).toHaveBeenCalledWith(commands[1]);
   });
 
+  it("show the measurements of the project as points (ADR 0029)", async () => {
+    const evaluate = vi.fn(async () => result);
+    const measured = [
+      {
+        name: "tension",
+        load_case: "ux" as const,
+        stretch: [1, 2, 3.5],
+        stress: [0, 1.5, 3],
+      },
+    ];
+    render(
+      <MaterialCurvesCard
+        name="rubber"
+        commands={commands}
+        curves={new CurvesCache(evaluate)}
+        measured={measured}
+      />,
+    );
+    const chart = await screen.findByRole("img");
+    expect(chart.getAttribute("aria-label")).toContain(
+      "Uniaxial, Planar shear, tension",
+    );
+    const points = chart.querySelectorAll("g.measured.load-case-ux circle");
+    expect(points).toHaveLength(3);
+    // the stretch 3.5 of the measurement is in the chart
+    expect(chart.textContent).toContain("3.5");
+    const legend = screen.getByRole("list", { name: "Load cases" });
+    expect(legend.textContent).toContain("tension");
+  });
+
   it("show the error of the evaluation", async () => {
     const evaluate = vi.fn(async () => {
       throw new Error(
