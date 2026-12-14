@@ -131,11 +131,11 @@ describe("the panel of a substep that a cutback recovers (#647)", () => {
     const reached = bar.querySelector<HTMLElement>(".reached")!;
     expect(parseFloat(reached.style.width)).toBeCloseTo(9.375);
     const line = screen.getByText(/^Cutback: /);
-    expect(line.textContent).toBe("Cutback: 37 % · increment 1/64");
+    expect(line.textContent).toBe("Cutback: 37 %");
     expect(line.className).toContain("muted");
     expect(line.title).toBe(
-      "Substep 3 is recovered by smaller increments: 5 cutbacks so far, 4 left " +
-        "down to the smallest increment.",
+      "Substep 3 is recovered by smaller increments, now 1/64 of the substep: " +
+        "5 cutbacks so far, 4 left down to the smallest increment.",
     );
   });
 
@@ -164,11 +164,11 @@ describe("the panel of a substep that a cutback recovers (#647)", () => {
       />,
     );
     const line = screen.getByText(/^Cutback: /);
-    expect(line.textContent).toBe("Cutback: 60 % · increment 0.3 %");
+    expect(line.textContent).toBe("Cutback: 60 %");
     expect(line.className).toContain("warning");
     expect(line.title).toBe(
-      "Substep 3 is recovered by smaller increments: 9 cutbacks so far, none " +
-        "left down to the smallest increment.",
+      "Substep 3 is recovered by smaller increments, now 0.3 % of the substep: " +
+        "9 cutbacks so far, none left down to the smallest increment.",
     );
   });
 });

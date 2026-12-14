@@ -132,9 +132,9 @@ export function incrementText(increment: number): string {
 
 /**
  * The progress of a substep that a cutback recovers (#647), in the line of the
- * cutback: the load factor that its increments reached and the increment of the
- * attempt. A warning when at most one cutback is left down to the smallest
- * increment; the cutbacks so far and left are in its title.
+ * cutback: the load factor that its increments reached. A warning when at most one
+ * cutback is left down to the smallest increment; the increment of the attempt and
+ * the cutbacks so far and left are in its title.
  */
 function Recovery({
   progress,
@@ -145,13 +145,13 @@ function Recovery({
 }) {
   const { load_factor, increment, cutbacks, left } = recovering;
   const title =
-    `Substep ${progress.substep} is recovered by smaller increments: ` +
+    `Substep ${progress.substep} is recovered by smaller increments, now ` +
+    `${incrementText(increment)} of the substep: ` +
     `${cutbacks === 1 ? "1 cutback" : `${cutbacks} cutbacks`} so far, ` +
     `${left ? left : "none"} left down to the smallest increment.`;
   return (
     <p class={`job-line ${left <= 1 ? "warning" : "muted"}`} title={title}>
-      Cutback: {Math.floor(load_factor * 100)} % · increment{" "}
-      {incrementText(increment)}
+      Cutback: {Math.floor(load_factor * 100)} %
     </p>
   );
 }
