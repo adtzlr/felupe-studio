@@ -44,8 +44,10 @@ list the commands (or open a sample), add commands in the order of their referen
 returns, then solve and read the results. selection shows what the user selected,
 select and show change the view, picture returns an image of it. A Python script
 that you write, of a mesh or of a material, runs after the user agrees in the app;
-try the material.script of a file with inspect_material. Lengths, forces and
-stresses are in the units of model.settings."""
+try the material.script of a file with inspect_material. Tests of a material are
+CSV files (measurement.import, inspect_measurement): fit_material fits its
+parameters on them, material_curves shows its curves. Lengths, forces and stresses
+are in the units of model.settings."""
 
 
 class Bridge:
@@ -202,6 +204,35 @@ def agent_server(bridge):  # noqa: C901
     ) -> dict[str, Any]:
         arguments = {"material": material, "parameters": parameters}
         return await bridge.call("inspect_material", arguments)
+
+    @mcp.tool(description=DESCRIPTIONS["material_curves"])
+    async def material_curves(material: str) -> dict[str, Any]:
+        return await bridge.call("material_curves", {"material": material})
+
+    @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
+    async def inspect_measurement(measurement: str) -> dict[str, Any]:
+        arguments = {"measurement": measurement}
+        return await bridge.call("inspect_measurement", arguments)
+
+    @mcp.tool(
+        description=DESCRIPTIONS["fit_material"]
+        + " Applied, it is one undo step of the open model."
+    )
+    async def fit_material(
+        material: str,
+        measurements: list[str] | None = None,
+        fitted: list[str] | None = None,
+        relative: bool = False,
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        arguments = {
+            "material": material,
+            "measurements": measurements,
+            "fitted": fitted,
+            "relative": relative,
+            "apply": apply,
+        }
+        return await bridge.call("fit_material", arguments)
 
     @mcp.tool(description=DESCRIPTIONS["check"])
     async def check() -> dict[str, Any]:

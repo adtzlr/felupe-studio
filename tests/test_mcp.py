@@ -199,6 +199,71 @@ def test_derived_parameters_of_a_project(tmp_path):
     assert "half = width / 2  # mm" in session.script()
 
 
+def test_a_material_fitted_on_a_measurement(tmp_path):
+    # the curves, the measurements and the fit of a material (#650, ADR 0029): the
+    # uniaxial tension of an incompressible Neo-Hooke material with mu = 0.5
+    session = Session()
+    session.new_project(tmp_path / "model")
+    stretch = np.linspace(1, 3, 21)
+    rows = [f"{s:.3f},{0.5 * (s - 1 / s**2):.6f}" for s in stretch]
+    session.write_file("tension.csv", "stretch,stress\n" + "\n".join(rows))
+    session.add_command({"command": "parameter.add", "name": "k", "value": 1.0})
+    session.add_command(
+        {
+            "command": "material.add",
+            "name": "rubber",
+            "model": "MooneyRivlin",
+            "parameters": {"C10": 1.0, "C01": "k / 10"},
+        }
+    )
+    tension = {
+        "command": "measurement.import",
+        "name": "tension",
+        "file": "tension.csv",
+        "load_case": "ux",
+        "x_column": 1,
+        "x_quantity": "stretch",
+        "y_column": 2,
+        "y_quantity": "stress",
+    }
+    session.add_command(tension)
+    info = session.inspect_measurement("tension")
+    assert info["columns"] == ["stretch", "stress"] and info["used"] == 21
+    # the curves cover the stretches of the measurement
+    curves = session.material_curves("rubber")
+    assert curves["incompressible"]
+    assert curves["curves"][0]["stretch"][-1] == pytest.approx(3.0)
+    # C01 of an expression is held
+    fitted = session.fit_material("rubber", relative=True)
+    assert list(fitted["values"]) == ["C10"] and not fitted["applied"]
+    with pytest.raises(ToolError, match="C01 of 'rubber' is given by an expression"):
+        session.fit_material("rubber", fitted=["C10", "C01"], apply=True)
+    session.update_command("rubber", {"parameters": {"C10": 1.0, "C01": 0.1}})
+    applied = session.fit_material("rubber", ["tension"], ["C10", "C01"], apply=True)
+    assert applied["applied"] and applied["errors"] == []
+    parameters = session.find("rubber")[1]["parameters"]
+    assert parameters == applied["values"]
+    assert parameters["C10"] + parameters["C01"] == pytest.approx(0.25, rel=1e-3)
+    # errors of the tools
+    with pytest.raises(ToolError, match="'tension' is not a material.add"):
+        session.material_curves("tension")
+    session.add_command(
+        {
+            "command": "material.add",
+            "name": "steel",
+            "model": "LinearElastic",
+            "parameters": {"E": 210000, "nu": 0.3},
+        }
+    )
+    with pytest.raises(ToolError, match="has no force-stretch curves"):
+        session.fit_material("steel")
+    session.add_command({**tension, "name": "missing", "file": "missing.csv"})
+    with pytest.raises(ToolError, match="No file 'missing.csv'"):
+        session.fit_material("rubber")
+    with pytest.raises(ToolError, match="Choose at least one parameter"):
+        session.fit_material("rubber", ["tension"], [])
+
+
 def call(client, tool, arguments=None, **kwargs):
     return client.call_tool(tool, arguments or {}, **kwargs)
 
@@ -210,6 +275,7 @@ def test_the_protocol(tmp_path):
         async with Client(server(Session())) as client:
             tools = {t.name for t in (await client.list_tools()).tools}
             assert {"schema", "add_command", "solve", "results", "export"} <= tools
+            assert {"material_curves", "inspect_measurement", "fit_material"} <= tools
 
             samples = (await call(client, "samples")).structured_content["result"]
             assert "plastic-plate" in [s["id"] for s in samples]
