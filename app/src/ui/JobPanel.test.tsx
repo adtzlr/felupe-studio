@@ -130,15 +130,8 @@ describe("the panel of a substep that a cutback recovers (#647)", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("50");
     const reached = bar.querySelector<HTMLElement>(".reached")!;
     expect(parseFloat(reached.style.width)).toBeCloseTo(9.375);
-    const substep = screen.getByRole("progressbar", {
-      name: "Progress of the substep",
-    });
-    expect(substep.getAttribute("aria-valuenow")).toBe("37");
-    expect(substep.getAttribute("aria-valuetext")).toBe(
-      "Substep 3: 37 %, increment 1/64, 4 left down to the smallest increment",
-    );
-    const line = substep.closest("p")!;
-    expect(line.textContent).toBe("Cutback: 37 %  · increment 1/64");
+    const line = screen.getByText(/^Cutback: /);
+    expect(line.textContent).toBe("Cutback: 37 % · increment 1/64");
     expect(line.className).toContain("muted");
     expect(line.title).toBe(
       "Substep 3 is recovered by smaller increments: 5 cutbacks so far, 4 left " +
@@ -170,10 +163,8 @@ describe("the panel of a substep that a cutback recovers (#647)", () => {
         onDismiss={() => {}}
       />,
     );
-    const line = screen
-      .getByRole("progressbar", { name: "Progress of the substep" })
-      .closest("p")!;
-    expect(line.textContent).toBe("Cutback: 60 %  · increment 0.3 %");
+    const line = screen.getByText(/^Cutback: /);
+    expect(line.textContent).toBe("Cutback: 60 % · increment 0.3 %");
     expect(line.className).toContain("warning");
     expect(line.title).toBe(
       "Substep 3 is recovered by smaller increments: 9 cutbacks so far, none " +

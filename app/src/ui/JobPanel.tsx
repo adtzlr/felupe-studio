@@ -132,10 +132,9 @@ export function incrementText(increment: number): string {
 
 /**
  * The progress of a substep that a cutback recovers (#647), in the line of the
- * cutback, short enough for the width of the panel (its substep is in the line of
- * the position): the load factor that its increments reached, as a small bar with
- * the attempted increment, and the cutbacks left down to the smallest increment. A
- * warning when at most one is left; the cutbacks so far are in its title.
+ * cutback: the load factor that its increments reached and the increment of the
+ * attempt. A warning when at most one cutback is left down to the smallest
+ * increment; the cutbacks so far and left are in its title.
  */
 function Recovery({
   progress,
@@ -145,35 +144,14 @@ function Recovery({
   recovering: Recovering;
 }) {
   const { load_factor, increment, cutbacks, left } = recovering;
-  const percent = Math.floor(load_factor * 100);
-  const text = incrementText(increment);
-  const rest = `${left ? left : "none"} left down to the smallest increment`;
-  const label = `Substep ${progress.substep}: ${percent} %, increment ${text}, ${rest}`;
   const title =
     `Substep ${progress.substep} is recovered by smaller increments: ` +
-    `${cutbacks === 1 ? "1 cutback" : `${cutbacks} cutbacks`} so far, ${rest}.`;
+    `${cutbacks === 1 ? "1 cutback" : `${cutbacks} cutbacks`} so far, ` +
+    `${left ? left : "none"} left down to the smallest increment.`;
   return (
     <p class={`job-line ${left <= 1 ? "warning" : "muted"}`} title={title}>
-      Cutback: {percent} %{" "}
-      <span
-        class="substep-progress"
-        role="progressbar"
-        aria-label="Progress of the substep"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-valuetext={label}
-      >
-        <span class="reached" style={{ width: `${load_factor * 100}%` }} />
-        <span
-          class="attempt"
-          style={{
-            left: `${load_factor * 100}%`,
-            width: `${Math.min(increment, 1 - load_factor) * 100}%`,
-          }}
-        />
-      </span>{" "}
-      · increment {text}
+      Cutback: {Math.floor(load_factor * 100)} % · increment{" "}
+      {incrementText(increment)}
     </p>
   );
 }

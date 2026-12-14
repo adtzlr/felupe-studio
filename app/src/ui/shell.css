@@ -2749,39 +2749,8 @@ button {
   opacity: 0.55;
 }
 
-/* the progress of the substep in the line of the cutback (#647): a small bar of
-   the reached load factor, with the attempted increment as a thin accent part */
-.substep-progress {
-  position: relative;
-  display: inline-block;
-  width: 56px;
-  height: 5px;
-  overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--color-border);
-  vertical-align: middle;
-}
-
-.substep-progress > span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-
-.substep-progress .reached {
-  left: 0;
-  background: var(--color-text-muted);
-  transition: width 0.2s;
-}
-
-.substep-progress .attempt {
-  background: var(--color-accent);
-  opacity: 0.6;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .job-panel .progress > div,
-  .substep-progress .reached {
+  .job-panel .progress > div {
     transition: none;
   }
 }
