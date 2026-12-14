@@ -400,3 +400,45 @@ def test_a_measurement_of_a_csv_file(answers, tmp_path, monkeypatch):
     request = {"type": "inspect-measurement", "id": 4, "measurement": missing}
     [error] = answers(request)
     assert error["type"] == "error" and "missing.csv" in error["message"]
+
+
+def test_a_fit_of_a_material(answers, tmp_path, monkeypatch):
+    # the parameters of a material fitted on a measurement of the project (#646)
+    monkeypatch.chdir(tmp_path)
+    rows = "\n".join(f"{s};{2 * (s - 1 / s**2)}" for s in (1.0, 1.5, 2.0, 2.5, 3.0))
+    data = f"l;P\n{rows}\n".encode()
+    answers({"type": "write-file", "id": 1, "name": "ux.csv", "data": data})
+    measurement = {
+        "command": "measurement.import",
+        "name": "tension",
+        "file": "ux.csv",
+        "load_case": "ux",
+        "x_column": 1,
+        "x_quantity": "stretch",
+        "y_column": 2,
+        "y_quantity": "stress",
+    }
+    material = {
+        "command": "material.add",
+        "name": "rubber",
+        "model": "NeoHooke",
+        "parameters": {"mu": 0.5},
+    }
+    request = {
+        "type": "fit-material",
+        "id": 2,
+        "material": material,
+        "measurements": [measurement],
+        "fitted": ["mu"],
+        "relative": True,
+    }
+    [answer] = answers(request)
+    result = json.loads(answer["text"])
+    assert result["values"]["mu"] == pytest.approx(2.0, rel=1e-4)
+    assert result["points"] == {"ux": 5} and result["relative"] is True
+    # the curves of a material up to the stretches of the measurements
+    request = {"type": "material-curves", "id": 3, "material": material}
+    request["ranges"] = {"ux": [1.0, 3.0]}
+    [answer] = answers(request)
+    ux = json.loads(answer["text"])["curves"][0]
+    assert ux["stretch"][-1] == 3.0

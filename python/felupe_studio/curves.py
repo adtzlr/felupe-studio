@@ -64,9 +64,10 @@ def has_curves(material):
     return model is not None and model.group == GROUP
 
 
-def stretches(material):
+def stretches(material, ranges=None):
     """Return the stretches of the load cases of a material, by load case, like the
-    docstring of its model in FElupe.
+    docstring of its model in FElupe, extended to the ranges of the stretches of
+    the measurements of a load case (ADR 0029), with the same density.
 
     Examples
     --------
@@ -80,9 +81,24 @@ def stretches(material):
     ...                "mullins": {"r": 3, "m": 1, "beta": 0.1}})
     >>> list(s), float(s["ux"].max())
     (['ux'], 3.5)
+
+    The uniaxial curve of a measurement up to the stretch 4:
+
+    >>> s = stretches({"model": "NeoHooke", "parameters": {"mu": 1.0}},
+    ...               ranges={"ux": [0.9, 4.0]})
+    >>> len(s["ux"]), float(s["ux"][0]), float(s["ux"][-1])
+    (67, 0.7, 4.0)
     """
-    cases = MULLINS if "mullins" in material else DEFAULT
-    return {key: fem.math.linsteps(*args) for key, args in cases.items()}
+    if "mullins" in material:
+        # the cycles of a material with the Mullins effect are a path
+        return {key: fem.math.linsteps(*args) for key, args in MULLINS.items()}
+    result = {}
+    for key, ([start, end], num) in DEFAULT.items():
+        low, high = (ranges or {}).get(key, (start, end))
+        lower, upper = min(start, low), max(end, high)
+        num = int(np.ceil(num * (upper - lower) / (end - start)))
+        result[key] = fem.math.linsteps([lower, upper], num)
+    return result
 
 
 def umat(material):
@@ -104,7 +120,7 @@ def _values(array):
     return [float(v) if np.isfinite(v) else None for v in np.ravel(array)]
 
 
-def curves(material, load_cases=None):
+def curves(material, load_cases=None, ranges=None):
     """Return the force-stretch curves of a material (``material.add`` with the
     values of its parameters): whether it is incompressible, and per load case its
     stretches and the normal force per undeformed area, or the error of the load
@@ -117,6 +133,9 @@ def curves(material, load_cases=None):
     load_cases : dict or None, optional
         The stretches by load case (``ux``, ``ps``, ``bx``), a load case that is
         not given is left out. The default is :func:`stretches`.
+    ranges : dict or None, optional
+        The smallest and the largest stretch of the measurements by load case, to
+        which the default stretches are extended (ADR 0029).
 
     Examples
     --------
@@ -134,7 +153,7 @@ def curves(material, load_cases=None):
         )
     incompressible = needs_bulk(material)
     if load_cases is None:
-        load_cases = stretches(material)
+        load_cases = stretches(material, ranges)
     View = fem.ViewMaterialIncompressible if incompressible else fem.ViewMaterial
     view = View(umat(material), ux=None, ps=None, bx=None)
     evaluate = {"ux": view.uniaxial, "ps": view.planar, "bx": view.biaxial}

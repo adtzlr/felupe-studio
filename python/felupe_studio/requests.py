@@ -96,7 +96,28 @@ def _material_curves(request, send):
     # the models of tensortrax, e.g. fem.Hyperelastic, like a material of a file
     load_tensortrax()
     # the force-stretch curves of a material with the values of its parameters (#644)
-    result = curves(request["material"])
+    # extended to the stretches of the measurements of the project (ADR 0029)
+    result = curves(request["material"], ranges=request.get("ranges"))
+    send({"type": "text", "id": request["id"], "text": json.dumps(result)})
+
+
+def _fit_material(request, send):
+    from .fit import fit
+    from .runner import load_tensortrax
+
+    # the models of tensortrax, like the curves of a material
+    load_tensortrax()
+    # the parameters of a material fitted on measurements of the project (#646),
+    # their files in the folder of the session
+    measurements = [
+        {**m, "file": safe_name(m["file"])} for m in request["measurements"]
+    ]
+    result = fit(
+        request["material"],
+        measurements,
+        fitted=request.get("fitted"),
+        relative=bool(request.get("relative")),
+    )
     send({"type": "text", "id": request["id"], "text": json.dumps(result)})
 
 
@@ -273,6 +294,7 @@ HANDLERS = {
     "inspect-material": _inspect_material,
     "material-curves": _material_curves,
     "inspect-measurement": _inspect_measurement,
+    "fit-material": _fit_material,
     "run": _run,
     "script": _script,
     "script-view": _script,
