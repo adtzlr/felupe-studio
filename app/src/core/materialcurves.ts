@@ -1,0 +1,110 @@
+// The force-stretch curves of the hyperelastic materials (#644, ADR 0028): the
+// normal force per undeformed area over the stretch of the load cases uniaxial (ux),
+// planar shear (ps) and biaxial (bx), like `plot()` of FElupe. Python evaluates them
+// (felupe_studio.curves) with the values of the parameters of the material; the
+// app keeps them by the material, so a material is evaluated once.
+import type { Command } from "./commands";
+import { MATERIAL_MODELS } from "./materials";
+import { resolveCommands, type ResolvedCommand } from "./resolve";
+import type { LoadCase, MaterialCurves } from "../worker/protocol";
+
+export type { LoadCase, MaterialCurves };
+
+/** The load cases in the order of FElupe, by their argument of `plot()` and `optimize()`. */
+export const LOAD_CASES: readonly LoadCase[] = ["ux", "ps", "bx"];
+
+/** The group of the models of the registry that have curves (`x-group`). */
+const GROUP = "Hyperelasticity";
+
+/** True if a material has force-stretch curves: a hyperelastic model of the registry. */
+export function hasCurves(command: Command): boolean {
+  if (command.command !== "material.add") return false;
+  return MATERIAL_MODELS.some(
+    (m) => m.name === command.model && m.group === GROUP,
+  );
+}
+
+/**
+ * The material of its curves: the command with the values of its expressions, or
+ * undefined if it has no curves or an expression of it has a problem.
+ */
+export function curvesMaterial(
+  name: string,
+  commands: readonly Command[],
+): ResolvedCommand | undefined {
+  const command = commands.find((c) => c.name === name);
+  if (!command || !hasCurves(command)) return undefined;
+  return resolveCommands(commands).commands.find((c) => c.name === name);
+}
+
+/** Evaluates the curves of a material in Python, e.g. `client.materialCurves`. */
+export type EvaluateCurves = (
+  material: Record<string, unknown>,
+) => Promise<MaterialCurves>;
+
+/** The key of a material: what its curves depend on, not its name. */
+export function curvesKey(material: ResolvedCommand): string {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { name, ...rest } = material as unknown as Record<string, unknown>;
+  return JSON.stringify(rest);
+}
+
+/**
+ * The curves of the materials, evaluated once per material: the last ones are kept,
+ * so switching between materials, or undo, shows them at once. A failed evaluation
+ * is not kept.
+ */
+export class CurvesCache {
+  private readonly kept = new Map<string, Promise<MaterialCurves>>();
+
+  constructor(
+    private readonly evaluate: EvaluateCurves,
+    private readonly size = 32,
+  ) {}
+
+  get(material: ResolvedCommand): Promise<MaterialCurves> {
+    const key = curvesKey(material);
+    const existing = this.kept.get(key);
+    if (existing) {
+      // the most recent last
+      this.kept.delete(key);
+      this.kept.set(key, existing);
+      return existing;
+    }
+    // an error of the evaluation, also a thrown one, is a rejected promise
+    const curves = new Promise<MaterialCurves>((resolve) =>
+      resolve(this.evaluate(material as unknown as Record<string, unknown>)),
+    );
+    this.kept.set(key, curves);
+    curves.catch(() => {
+      if (this.kept.get(key) === curves) this.kept.delete(key);
+    });
+    while (this.kept.size > this.size)
+      this.kept.delete(this.kept.keys().next().value!);
+    return curves;
+  }
+}
+
+/**
+ * The domains of the axes of the curves: the stretches, and the forces with zero,
+ * so the undeformed state is in the chart.
+ */
+export function curvesDomain(
+  result: MaterialCurves,
+): { x: [number, number]; y: [number, number] } | undefined {
+  const xs: number[] = [];
+  const ys: number[] = [0];
+  for (const curve of result.curves) {
+    curve.stretch?.forEach((s, i) => {
+      const f = curve.force?.[i];
+      if (f === null || f === undefined || !Number.isFinite(f)) return;
+      xs.push(s);
+      ys.push(f);
+    });
+  }
+  if (xs.length === 0) return undefined;
+  return {
+    x: [Math.min(1, ...xs), Math.max(1, ...xs)],
+    y: [Math.min(...ys), Math.max(...ys)],
+  };
+}

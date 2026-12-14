@@ -2372,3 +2372,50 @@ def test_a_job_from_the_end_of_another_one_solved(url, page):
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     assert page.errors == []
+
+
+def test_the_force_stretch_curves_of_a_material(url, page):
+    """The properties of a hyperelastic material show its force-stretch curves,
+    evaluated by Python, and follow its parameters (#644)."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    browser = page.get_by_role("navigation", name="Model browser")
+    browser.get_by_text("hyperelastic", exact=True).click()
+    curves = page.get_by_role("region", name="Force-stretch curves")
+    chart = curves.get_by_role("img")
+    chart.wait_for(timeout=60_000)
+    assert "Incompressible" in curves.inner_text()
+    assert chart.locator("path.curve").count() == 3
+    legend = curves.get_by_role("list", name="Load cases").inner_text()
+    assert legend.split("\n") == ["Uniaxial", "Planar shear", "Biaxial"]
+    label = chart.get_attribute("aria-label")
+    assert label.startswith("Force per undeformed area N/A [MPa] over the stretch")
+    if os.environ.get("SCREENSHOT_DIR"):
+        curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "curves.png")
+    # with a bulk modulus, a material is compressible
+    uniaxial = chart.locator("path.load-case-ux").get_attribute("d")
+    line = command_line(page)
+    line.fill(
+        'material.add {"name": "rubber", "model": "MooneyRivlin", '
+        '"parameters": {"C10": 0.4, "C01": 0.1, "bulk": 5}}'
+    )
+    line.press("Enter")
+    browser.get_by_text("rubber", exact=True).click()
+    curves.get_by_text("Compressible", exact=True).wait_for(timeout=60_000)
+    assert chart.locator("path.load-case-ux").get_attribute("d") != uniaxial
+    # a section has none
+    browser.get_by_text("soft_block", exact=True).click()
+    page.get_by_role("region", name="Properties").get_by_text(
+        "section.add", exact=True
+    ).wait_for()
+    assert curves.count() == 0
+    assert page.errors == []

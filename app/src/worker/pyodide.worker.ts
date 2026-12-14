@@ -166,10 +166,12 @@ function schedulePersist(delay = 2000) {
  * Load the wheels of a request that are loaded only when they are needed: of a run,
  * those that its command list needs (`runner.lazy_wheels()`: tensortrax for its
  * models, felupe-contact for the contact between bodies, #461); of the script of a
- * material (ADR 0025) tensortrax, since it may use `fem.Hyperelastic`.
+ * material (ADR 0025) tensortrax, since it may use `fem.Hyperelastic`, and so do
+ * the force-stretch curves of a material (#644).
  */
 async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
-  if (message.type !== "run" && message.type !== "inspect-material") return;
+  const lazy = ["run", "inspect-material", "material-curves"];
+  if (!lazy.includes(message.type)) return;
   const py = python();
   let names = ["tensortrax"];
   if (message.type === "run") {

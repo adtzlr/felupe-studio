@@ -73,6 +73,8 @@ class Model:
     statevars: str | None = None
     # the Mullins effect of Ogden and Roxburgh is an option of the model (#346)
     mullins: bool = False
+    # the menu of the ribbon (``x-group``), e.g. "Hyperelasticity" (#644)
+    group: str | None = None
 
     @property
     def optional_bulk(self):
@@ -100,6 +102,7 @@ def models():
             strain="strain" in felupe,
             statevars=felupe.get("statevars"),
             mullins="mullins" in properties,
+            group=definition.get("x-group"),
             parameters=tuple(
                 Parameter(
                     key=key,

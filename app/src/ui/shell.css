@@ -32,6 +32,10 @@
   /* the minimum and the maximum of a contour (#140), like EXTREME_COLORS */
   --color-min: #8ab4ff;
   --color-max: #ff8a80;
+  /* the load cases of the force-stretch curves of a material (#644) */
+  --color-series-ux: #6cb4ff;
+  --color-series-ps: #f5a35c;
+  --color-series-bx: #5fd08a;
   --color-error: #ff8f8f;
   --color-error-surface: #3a2329;
   --color-error-border: #6b3640;
@@ -164,6 +168,9 @@
   --color-warning: #8a4f00;
   --color-min: #1d55c4;
   --color-max: #b8322a;
+  --color-series-ux: #1f6fd1;
+  --color-series-ps: #b85a00;
+  --color-series-bx: #1e8449;
   --color-error: #b3261e;
   --color-error-surface: #fdeceb;
   --color-error-border: #efb3ad;
@@ -3382,6 +3389,77 @@ button {
 
 .curve-plot .hover-point {
   fill: var(--color-text);
+}
+
+/* the force-stretch curves of a material (#644) */
+.material-curves {
+  margin-top: var(--space-10);
+  padding: var(--space-8) var(--space-10);
+  border-radius: var(--radius-md);
+  background: var(--color-bar);
+  font-size: var(--text-md);
+}
+
+.material-curves p {
+  margin: var(--space-6) 0 0;
+}
+
+.material-curves-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.material-curves-plot svg {
+  cursor: default;
+}
+
+.material-curves-plot .grid line.zero {
+  stroke: var(--color-border-strong);
+}
+
+.material-curves-legend,
+.material-curves-errors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-10);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.material-curves-legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.material-curves-legend .swatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: var(--radius-sm);
+  background: currentColor;
+}
+
+.curve-plot .curve.load-case-ux,
+.material-curves-legend .swatch.load-case-ux {
+  stroke: var(--color-series-ux);
+  color: var(--color-series-ux);
+}
+
+.curve-plot .curve.load-case-ps,
+.material-curves-legend .swatch.load-case-ps {
+  stroke: var(--color-series-ps);
+  color: var(--color-series-ps);
+}
+
+.curve-plot .curve.load-case-bx,
+.material-curves-legend .swatch.load-case-bx {
+  stroke: var(--color-series-bx);
+  color: var(--color-series-bx);
 }
 
 .curve-tooltip {

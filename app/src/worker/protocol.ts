@@ -148,6 +148,30 @@ export interface MaterialInfo {
   functions?: Record<string, Signature>;
 }
 
+/** A load case of the force-stretch curves of a material (#644), like `plot()` of FElupe. */
+export type LoadCase = "ux" | "ps" | "bx";
+
+/** The curve of a load case: its stretches and forces, or its error. */
+export interface LoadCaseCurve {
+  load_case: LoadCase;
+  /** E.g. `Uniaxial`. */
+  label: string;
+  stretch?: number[];
+  /** The normal force per undeformed area; null where the volume ratio is not positive. */
+  force?: (number | null)[];
+  /** Why the load case failed, e.g. that the uniaxial deformation did not converge. */
+  error?: string;
+}
+
+/**
+ * Result of `felupe_studio.curves.curves()` (#644): the force-stretch curves of a
+ * hyperelastic material, incompressible without a bulk modulus.
+ */
+export interface MaterialCurves {
+  incompressible: boolean;
+  curves: LoadCaseCurve[];
+}
+
 /**
  * The signature of a function of a file: of a strain energy function (#424) or of a
  * strain-based function (#425).
@@ -592,6 +616,15 @@ export type ToWorker =
        * values of its expressions.
        */
       material?: Record<string, unknown>;
+    }
+  /**
+   * The force-stretch curves of a hyperelastic material (#644), the command with the
+   * values of its expressions: its `MaterialCurves` as JSON text.
+   */
+  | {
+      type: "material-curves";
+      id: number;
+      material: Record<string, unknown>;
     }
   | {
       type: "run";
