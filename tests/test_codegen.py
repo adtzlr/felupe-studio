@@ -1593,7 +1593,8 @@ def test_u_p_j_of_linear_hexahedrons_and_quads(mesh, flags, condensed):
 
 def test_every_command_type_has_its_emitter():
     """Every command type is made by an emitter of a part of the script (ADR 0018),
-    besides the settings, the parameters and the merge with parts of their own."""
+    besides the settings, the parameters and the merge with parts of their own, and
+    the measurements, which are not a part of the script (ADR 0029)."""
     registries = [
         sections.MESHES,
         sections.CELLSETS,
@@ -1616,7 +1617,8 @@ def test_every_command_type_has_its_emitter():
         jobs.JOBS,
     ]
     emitted = {kind for registry in registries for kind in registry}
-    assert emitted | {"model.settings", "parameter.add", "mesh.merge"} == set(KINDS)
+    others = {"model.settings", "parameter.add", "mesh.merge", "measurement.import"}
+    assert emitted | others == set(KINDS)
     assert all(callable(emitter) for r in registries for emitter in r.values())
 
 

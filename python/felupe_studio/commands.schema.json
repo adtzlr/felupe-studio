@@ -187,6 +187,9 @@
           "$ref": "#/$defs/MaterialScript"
         },
         {
+          "$ref": "#/$defs/MeasurementImport"
+        },
+        {
           "$ref": "#/$defs/SectionAdd"
         },
         {
@@ -2753,6 +2756,130 @@
           "description": "The strain exponent m of the Seth-Hill strain (only, and required, with the framework seth-hill): 0 for the logarithmic (Hencky) strain, 1 for the Biot strain (like co-rotational), 2 for the Green-Lagrange strain (like total-lagrange), -2 for the Euler-Almansi strain.",
           "type": ["number", "string"],
           "default": 0
+        }
+      }
+    },
+    "MeasurementImport": {
+      "description": "A measurement of a CSV file next to the project, like a mesh file (ADR 0029): the stretches and the normal forces per undeformed area of a load case of a test, read from two columns of the file and converted, e.g. from a displacement with the gauge length and from a force with the cross section. The chart of the curves of a material shows it, and a fit of the parameters of a material takes it.",
+      "x-label": "Measurement",
+      "type": "object",
+      "required": [
+        "command",
+        "name",
+        "file",
+        "load_case",
+        "x_column",
+        "x_quantity",
+        "y_column",
+        "y_quantity"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": ["x_quantity"],
+            "properties": {
+              "x_quantity": {
+                "const": "displacement"
+              }
+            }
+          },
+          "then": {
+            "required": ["gauge_length"]
+          },
+          "else": {
+            "not": {
+              "required": ["gauge_length"]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["y_quantity"],
+            "properties": {
+              "y_quantity": {
+                "const": "force"
+              }
+            }
+          },
+          "then": {
+            "required": ["area"]
+          },
+          "else": {
+            "not": {
+              "required": ["area"]
+            }
+          }
+        }
+      ],
+      "properties": {
+        "command": {
+          "const": "measurement.import"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "file": {
+          "description": "File name of the measurement, a CSV file of the test, e.g. tension.csv.",
+          "type": "string",
+          "minLength": 1
+        },
+        "load_case": {
+          "description": "The load case of the test, like the arguments of plot() and optimize() of FElupe: ux (uniaxial tension or compression), ps (planar shear) or bx (equi-biaxial tension).",
+          "enum": ["ux", "ps", "bx"]
+        },
+        "x_column": {
+          "description": "The column of the horizontal axis (the stretch, the strain or the displacement), the first column is 1.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "x_quantity": {
+          "description": "The quantity of the column of the horizontal axis: the stretch l/L, the strain (l - L)/L, the strain in % or the displacement l - L with the gauge length L.",
+          "enum": ["stretch", "strain", "strain_percent", "displacement"],
+          "default": "stretch"
+        },
+        "gauge_length": {
+          "description": "The gauge length L of a displacement, the undeformed length of the measured part of the specimen.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0,
+          "x-quantity": "length"
+        },
+        "y_column": {
+          "description": "The column of the vertical axis (the stress or the force), the first column is 1.",
+          "type": "integer",
+          "minimum": 1,
+          "default": 2
+        },
+        "y_quantity": {
+          "description": "The quantity of the column of the vertical axis: the normal force per undeformed area N/A (nominal stress), or the force N with the undeformed cross section A.",
+          "enum": ["stress", "force"],
+          "default": "stress"
+        },
+        "area": {
+          "description": "The undeformed cross section A of a force, e.g. width times thickness of a strip.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0,
+          "x-quantity": "area"
+        },
+        "factor": {
+          "description": "Factor of the values of the vertical axis, e.g. 1000 for a force in kN of a model in N.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0,
+          "default": 1
+        },
+        "delimiter": {
+          "description": "The delimiter of the columns: comma, semicolon, tab or spaces (detected by default).",
+          "enum": ["comma", "semicolon", "tab", "space"]
+        },
+        "decimal": {
+          "description": "The decimal separator: point or comma (detected by default).",
+          "enum": ["point", "comma"]
+        },
+        "skip_rows": {
+          "description": "The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers).",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

@@ -362,3 +362,41 @@ def test_force_stretch_curves_of_a_material(answers):
     linear = {**material, "model": "LinearElastic", "parameters": {"E": 1, "nu": 0.3}}
     [error] = answers({"type": "material-curves", "id": 4, "material": linear})
     assert error["type"] == "error" and "no force-stretch curves" in error["message"]
+
+
+def test_a_measurement_of_a_csv_file(answers, tmp_path, monkeypatch):
+    # a measurement of a CSV file next to the project (ADR 0029), written to the
+    # folder of the session by write-file
+    monkeypatch.chdir(tmp_path)
+    data = "Weg;Kraft\nmm;N\n0;0\n25;40\n".encode("latin-1")
+    [done] = answers({"type": "write-file", "id": 1, "name": "ux.csv", "data": data})
+    assert done["type"] == "done"
+    measurement = {
+        "command": "measurement.import",
+        "name": "tension",
+        "file": "ux.csv",
+        "load_case": "ux",
+        "x_column": 1,
+        "x_quantity": "displacement",
+        "gauge_length": 50,
+        "y_column": 2,
+        "y_quantity": "force",
+        "area": 20,
+    }
+    request = {"type": "inspect-measurement", "id": 2, "measurement": measurement}
+    [answer] = answers(request)
+    assert answer["type"] == "text" and answer["id"] == 2
+    info = json.loads(answer["text"])
+    assert info["columns"] == ["Weg (mm)", "Kraft (N)"]
+    assert info["stretch"] == [1.0, 1.5] and info["stress"] == [0.0, 2.0]
+    # a column that is not in the file is an error of the measurement, with the
+    # format of the file
+    wrong = {**measurement, "y_column": 4}
+    request = {"type": "inspect-measurement", "id": 3, "measurement": wrong}
+    info = json.loads(answers(request)[0]["text"])
+    assert info["delimiter"] == "semicolon" and "not the column 4" in info["error"]
+    # a missing file is an error of the request
+    missing = {**measurement, "file": "../missing.csv"}
+    request = {"type": "inspect-measurement", "id": 4, "measurement": missing}
+    [error] = answers(request)
+    assert error["type"] == "error" and "missing.csv" in error["message"]

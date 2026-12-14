@@ -33,6 +33,8 @@ KINDS = {
     # a user-defined material of a Python file (ADR 0025), referenced by a section
     # like a material of the registry
     "material.script": "material",
+    # a measurement of a CSV file (ADR 0029), not a part of the model of a job
+    "measurement.import": "measurement",
     "section.add": "section",
     "pointset.add": "pointset",
     # a control point is a point set of one point (boundaries, constraints, curves)
@@ -133,9 +135,10 @@ REFERENCES = {
 }
 
 
-# the commands of the files next to a project (ADR 0007): of the mesh files, and of
-# the Python scripts of meshes (#182) and of user-defined materials (ADR 0025)
-FILES = ("mesh.import", "mesh.script", "material.script")
+# the commands of the files next to a project (ADR 0007): of the mesh files, of the
+# Python scripts of meshes (#182) and of user-defined materials (ADR 0025), and of
+# the CSV files of measurements (ADR 0029)
+FILES = ("mesh.import", "mesh.script", "material.script", "measurement.import")
 
 # the commands of the scripts, which run Python code of their own
 SCRIPTS = ("mesh.script", "material.script")
@@ -143,7 +146,8 @@ SCRIPTS = ("mesh.script", "material.script")
 
 def file_names(commands):
     """Return the names of the files next to a project that its commands use, once
-    each and sorted: the mesh files and the scripts of meshes and materials.
+    each and sorted: the mesh files, the scripts of meshes and materials and the CSV
+    files of measurements (ADR 0029).
 
     Examples
     --------
@@ -151,8 +155,9 @@ def file_names(commands):
     ...     {"command": "mesh.import", "name": "bar", "file": "bar.vtu"},
     ...     {"command": "material.script", "name": "soft", "file": "soft.py"},
     ...     {"command": "mesh.import", "name": "other", "file": "bar.vtu"},
+    ...     {"command": "measurement.import", "name": "ux", "file": "tension.csv"},
     ... ])
-    ['bar.vtu', 'soft.py']
+    ['bar.vtu', 'soft.py', 'tension.csv']
     """
     return sorted({c["file"] for c in commands if c["command"] in FILES})
 

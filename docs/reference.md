@@ -29,6 +29,7 @@ A number of a command (*or an expression* below) may be an expression of the par
 - [`cellset.from_file`](#cellsetfrom_file): Cell set of all cells of a mesh.
 - [`material.add`](#materialadd): Add a material to the material library.
 - [`material.script`](#materialscript): A user-defined material of a Python file next to the project (ADR 0025), like a mesh script.
+- [`measurement.import`](#measurementimport): A measurement of a CSV file next to the project, like a mesh file (ADR 0029): the stretches and the normal forces per undeformed area of a load case of a test, read from two columns of the file and converted, e.g. from a displacement with the gauge length and from a force with the cross section.
 - [`section.add`](#sectionadd): Assign a material and a formulation to a cell set.
 - [`pointset.add`](#pointsetadd): Points of the merged mesh selected by a plane, at a bound of the meshes, on a cylinder, on the outer surface, of the cells of a section, by the coordinates of points or by point ids.
 - [`point.add`](#pointadd): A control point that is not a node of the meshes, e.g. the center point of a multi-point constraint.
@@ -562,6 +563,26 @@ Strain exponent (`strain_exponent`): The strain exponent m of the Seth-Hill stra
 | `statevars` | list of shapes, an integer ≥ 0 or a list of integers ≥ 1 each (at least 1) |  | The shapes of the state variables of the function, like statevars of fem.MaterialStrain: per state variable its number of values, or the lengths of the axes of an array, e.g. [1, [3, 3]] for the equivalent plastic strain and the plastic strain tensor. The function gets them as the list ζn and returns their new values as the list ζ. Without them, the function has none. |
 | `framework` | `small-strain`, `total-lagrange`, `co-rotational` or `seth-hill` |  | The framework of the strain and the stress of the material (fem.MaterialStrain): small-strain (the symmetric part of the displacement gradient and the Cauchy stress), total-lagrange (the Green-Lagrange strain and the second Piola-Kirchhoff stress, for large rotations with small strains), co-rotational (the Biot strain of the right stretch tensor and the Biot stress) or seth-hill (a Seth-Hill strain with the strain_exponent m, e.g. 0 for the logarithmic Hencky strain). The frameworks of large deformations have exact tangents. Default `small-strain`. |
 | `strain_exponent` | number (or an expression) | if `framework` is `seth-hill` | The strain exponent m of the Seth-Hill strain (only, and required, with the framework seth-hill): 0 for the logarithmic (Hencky) strain, 1 for the Biot strain (like co-rotational), 2 for the Green-Lagrange strain (like total-lagrange), -2 for the Euler-Almansi strain. Default `0`. |
+
+### `measurement.import`
+
+A measurement of a CSV file next to the project, like a mesh file (ADR 0029): the stretches and the normal forces per undeformed area of a load case of a test, read from two columns of the file and converted, e.g. from a displacement with the gauge length and from a force with the cross section. The chart of the curves of a material shows it, and a fit of the parameters of a material takes it.
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | name | yes | Name of the object. |
+| `file` | string | yes | File name of the measurement, a CSV file of the test, e.g. tension.csv. |
+| `load_case` | `ux`, `ps` or `bx` | yes | The load case of the test, like the arguments of plot() and optimize() of FElupe: ux (uniaxial tension or compression), ps (planar shear) or bx (equi-biaxial tension). |
+| `x_column` | integer ≥ 1 | yes | The column of the horizontal axis (the stretch, the strain or the displacement), the first column is 1. Default `1`. |
+| `x_quantity` | `stretch`, `strain`, `strain_percent` or `displacement` | yes | The quantity of the column of the horizontal axis: the stretch l/L, the strain (l - L)/L, the strain in % or the displacement l - L with the gauge length L. Default `stretch`. |
+| `gauge_length` | number > 0 (or an expression) | if `x_quantity` is `displacement` | The gauge length L of a displacement, the undeformed length of the measured part of the specimen. |
+| `y_column` | integer ≥ 1 | yes | The column of the vertical axis (the stress or the force), the first column is 1. Default `2`. |
+| `y_quantity` | `stress` or `force` | yes | The quantity of the column of the vertical axis: the normal force per undeformed area N/A (nominal stress), or the force N with the undeformed cross section A. Default `stress`. |
+| `area` | number > 0 (or an expression) | if `y_quantity` is `force` | The undeformed cross section A of a force, e.g. width times thickness of a strip. |
+| `factor` | number > 0 (or an expression) |  | Factor of the values of the vertical axis, e.g. 1000 for a force in kN of a model in N. Default `1`. |
+| `delimiter` | `comma`, `semicolon`, `tab` or `space` |  | The delimiter of the columns: comma, semicolon, tab or spaces (detected by default). |
+| `decimal` | `point` or `comma` |  | The decimal separator: point or comma (detected by default). |
+| `skip_rows` | integer ≥ 0 |  | The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers). |
 
 ### `section.add`
 
