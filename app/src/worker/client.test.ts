@@ -253,6 +253,40 @@ describe("jobs", () => {
     await expect(asked).resolves.toEqual(curves);
   });
 
+  it("asks for the curves over the stretches of the measurements", async () => {
+    const { worker, client } = start();
+    worker.reply(ready);
+    const material = { command: "material.add", model: "NeoHooke" };
+    void client.materialCurves(material, { ux: [0.8, 3] });
+    await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
+    expect(worker.sent[1]).toEqual({
+      type: "material-curves",
+      id: 1,
+      material,
+      ranges: { ux: [0.8, 3] },
+    });
+  });
+
+  it("fits the parameters of a material on measurements (#646)", async () => {
+    const { worker, client } = start();
+    worker.reply(ready);
+    const material = { command: "material.add", model: "NeoHooke" };
+    const measurement = { command: "measurement.import", file: "ux.csv" };
+    const asked = client.fitMaterial(material, [measurement], ["mu"], true);
+    await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
+    expect(worker.sent[1]).toEqual({
+      type: "fit-material",
+      id: 1,
+      material,
+      measurements: [measurement],
+      fitted: ["mu"],
+      relative: true,
+    });
+    const result = { values: { mu: 0.5 }, std: { mu: 0.01 }, rms: 0.02 };
+    worker.reply({ type: "text", id: 1, text: JSON.stringify(result) });
+    await expect(asked).resolves.toEqual(result);
+  });
+
   it("reads the CSV file of a measurement (ADR 0029)", async () => {
     const { worker, client } = start();
     worker.reply(ready);

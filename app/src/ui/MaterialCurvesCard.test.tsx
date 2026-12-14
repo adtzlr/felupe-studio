@@ -1,8 +1,15 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen } from "@testing-library/preact";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Command } from "../core/commands";
 import { CurvesCache, type MaterialCurves } from "../core/materialcurves";
+import type { FitResult } from "../core/materialfit";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
 
 afterEach(cleanup);
@@ -66,7 +73,7 @@ describe("the force-stretch curves of a material (#644)", () => {
     expect(legend.textContent).toContain(
       "Biaxial: Biaxial deformation failed.",
     );
-    expect(evaluate).toHaveBeenCalledWith(commands[1]);
+    expect(evaluate).toHaveBeenCalledWith(commands[1], undefined);
   });
 
   it("show the measurements of the project as points (ADR 0029)", async () => {
@@ -97,6 +104,12 @@ describe("the force-stretch curves of a material (#644)", () => {
     expect(chart.textContent).toContain("3.5");
     const legend = screen.getByRole("list", { name: "Load cases" });
     expect(legend.textContent).toContain("tension");
+    // the curves cover the stretches of the measurements
+    expect(evaluate).toHaveBeenCalledWith(commands[1], { ux: [1, 3.5] });
+    // a measurement without its command is not fitted on
+    expect(screen.queryByRole("group", { name: "Fit to measurements" })).toBe(
+      null,
+    );
   });
 
   it("show the error of the evaluation", async () => {
@@ -133,5 +146,127 @@ describe("the force-stretch curves of a material (#644)", () => {
     );
     expect(container.innerHTML).toBe("");
     expect(evaluate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the fit of a material on measurements (#646)", () => {
+  const fitted = [
+    ...commands.slice(0, 1),
+    { command: "parameter.add", name: "c01", value: 0.1 } as Command,
+    {
+      command: "material.add",
+      name: "rubber",
+      model: "MooneyRivlin",
+      parameters: { C10: 0.4, C01: "c01", bulk: 5000 },
+    } as Command,
+  ];
+  const measured = [
+    {
+      name: "tension",
+      load_case: "ux" as const,
+      stretch: [1, 2],
+      stress: [0, 1.5],
+      measurement: { command: "measurement.import", name: "tension" },
+    },
+    {
+      name: "shear",
+      load_case: "ps" as const,
+      stretch: [1, 1.5],
+      stress: [0, 0.8],
+      measurement: { command: "measurement.import", name: "shear" },
+    },
+  ];
+  const fitResult: FitResult = {
+    values: { C10: 0.5 },
+    std: { C10: 0.01 },
+    rms: 0.0123,
+    relative: false,
+    points: { ux: 2, ps: 2 },
+    success: true,
+    message: "converged",
+  };
+
+  const show = (fit = vi.fn(async () => fitResult)) => {
+    const evaluate = vi.fn(async () => result);
+    const onApply = vi.fn();
+    render(
+      <MaterialCurvesCard
+        name="rubber"
+        commands={fitted}
+        curves={new CurvesCache(evaluate)}
+        measured={measured}
+        fit={fit}
+        onApply={onApply}
+      />,
+    );
+    return { evaluate, fit, onApply };
+  };
+
+  it("fits the checked parameters on the checked measurements", async () => {
+    const { evaluate, fit, onApply } = show();
+    await screen.findByRole("img");
+    const parameters = screen.getByRole("group", { name: "Fitted parameters" });
+    const boxes = parameters.querySelectorAll("input");
+    // C10 is fitted, C01 of an expression and the bulk modulus are held
+    expect([...boxes].map((b) => [b.checked, b.disabled])).toEqual([
+      [true, false],
+      [false, true],
+      [false, false],
+    ]);
+    fireEvent.click(screen.getByRole("checkbox", { name: /^shear/ }));
+    fireEvent.click(screen.getByLabelText("Relative residuals"));
+    fireEvent.click(screen.getByRole("button", { name: "Fit parameters" }));
+    // the material with the values of its expressions
+    expect(fit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        parameters: { C10: 0.4, C01: 0.1, bulk: 5000 },
+      }),
+      [measured[0].measurement],
+      ["C10"],
+      true,
+    );
+    // the fitted values and the dashed curves of them
+    expect(await screen.findByText("0.5")).toBeTruthy();
+    expect(
+      screen.getByText(/RMS of the residuals 0.0123 MPa of 4 points/),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(document.querySelectorAll("path.curve.preview")).toHaveLength(2),
+    );
+    expect(evaluate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        parameters: { C10: 0.5, C01: 0.1, bulk: 5000 },
+      }),
+      { ux: [1, 2], ps: [1, 1.5] },
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    // the command keeps its expressions
+    expect(onApply).toHaveBeenCalledWith({
+      ...fitted[2],
+      parameters: { C10: 0.5, C01: "c01", bulk: 5000 },
+    });
+    expect(screen.queryByRole("button", { name: "Apply" })).toBe(null);
+    expect(document.querySelectorAll("path.curve.preview")).toHaveLength(0);
+  });
+
+  it("is not fitted without a parameter, and shows its error", async () => {
+    const fit = vi.fn(async (): Promise<FitResult> => {
+      throw new Error("Traceback …\nValueError: The measurement is empty.");
+    });
+    show(fit);
+    await screen.findByRole("img");
+    const button = screen.getByRole("button", { name: "Fit parameters" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "C₁₀" }));
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(button.title).toBe("Choose at least one parameter to fit.");
+    fireEvent.click(button);
+    expect(fit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "C₁₀" }));
+    fireEvent.click(button);
+    expect(
+      await screen.findByText(
+        "Not fitted: ValueError: The measurement is empty.",
+      ),
+    ).toBeTruthy();
   });
 });

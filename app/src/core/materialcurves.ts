@@ -6,9 +6,13 @@
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
-import type { LoadCase, MaterialCurves } from "../worker/protocol";
+import type {
+  LoadCase,
+  MaterialCurves,
+  StretchRanges,
+} from "../worker/protocol";
 
-export type { LoadCase, MaterialCurves };
+export type { LoadCase, MaterialCurves, StretchRanges };
 
 /** The load cases in the order of FElupe, by their argument of `plot()` and `optimize()`. */
 export const LOAD_CASES: readonly LoadCase[] = ["ux", "ps", "bx"];
@@ -44,16 +48,44 @@ export function curvesMaterial(
   return resolveCommands(commands).commands.find((c) => c.name === name);
 }
 
-/** Evaluates the curves of a material in Python, e.g. `client.materialCurves`. */
+/**
+ * Evaluates the curves of a material in Python, e.g. `client.materialCurves`, over
+ * the stretches of the measurements too (ADR 0029).
+ */
 export type EvaluateCurves = (
   material: Record<string, unknown>,
+  ranges?: StretchRanges,
 ) => Promise<MaterialCurves>;
 
-/** The key of a material: what its curves depend on, not its name. */
-export function curvesKey(material: ResolvedCommand): string {
+/**
+ * The key of a material: what its curves depend on, not its name, and the
+ * stretches that they cover.
+ */
+export function curvesKey(
+  material: ResolvedCommand,
+  ranges?: StretchRanges,
+): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { name, ...rest } = material as unknown as Record<string, unknown>;
-  return JSON.stringify(rest);
+  return JSON.stringify(ranges ? [rest, ranges] : rest);
+}
+
+/**
+ * The stretches of the measurements by load case, from the least to the largest,
+ * for the curves to cover them (ADR 0029); undefined without a measurement.
+ */
+export function stretchRanges(
+  measured: readonly { load_case: LoadCase; stretch: readonly number[] }[],
+): StretchRanges | undefined {
+  const ranges: StretchRanges = {};
+  for (const load_case of LOAD_CASES) {
+    const stretches = measured
+      .filter((m) => m.load_case === load_case)
+      .flatMap((m) => m.stretch);
+    if (stretches.length)
+      ranges[load_case] = [Math.min(...stretches), Math.max(...stretches)];
+  }
+  return Object.keys(ranges).length ? ranges : undefined;
 }
 
 /**
@@ -69,8 +101,11 @@ export class CurvesCache {
     private readonly size = 32,
   ) {}
 
-  get(material: ResolvedCommand): Promise<MaterialCurves> {
-    const key = curvesKey(material);
+  get(
+    material: ResolvedCommand,
+    ranges?: StretchRanges,
+  ): Promise<MaterialCurves> {
+    const key = curvesKey(material, ranges);
     const existing = this.kept.get(key);
     if (existing) {
       // the most recent last
@@ -80,7 +115,9 @@ export class CurvesCache {
     }
     // an error of the evaluation, also a thrown one, is a rejected promise
     const curves = new Promise<MaterialCurves>((resolve) =>
-      resolve(this.evaluate(material as unknown as Record<string, unknown>)),
+      resolve(
+        this.evaluate(material as unknown as Record<string, unknown>, ranges),
+      ),
     );
     this.kept.set(key, curves);
     curves.catch(() => {

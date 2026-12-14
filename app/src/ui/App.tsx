@@ -3,6 +3,7 @@ import { mediaType } from "../core/files";
 import type { SavePicker } from "../core/save";
 import { JobRunner, runsOf, solveBlocker } from "../core/jobs";
 import { CurvesCache } from "../core/materialcurves";
+import type { FitMaterial } from "../core/materialfit";
 import { inspectMeasurements, measurementNotes } from "../core/measurements";
 import {
   contactNotes,
@@ -82,6 +83,12 @@ interface Props {
   session?: SessionStorage;
 }
 
+/** The fit of the parameters of a material in Python (#646), with a runtime. */
+const fitterOf = (client?: RuntimeClient): FitMaterial | undefined =>
+  client &&
+  ((material, measurements, fitted, relative) =>
+    client.fitMaterial(material, measurements, fitted, relative));
+
 function downloadFile(name: string, data: string | Blob) {
   const url = URL.createObjectURL(
     typeof data === "string"
@@ -144,8 +151,10 @@ export function App({
   const [jobs] = useState(() => client && new JobRunner(client));
   // the force-stretch curves of the hyperelastic materials, evaluated once (#644)
   const [curves] = useState(
-    () => client && new CurvesCache((m) => client.materialCurves(m)),
+    () => client && new CurvesCache((m, r) => client.materialCurves(m, r)),
   );
+  // and their fit on the measurements of the project (#646)
+  const [fitMaterial] = useState(() => fitterOf(client));
   const [workspace, setWorkspace] = useState<Workspace>("model");
   // the compact layout of phones and short windows (#378)
   const compact = useMedia(COMPACT);
@@ -602,6 +611,7 @@ export function App({
             save={save}
             solveJob={solveJob}
             curves={curves}
+            fitMaterial={fitMaterial}
           />
         )}
       </div>

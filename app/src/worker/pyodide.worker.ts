@@ -167,10 +167,10 @@ function schedulePersist(delay = 2000) {
  * those that its command list needs (`runner.lazy_wheels()`: tensortrax for its
  * models, felupe-contact for the contact between bodies, #461); of the script of a
  * material (ADR 0025) tensortrax, since it may use `fem.Hyperelastic`, and so do
- * the force-stretch curves of a material (#644).
+ * the force-stretch curves of a material (#644) and its fit (#646).
  */
 async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
-  const lazy = ["run", "inspect-material", "material-curves"];
+  const lazy = ["run", "inspect-material", "material-curves", "fit-material"];
   if (!lazy.includes(message.type)) return;
   const py = python();
   let names = ["tensortrax"];

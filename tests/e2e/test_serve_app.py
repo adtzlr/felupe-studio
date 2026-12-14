@@ -2480,3 +2480,68 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     if os.environ.get("SCREENSHOT_DIR"):
         curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "measured.png")
     assert page.errors == []
+
+
+def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
+    """The parameters of a material are fitted on the measurements of the project,
+    shown as dashed curves, and applied as one undo step (#646)."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    # the uniaxial tension of an incompressible Neo-Hooke material with mu = 0.5
+    stretches = [1 + 0.1 * i for i in range(21)]
+    rows = [f"{s:.3f},{0.5 * (s - 1 / s**2):.6f}" for s in stretches]
+    csv = tmp_path / "tension.csv"
+    csv.write_text("stretch,stress\n" + "\n".join(rows))
+    line = command_line(page)
+    for command in (
+        'material.add {"name": "rubber", "model": "NeoHooke", '
+        '"parameters": {"mu": 1.0}}',
+        'measurement.import {"name": "tension", "file": "tension.csv", '
+        '"load_case": "ux", "x_column": 1, "x_quantity": "stretch", '
+        '"y_column": 2, "y_quantity": "stress"}',
+    ):
+        line.fill(command)
+        line.press("Enter")
+    browser = page.get_by_role("navigation", name="Model browser")
+    browser.get_by_text("tension", exact=True).click()
+    page.get_by_test_id("mesh-file").set_input_files(str(csv))
+    page.get_by_role("region", name="Measurement").get_by_role("img").wait_for(
+        timeout=60_000
+    )
+    browser.get_by_text("rubber", exact=True).click()
+    curves = page.get_by_role("region", name="Force-stretch curves")
+    fit = curves.get_by_role("group", name="Fit to measurements")
+    fit.wait_for(timeout=60_000)
+    assert fit.get_by_role("checkbox", name="μ").is_checked()
+    assert fit.get_by_role("checkbox", name="tension Uniaxial").is_checked()
+    fit.get_by_role("button", name="Fit parameters").click()
+    result = fit.locator("table")
+    result.wait_for(timeout=60_000)
+    assert result.locator("tbody td").nth(1).inner_text().startswith("0.5")
+    chart = curves.get_by_role("img")
+    chart.locator("path.curve.preview").first.wait_for(timeout=60_000)
+    # the curves cover the stretches of the measurement, 1 to 3
+    ticks = [
+        float(t)
+        for t in chart.locator("g.ticks text:not(.axis-label)").all_text_contents()
+    ]
+    assert max(ticks[: ticks.index(0)]) >= 3
+    if os.environ.get("SCREENSHOT_DIR"):
+        curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "fitted.png")
+    fit.get_by_role("button", name="Apply").click()
+    assert result.count() == 0
+    form = page.get_by_role("region", name="Properties").locator("form")
+    assert form.get_by_label("μ [MPa]").input_value() == "0.5"
+    # undo restores the parameter
+    page.keyboard.press("Control+z")
+    assert form.get_by_label("μ [MPa]").input_value() == "1"
+    assert page.errors == []
