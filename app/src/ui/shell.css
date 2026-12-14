@@ -3465,6 +3465,12 @@ button {
   color: var(--color-series-bx);
 }
 
+/* the curves of the fitted parameters of a material (#646): dashed */
+.curve-plot .curve.preview {
+  stroke-dasharray: 5 3;
+  stroke-width: 1.5;
+}
+
 /* the measurements of a load case (ADR 0029): open points under the curves */
 .curve-plot .measured circle {
   fill: none;
@@ -3479,6 +3485,52 @@ button {
   border: 1px solid currentColor;
   border-radius: 50%;
   background: none;
+}
+
+/* the fit of the parameters of a material on the measurements (#646) */
+.material-fit {
+  margin-top: var(--space-10);
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--color-border);
+}
+
+.material-fit .checks {
+  padding-top: var(--space-6);
+}
+
+.material-fit .check .muted {
+  font-size: var(--text-sm);
+}
+
+.material-fit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6) var(--space-10);
+  margin-top: var(--space-8);
+}
+
+.material-fit-result {
+  width: 100%;
+  margin-top: var(--space-8);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.material-fit-result th,
+.material-fit-result td {
+  padding: var(--space-2) var(--space-6) var(--space-2) 0;
+  text-align: left;
+}
+
+.material-fit-result th {
+  font-weight: var(--weight-medium);
+}
+
+.material-fit-result thead th {
+  color: var(--color-text-muted);
 }
 
 /* the format of the file of a measurement and its columns (ADR 0029) */

@@ -21,6 +21,7 @@ import type {
   JobEvent,
   JobResult,
   LiveSettings,
+  FitResult,
   LoadTimings,
   MaterialCurves,
   MaterialInfo,
@@ -30,6 +31,7 @@ import type {
   MeshSource,
   MeshSurface,
   SourceMesh,
+  StretchRanges,
   Precision,
   Quantity,
   ResultFile,
@@ -451,14 +453,34 @@ export class RuntimeClient {
    */
   async materialCurves(
     material: Record<string, unknown>,
+    ranges?: StretchRanges,
   ): Promise<MaterialCurves> {
     const message = await this.request(
-      { type: "material-curves", material },
+      { type: "material-curves", material, ...(ranges ? { ranges } : {}) },
       "text",
     );
     return JSON.parse(
       (message as Extract<FromWorker, { type: "text" }>).text,
     ) as MaterialCurves;
+  }
+
+  /**
+   * Fit the parameters of a material on measurements (#646): the `material.add`
+   * and the `measurement.import` commands with the values of their expressions.
+   */
+  async fitMaterial(
+    material: Record<string, unknown>,
+    measurements: Record<string, unknown>[],
+    fitted: string[],
+    relative = false,
+  ): Promise<FitResult> {
+    const message = await this.request(
+      { type: "fit-material", material, measurements, fitted, relative },
+      "text",
+    );
+    return JSON.parse(
+      (message as Extract<FromWorker, { type: "text" }>).text,
+    ) as FitResult;
   }
 
   /**

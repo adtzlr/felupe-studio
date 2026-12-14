@@ -172,6 +172,25 @@ export interface MaterialCurves {
   curves: LoadCaseCurve[];
 }
 
+/** The stretches of the curves of a load case: from its least to its largest. */
+export type StretchRanges = Partial<Record<LoadCase, [number, number]>>;
+
+/**
+ * Result of `felupe_studio.fit.fit()` (#646, ADR 0029): the fitted values of the
+ * parameters of a material and their standard deviations by key, e.g. `mu` or
+ * `mullins.r`, the root mean square of the residuals, absolute in the unit of the
+ * stress or relative, and the number of the fitted points by load case.
+ */
+export interface FitResult {
+  values: Record<string, number | number[]>;
+  std: Record<string, number | number[]>;
+  rms: number;
+  relative: boolean;
+  points: Partial<Record<LoadCase, number>>;
+  success: boolean;
+  message: string;
+}
+
 /**
  * Result of `felupe_studio.measurements.inspect()` (ADR 0029): the detected format
  * of the CSV file of a measurement and its reduced points, the stretches and the
@@ -647,6 +666,21 @@ export type ToWorker =
       type: "material-curves";
       id: number;
       material: Record<string, unknown>;
+      /** The stretches of the measurements, to extend the curves to (ADR 0029). */
+      ranges?: StretchRanges;
+    }
+  /**
+   * Fit the parameters of a material on measurements (#646): the commands with
+   * the values of their expressions and the keys of the fitted parameters, its
+   * `FitResult` as JSON text.
+   */
+  | {
+      type: "fit-material";
+      id: number;
+      material: Record<string, unknown>;
+      measurements: Record<string, unknown>[];
+      fitted: string[];
+      relative?: boolean;
     }
   /**
    * Read the CSV file of a measurement (ADR 0029), the command with the values of

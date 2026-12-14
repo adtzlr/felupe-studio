@@ -111,6 +111,8 @@ export interface MeasuredPoints {
   load_case: LoadCase;
   stretch: number[];
   stress: number[];
+  /** The command with the values of its expressions, to fit on (#646). */
+  measurement?: Record<string, unknown>;
 }
 
 /** The points of the measurements of a model that are read, in their order. */
@@ -124,6 +126,7 @@ export function measuredPoints(
     const { stretch, stress } = status.info;
     if (!stretch || !stress) return [];
     const { name, load_case } = measurement;
-    return [{ name, load_case, stretch, stress }];
+    const resolved = measurementRun(measurement, commands).measurement;
+    return [{ name, load_case, stretch, stress, measurement: resolved }];
   });
 }

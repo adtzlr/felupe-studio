@@ -17,6 +17,7 @@ import { FileStatus, hasFile } from "./FileStatus";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
 import { MeasurementCard } from "./MeasurementCard";
 import type { CurvesCache } from "../core/materialcurves";
+import type { FitMaterial } from "../core/materialfit";
 import { measuredPoints } from "../core/measurements";
 
 interface Props {
@@ -32,6 +33,8 @@ interface Props {
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials (#644). */
   curves?: CurvesCache;
+  /** Fits the parameters of a material on the measurements (#646). */
+  fitMaterial?: FitMaterial;
 }
 
 export function Properties({
@@ -43,6 +46,7 @@ export function Properties({
   save,
   solveJob,
   curves,
+  fitMaterial,
 }: Props) {
   const command = selected ? store.get(selected) : undefined;
   if (!command) return <p class="muted">Select an object in the browser.</p>;
@@ -166,10 +170,13 @@ export function Properties({
         )}
       </CommandForm>
       <MaterialCurvesCard
+        key={command.name}
         name={command.name}
         commands={store.commands}
         curves={curves}
         measured={measuredPoints(store.commands, files)}
+        fit={fitMaterial}
+        onApply={(fitted) => store.update(command.name, fitted)}
       />
       <MeasurementCard
         command={command}

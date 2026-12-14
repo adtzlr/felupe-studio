@@ -95,6 +95,10 @@ describe("measurements (ADR 0029)", () => {
         load_case: "ux",
         stretch: [1, 1.2, 1.5],
         stress: [0, 0.4, 0.7],
+        measurement: expect.objectContaining({
+          name: "tension",
+          file: "tension.csv",
+        }),
       },
     ]);
     // a new version of the file is read again

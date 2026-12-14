@@ -1,6 +1,7 @@
 import type { SolveJob } from "./useSelection";
 import { useRef, useState } from "preact/hooks";
 import type { CurvesCache } from "../core/materialcurves";
+import type { FitMaterial } from "../core/materialfit";
 import type { MeshFiles } from "../core/meshfiles";
 import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
@@ -20,6 +21,8 @@ interface Props {
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials (#644). */
   curves?: CurvesCache;
+  /** Fits the parameters of a material on the measurements (#646). */
+  fitMaterial?: FitMaterial;
 }
 
 /** A sheet at a height above this share of its window snaps to the full height. */
@@ -104,6 +107,7 @@ export function Inspector({
   save,
   solveJob,
   curves,
+  fitMaterial,
 }: Props) {
   const { full, drag, sheet, handle } = useSheet();
   return (
@@ -152,6 +156,7 @@ export function Inspector({
         save={save}
         solveJob={solveJob}
         curves={curves}
+        fitMaterial={fitMaterial}
       />
     </section>
   );

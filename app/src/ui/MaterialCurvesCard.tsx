@@ -1,19 +1,35 @@
 // The force-stretch curves of a hyperelastic material in its properties (#644, ADR
 // 0028): the normal force per undeformed area over the stretch of the load cases
 // uniaxial, planar shear and biaxial, like `plot()` of FElupe, evaluated by Python,
-// with the measurements of the project as points (ADR 0029).
-import { useEffect, useState } from "preact/hooks";
-import type { Command } from "../core/commands";
+// with the measurements of the project as points (ADR 0029), over their stretches
+// too, and the fit of its parameters on them (#646).
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { Command, MaterialAdd } from "../core/commands";
 import {
   type CurvesCache,
   curvesDomain,
   curvesKey,
   curvesMaterial,
   type MaterialCurves,
+  stretchRanges,
 } from "../core/materialcurves";
+import {
+  type FitMaterial,
+  fitParameters,
+  withValues,
+} from "../core/materialfit";
 import type { MeasuredPoints } from "../core/measurements";
 import { unitOf, unitsOf } from "../core/units";
+import {
+  DEFAULT_CHOICE,
+  type FitChoice,
+  fittedKeys,
+  type FitState,
+  isChosen,
+  MaterialFit,
+} from "./MaterialFit";
 import { StretchChart, StretchLegend } from "./StretchChart";
+import type { LoadCaseCurve } from "../worker/protocol";
 
 interface Props {
   /** The name of the material. */
@@ -23,6 +39,10 @@ interface Props {
   curves?: CurvesCache;
   /** The read measurements of the project, shown as points (ADR 0029). */
   measured?: readonly MeasuredPoints[];
+  /** Fits the parameters on the measurements (#646); without it, no fit. */
+  fit?: FitMaterial;
+  /** Apply the fitted values: the material with them, as one undo step. */
+  onApply?: (command: Command) => void;
 }
 
 type State =
@@ -39,17 +59,22 @@ export function MaterialCurvesCard({
   commands,
   curves,
   measured = [],
+  fit,
+  onApply,
 }: Props) {
   // only a hyperelastic material of the registry has curves
   const material = curves && curvesMaterial(name, commands);
-  const key = material ? curvesKey(material) : undefined;
+  // the curves cover the stretches of the measurements too (ADR 0029)
+  const ranges = stretchRanges(measured);
+  const key = material ? curvesKey(material, ranges) : undefined;
   const [state, setState] = useState<State>({ state: "evaluating" });
+  const fitting = useFit(name, commands, measured, fit);
 
   useEffect(() => {
     if (!material || !curves) return;
     let current = true;
     setState({ state: "evaluating" });
-    curves.get(material).then(
+    curves.get(material, ranges).then(
       (result) => current && setState({ state: "ready", result }),
       (error: Error) =>
         current &&
@@ -61,8 +86,13 @@ export function MaterialCurvesCard({
     // the material by its key: a new object of the same material is not evaluated
   }, [key, curves]);
 
+  // a fit is for the material that it fitted: discarded when it changes
+  useEffect(() => fitting.discard(), [key]);
+  const preview = usePreview(fitting.state, material, ranges, curves);
+
   if (!material) return null;
   const stress = unitOf("stress", unitsOf(commands));
+  const command = commands.find((c) => c.name === name) as MaterialAdd;
   return (
     <section class="material-curves" aria-label="Force-stretch curves">
       <div class="material-curves-head">
@@ -78,19 +108,111 @@ export function MaterialCurvesCard({
         <p class="warning">Curves not evaluated: {state.message}</p>
       )}
       {state.state === "ready" && (
-        <Chart result={state.result} measured={measured} unit={stress} />
+        <Chart
+          result={state.result}
+          measured={measured}
+          preview={preview}
+          unit={stress}
+        />
+      )}
+      {fit && measured.some((m) => m.measurement) && (
+        <MaterialFit
+          parameters={fitParameters(command)}
+          measured={measured.filter((m) => m.measurement)}
+          choice={fitting.choice}
+          onChoice={fitting.setChoice}
+          fit={fitting.state}
+          onFit={fitting.run}
+          onApply={() => {
+            if (fitting.state.state !== "done") return;
+            onApply?.(withValues(command, fitting.state.result.values));
+            fitting.discard();
+          }}
+          onDiscard={fitting.discard}
+          unit={stress}
+        />
       )}
     </section>
   );
 }
 
+/**
+ * The fit of a material: what is chosen, by default the parameters of its model
+ * and every measurement, and its state. A fit of a material that changed meanwhile
+ * is not kept.
+ */
+function useFit(
+  name: string,
+  commands: readonly Command[],
+  measured: readonly MeasuredPoints[],
+  fit: FitMaterial | undefined,
+) {
+  const [choice, setChoice] = useState<FitChoice>(DEFAULT_CHOICE);
+  const [state, setState] = useState<FitState>({ state: "idle" });
+  const runs = useRef(0);
+  const run = () => {
+    const command = commands.find((c) => c.name === name);
+    const material = curvesMaterial(name, commands);
+    if (!fit || !material || command?.command !== "material.add") return;
+    const measurements = measured
+      .filter((m) => m.measurement && isChosen(m, choice))
+      .map((m) => m.measurement!);
+    const fitted = fittedKeys(fitParameters(command), choice);
+    const current = ++runs.current;
+    setState({ state: "fitting" });
+    fit(
+      material as unknown as Record<string, unknown>,
+      measurements,
+      fitted,
+      choice.relative,
+    ).then(
+      (result) =>
+        current === runs.current && setState({ state: "done", result }),
+      (error: Error) =>
+        current === runs.current &&
+        setState({ state: "error", message: lastLine(error.message) }),
+    );
+  };
+  const discard = () => {
+    runs.current++;
+    setState({ state: "idle" });
+  };
+  return { choice, setChoice, state, run, discard };
+}
+
+/** The curves of the fitted values of a fit, dashed in the chart. */
+function usePreview(
+  fit: FitState,
+  material: ReturnType<typeof curvesMaterial>,
+  ranges: ReturnType<typeof stretchRanges>,
+  curves: CurvesCache | undefined,
+): LoadCaseCurve[] | undefined {
+  const [preview, setPreview] = useState<LoadCaseCurve[]>();
+  const values = fit.state === "done" ? fit.result.values : undefined;
+  useEffect(() => {
+    setPreview(undefined);
+    if (!values || !material || !curves) return;
+    let current = true;
+    curves.get(withValues(material, values), ranges).then(
+      (result) => current && setPreview(result.curves),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [values]);
+  return preview;
+}
+
 function Chart({
   result,
   measured,
+  preview,
   unit,
 }: {
   result: MaterialCurves;
   measured: readonly MeasuredPoints[];
+  preview?: readonly LoadCaseCurve[];
   unit: string | undefined;
 }) {
   if (!curvesDomain(result))
@@ -105,7 +227,12 @@ function Chart({
     );
   return (
     <>
-      <StretchChart curves={result.curves} measured={measured} unit={unit} />
+      <StretchChart
+        curves={result.curves}
+        measured={measured}
+        preview={preview}
+        unit={unit}
+      />
       <StretchLegend curves={result.curves} measured={measured} />
     </>
   );

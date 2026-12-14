@@ -8,6 +8,7 @@ import {
   hasCurves,
   LOAD_CASES,
   type MaterialCurves,
+  stretchRanges,
 } from "./materialcurves";
 import { MATERIAL_MODELS } from "./materials";
 import type { ResolvedCommand } from "./resolve";
@@ -88,13 +89,34 @@ describe("force-stretch curves of the materials (#644)", () => {
     await cache.get(a);
     await cache.get(yeoh(0.5, "renamed") as ResolvedCommand);
     expect(evaluate).toHaveBeenCalledTimes(1);
-    expect(evaluate).toHaveBeenCalledWith(a);
+    expect(evaluate).toHaveBeenCalledWith(a, undefined);
     expect(curvesKey(a)).not.toContain("rubber");
     // the oldest one is dropped
     await cache.get(yeoh(0.6) as ResolvedCommand);
     await cache.get(yeoh(0.7) as ResolvedCommand);
     await cache.get(a);
     expect(evaluate).toHaveBeenCalledTimes(4);
+  });
+
+  it("cover the stretches of the measurements (ADR 0029)", async () => {
+    const measured = [
+      { load_case: "ux" as const, stretch: [1, 2.5, 4] },
+      { load_case: "ux" as const, stretch: [0.8, 1.5] },
+      { load_case: "bx" as const, stretch: [1, 1.8] },
+    ];
+    const ranges = stretchRanges(measured);
+    expect(ranges).toEqual({ ux: [0.8, 4], bx: [1, 1.8] });
+    expect(stretchRanges([])).toBeUndefined();
+    // a material over other stretches is evaluated again
+    const evaluate = vi.fn(async () => result);
+    const cache = new CurvesCache(evaluate);
+    const a = yeoh(0.5) as ResolvedCommand;
+    await cache.get(a);
+    await cache.get(a, ranges);
+    await cache.get(a, ranges);
+    expect(evaluate).toHaveBeenCalledTimes(2);
+    expect(evaluate).toHaveBeenLastCalledWith(a, ranges);
+    expect(curvesKey(a, ranges)).not.toBe(curvesKey(a));
   });
 
   it("evaluate a failed material again", async () => {

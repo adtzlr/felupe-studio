@@ -1,6 +1,7 @@
 // The chart of the force per undeformed area over the stretch: the curves of a
 // material (#644, ADR 0028) as lines and the measurements of the load cases (ADR
-// 0029) as points, both in the color of their load case.
+// 0029) as points, both in the color of their load case, and the curves of the
+// fitted parameters (#646) as dashed lines.
 import { linePath, niceTicks, scale } from "../core/curve";
 import { seriesDomain } from "../core/materialcurves";
 import type { MeasuredPoints } from "../core/measurements";
@@ -20,14 +21,22 @@ interface Props {
   curves?: readonly LoadCaseCurve[];
   /** The measurements, drawn as points. */
   measured?: readonly MeasuredPoints[];
+  /** The curves of the fitted parameters (#646), drawn as dashed lines. */
+  preview?: readonly LoadCaseCurve[];
   /** The unit of the stress of the model settings. */
   unit: string | undefined;
 }
 
 /** The chart of the curves and the measurements, or nothing without a point. */
-export function StretchChart({ curves = [], measured = [], unit }: Props) {
+export function StretchChart({
+  curves = [],
+  measured = [],
+  preview = [],
+  unit,
+}: Props) {
   const domain = seriesDomain([
     ...curves,
+    ...preview,
     ...measured.map((m) => ({ stretch: m.stretch, force: m.stress })),
   ]);
   if (!domain) return null;
@@ -39,6 +48,13 @@ export function StretchChart({ curves = [], measured = [], unit }: Props) {
   const y = scale(yDomain, [HEIGHT - MARGIN.bottom, MARGIN.top]);
   const yLabel = withUnit("Force per undeformed area N/A", unit);
   const shown = curves.filter((c) => c.stretch && c.force);
+  const fitted = preview.filter((c) => c.stretch && c.force);
+  const path = (c: LoadCaseCurve) =>
+    linePath(
+      c.stretch!.map((u, i) => ({ substep: i, u, f: c.force![i] })),
+      x,
+      y,
+    );
   const names = [...shown.map((c) => c.label), ...measured.map((m) => m.name)];
   return (
     <div class="curve-plot material-curves-plot">
@@ -117,13 +133,18 @@ export function StretchChart({ curves = [], measured = [], unit }: Props) {
           <path
             key={c.load_case}
             class={`curve load-case-${c.load_case}`}
-            d={linePath(
-              c.stretch!.map((u, i) => ({ substep: i, u, f: c.force![i] })),
-              x,
-              y,
-            )}
+            d={path(c)}
           >
             <title>{c.label}</title>
+          </path>
+        ))}
+        {fitted.map((c) => (
+          <path
+            key={`fitted-${c.load_case}`}
+            class={`curve preview load-case-${c.load_case}`}
+            d={path(c)}
+          >
+            <title>{c.label} (fitted)</title>
           </path>
         ))}
       </svg>
