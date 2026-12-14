@@ -183,9 +183,10 @@ describe("ribbonGroups", () => {
         ),
       );
     }
-    // a separator between groups only: three on the tabs with the most commands
+    // a separator between groups only: three on the tabs with the most commands,
+    // and between the materials and their measurements (ADR 0029)
     expect(tabs.map((tab) => ribbonGroups(tab).length)).toEqual([
-      3, 1, 1, 3, 1,
+      3, 2, 1, 3, 1,
     ]);
   });
 
@@ -267,7 +268,7 @@ describe("ribbonGroups", () => {
         ),
       ),
     );
-    expect(buttons).toHaveLength(28);
+    expect(buttons).toHaveLength(29);
     const long = buttons.filter((label) => label.length > 23);
     expect(long).toEqual([]);
   });

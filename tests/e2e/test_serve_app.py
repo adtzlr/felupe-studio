@@ -2419,3 +2419,64 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     ).wait_for()
     assert curves.count() == 0
     assert page.errors == []
+
+
+def test_a_measurement_of_a_csv_file(url, page, tmp_path):
+    """A measurement reads the CSV file of a test of a load case with its detected
+    format and shows its points, also in the chart of a material (ADR 0029)."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    # an export of a test machine: a header, semicolons and decimal commas
+    rows = [f"{0.1 * i:.1f};{1.5 * i:.1f};{0.04 * i:.3f}" for i in range(11)]
+    text = "Zeit;Weg;Kraft\ns;mm;kN\n" + "\n".join(rows).replace(".", ",")
+    csv = tmp_path / "tension.csv"
+    csv.write_bytes(text.encode("latin-1"))
+    line = command_line(page)
+    line.fill(
+        'measurement.import {"name": "tension", "file": "tension.csv", '
+        '"load_case": "ux", "x_column": 2, "x_quantity": "displacement", '
+        '"gauge_length": 10, "y_column": 3, "y_quantity": "force", "area": 20, '
+        '"factor": 1000}'
+    )
+    line.press("Enter")
+    browser = page.get_by_role("navigation", name="Model browser")
+    browser.get_by_text("tension", exact=True).click()
+    page.get_by_test_id("mesh-file").set_input_files(str(csv))
+    card = page.get_by_role("region", name="Measurement")
+    chart = card.get_by_role("img")
+    chart.wait_for(timeout=60_000)
+    assert "Semicolon · decimal comma · 2 header rows" in card.inner_text()
+    columns = card.get_by_role("list", name="Columns")
+    assert columns.locator("li.used").all_inner_texts() == [
+        "2 Weg (mm)",
+        "3 Kraft (kN)",
+    ]
+    assert chart.locator("circle").count() == 11
+    # the stretch 1 + 15/10 and the stress 0.4 kN · 1000 / 20 mm² at the end
+    ticks = [
+        float(t)
+        for t in chart.locator("g.ticks text:not(.axis-label)").all_text_contents()
+    ]
+    assert max(ticks[: ticks.index(0)]) >= 2.5 and 20 in ticks
+    if os.environ.get("SCREENSHOT_DIR"):
+        card.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "measurement.png")
+    # the points of the measurement in the chart of a material
+    browser.get_by_text("hyperelastic", exact=True).click()
+    curves = page.get_by_role("region", name="Force-stretch curves")
+    material = curves.get_by_role("img")
+    material.wait_for(timeout=60_000)
+    assert material.locator("g.measured.load-case-ux circle").count() == 11
+    legend = curves.get_by_role("list", name="Load cases").inner_text()
+    assert "tension" in legend.split("\n")
+    if os.environ.get("SCREENSHOT_DIR"):
+        curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "measured.png")
+    assert page.errors == []

@@ -32,6 +32,7 @@ import {
 import type {
   Cut,
   MaterialInfo,
+  MeasurementInfo,
   MeshInfo,
   MeshSource,
   MeshSurface,
@@ -46,6 +47,8 @@ export type FileState =
   | { state: "reading" }
   /** A Python script that makes meshes (#182), written into the worker. */
   | { state: "script" }
+  /** A CSV file of a measurement (ADR 0029), written into the worker. */
+  | { state: "data" }
   | {
       state: "ready";
       info: MeshInfo;
@@ -67,6 +70,21 @@ export type MaterialState =
       traceback?: string;
       /** The functions of a file that runs, with an error of its material (#424). */
       functions?: Record<string, Signature>;
+    };
+
+/**
+ * The state of a measurement (ADR 0029), its CSV file read with its command: the
+ * format of the file and its points, or its error, with the format of the file if
+ * it was read, e.g. of a column that is not in the file.
+ */
+export type MeasurementState =
+  | { state: "reading" }
+  | { state: "ready"; info: MeasurementInfo }
+  | {
+      state: "error";
+      message: string;
+      traceback?: string;
+      info?: MeasurementInfo;
     };
 
 export interface MeshFile {
@@ -107,6 +125,14 @@ export type MaterialInspector = (
   /** The command of a strain energy function, with its values (#424). */
   material?: Record<string, unknown>,
 ) => Promise<MaterialInfo>;
+
+/**
+ * Reads the CSV file of a measurement of the project directory (ADR 0029): the
+ * command with the values of its expressions.
+ */
+export type MeasurementInspector = (
+  measurement: Record<string, unknown>,
+) => Promise<MeasurementInfo>;
 
 /**
  * Makes a mesh with the tools of FElupe (ADR 0019): the commands of the tools that
@@ -169,6 +195,9 @@ export const isMeshObject = <C extends Command>(
 /** A Python script of the project, by its name (#182). */
 export const isScript = (name: string) => name.toLowerCase().endsWith(".py");
 
+/** True if a file is the data of a measurement (ADR 0029), e.g. a CSV file. */
+export const isData = (name: string) => /\.(csv|tsv|txt)$/i.test(name);
+
 /**
  * What Python made once, with the files that it read: its state, and its final
  * state once it is done.
@@ -207,6 +236,10 @@ const materialState = (info: MaterialInfo): MaterialState =>
       }
     : { state: "ready", info };
 
+/** The final state of a measurement: its points, or its error with the format. */
+const measurementState = (info: MeasurementInfo): MeasurementState =>
+  info.error ? { ...failed(info.error), info } : { state: "ready", info };
+
 export class MeshFiles {
   private files = new Map<string, { data: Uint8Array; file: MeshFile }>();
   // the meshes made by scripts (scriptKey) and by tools (generateKey), by their key,
@@ -214,6 +247,8 @@ export class MeshFiles {
   private made: Kept<FileState> = new Map();
   // the scripts of materials run with parameters (materialKey, #423)
   private materials: Kept<MaterialState> = new Map();
+  // the measurements read with their commands (measurementRun, ADR 0029)
+  private measurements: Kept<MeasurementState> = new Map();
   // the cut surfaces of the drawn meshes (#395), by their mesh (meshCutKey)
   private cuts = new Map<string, CutEntry>();
   private listeners = new Set<() => void>();
@@ -230,6 +265,8 @@ export class MeshFiles {
       cut?: Cutter;
       /** Runs the script of a material once (#423). */
       inspect?: MaterialInspector;
+      /** Reads the CSV file of a measurement (ADR 0029). */
+      measure?: MeasurementInspector;
     } = {},
   ) {}
 
@@ -254,10 +291,12 @@ export class MeshFiles {
   /** Forget all files, e.g. for a new project. */
   clear(): void {
     this.cuts.clear();
-    if (!this.files.size && !this.made.size && !this.materials.size) return;
+    const kept = this.made.size + this.materials.size + this.measurements.size;
+    if (!this.files.size && !kept) return;
     this.files.clear();
     this.made.clear();
     this.materials.clear();
+    this.measurements.clear();
     this.notify();
   }
 
@@ -426,8 +465,32 @@ export class MeshFiles {
     );
   }
 
+  /** The state of a measurement read with its command, by its key (ADR 0029). */
+  measuredStatus(key: string): MeasurementState | undefined {
+    return this.measurements.get(key)?.status;
+  }
+
+  /**
+   * Read the CSV file of a measurement with its command once per key
+   * (`measurementRun`, ADR 0029): resolves with its final state. A new version of
+   * the file reads it again.
+   */
+  async inspectMeasurement(
+    key: string,
+    file: string,
+    measurement: Record<string, unknown>,
+  ): Promise<MeasurementState> {
+    const { measure } = this.scripts;
+    return this.produce(
+      this.measurements,
+      key,
+      [file],
+      measure && (async () => measurementState(await measure(measurement))),
+    );
+  }
+
   /** Run Python once per key, and keep the final state of what it made. */
-  private async produce<S extends FileState | MaterialState>(
+  private async produce<S extends FileState | MaterialState | MeasurementState>(
     kept: Kept<S>,
     key: string,
     files: readonly string[],
@@ -467,8 +530,13 @@ export class MeshFiles {
     this.keep(this.materials, keys);
   }
 
+  /** Forget the measurements of other keys, e.g. of an old command (ADR 0029). */
+  keepMeasurements(keys: ReadonlySet<string>): void {
+    this.keep(this.measurements, keys);
+  }
+
   private keep(
-    kept: Kept<FileState | MaterialState>,
+    kept: Kept<FileState | MaterialState | MeasurementState>,
     keys: ReadonlySet<string>,
   ) {
     let changed = false;
@@ -501,19 +569,26 @@ export class MeshFiles {
     // the kept cells of Python are forgotten, and with them the cuts (#395)
     this.cuts.clear();
     // the meshes of a replaced script are made again, the meshes of tools that take
-    // a mesh of the file (#438), and a replaced script of a material is run again
-    for (const kept of [this.made, this.materials] as const) {
+    // a mesh of the file (#438), a replaced script of a material is run again, and
+    // a replaced file of a measurement is read again (ADR 0029)
+    for (const kept of [
+      this.made,
+      this.materials,
+      this.measurements,
+    ] as const) {
       for (const [k, entry] of [...kept]) {
         if (entry.files.includes(key)) kept.delete(k);
       }
     }
-    if (isScript(key)) {
+    // a script, or the CSV file of a measurement, is written into the worker as it
+    // is, and run or read with its command
+    if (isScript(key) || isData(key)) {
       if (!this.scripts.write)
         return set({ state: "error", message: "Python is not available." });
       try {
         await this.scripts.write(key, data);
         if (this.files.get(key)?.data !== data) return this.get(key)!;
-        return set({ state: "script" });
+        return set({ state: isScript(key) ? "script" : "data" });
       } catch (error) {
         return set({ state: "error", message: (error as Error).message });
       }
@@ -549,6 +624,7 @@ export class MeshFiles {
   async resend(): Promise<void> {
     this.made.clear();
     this.materials.clear();
+    this.measurements.clear();
     await Promise.all(
       [...this.files.entries()].map(([name, { data }]) => this.add(name, data)),
     );
@@ -915,8 +991,8 @@ export function materialStatus(
   const status = files.get(material.file)?.status;
   if (status?.state === "script")
     return files.inspectedStatus(materialRun(material, commands).key);
-  // a mesh file named like a script
-  if (status?.state === "ready")
+  // a mesh file or the data of a measurement named like a script
+  if (status?.state === "ready" || status?.state === "data")
     return failed(`'${material.file}' is not a Python script.`);
   return status;
 }
@@ -925,7 +1001,7 @@ export function materialStatus(
 const RESOLVED = new WeakMap<readonly Command[], readonly Command[]>();
 
 /** The commands with the values of their expressions (#242), by the schema. */
-function resolvedOf(commands: readonly Command[]): readonly Command[] {
+export function resolvedOf(commands: readonly Command[]): readonly Command[] {
   let resolved = RESOLVED.get(commands);
   if (!resolved) {
     resolved = resolveCommands(commands).commands as unknown as Command[];
@@ -1282,6 +1358,9 @@ function fileNote(
   // a mesh file named like a script
   if (script && file.status.state === "ready")
     return `'${command.file}' is not a Python script.`;
+  // the data of a measurement (ADR 0029)
+  if (file.status.state === "data")
+    return `'${command.file}' is the data of a measurement, not a ${script ? "Python script" : "mesh file"}.`;
   const status = meshStatus(command, commands, files);
   if (status?.state === "error") return `${command.file}: ${status.message}`;
   if (status?.state !== "ready") return undefined;

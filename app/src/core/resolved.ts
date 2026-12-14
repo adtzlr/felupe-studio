@@ -17,6 +17,7 @@ export type Command =
   | CellSetFromFile
   | MaterialAdd
   | MaterialScript
+  | MeasurementImport
   | SectionAdd
   | PointSetAdd
   | PointAdd
@@ -103,6 +104,64 @@ export type MaterialScript =
   | MaterialScriptConstitutive
   | MaterialScriptHyperelastic
   | MaterialScriptStrain;
+/**
+ * A measurement of a CSV file next to the project, like a mesh file (ADR 0029): the stretches and the normal forces per undeformed area of a load case of a test, read from two columns of the file and converted, e.g. from a displacement with the gauge length and from a force with the cross section. The chart of the curves of a material shows it, and a fit of the parameters of a material takes it.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MeasurementImport".
+ */
+export type MeasurementImport = {
+  command: "measurement.import";
+  name: Name;
+  /**
+   * File name of the measurement, a CSV file of the test, e.g. tension.csv.
+   */
+  file: string;
+  /**
+   * The load case of the test, like the arguments of plot() and optimize() of FElupe: ux (uniaxial tension or compression), ps (planar shear) or bx (equi-biaxial tension).
+   */
+  load_case: "ux" | "ps" | "bx";
+  /**
+   * The column of the horizontal axis (the stretch, the strain or the displacement), the first column is 1.
+   */
+  x_column: number;
+  /**
+   * The quantity of the column of the horizontal axis: the stretch l/L, the strain (l - L)/L, the strain in % or the displacement l - L with the gauge length L.
+   */
+  x_quantity: "stretch" | "strain" | "strain_percent" | "displacement";
+  /**
+   * The gauge length L of a displacement, the undeformed length of the measured part of the specimen.
+   */
+  gauge_length?: number;
+  /**
+   * The column of the vertical axis (the stress or the force), the first column is 1.
+   */
+  y_column: number;
+  /**
+   * The quantity of the column of the vertical axis: the normal force per undeformed area N/A (nominal stress), or the force N with the undeformed cross section A.
+   */
+  y_quantity: "stress" | "force";
+  /**
+   * The undeformed cross section A of a force, e.g. width times thickness of a strip.
+   */
+  area?: number;
+  /**
+   * Factor of the values of the vertical axis, e.g. 1000 for a force in kN of a model in N.
+   */
+  factor?: number;
+  /**
+   * The delimiter of the columns: comma, semicolon, tab or spaces (detected by default).
+   */
+  delimiter?: "comma" | "semicolon" | "tab" | "space";
+  /**
+   * The decimal separator: point or comma (detected by default).
+   */
+  decimal?: "point" | "comma";
+  /**
+   * The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers).
+   */
+  skip_rows?: number;
+};
 /**
  * Assign a material and a formulation to a cell set. Each section becomes a solid body. Every formulation is a definition below (the formulation registry, ADR 0024): its label, the solid body and the fields of FElupe, the cell types and the material that it takes, and its properties.
  *

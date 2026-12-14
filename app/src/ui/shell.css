@@ -3445,21 +3445,56 @@ button {
 }
 
 .curve-plot .curve.load-case-ux,
+.curve-plot .measured.load-case-ux,
 .material-curves-legend .swatch.load-case-ux {
   stroke: var(--color-series-ux);
   color: var(--color-series-ux);
 }
 
 .curve-plot .curve.load-case-ps,
+.curve-plot .measured.load-case-ps,
 .material-curves-legend .swatch.load-case-ps {
   stroke: var(--color-series-ps);
   color: var(--color-series-ps);
 }
 
 .curve-plot .curve.load-case-bx,
+.curve-plot .measured.load-case-bx,
 .material-curves-legend .swatch.load-case-bx {
   stroke: var(--color-series-bx);
   color: var(--color-series-bx);
+}
+
+/* the measurements of a load case (ADR 0029): open points under the curves */
+.curve-plot .measured circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+.material-curves-legend .swatch.measured {
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: none;
+}
+
+/* the format of the file of a measurement and its columns (ADR 0029) */
+.measurement-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.measurement-columns li.used {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
 }
 
 .curve-tooltip {

@@ -32,6 +32,8 @@ const files = new MeshFiles(
     // the scripts of materials, run once with the parameters (ADR 0025, #423)
     inspect: (file, parameters, material) =>
       client.inspectMaterial(file, parameters, material),
+    // the CSV files of measurements, read with their commands (ADR 0029)
+    measure: (measurement) => client.inspectMeasurement(measurement),
   },
 );
 

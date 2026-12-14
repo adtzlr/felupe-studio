@@ -32,6 +32,23 @@ describe("deriveTree", () => {
     ]);
   });
 
+  it("has a group of the measurements, if there are some (ADR 0029)", () => {
+    const measurement = {
+      command: "measurement.import",
+      name: "tension",
+      file: "tension.csv",
+      load_case: "ux",
+      x_column: 1,
+      x_quantity: "stretch",
+      y_column: 2,
+      y_quantity: "stress",
+    } as Command;
+    const tree = deriveTree([...commands, measurement]);
+    const group = tree.find((g) => g.id === "group:measurement")!;
+    expect(group.label).toBe("Measurements");
+    expect(find(tree, "tension")!.detail).toBe("tension.csv · Uniaxial");
+  });
+
   it("puts cell sets below their mesh and describes the objects", () => {
     const tree = deriveTree(commands);
     const mesh = find(tree, "specimen")!;

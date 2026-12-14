@@ -31,6 +31,9 @@ const PATHS = {
   faceset:
     "M4 8 L12 4 L20 8 L20 16 L12 20 L4 16 Z M4 8 L12 12 L20 8 M12 12 V20 M6 10.5 L10 12.5 M6 13.5 L10 15.5",
   material: "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 C 8 15, 16 15, 21 12",
+  // a measurement of a test (ADR 0029): measured points in a chart
+  measurement:
+    "M4 20 V4 M4 20 H20 M6.8 16.5 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 M10.3 13.5 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 M13.8 11 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 M17.3 6.5 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0",
   section:
     "M6 4 H18 Q20 4 20 6 V18 Q20 20 18 20 H6 Q4 20 4 18 V6 Q4 4 6 4 Z M8 12 H16",
   boundary: "M12 4 L19 16 H5 Z M4 20 H20",

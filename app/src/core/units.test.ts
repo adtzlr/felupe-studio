@@ -32,6 +32,8 @@ describe("units of the model (#132)", () => {
     const units = { length: "mm", force: "N" } as const;
     expect(unitOf("length", units)).toBe("mm");
     expect(unitOf("displacement", units)).toBe("mm");
+    // the cross section of a measurement (ADR 0029)
+    expect(unitOf("area", units)).toBe("mm²");
     expect(unitOf("force", units)).toBe("N");
     expect(unitOf("stress", units)).toBe("MPa");
     expect(unitOf("moment", units)).toBe("N mm");

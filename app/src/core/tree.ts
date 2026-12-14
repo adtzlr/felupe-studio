@@ -16,6 +16,7 @@ import {
   unitsText,
   valueWithUnit,
 } from "./units";
+import { LOAD_CASE_LABELS } from "./materialcurves";
 import { functionName, MATERIAL_MODELS } from "./materials";
 import { describeParameter } from "./parameters";
 import { isConstruction, tagNames, usersOf } from "./meshtools";
@@ -50,6 +51,7 @@ const GROUPS: { kind: Kind | "point" | "contact"; label: string }[] = [
   { kind: "rigid", label: "Rigid Surfaces" },
   { kind: "faceset", label: "Face Sets" },
   { kind: "material", label: "Materials" },
+  { kind: "measurement", label: "Measurements" },
   { kind: "section", label: "Sections" },
   { kind: "boundary", label: "Boundaries" },
   { kind: "constraint", label: "Constraints" },
@@ -263,6 +265,9 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       return joined(cmd.file, functionName(cmd), cmd.framework);
     return joined(cmd.file, cmd.volumetric === false && "no volumetric part");
   },
+  // a measurement of a CSV file (ADR 0029): its file and its load case
+  "measurement.import": (cmd) =>
+    joined(cmd.file, LOAD_CASE_LABELS[cmd.load_case]),
   "section.add": (cmd) =>
     joined(
       cmd.material,
@@ -375,8 +380,8 @@ export function groupIdOf(cmd: { command: string }): string {
 }
 
 /**
- * The groups of the settings, the merge setting, the control points and the face
- * sets only if they are used.
+ * The groups of the settings, the merge setting, the control points, the face sets
+ * and the measurements only if they are used.
  */
 const OPTIONAL = new Set([
   "group:settings",
@@ -389,6 +394,8 @@ const OPTIONAL = new Set([
   "group:pressure",
   "group:constraint",
   "group:load",
+  // the measurements of the tests of the materials (ADR 0029)
+  "group:measurement",
 ]);
 
 /** Derive the browser tree. Cell sets are children of their mesh. */

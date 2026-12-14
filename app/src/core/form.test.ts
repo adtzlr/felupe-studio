@@ -1494,4 +1494,57 @@ describe("expressions of parameters (#242)", () => {
       "parameters.alpha": "'h - 4' is 0. Enter numbers other than 0.",
     });
   });
+
+  it("requires the gauge length and the area by the quantities of a measurement (ADR 0029)", () => {
+    const context = { commands };
+    const draft = initialDraft("measurement.import", context);
+    expect(draft).toMatchObject({
+      load_case: "ux",
+      x_column: 1,
+      x_quantity: "stretch",
+      y_column: 2,
+      y_quantity: "stress",
+    });
+    const keys = (d: Draft) =>
+      fieldSpecs("measurement.import", d).map((s) => s.key);
+    // a stretch and a stress need neither a gauge length nor an area
+    expect(keys(draft)).not.toContain("gauge_length");
+    expect(keys(draft)).not.toContain("area");
+    // both conditions of the measurement at once (allOf)
+    let both = setValue(
+      "measurement.import",
+      draft,
+      ["x_quantity"],
+      "displacement",
+      context,
+    );
+    both = setValue(
+      "measurement.import",
+      both,
+      ["y_quantity"],
+      "force",
+      context,
+    );
+    const required = (d: Draft) =>
+      fieldSpecs("measurement.import", d)
+        .filter((s) => s.required)
+        .map((s) => s.key);
+    expect(required(both)).toEqual(
+      expect.arrayContaining(["gauge_length", "area"]),
+    );
+    const filled = { ...both, name: "tension", file: "tension.csv" };
+    expect(draftErrors("measurement.import", filled, context)).toHaveProperty(
+      "gauge_length",
+    );
+    // a stretch again: the gauge length is removed, the area kept
+    const stretch = setValue(
+      "measurement.import",
+      { ...filled, gauge_length: 50, area: 20 },
+      ["x_quantity"],
+      "stretch",
+      context,
+    );
+    expect(stretch).not.toHaveProperty("gauge_length");
+    expect(stretch.area).toBe(20);
+  });
 });
