@@ -14,7 +14,12 @@ import { liveResults, loadLiveOn, saveLiveOn } from "../core/live";
 
 type Finished = NonNullable<JobRunner["results"]>;
 type Live = NonNullable<ReturnType<typeof liveResults>>;
-import { type ResultView, substepsOf, viewOf } from "../core/results";
+import {
+  type ResultView,
+  resultFiles,
+  substepsOf,
+  viewOf,
+} from "../core/results";
 import type { ModelStore } from "../core/store";
 import { useJobs } from "./hooks";
 import type { Cut } from "../worker/protocol";
@@ -210,12 +215,20 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
 
   /**
    * Show the results of a job of an XDMF file exported before (#414), whatever
-   * model is loaded: they replace the results of the last run.
+   * model is loaded: they replace the results of the last run. The other files are
+   * those of its data, e.g. of HDF5 (#659).
    */
   const importResults =
     jobs &&
-    (async (file: File) =>
-      jobs.importResults(file.name, await file.arrayBuffer()));
+    (async (files: File[]) => {
+      const { file, data } = resultFiles(files);
+      const buffers = Object.fromEntries(
+        await Promise.all(
+          data.map(async (d) => [d.name, await d.arrayBuffer()] as const),
+        ),
+      );
+      return jobs.importResults(file.name, await file.arrayBuffer(), buffers);
+    });
 
   return {
     run,

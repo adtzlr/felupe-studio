@@ -734,7 +734,14 @@ export type ToWorker =
    * The results of a job of an XDMF file exported before, instead of those of the
    * last run (#414): its description (`ResultFile`) as JSON text.
    */
-  | { type: "import-results"; id: number; name: string; data: ArrayBuffer }
+  | {
+      type: "import-results";
+      id: number;
+      name: string;
+      data: ArrayBuffer;
+      /** The files of its data by their names, e.g. of HDF5 (#659). */
+      files?: Record<string, ArrayBuffer>;
+    }
   /** The ranges of a quantity of every substep of a job, as JSON text (#139). */
   | {
       type: "result-ranges";

@@ -233,7 +233,11 @@ describe("solve", () => {
     const data = new ArrayBuffer(8);
 
     await runner.importResults("bar-job_1.xdmf", data);
-    expect(client.importResults).toHaveBeenCalledWith("bar-job_1.xdmf", data);
+    expect(client.importResults).toHaveBeenCalledWith(
+      "bar-job_1.xdmf",
+      data,
+      {},
+    );
     // a new generation of results, without the state of a run
     expect(runner.generation).toBe(2);
     expect(runner.run).toEqual({ state: "idle" });

@@ -334,6 +334,7 @@ describe("jobs", () => {
       id: 1,
       name: "bar-job_1.xdmf",
       data,
+      files: {},
     });
     const file = {
       file: "bar-job_1.xdmf",
@@ -351,6 +352,22 @@ describe("jobs", () => {
     expect(worker.sent.filter((m) => m.type === "import-results")).toHaveLength(
       1,
     );
+  });
+
+  it("imports the results of a file with the files of its data (#659)", async () => {
+    const { worker, client } = start();
+    worker.reply(ready);
+    const data = new Uint8Array([60, 63]).buffer;
+    const h5 = new Uint8Array([137, 72, 68, 70]).buffer;
+    void client.importResults("result.xdmf", data, { "result.h5": h5 });
+    await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
+    expect(worker.sent[1]).toEqual({
+      type: "import-results",
+      id: 1,
+      name: "result.xdmf",
+      data,
+      files: { "result.h5": h5 },
+    });
   });
 
   it("loads the result scene of a substep", async () => {

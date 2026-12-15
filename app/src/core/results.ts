@@ -209,7 +209,8 @@ export function substepsAhead(
  * The view of a finished run: the choices of a previous view are kept, the substep
  * is the last one of the job (the final state). Without a previous view, the given
  * choices are those of the first one (e.g. without the curve on a phone, #378). A
- * quantity that the results do not have, e.g. of a file (#414), is the displacement.
+ * quantity that the results do not have, e.g. of a file (#414), is the first one
+ * they have: the displacement, or e.g. a strain of a file without it (#659).
  */
 export function viewOf(
   run: Finished,
@@ -233,7 +234,7 @@ export function viewOf(
   const offered = groups.some((group) =>
     group.options.some((o) => o.id === view.quantity),
   );
-  if (!offered) view.quantity = "displacement";
+  if (!offered) view.quantity = groups[0]?.options[0]?.id ?? "displacement";
   // a removed or renamed section leaves the sections of the range (#377)
   if (view.rangeSections) {
     const kept = view.rangeSections.filter((s) => sections.includes(s));
@@ -329,3 +330,19 @@ export const formatValue = (value: number) =>
   Math.abs(value) >= 1e4 || (value !== 0 && Math.abs(value) < 1e-3)
     ? value.toExponential(3)
     : String(Number(value.toPrecision(4)));
+
+/**
+ * The XDMF file of the results of a job among the chosen files and the others,
+ * those of its data, e.g. of HDF5 (#659). Throws without exactly one XDMF file.
+ */
+export function resultFiles<T extends { name: string }>(
+  files: T[],
+): { file: T; data: T[] } {
+  const xdmf = files.filter((f) => f.name.toLowerCase().endsWith(".xdmf"));
+  if (xdmf.length !== 1)
+    throw new Error(
+      "Choose one XDMF file of results (.xdmf), with the HDF5 files of its " +
+        "data (.h5) if it has any.",
+    );
+  return { file: xdmf[0], data: files.filter((f) => f !== xdmf[0]) };
+}

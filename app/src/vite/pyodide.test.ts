@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import pkg from "../../package.json";
-import { PACKAGES } from "../pyodide";
+import { ON_DEMAND_PACKAGES, PACKAGES } from "../pyodide";
 import {
   CORE,
   type LockPackage,
@@ -37,6 +37,8 @@ const LOCK = {
     openblas: entry("openblas"),
     rich: entry("rich", ["pygments"]),
     pygments: entry("pygments"),
+    h5py: entry("h5py", ["numpy", "pkgconfig"]),
+    pkgconfig: entry("pkgconfig"),
     pandas: entry("pandas", ["numpy"]),
   },
 };
@@ -65,9 +67,12 @@ const cacheFolder = () =>
 
 describe("the packages of a self-hosted Pyodide (ADR 0020)", () => {
   it("are those of the worker and their dependencies", () => {
+    // also those it loads when they are needed: h5py (#659)
     expect(packageFiles(LOCK).map((p) => p.name)).toEqual([
+      "h5py",
       "numpy",
       "openblas",
+      "pkgconfig",
       "pygments",
       "rich",
       "scipy",
@@ -80,7 +85,9 @@ describe("the packages of a self-hosted Pyodide (ADR 0020)", () => {
       ),
     );
     const names = packageFiles(lock).map((p) => p.name);
-    expect(names).toEqual(expect.arrayContaining(PACKAGES));
+    expect(names).toEqual(
+      expect.arrayContaining([...PACKAGES, ...ON_DEMAND_PACKAGES]),
+    );
     expect(() => packageFiles(LOCK, ["felupe"])).toThrow(
       "pyodide-lock.json has no package felupe.",
     );
@@ -196,7 +203,8 @@ describe("the plugin of Pyodide", () => {
     const emitted = await emit(pyodide({ ...options, source: "self-hosted" }));
     expect(emitted).toContain(`pyodide/v${VERSION}/pyodide.asm.wasm`);
     expect(emitted).toContain(`pyodide/v${VERSION}/scipy-1.0-py3-none-any.whl`);
-    expect(emitted).toHaveLength(CORE.length + 5);
+    expect(emitted).toContain(`pyodide/v${VERSION}/h5py-1.0-py3-none-any.whl`);
+    expect(emitted).toHaveLength(CORE.length + 7);
   });
 
   it("does nothing with Pyodide of the CDN", async () => {

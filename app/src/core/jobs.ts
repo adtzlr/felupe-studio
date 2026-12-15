@@ -352,8 +352,15 @@ export interface JobClient {
     live?: LiveSettings,
     jobs?: string[],
   ): Promise<Record<string, JobResult>>;
-  /** Read the results of a file, which replace those of the last run (#414). */
-  importResults(name: string, data: ArrayBuffer): Promise<ResultFile>;
+  /**
+   * Read the results of a file, which replace those of the last run (#414), with
+   * the files of its data by their names (#659).
+   */
+  importResults(
+    name: string,
+    data: ArrayBuffer,
+    files?: Record<string, ArrayBuffer>,
+  ): Promise<ResultFile>;
   /** The jobs whose end states the runtime kept from a run before (#576). */
   kept?(document: string): Promise<string[]>;
   restart(): void;
@@ -467,12 +474,17 @@ export class JobRunner {
    * Show the results of a job of an XDMF file exported before (#414) instead of
    * those of the last run, which they replace in Python: as a new generation of
    * results, without the state of a run. Rejects with the exception of Python, e.g.
-   * of a file of other content; the results stay then. Not while the jobs run.
+   * of a file of other content; the results stay then. Not while the jobs run. The
+   * files of its data by their names, e.g. of HDF5 (#659).
    */
-  async importResults(name: string, data: ArrayBuffer): Promise<void> {
+  async importResults(
+    name: string,
+    data: ArrayBuffer,
+    files: Record<string, ArrayBuffer> = {},
+  ): Promise<void> {
     if (this.running) throw new Error("Wait until the jobs have finished.");
     const file = await this.client
-      .importResults(name, data)
+      .importResults(name, data, files)
       .catch((error: Error) => {
         throw new Error(exceptionOf(error.message));
       });

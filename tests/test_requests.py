@@ -321,6 +321,27 @@ def test_results_of_a_file(answers, tmp_path, monkeypatch):
     assert "cube-job_1.xdmf is not an XDMF time series." in error["message"]
 
 
+def test_results_of_a_file_with_its_data_files(answers, tmp_path, monkeypatch):
+    # the data of an XDMF file in an HDF5 file next to it, e.g. of FElupe (#659)
+    import meshio
+    import numpy as np
+
+    monkeypatch.chdir(tmp_path)
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1.0]])
+    with meshio.xdmf.TimeSeriesWriter("result.xdmf") as writer:
+        writer.write_points_cells(points, [("tetra", np.array([[0, 1, 2, 3]]))])
+        writer.write_data(0.0, {"Displacement": 0.1 * points}, {})
+    request = {"type": "import-results", "id": 1, "name": "result.xdmf"}
+    request["data"] = (tmp_path / "result.xdmf").read_bytes()
+    [error] = answers(request)
+    assert "result.xdmf keeps its data in result.h5" in error["message"]
+    files = {"result.h5": (tmp_path / "result.h5").read_bytes()}
+    [text] = answers({**request, "files": files})
+    description = json.loads(text["text"])
+    assert description["sections"] == ["Section 0"]
+    assert description["quantities"][0] == "displacement"
+
+
 def test_both_paths_give_the_same_messages(tmp_path, monkeypatch):
     """The worker and the local runtime get the same messages, bytes included."""
     monkeypatch.chdir(tmp_path)

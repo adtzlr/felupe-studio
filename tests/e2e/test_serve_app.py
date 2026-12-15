@@ -1911,6 +1911,39 @@ def test_the_results_of_a_file_without_their_model(url, page):
     assert page.errors == []
 
 
+def test_the_results_of_a_file_of_felupe(url, page, tmp_path, monkeypatch):
+    """The results of a job of FElupe, written by its XDMFWriterPlugin (#659): the
+    XDMF file and the HDF5 file of its data, chosen together, a section of its
+    cells."""
+    import felupe as fem
+
+    monkeypatch.chdir(tmp_path)
+    mesh = fem.Cube(n=3)
+    field = fem.FieldContainer([fem.Field(fem.RegionHexahedron(mesh), dim=3)])
+    bounds = fem.dof.uniaxial(field, clamped=True)
+    solid = fem.SolidBody(fem.NeoHooke(mu=1, bulk=2), field)
+    move = fem.math.linsteps([0, 0.3], num=3)
+    step = fem.Step(items=[solid], ramp={bounds["move"]: move}, boundaries=bounds)
+    fem.Job([step]).evaluate(filename="result.xdmf", verbose=0)
+
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="Results", exact=True).click()
+    page.get_by_test_id("import-results").set_input_files(
+        files=[tmp_path / "result.xdmf", tmp_path / "result.h5"]
+    )
+    page.get_by_text("Results of result.xdmf").wait_for(timeout=60_000)
+    page.get_by_text("Substep 3 of 4").wait_for()
+    controls = page.locator(".results-controls")
+    contour = controls.locator("select").filter(
+        has=page.locator("option[value=strain_max]")
+    )
+    assert contour.locator("option[value=stress_mises]").count() == 0
+    contour.select_option("strain_max")
+    page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
+    assert page.errors == []
+
+
 def test_a_cartesian_constraint_ramped_and_recorded(url, page):
     """A Cartesian constraint (#421) at the end of a bar, ramped along its first
     direction and recorded by the job: the ribbon has it, the browser and the script
