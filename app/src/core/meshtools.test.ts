@@ -10,6 +10,7 @@ import {
 } from "./form";
 import {
   MESH_TOOLS,
+  conversions,
   dimensions,
   hiddenObjects,
   inputProblems,
@@ -50,6 +51,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["triangulate", "Operations", ".triangulate"],
       ["subdivide", "Operations", ".subdivide"],
       ["convert", "Operations", ".convert"],
+      ["convert_cells", "Operations", "convert_cells"],
       ["add_runouts", "Operations", ".add_runouts"],
       ["stack", "Operations", "fem.MeshContainer"],
     ]);
@@ -904,5 +906,155 @@ describe("a conversion into quadratic cells (#605)", () => {
 
   it("takes the cell tags of its mesh", () => {
     expect(tagInputs(step("q", "convert", ["block"]))).toEqual(["block"]);
+  });
+});
+
+describe("a conversion of cells (#661)", () => {
+  const step = (name: string, input: string, cellType: string) =>
+    ({
+      ...made("convert_cells", { cell_type: cellType }, name),
+      inputs: [input],
+    }) as MeshGenerate;
+  const chain: MeshGenerate[] = [
+    made("Rectangle", { a: [0, 0], b: [3, 2], n: [4, 3] }, "face"),
+    made("Cube", { a: [0, 0, 0], b: [2, 1, 1], n: [3, 2, 2] }, "block"),
+    made("Line", { a: 0, b: 1, n: 3 }, "bottom"),
+  ];
+
+  it("converts the cell types into each other, both ways, like Python", () => {
+    expect(conversions("quad")).toEqual(["quad8", "quad9"]);
+    expect(conversions("hexahedron20")).toEqual(["hexahedron", "hexahedron27"]);
+    expect(conversions("tetra10")).toEqual(["tetra"]);
+    expect(conversions("line")).toEqual([]);
+    expect(conversions(undefined)).toEqual([]);
+    for (const source of ["quad", "quad8", "quad9", "triangle", "tetra"])
+      for (const target of conversions(source))
+        expect(conversions(target)).toContain(source);
+  });
+
+  it("makes the cell type of its parameter, and back, like Python", () => {
+    const meshes = dimensions([
+      ...chain,
+      step("lagrange", "block", "hexahedron27"),
+      step("back", "lagrange", "hexahedron"),
+      step("serendipity", "face", "quad8"),
+      // a trimmed mesh is an input of the other tools again
+      {
+        ...made("triangulate", {}, "tetras"),
+        inputs: ["back"],
+      } as MeshGenerate,
+    ]);
+    expect(meshes.get("lagrange")).toEqual({
+      points: 3,
+      cells: 3,
+      cell_type: "hexahedron27",
+    });
+    expect(meshes.get("back")?.cell_type).toBe("hexahedron");
+    expect(meshes.get("serendipity")).toEqual({
+      points: 2,
+      cells: 2,
+      cell_type: "quad8",
+    });
+    expect(meshes.get("tetras")?.cell_type).toBe("tetra");
+  });
+
+  it("needs a cell type that converts to its own, like Python", () => {
+    const tetra = step("x", "block", "tetra10");
+    const meshes = dimensions([...chain, tetra]);
+    expect(meshes.has("x")).toBe(false);
+    expect(inputProblems(tetra, meshes)).toEqual([
+      "'block' has hexahedron cells, which convert to hexahedron20 or hexahedron27, not tetra10.",
+    ]);
+    const line = step("x", "bottom", "quad8");
+    expect(inputProblems(line, dimensions([...chain, line]))).toEqual([
+      "convert_cells to quad8 needs a mesh of quad or quad9 cells; 'bottom' has line cells.",
+    ]);
+  });
+
+  it("has the cell type it converts to of a file before its read, like Python", () => {
+    const part = { command: "mesh.import", name: "part", file: "part.msh" };
+    const linear = step("linear", "part", "tetra");
+    expect(dimensions([part, linear] as never).get("linear")).toEqual({
+      points: 3,
+      cells: 3,
+      cell_type: "tetra",
+    });
+    const lagrange = step("lagrange", "part", "hexahedron27");
+    const meshes = dimensions([part, lagrange] as never);
+    expect(meshes.get("lagrange")).toEqual({
+      points: 3,
+      cells: 3,
+      cell_type: "hexahedron27",
+    });
+    expect(inputProblems(lagrange, meshes)).toEqual([]);
+    const quad = step("x", "part", "quad9");
+    expect(inputProblems(quad, dimensions([part] as never))).toEqual([
+      "convert_cells to quad9 needs a mesh of quad or quad8 cells; 'part' has 3D cells.",
+    ]);
+  });
+
+  it("takes the cell tags of its mesh", () => {
+    expect(tagInputs(step("q", "block", "hexahedron27"))).toEqual(["block"]);
+  });
+
+  it("offers the cell types that its mesh converts to in the form", () => {
+    const commands = chain as never;
+    const draft = initialDraft(
+      "mesh.generate",
+      { commands },
+      { tool: "convert_cells", inputs: ["block"] },
+    );
+    // the first cell type that hexahedrons convert to
+    expect(draft.parameters).toEqual({ cell_type: "hexahedron20" });
+    const spec = (d: Draft, context: object = {}) =>
+      fieldSpecs("mesh.generate", d, { commands, ...context }).find(
+        (s) => s.key === "parameters.cell_type",
+      )!;
+    const field = spec(draft);
+    expect(field.label).toBe("To cell type");
+    expect(field.hint).toBe("From hexahedron, the cells of 'block'");
+    expect(
+      field.input.type === "choice" && field.input.options.map((o) => o.value),
+    ).toEqual(["hexahedron20", "hexahedron27"]);
+    // a value that does not fit is kept, with its issue
+    const wrong = { ...draft, parameters: { cell_type: "tetra10" } };
+    const options = (d: Draft, context?: object) => {
+      const { input } = spec(d, context);
+      return input.type === "choice" ? input.options.map((o) => o.value) : [];
+    };
+    expect(options(wrong)).toEqual(["hexahedron20", "hexahedron27", "tetra10"]);
+    // the cell type of a read mesh of a file
+    const file = { ...draft, inputs: ["part"], parameters: {} };
+    const read = new Map([
+      ["part", { points: 3, cells: 3, cell_type: "tetra10" }],
+    ]);
+    expect(options(file, { meshes: read })).toEqual(["tetra"]);
+    expect(spec(file, { meshes: read }).hint).toBe(
+      "From tetra10, the cells of 'part'",
+    );
+    // all of them before the read
+    expect(options(file)).toHaveLength(10);
+  });
+
+  it("shows the cell types it converts from and to in the browser", () => {
+    const tree = deriveTree([
+      ...chain,
+      step("lagrange", "block", "hexahedron27"),
+    ] as never);
+    const meshes = tree.find((g) => g.id === "group:mesh")!.children;
+    expect(meshes.find((m) => m.label === "lagrange")?.detail).toBe(
+      "convert_cells block · hexahedron → hexahedron27",
+    );
+  });
+
+  it("is offered instead of Convert, kept for the projects that have it", () => {
+    const tool = fieldSpecs("mesh.generate", {
+      command: "mesh.generate",
+      tool: "convert",
+    }).find((s) => s.key === "tool")!;
+    const legacy =
+      tool.input.type === "variant" &&
+      tool.input.options.filter((o) => o.legacy).map((o) => o.value);
+    expect(legacy).toEqual(["convert"]);
   });
 });

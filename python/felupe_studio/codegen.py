@@ -86,9 +86,9 @@ def _blocks(markers):
 # linear solvers of jobs other than SuperLU (#203) and in single precision (ADR
 # 0016), of steps that switch
 # boundaries on and off (#393), of Cartesian constraints (#421), of the curves of
-# cylindrical constraints (#422), of the cell tags of made meshes (#438), of the
-# contacts between bodies of a script with meshes of scripts (#462), and of the jobs
-# that start from the end of another job (#572)
+# cylindrical constraints (#422), of the conversions of cells (#661), of the cell
+# tags of made meshes (#438), of the contacts between bodies of a script with meshes
+# of scripts (#462), and of the jobs that start from the end of another job (#572)
 BLOCKS = _blocks(
     {
         "mixed": "\n\n# --- embedded in generated scripts with mixed fields ---\n",
@@ -119,6 +119,9 @@ BLOCKS = _blocks(
         ),
         "solvers": "\n\n# --- embedded in generated scripts with linear solvers ---\n",
         "embed": "\n\n# --- embedded in generated scripts with embedded meshes ---\n",
+        "convert": (
+            "\n\n# --- embedded in generated scripts with conversions of cells ---\n"
+        ),
         "tags": (
             "\n\n# --- embedded in generated scripts with the cell tags of made "
             "meshes ---\n"
@@ -159,6 +162,7 @@ HELPERS = (
     ("functions", lambda context: bool(FUNCTIONS.keys() & context.material_kinds)),
     ("solvers", lambda context: jobs.uses_solver_helpers(context.get("job.add"))),
     ("embed", lambda context: meshtools.uses_embed(context.commands)),
+    ("convert", lambda context: meshtools.uses_convert_cells(context.commands)),
     ("tags", lambda context: meshtools.uses_tags(context.commands)),
     ("switch", lambda context: jobs.switches(context.get("step.add"))),
     ("cartesian", lambda context: bool(context.get("cartesian.add"))),

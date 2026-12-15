@@ -193,6 +193,7 @@ export function Dialogs({
           onClose={() => dialogs.setCreating(undefined)}
           onCreated={created}
           save={save}
+          files={files}
         />
       )}
     </>

@@ -19,7 +19,13 @@ import {
 import { LOAD_CASE_LABELS } from "./materialcurves";
 import { functionName, MATERIAL_MODELS } from "./materials";
 import { describeParameter } from "./parameters";
-import { isConstruction, tagNames, usersOf } from "./meshtools";
+import {
+  CONVERT_CELLS,
+  dimensions,
+  isConstruction,
+  tagNames,
+  usersOf,
+} from "./meshtools";
 
 export interface TreeNode {
   /** Unique id: the object name, or `group:<kind>` for a group. */
@@ -239,8 +245,13 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     const points = Array.isArray(n) ? n.join(" × ") : n;
     const inputs = (cmd as { inputs?: string[] }).inputs ?? [];
     const tag = tagNames(commands).get(cmd.name);
+    // the cell types of a conversion of cells, from that of its mesh (#661)
+    const to =
+      cmd.tool === CONVERT_CELLS && (cmd.parameters as { cell_type?: string });
+    const from = to && dimensions(commands).get(inputs[0])?.cell_type;
     return joined(
       inputs.length ? `${cmd.tool} ${inputs.join(", ")}` : cmd.tool,
+      to && to.cell_type && `${from ? `${from} ` : ""}→ ${to.cell_type}`,
       points !== undefined && `n = ${points}`,
       tag && `tag ${tag}`,
       isConstruction(cmd.name, commands) && "construction",

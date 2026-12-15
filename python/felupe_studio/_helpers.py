@@ -598,6 +598,35 @@ def embed(mesh, value=0.0):
     return fem.Mesh(points, mesh.cells, mesh.cell_type)
 
 
+# --- embedded in generated scripts with conversions of cells ---
+# the points of a cell of a cell type: the corners first, then the middle of the
+# edges, of the faces and of the volume (#661)
+CELL_POINTS = {
+    **{"quad": 4, "quad8": 8, "quad9": 9, "triangle": 3, "triangle6": 6},
+    **{"hexahedron": 8, "hexahedron20": 20, "hexahedron27": 27},
+    **{"tetra": 4, "tetra10": 10},
+}
+
+
+def convert_cells(mesh, cell_type):
+    """Return a mesh of the cells of a mesh converted into another cell type of the
+    same shape (#661): with the points at the middle of the edges, of the faces and
+    of the volume added (by FElupe), or trimmed. A trimmed cell keeps its first
+    points, the corners or the corners and the middle of its edges, and the points
+    that no cell has any more are dropped. The cells keep their order."""
+    if CELL_POINTS[cell_type] < CELL_POINTS[mesh.cell_type]:
+        kept = mesh.cells[:, : CELL_POINTS[cell_type]]
+        points, cells = np.unique(kept, return_inverse=True)
+        return fem.Mesh(mesh.points[points], cells.reshape(kept.shape), cell_type)
+    if mesh.cell_type in ("quad", "triangle", "hexahedron", "tetra"):
+        mesh = mesh.add_midpoints_edges()
+    if cell_type in ("quad9", "hexahedron27"):
+        mesh = mesh.add_midpoints_faces()
+    if cell_type == "hexahedron27":
+        mesh = mesh.add_midpoints_volumes()
+    return mesh
+
+
 # --- embedded in generated scripts with the cell tags of made meshes ---
 def tags_of(mesh, *inputs, per_cell=False):
     """Return the cell tags of a mesh made by a tool of meshes with cell tags (#438):

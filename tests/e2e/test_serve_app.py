@@ -1337,9 +1337,9 @@ def test_a_cube_subdivided_with_the_ribbon(url, page):
 
 
 def test_a_cube_converted_with_the_ribbon(url, page):
-    """A cube converted into quadratic cells with the ribbon (#605), with points at
-    the middle of the faces: the worker makes its hexahedron27 cells without issues,
-    and the browser names the tool."""
+    """A cube converted into quadratic cells with the ribbon (#605, #661), with
+    points at the middle of the faces: the worker makes its hexahedron27 cells
+    without issues, and the browser names the tool and the cell types."""
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     fields = {"name": "block", "tool": "Cube", "parameters": {"n": [3, 3, 3]}}
@@ -1349,14 +1349,22 @@ def test_a_cube_converted_with_the_ribbon(url, page):
     page.get_by_text("Created block.").first.wait_for(timeout=60_000)
 
     page.get_by_role("button", name="Operations").click()
-    page.get_by_role("menuitem", name="Convert", exact=True).click()
+    # Convert cells, not Convert, kept for the projects that have it (#661)
+    assert page.get_by_role("menuitem", name="Convert", exact=True).count() == 0
+    page.get_by_role("menuitem", name="Convert cells", exact=True).click()
     dialog = page.get_by_role("dialog")
     dialog.get_by_label("Name", exact=True).fill("quadratic")
     assert dialog.locator("select[id$='-inputs']").input_value() == "block"
-    dialog.get_by_label("Midfaces").check()
+    # the cell types that hexahedrons convert to, the first one by default
+    target = dialog.get_by_label("To cell type")
+    assert target.input_value() == "hexahedron20"
+    options = target.locator("option").all_inner_texts()
+    assert [o for o in options if o] == ["hexahedron20", "hexahedron27"]
+    dialog.get_by_text("From hexahedron, the cells of 'block'").wait_for()
+    target.select_option("hexahedron27")
     dialog.get_by_role("button", name="Create").click()
     tree = page.get_by_role("navigation", name="Model browser")
-    tree.get_by_text("convert block").wait_for()
+    tree.get_by_text("convert_cells block · hexahedron → hexahedron27").wait_for()
     tree.get_by_text("quadratic", exact=True).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     page.locator(".viewport:visible canvas").first.wait_for()

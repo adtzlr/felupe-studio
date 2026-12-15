@@ -1,4 +1,5 @@
 import { initialDraft } from "../core/form";
+import { type MeshFiles, meshDimensions } from "../core/meshfiles";
 import { dialogTitle, type RibbonItem } from "../core/ribbon";
 import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
@@ -14,10 +15,22 @@ interface Props {
   onCreated: (name: string) => void;
   /** Saves a file of an action of the form, e.g. the template of a material (#453). */
   save: Save;
+  /** The read mesh files, for the cell types of their meshes (#661). */
+  files?: MeshFiles;
 }
 
-export function CreateDialog({ item, store, onClose, onCreated, save }: Props) {
-  const context = { commands: store.commands };
+export function CreateDialog({
+  item,
+  store,
+  onClose,
+  onCreated,
+  save,
+  files,
+}: Props) {
+  const context = {
+    commands: store.commands,
+    ...(files ? { meshes: meshDimensions(store.commands, files) } : {}),
+  };
   const draft = initialDraft(item.type, context, item.preset);
   const subtitle =
     item.label === dialogTitle(item)

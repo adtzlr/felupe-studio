@@ -388,8 +388,9 @@ def _parameter_rows(params, command):
             kind = _array(p, command, key)
             if p["items"].get("not") == {"const": 0}:
                 kind = kind.replace("numbers", "numbers ≠ 0")
-        elif "$ref" in p:
-            # e.g. the axis of an operation of the mesh tools (ADR 0019)
+        elif "$ref" in p or "enum" in p or p.get("type") == "boolean":
+            # e.g. the axis of an operation of the mesh tools (ADR 0019), the cell
+            # type of a conversion of cells (#661) or a flag
             kind = _type(p, command, key)
         else:
             integer = "integer" in p.get("type", [])

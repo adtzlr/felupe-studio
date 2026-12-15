@@ -11,7 +11,7 @@ A project file is a JSON document `{"schema_version": 5, "commands": [...]}`. Ev
 
 Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
 
-A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `embed`, `felupe_faer`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `oriented`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `recomputed_results`, `restored`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `state_of`, `states`, `surface_points`, `tags_of`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
+A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CELL_POINTS`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `convert_cells`, `embed`, `felupe_faer`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `oriented`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `recomputed_results`, `restored`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `state_of`, `states`, `surface_points`, `tags_of`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
 
 ## Expressions
 
@@ -105,7 +105,7 @@ A mesh made by a Python script next to the project, e.g. with the mesh tools of 
 
 ### `mesh.generate`
 
-A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, subdivide per layer of cells like expand, and convert keeps them, one cell per cell.
+A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, subdivide per layer of cells like expand, and convert and convert_cells keep them, one cell per cell.
 
 Every variant has a `name`, the name of the object.
 
@@ -272,13 +272,23 @@ No parameters.
 
 #### Convert (`tool: "convert"`)
 
-Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags.
+Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags. Kept for the projects that have it: the ribbon offers Convert cells instead (#661).
 
 Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
 
 | Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `midfaces` (midfaces) | number |  | Points also at the middle of the faces and of the volume: hexahedron27 and quad9 instead of hexahedron20 and quad8. Tetrahedrons and triangles have none. |
+| `midfaces` (midfaces) | boolean |  | Points also at the middle of the faces and of the volume: hexahedron27 and quad9 instead of hexahedron20 and quad8. Tetrahedrons and triangles have none. |
+
+#### Convert cells (`tool: "convert_cells"`)
+
+Convert the cells of a mesh into another cell type of the same shape (#661): it adds the points at the middle of the edges, of the faces and of the volume, or trims them (keeps the corners, or the corners and the middle of the edges, and drops the points no cell has any more). quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 convert into each other, triangle into triangle6 and tetra into tetra10, and back. The cells and their order are the same, so are their cell tags.
+
+Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script. Its cell type is the cell type to convert from.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cell_type` (cell_type) | `quad`, `quad8`, `quad9`, `triangle`, `triangle6`, `hexahedron`, `hexahedron20`, `hexahedron27`, `tetra` or `tetra10` | yes | The cell type to convert to, one of those that the cell type of the mesh converts to: quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 into each other, triangle into triangle6, tetra into tetra10, and back. |
 
 #### Add runouts (`tool: "add_runouts"`)
 
@@ -292,7 +302,7 @@ Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model b
 | `axis` (axis) | axis: `x`, `y` or `z` | yes | The axis of the runouts. Default `x`. |
 | `centerpoint` (centerpoint) | list of 2 to 3 numbers |  | The center of the runouts, one coordinate per dimension of the points (default: the origin). |
 | `exponent` (exponent) | number > 0 |  | The shape of the runouts: the higher, the steeper the transition (default 5). |
-| `normalize` (normalize) | number |  | Keep the shape of the ends, the runouts become indents. |
+| `normalize` (normalize) | boolean |  | Keep the shape of the ends, the runouts become indents. |
 
 #### Stack (`tool: "stack"`)
 

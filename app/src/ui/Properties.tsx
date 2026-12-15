@@ -3,6 +3,7 @@ import type { Draft } from "../core/form";
 import { argumentFields } from "../core/functions";
 import {
   type MeshFiles,
+  meshDimensions,
   sectionsWithoutVolume,
   sectionVolume,
 } from "../core/meshfiles";
@@ -127,6 +128,8 @@ export function Properties({
           commands: store.commands,
           editing: command.name,
           withoutVolume,
+          // the cell types of the read meshes, e.g. of a conversion (#661)
+          meshes: meshDimensions(store.commands, files),
           // the arguments of a strain energy function of a file (#424)
           keys: argumentFields(files),
         }}

@@ -66,6 +66,7 @@
         "names": [
           "BOUNDARY_REGIONS",
           "BoundarySwitch",
+          "CELL_POINTS",
           "CONDENSED",
           "CORNERS",
           "CylindricalCurve",
@@ -84,6 +85,7 @@
           "cell_volumes",
           "condensed_region",
           "control_points",
+          "convert_cells",
           "embed",
           "felupe_faer",
           "fem",
@@ -346,7 +348,7 @@
       }
     },
     "MeshGenerate": {
-      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, subdivide per layer of cells like expand, and convert keeps them, one cell per cell.",
+      "description": "A mesh made by a mesh tool of FElupe (ADR 0019): a primitive like a line, a rectangle or a cube, or an operation on meshes of the model before (made by tools, of files or of scripts), like expand or revolve. Every tool is a definition below (the registry of the mesh tools): its label, its FElupe call, the dimensions of its points and its cells and its cell type (x-dimension), and its parameters. A mesh whose points and cells have the dimension of the model can have cell sets; a lower one is a construction mesh. An operation keeps the cell tags of the meshes it takes: a stack concatenates them, expand, revolve, fill_between and extrude repeat those of their first mesh per layer of cells, triangulate once per cell of it for each triangle or tetra of the cell, subdivide per layer of cells like expand, and convert and convert_cells keep them, one cell per cell.",
       "oneOf": [
         {
           "$ref": "#/$defs/MeshPoint"
@@ -398,6 +400,9 @@
         },
         {
           "$ref": "#/$defs/MeshConvert"
+        },
+        {
+          "$ref": "#/$defs/MeshConvertCells"
         },
         {
           "$ref": "#/$defs/MeshAddRunouts"
@@ -1382,8 +1387,9 @@
       }
     },
     "MeshConvert": {
-      "description": "Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags.",
+      "description": "Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags. Kept for the projects that have it: the ribbon offers Convert cells instead (#661).",
       "x-label": "Convert",
+      "x-legacy": true,
       "x-group": "Operations",
       "x-felupe": ".convert",
       "x-arguments": {
@@ -1441,6 +1447,79 @@
               "x-label": "midfaces",
               "description": "Points also at the middle of the faces and of the volume: hexahedron27 and quad9 instead of hexahedron20 and quad8. Tetrahedrons and triangles have none.",
               "type": "boolean"
+            }
+          }
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        }
+      }
+    },
+    "MeshConvertCells": {
+      "description": "Convert the cells of a mesh into another cell type of the same shape (#661): it adds the points at the middle of the edges, of the faces and of the volume, or trims them (keeps the corners, or the corners and the middle of the edges, and drops the points no cell has any more). quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 convert into each other, triangle into triangle6 and tetra into tetra10, and back. The cells and their order are the same, so are their cell tags.",
+      "x-label": "Convert cells",
+      "x-group": "Operations",
+      "x-felupe": "convert_cells",
+      "x-dimension": {
+        "inputs": 1,
+        "cell_type_of": "cell_type",
+        "conversions": {
+          "quad": ["quad8", "quad9"],
+          "quad8": ["quad", "quad9"],
+          "quad9": ["quad", "quad8"],
+          "triangle": ["triangle6"],
+          "triangle6": ["triangle"],
+          "hexahedron": ["hexahedron20", "hexahedron27"],
+          "hexahedron20": ["hexahedron", "hexahedron27"],
+          "hexahedron27": ["hexahedron", "hexahedron20"],
+          "tetra": ["tetra10"],
+          "tetra10": ["tetra"]
+        },
+        "points": 0
+      },
+      "type": "object",
+      "required": ["command", "name", "tool", "inputs", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "mesh.generate"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "tool": {
+          "const": "convert_cells"
+        },
+        "inputs": {
+          "description": "The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script. Its cell type is the cell type to convert from.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/Name"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "required": ["cell_type"],
+          "additionalProperties": false,
+          "properties": {
+            "cell_type": {
+              "x-label": "cell_type",
+              "description": "The cell type to convert to, one of those that the cell type of the mesh converts to: quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 into each other, triangle into triangle6, tetra into tetra10, and back.",
+              "type": "string",
+              "enum": [
+                "quad",
+                "quad8",
+                "quad9",
+                "triangle",
+                "triangle6",
+                "hexahedron",
+                "hexahedron20",
+                "hexahedron27",
+                "tetra",
+                "tetra10"
+              ]
             }
           }
         },

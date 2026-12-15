@@ -24,6 +24,7 @@ __all__ = [
     "call",
     "dimensions",
     "generate",
+    "conversions",
     "input_problems",
     "measured",
     "model_mesh",
@@ -86,10 +87,46 @@ def rule_of(command):
     """
     rule = tools()[command["tool"]]["x-dimension"]
     parameters = command.get("parameters") or {}
+    if "conversions" in rule:
+        return {**rule, "cell_type": _converted(rule, parameters)}
     for key, types in rule.get("cell_type_with", {}).items():
         if parameters.get(key) is True:
             return {**rule, "cell_type": types}
     return rule
+
+
+def _converted(rule, parameters):
+    """The cell types of a conversion of cells (#661) by those that convert to the
+    cell type of its parameter (``cell_type_of``), e.g. ``hexahedron`` and
+    ``hexahedron20`` to ``hexahedron27``.
+
+    Examples
+    --------
+    >>> rule = tools()["convert_cells"]["x-dimension"]
+    >>> _converted(rule, {"cell_type": "hexahedron27"})
+    {'hexahedron': 'hexahedron27', 'hexahedron20': 'hexahedron27'}
+    """
+    target = parameters.get(rule["cell_type_of"])
+    return {
+        source: target
+        for source, targets in rule["conversions"].items()
+        if target in targets
+    }
+
+
+def conversions(cell_type):
+    """The cell types that a conversion of cells takes a cell type to (#661), none
+    of a cell type that it does not take.
+
+    Examples
+    --------
+    >>> conversions("hexahedron20")
+    ['hexahedron', 'hexahedron27']
+    >>> conversions("line")
+    []
+    """
+    rule = tools()["convert_cells"]["x-dimension"]
+    return list(rule["conversions"].get(cell_type, []))
 
 
 def _with(command):
@@ -128,7 +165,10 @@ def output(rule, dimension):
             # all of them, e.g. of a subdivision of quads or triangles (#516)
             cell_type = fitting[0]
             made = output(rule, {**dimension, "cell_type": cell_type})
-            return {**made, "cell_type": None}
+            # the cell type of the mesh if all of them make the same one, e.g. of a
+            # conversion to hexahedron27 (#661)
+            new = {types[t] for t in fitting}
+            return {**made, "cell_type": made["cell_type"] if len(new) == 1 else None}
         cell_type = fitting[0] if len(fitting) == 1 else None
     if types != "same" and cell_type not in types:
         return None
@@ -443,7 +483,9 @@ def input_problems(command, known):
         if dimension is None:
             continue
         made = output(rule, dimension)
-        if made is None:
+        if made is None and "conversions" in rule:
+            problems.append(_conversion_problem(command, name, dimension, rule))
+        elif made is None:
             types = list(rule["cell_type"])
             names = ", ".join(types[:-1]) + " or " + types[-1]
             problems.append(
@@ -463,6 +505,44 @@ def input_problems(command, known):
         else:
             problems.extend(_axis_problems(command, name, dimension, made))
     return problems
+
+
+def _conversion_problem(command, name, dimension, rule):
+    """Why a conversion of cells (#661) does not take a mesh: its cell type does not
+    convert to the one of the command, or it is no cell type that converts.
+
+    Examples
+    --------
+    >>> block = {"points": 3, "cells": 3, "cell_type": "hexahedron"}
+    >>> command = {"tool": "convert_cells", "inputs": ["block"],
+    ...            "parameters": {"cell_type": "tetra10"}}
+    >>> rule = rule_of(command)
+    >>> problem = _conversion_problem(command, "block", block, rule)
+    >>> problem[:46]
+    "'block' has hexahedron cells, which convert to"
+    >>> problem[47:]
+    'hexahedron20 or hexahedron27, not tetra10.'
+    """
+    target = (command.get("parameters") or {}).get(rule["cell_type_of"])
+    targets = rule["conversions"].get(dimension["cell_type"])
+    if targets:
+        names = (
+            ", ".join(targets[:-1]) + " or " + targets[-1]
+            if targets[1:]
+            else targets[0]
+        )
+        return (
+            f"'{name}' has {dimension['cell_type']} cells, which convert to "
+            f"{names}, not {target}."
+        )
+    # the cell types that convert to the one of the command, or all of them
+    types = list(rule["cell_type"] or rule["conversions"])
+    names = ", ".join(types[:-1]) + " or " + types[-1] if types[1:] else types[0]
+    label = f"{command['tool']} to {target}" if rule["cell_type"] else command["tool"]
+    return (
+        f"{label} needs a mesh of {names} cells; '{name}' has "
+        f"{cells_of(dimension)} cells."
+    )
 
 
 def _sweep_problems(command, known):
@@ -619,7 +699,12 @@ def call(command, known=None):
     # triangulation
     parameters = {**definition.get("x-arguments", {}), **parameters}
     for key, value in parameters.items():
-        text = vector(value) if isinstance(value, list) else repr(value)
+        # a text in double quotes, like the rest of the script, e.g. a cell type
+        # (#661)
+        if isinstance(value, str):
+            text = f'"{value}"'
+        else:
+            text = vector(value) if isinstance(value, list) else repr(value)
         args.append(f"{key}={text}")
     return function, args, end
 
@@ -628,6 +713,14 @@ def uses_embed(commands):
     """Whether a script needs the helper ``embed()``."""
     return any(
         c["command"] == "mesh.generate" and c.get("tool") == "embed" for c in commands
+    )
+
+
+def uses_convert_cells(commands):
+    """Whether a script needs the helper ``convert_cells()`` (#661)."""
+    return any(
+        c["command"] == "mesh.generate" and c.get("tool") == "convert_cells"
+        for c in commands
     )
 
 
@@ -660,11 +753,18 @@ def generate(commands, values=None, meshes=None, tags=None):
     import felupe as fem
     import numpy as np
 
-    from ._helpers import embed, tags_of
+    from ._helpers import convert_cells, embed, tags_of
     from .formatting import call as call_line
 
-    # embed() and tags_of() are helpers of the script (ADR 0019, #438)
-    namespace = {"fem": fem, "np": np, "embed": embed, "tags_of": tags_of}
+    # embed(), convert_cells() and tags_of() are helpers of the script (ADR 0019,
+    # #438, #661)
+    namespace = {
+        "fem": fem,
+        "np": np,
+        "embed": embed,
+        "convert_cells": convert_cells,
+        "tags_of": tags_of,
+    }
     namespace.update(values or {})
     namespace.update(meshes or {})
     known = dimensions(commands, measured(meshes or {}))
