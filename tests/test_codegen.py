@@ -1319,9 +1319,17 @@ def test_boundary_faces():
     centers = [[0.25, 0.25, 0.0], [0.25, 0.25, 0.1], [0.75, 0.25, 0.0]]
     with pytest.raises(ValueError, match="take the faces of one side"):
         boundary_faces(plate, centers=centers)
-    # tetrahedrons have no boundary region in FElupe 12
-    with pytest.raises(NotImplementedError, match="tetra cells"):
-        boundary_faces(fem.Cube(n=2).triangulate(), plane=(2, 1.0))
+    # the faces of tetrahedrons, linear and quadratic (#664): two triangles per
+    # square of the end
+    tetra = fem.Cube(n=2).triangulate()
+    for mesh in (tetra, tetra.add_midpoints_edges()):
+        faces = boundary_faces(mesh, plane=(2, 1.0))
+        assert faces.mesh.cell_type == mesh.cell_type
+        assert len(faces.mesh.cells) == 2
+    # but not those of the bubble cells of the MINI element
+    bubble = fem.mesh.add_midpoints_volumes(tetra, cell_type_new="tetra5")
+    with pytest.raises(NotImplementedError, match="tetra5 cells of mixed fields"):
+        boundary_faces(bubble, plane=(2, 1.0))
 
 
 def test_pressure(tmp_path, monkeypatch):
@@ -1368,6 +1376,37 @@ def test_pressure(tmp_path, monkeypatch):
         match="is a pressure, not a boundary, load, Cartesian or cylindrical",
     ):
         codegen(document)
+
+
+@pytest.mark.parametrize("cells", ["tetra", "tetra10"])
+def test_pressure_on_tetrahedrons(tmp_path, monkeypatch, cells):
+    "A pressure on the faces of tetrahedrons, linear and quadratic (#664)."
+    golden = Path(__file__).parent / "golden" / "block_pressure"
+    document = json.loads((golden / "commands.json").read_text(encoding="utf-8"))
+    shutil.copy(golden / "block.vtu", tmp_path)
+    tools = [{"command": "mesh.generate", "name": "block_tet", "tool": "triangulate"}]
+    tools[0].update(inputs=["block"], parameters={})
+    if cells == "tetra10":
+        tools.append(
+            {
+                "command": "mesh.generate",
+                "name": "block_tet10",
+                "tool": "convert_cells",
+                "inputs": ["block_tet"],
+                "parameters": {"cell_type": "tetra10"},
+            }
+        )
+    document["commands"][1:1] = tools
+    document["commands"][len(tools) + 1]["mesh"] = tools[-1]["name"]
+    namespace = run(tight(document), tmp_path, monkeypatch)
+    # the homogeneous deformation of the block of hexahedrons
+    assert namespace["region_end"].mesh.cell_type == cells
+    u = namespace["field"][0].values
+    points = namespace["field"].mesh_container.points
+    corner = np.flatnonzero(np.all(np.isclose(points, 1), axis=1))[0]
+    stretch = 1 + u[corner]
+    reaction = np.array(namespace["job_1"].y)[-1, 0]
+    np.testing.assert_allclose(reaction, -0.5 * stretch[1] * stretch[2], rtol=1e-8)
 
 
 def test_point_sets_at_bounds_and_on_cylinders(tmp_path, monkeypatch):

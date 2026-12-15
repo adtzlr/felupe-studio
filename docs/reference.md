@@ -794,7 +794,7 @@ A cylinder whose axis goes through the reference point.
 
 ### `faceset.add`
 
-Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport). The script makes a boundary region of the faces and a field of it, linked to the merged field. Faces of tetrahedrons have no boundary region in FElupe 12.
+Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport). The script makes a boundary region of the faces and a field of it, linked to the merged field. The faces of linear and quadratic hexahedrons and tetrahedrons, and the edges of quads and triangles (FElupe 12.5, #664); not those of the MINI element, linear tetrahedrons and triangles on mixed fields.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -959,7 +959,7 @@ A contact of points with a rigid surface (#220): fem.ContactRigidPlane or fem.Co
 
 ### `bodycontact.add`
 
-A contact between the surfaces of solid bodies (felupe_contact.SolidBodyContact of felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons or quads, linear or quadratic.
+A contact between the surfaces of solid bodies (felupe_contact.SolidBodyContact of felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664), but not those of the MINI element (linear tetrahedrons and triangles on mixed fields).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |

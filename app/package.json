@@ -7,8 +7,8 @@
   "config": {
     "wheels": {
       "felupe": {
-        "version": "12.4.1",
-        "sha256": "af0914b78aadf6b1f9c2c230bb9c96859a15e22e84dc891de46cc1e74885a753"
+        "version": "12.5.1",
+        "sha256": "fb8d327ce058a1cc86718728a9ec977c56aa2be9a1da4ab1683fbfc7b8f10268"
       },
       "meshio": {
         "version": "5.3.5",
@@ -20,8 +20,8 @@
         "lazy": true
       },
       "felupe-contact": {
-        "version": "0.2.1",
-        "sha256": "e80a56d13484b6cfb7e192bd1c1cc08853194600af25211a242b816aa5456676",
+        "version": "0.3.1",
+        "sha256": "6f4e3768789bca7e1ed5ba59103108e4a4be4e1a933a6d0fdc2bccec6ef75f69",
         "lazy": true
       },
       "felupe-faer": {

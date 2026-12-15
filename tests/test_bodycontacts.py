@@ -11,7 +11,6 @@ import subprocess
 from pathlib import Path
 
 import felupe as fem
-import meshio
 import numpy as np
 import pytest
 
@@ -290,26 +289,77 @@ def test_the_warnings_of_felupe_contact_are_events_of_the_run():
     assert len(warnings) == 1 and "no contact will be detected" in warnings[0]
 
 
-def test_check_names_the_cells_without_a_contact_surface(tmp_path):
-    # felupe-contact has no boundary regions of tetrahedrons
-    cube = fem.Cube(a=(1, 0, 0), b=(2, 1, 1), n=3).triangulate()
-    meshio.Mesh(cube.points, [("tetra", cube.cells)]).write(tmp_path / "block.vtu")
-    doc = document("blocks_contact_bodies")
-    doc["commands"][1] = {
-        "command": "mesh.import",
-        "name": "block",
-        "file": "block.vtu",
-    }
-    report = checks.check(doc, tmp_path)
+def converted(doc, cells, meshes=("base", "block")):
+    """The blocks of a contact command list with their meshes triangulated, and with
+    the points of quadratic cells added (#664)."""
+    generated = []
+    for mesh in meshes:
+        tools = [("triangulate", {})] if cells.startswith("tetra") else []
+        tools += (
+            [("convert_cells", {"cell_type": cells})]
+            if cells[-2:] in ("10", "20")
+            else []
+        )
+        source = mesh
+        for tool, parameters in tools:
+            name = f"{source}_{tool[:3]}"
+            generated.append(
+                {
+                    "command": "mesh.generate",
+                    "name": name,
+                    "tool": tool,
+                    "inputs": [source],
+                    "parameters": parameters,
+                }
+            )
+            source = name
+        command(doc, f"{mesh}_cells")["mesh"] = source
+    doc["commands"][2:2] = generated
+    return doc
+
+
+def test_contacts_of_tetrahedrons():
+    # felupe-contact 0.3 takes the faces of tetrahedrons, linear and quadratic (#664):
+    # the force of the linear ones is close to the one of the hexahedrons
+    for cells in ("tetra", "tetra10"):
+        doc = converted(document("blocks_contact_bodies"), cells)
+        assert errors(doc) == []
+        report = checks.check(doc)
+        assert report["ok"] and report["contacts"] == []
+    forces = curve(converted(document("blocks_contact_bodies"), "tetra"))
+    np.testing.assert_allclose(forces[-1], -1.9066, rtol=1e-3)
+
+
+def test_contacts_of_different_cells():
+    # felupe-contact 0.3.1 takes different cell types of the two surfaces of a penalty
+    # contact (#664): the rubber block of quadratic hexahedrons or of tetrahedrons on
+    # the plate of linear hexahedrons
+    for cells, force in (("hexahedron20", -1.5212), ("tetra", -1.9066)):
+        doc = converted(document("blocks_contact_bodies"), cells, meshes=("block",))
+        assert checks.check(doc)["ok"]
+        np.testing.assert_allclose(curve(doc)[-1], force, rtol=1e-3)
+
+
+def test_check_names_the_cells_without_a_contact_surface():
+    # felupe-contact has no boundary regions of the cells of the MINI element, linear
+    # tetrahedrons on mixed fields (#664)
+    doc = converted(document("blocks_contact_bodies"), "tetra")
+    command(doc, "rubber_block")["formulation"] = "u-p-J-three-field"
+    report = checks.check(doc)
     assert not report["ok"]
     assert report["contacts"] == [
         {"contact": "contact", "section": "rubber_block", "cell_type": "tetra"}
     ]
     assert (
-        "Contact 'contact' between bodies: the tetra cells of 'rubber_block' have no "
-        "faces for a contact in felupe-contact. Use hexahedrons or quads, linear or "
-        "quadratic."
+        "Contact 'contact' between bodies: the tetra cells of 'rubber_block' on mixed "
+        "fields have a bubble point (MINI), whose faces felupe-contact does not take "
+        "yet. Convert them into quadratic cells, or use a formulation without mixed "
+        "fields."
     ) in report["messages"]
+    # but those of quadratic tetrahedrons
+    doc = converted(document("blocks_contact_bodies"), "tetra10")
+    command(doc, "rubber_block")["formulation"] = "u-p-J-three-field"
+    assert checks.check(doc)["contacts"] == []
 
 
 # a soft block 0 <= x, y, z <= 1 and a block above it with a gap, or for

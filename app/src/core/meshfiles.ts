@@ -642,16 +642,36 @@ export class MeshFiles {
   }
 }
 
-/** The cell types whose faces have a boundary region in FElupe 12 (#142). */
+/**
+ * The cell types whose faces have a boundary region in FElupe 12.5 (#142, #664):
+ * linear and quadratic hexahedrons and tetrahedrons, and the edges of the quads and
+ * triangles of 2D models (#175).
+ */
 export const FACE_CELL_TYPES = [
   "hexahedron",
   "hexahedron20",
   "hexahedron27",
-  // the edges of the quads of 2D models (#175)
+  "tetra",
+  "tetra10",
   "quad",
   "quad8",
   "quad9",
+  "triangle",
+  "triangle6",
 ];
+
+/**
+ * Whether the cells of a section are those of the MINI element (#664): linear
+ * tetrahedrons or triangles on mixed fields, with a bubble point, like `mini()` of
+ * felupe_studio.formulations. Their faces have no boundary region in FElupe yet.
+ */
+export function isMini(formulation: string, cellType: string): boolean {
+  const fields = formulationOf(formulation)?.fields;
+  return (
+    (cellType === "tetra" || cellType === "triangle") &&
+    (fields === "mixed" || fields === "automatic")
+  );
+}
 
 /**
  * The solid cells of the mesh of a section, with its cell set and its mesh object,
@@ -741,9 +761,18 @@ export function sectionsWithoutVolume(
 export const cellTypeOf = (mesh: MeshObject): string | undefined =>
   mesh.command === "mesh.generate" ? undefined : mesh.cell_type;
 
+/** The formulation of a section, if it is one. */
+const formulationOfSection = (
+  commands: readonly Command[],
+  section: string,
+) => {
+  const sec = commands.find((c) => c.name === section);
+  return sec?.command === "section.add" ? sec.formulation : undefined;
+};
+
 /**
- * Problems of face sets that need the mesh files (#142): faces of tetrahedrons have
- * no boundary region in FElupe 12.
+ * Problems of face sets that need the mesh files (#142): the faces of cells without
+ * a boundary region in FElupe, e.g. wedges or those of the MINI element (#664).
  */
 export function faceSetNotes(
   commands: readonly Command[],
@@ -753,36 +782,32 @@ export function faceSetNotes(
   for (const command of commands) {
     if (command.command !== "faceset.add") continue;
     const type = sectionCellType(commands, command.section, files);
-    if (type && !FACE_CELL_TYPES.includes(type)) {
+    if (!type) continue;
+    const formulation = formulationOfSection(commands, command.section);
+    if (formulation && isMini(formulation, type))
       notes.set(command.name, [
-        type.startsWith("triangle")
-          ? `The edges of ${type} cells of '${command.section}' have no boundary region in FElupe 12; a face set of a 2D model needs a section of quads.`
-          : `The faces of ${type} cells of '${command.section}' have no boundary region in FElupe 12; a face set needs a section of hexahedrons.`,
+        `The ${CELLS_2D.includes(type) ? "edges" : "faces"} of the ${type} cells of '${command.section}' on mixed fields have a bubble point (MINI) and no boundary region in FElupe yet. Convert them into quadratic cells, or use a formulation without mixed fields.`,
       ]);
-    }
+    else if (!FACE_CELL_TYPES.includes(type))
+      notes.set(command.name, [
+        `The faces of the ${type} cells of '${command.section}' have no boundary region in FElupe. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,
+      ]);
   }
   return notes;
 }
 
 /**
- * The cells whose faces are a contact surface of felupe-contact (#462): it has the
- * boundary regions of linear and quadratic hexahedrons and quads, like
- * `CONTACT_CELLS` of felupe_studio.checks.
+ * The cells whose faces are a contact surface of felupe-contact (#462, #664): it
+ * has the boundary regions of linear and quadratic hexahedrons, tetrahedrons, quads
+ * and triangles, like `CONTACT_CELLS` of felupe_studio.checks.
  */
-const CONTACT_CELL_TYPES = [
-  "hexahedron",
-  "hexahedron20",
-  "hexahedron27",
-  "quad",
-  "quad8",
-  "quad9",
-];
+const CONTACT_CELL_TYPES = FACE_CELL_TYPES;
 
 /**
  * Problems of contacts between bodies that need the mesh data (#462): a section of
- * cells without a contact surface in felupe-contact, e.g. tetrahedrons. Like
- * `formulationNotes()`, an issue of the model that blocks Solve, with the message
- * of `contact_problem()` of felupe_studio.checks.
+ * cells without a contact surface in felupe-contact, e.g. wedges or those of the
+ * MINI element (#664). Like `formulationNotes()`, an issue of the model that
+ * blocks Solve, with the message of `contact_problem()` of felupe_studio.checks.
  */
 export function contactNotes(
   commands: readonly Command[],
@@ -796,11 +821,17 @@ export function contactNotes(
     ];
     const problems = sections.flatMap((section) => {
       const type = sectionCellType(commands, section, files);
-      return type && !CONTACT_CELL_TYPES.includes(type)
-        ? [
-            `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have no faces for a contact in felupe-contact. Use hexahedrons or quads, linear or quadratic.`,
-          ]
-        : [];
+      if (!type) return [];
+      const formulation = formulationOfSection(commands, section);
+      if (formulation && isMini(formulation, type))
+        return [
+          `Contact '${command.name}' between bodies: the ${type} cells of '${section}' on mixed fields have a bubble point (MINI), whose faces felupe-contact does not take yet. Convert them into quadratic cells, or use a formulation without mixed fields.`,
+        ];
+      return CONTACT_CELL_TYPES.includes(type)
+        ? []
+        : [
+            `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,
+          ];
     });
     if (problems.length) notes.set(command.name, problems);
   }
