@@ -725,8 +725,20 @@ class Session:
         self._need_results(job)
         target = Path(path).expanduser()
         target = target if target.is_absolute() else self._file(path)
-        data = results_.export(job, file_format, substep, method)
         target.parent.mkdir(parents=True, exist_ok=True)
+        # the name of the files, also of those in the ZIP archive of an XDMF file
+        stem = target.name.removesuffix(".zip").removesuffix(f".{file_format}")
+        if file_format == "xdmf" and target.suffix != ".zip":
+            # the XDMF file and the HDF5 file of its data next to it (#659)
+            files = results_.export_files(job, file_format, substep, method, stem)
+            for name, data in files.items():
+                (target.parent / name).write_bytes(data)
+            return {
+                "written": str(target.parent / f"{stem}.xdmf"),
+                "files": [str(target.parent / name) for name in files],
+                "bytes": sum(len(data) for data in files.values()),
+            }
+        data = results_.export(job, file_format, substep, method, stem)
         target.write_bytes(data)
         return {"written": str(target), "bytes": len(data)}
 
@@ -934,8 +946,9 @@ def server(session=None):  # noqa: C901
         method: str = "cells",
     ) -> dict[str, Any]:
         """Export the results of a job: vtu (a substep, counted from 0, the last one by
-        default), xdmf (all substeps) or csv (the curve and the control points), to a
-        path (relative to the project folder)."""
+        default), xdmf (all substeps: the .xdmf file and the .h5 file of its data next
+        to it, or both in a ZIP archive for a path ending in .zip) or csv (the curve
+        and the control points), to a path (relative to the project folder)."""
         return session.export(job, format, path, substep, method)
 
     # the documentation of a clone of the repository, or of the package (#275)

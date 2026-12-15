@@ -7,9 +7,11 @@ chromium``, or ``CHROME`` with the path of a Chrome) and the built app
 """
 
 import base64
+import io
 import json
 import os
 import re
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -1874,7 +1876,12 @@ def test_the_results_of_a_file_without_their_model(url, page):
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
     name, data = saved(page, lambda: export(page, re.compile("Results of the job")))
-    assert name.endswith("-job.xdmf") and b'Name="felupe-studio"' in data
+    # the XDMF file and the HDF5 file of its data in a ZIP archive (#659)
+    assert name.endswith("-job.xdmf.zip")
+    stem = name.removesuffix(".xdmf.zip")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert sorted(archive.namelist()) == [f"{stem}.h5", f"{stem}.xdmf"]
+        assert b'Name="felupe-studio"' in archive.read(f"{stem}.xdmf")
 
     # a new project without a model, its results imported from the file
     page.get_by_role("button", name="File", exact=True).click()
@@ -1882,7 +1889,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
     page.locator(".welcome").wait_for(timeout=60_000)
     page.get_by_role("button", name="Results", exact=True).click()
     page.get_by_test_id("import-results").set_input_files(
-        files=[{"name": name, "mimeType": "application/xml", "buffer": data}]
+        files=[{"name": name, "mimeType": "application/zip", "buffer": data}]
     )
     page.get_by_text(f"Results of {name}").wait_for(timeout=60_000)
     page.get_by_text("Substep 21 of 22").wait_for()

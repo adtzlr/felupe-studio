@@ -145,7 +145,10 @@ describe("results view", () => {
     const [xdmf, h5] = [{ name: "a.XDMF" }, { name: "a.h5" }];
     expect(resultFiles([h5, xdmf])).toEqual({ file: xdmf, data: [h5] });
     expect(resultFiles([xdmf])).toEqual({ file: xdmf, data: [] });
-    for (const files of [[h5], [xdmf, { name: "b.xdmf" }], []])
+    // the ZIP archive of an export
+    const zip = { name: "a.xdmf.zip" };
+    expect(resultFiles([zip])).toEqual({ file: zip, data: [] });
+    for (const files of [[h5], [xdmf, { name: "b.xdmf" }], [xdmf, zip], []])
       expect(() => resultFiles(files)).toThrow(
         "Choose one XDMF file of results (.xdmf)",
       );

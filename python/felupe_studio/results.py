@@ -24,10 +24,12 @@ or a file of results exported before (#414, :mod:`felupe_studio.resultfile`), wh
 """
 
 import inspect
+import io
 import json
 import os
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 
 import felupe as fem
 import numpy as np
@@ -1029,7 +1031,7 @@ def _export_data(nodes, parts, method="cells"):
     return point_data, cell_data
 
 
-def export(job, file_format, substep=None, method="cells"):
+def export(job, file_format, substep=None, method="cells", name="result"):
     """Return the results of a job as the bytes of a file.
 
     Parameters
@@ -1038,15 +1040,34 @@ def export(job, file_format, substep=None, method="cells"):
         The name of the job.
     file_format : str
         ``"vtu"`` for a substep (the last one by default), ``"xdmf"`` for all
-        substeps of the job (a time series with the substeps as time, with the data
-        inside the XML file, so that no HDF5 file is needed) or ``"csv"`` for the
-        displacements and forces of the control points of all substeps.
+        substeps of the job (a time series with the substeps as time, its data in an
+        HDF5 file next to it, both in a ZIP archive, #659, see
+        :func:`export_files`) or ``"csv"`` for the displacements and forces of the
+        control points of all substeps.
     substep : int or None, optional
         The substep of a VTU file, counted from 0 over all steps of the job (#656).
     method : str, optional
         The method of the values of the strains and the stresses (#231), see
         :func:`scene`: with a method at the points, they are point data too, those
         of every section at its own points.
+    name : str, optional
+        The name of the files of an XDMF time series in the ZIP archive, without
+        their extensions: ``<name>.xdmf`` and ``<name>.h5``, which it refers to.
+    """
+    files = export_files(job, file_format, substep, method, name)
+    if file_format != "xdmf":
+        return next(iter(files.values()))
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for filename, data in files.items():
+            archive.writestr(filename, data)
+    return buffer.getvalue()
+
+
+def export_files(job, file_format, substep=None, method="cells", name="result"):
+    """Return the files of the results of a job, their bytes by their names: the
+    file ``<name>.vtu`` or ``<name>.csv``, or the XDMF time series ``<name>.xdmf``
+    with its data in ``<name>.h5`` (HDF5, #659), see :func:`export`.
 
     Notes
     -----
@@ -1068,43 +1089,59 @@ def export(job, file_format, substep=None, method="cells"):
     import meshio
 
     if file_format == "csv":
-        return control_csv(job).encode("utf-8")
+        return {f"{name}.csv": control_csv(job).encode("utf-8")}
     if not _state["records"].get(job):
         raise KeyError(f"No results of the job '{job}'.")
+    if file_format not in ("vtu", "xdmf"):
+        raise ValueError(f"Unknown file format '{file_format}'.")
     method = method_of(method)
     points, cells, nodes, parts = _export_mesh(apart=method != "cells")
     with tempfile.TemporaryDirectory() as folder:
-        filename = os.path.join(folder, f"result.{file_format}")
+        filename = os.path.join(folder, f"{name}.{file_format}")
         if file_format == "vtu":
             _restore(job, substeps(job) - 1 if substep is None else substep)
             point_data, cell_data = _export_data(nodes, parts, method)
             meshio.Mesh(
                 points, cells, point_data=point_data, cell_data=cell_data
             ).write(filename)
-        elif file_format == "xdmf":
-            with meshio.xdmf.TimeSeriesWriter(filename, data_format="XML") as writer:
-                writer.write_points_cells(points, cells)
-                for substep in range(substeps(job)):
-                    _restore(job, substep)
-                    point_data, cell_data = _export_data(nodes, parts, method)
-                    writer.write_data(float(substep), point_data, cell_data)
-                # the names of the sections, the units and the nodes, for an import
-                information = {
-                    "sections": _state["sections"],
-                    "units": _state["units"],
-                    # the node of the model of every point of the file
-                    "nodes": nodes.tolist(),
-                }
-                ET.SubElement(
-                    writer.domain,
-                    "Information",
-                    Name=INFORMATION,
-                    Value=json.dumps(information),
-                )
         else:
-            raise ValueError(f"Unknown file format '{file_format}'.")
-        with open(filename, "rb") as file:
-            return file.read()
+            _write_xdmf(filename, job, points, cells, nodes, parts, method)
+        files = {}
+        for file in sorted(os.listdir(folder)):
+            with open(os.path.join(folder, file), "rb") as stream:
+                files[file] = stream.read()
+        return files
+
+
+def _write_xdmf(filename, job, points, cells, nodes, parts, method):
+    """Write the XDMF time series of a job, with its data in the HDF5 file next to
+    it, which meshio writes into the current folder."""
+    import meshio
+
+    current = os.getcwd()
+    os.chdir(os.path.dirname(filename))
+    try:
+        with meshio.xdmf.TimeSeriesWriter(os.path.basename(filename)) as writer:
+            writer.write_points_cells(points, cells)
+            for substep in range(substeps(job)):
+                _restore(job, substep)
+                point_data, cell_data = _export_data(nodes, parts, method)
+                writer.write_data(float(substep), point_data, cell_data)
+            # the names of the sections, the units and the nodes, for an import
+            information = {
+                "sections": _state["sections"],
+                "units": _state["units"],
+                # the node of the model of every point of the file
+                "nodes": nodes.tolist(),
+            }
+            ET.SubElement(
+                writer.domain,
+                "Information",
+                Name=INFORMATION,
+                Value=json.dumps(information),
+            )
+    finally:
+        os.chdir(current)
 
 
 class _Run:

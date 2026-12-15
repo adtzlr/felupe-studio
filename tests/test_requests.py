@@ -1,9 +1,11 @@
 """The requests of the app (#311): one layer for the Pyodide worker and the local
 runtime of felupe-studio serve, tested in CPython on both paths."""
 
+import io
 import json
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -299,8 +301,11 @@ def test_results_of_a_file(answers, tmp_path, monkeypatch):
     answers({"type": "write-file", "id": 1, "name": "cube.vtu", "data": MESH})
     answers({"type": "run", "id": 2, "document": DOCUMENT})
     export = {"type": "export-results", "id": 3, "job": "job_1", "format": "xdmf"}
-    [exported] = answers(export)
-    request = {"type": "import-results", "id": 4, "name": "cube-job_1.xdmf"}
+    # the XDMF file and the HDF5 file of its data in a ZIP archive (#659)
+    [exported] = answers({**export, "name": "cube-job_1"})
+    with zipfile.ZipFile(io.BytesIO(bytes(exported["data"]))) as archive:
+        assert sorted(archive.namelist()) == ["cube-job_1.h5", "cube-job_1.xdmf"]
+    request = {"type": "import-results", "id": 4, "name": "cube-job_1.xdmf.zip"}
     [text] = answers({**request, "data": exported["data"]})
     assert text["type"] == "text" and text["id"] == 4
     description = json.loads(text["text"])
@@ -318,7 +323,7 @@ def test_results_of_a_file(answers, tmp_path, monkeypatch):
     # a file of other content: an error, with the traceback
     [error] = answers({**request, "data": b"no results"})
     assert error["type"] == "error"
-    assert "cube-job_1.xdmf is not an XDMF time series." in error["message"]
+    assert "cube-job_1.xdmf.zip is not an XDMF time series." in error["message"]
 
 
 def test_results_of_a_file_with_its_data_files(answers, tmp_path, monkeypatch):

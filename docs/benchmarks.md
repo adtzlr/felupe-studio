@@ -409,7 +409,7 @@ A cut takes about 1.5 to 2.5 times as long as in CPython: about 35 ms for the la
 
 ## The results of a file (#414)
 
-*Import results…* reads an XDMF file of the export (`felupe_studio.resultfile.load()`): meshio parses the XML of all substeps, and the file keeps the displacements and the data of every substep in memory. The largest benchmark, a cube of hexahedrons with n = 21 (8000 cells, 9261 points), `fem.NeoHookeCompressible`, 11 substeps; the file at the cells, or with the strains and the stresses at the points too (`mean`). *Peak* is the largest memory that Python allocates while it reads the file (`tracemalloc`), *Scene* the von Mises stress of a substep, the first one with the triangulation of the outer surface.
+*Import results…* reads an XDMF file of the export (`felupe_studio.resultfile.load()`): meshio parses the XML of all substeps (with the data in HDF5 since #659, see below), and the file keeps the displacements and the data of every substep in memory. The largest benchmark, a cube of hexahedrons with n = 21 (8000 cells, 9261 points), `fem.NeoHookeCompressible`, 11 substeps; the file at the cells, or with the strains and the stresses at the points too (`mean`). *Peak* is the largest memory that Python allocates while it reads the file (`tracemalloc`), *Scene* the von Mises stress of a substep, the first one with the triangulation of the outer surface.
 
 Container with 4 cores (x86_64), CPython 3.13.18, FElupe 12.1.1, NumPy 2.5.3, meshio 5.3.5. One run:
 
@@ -419,3 +419,12 @@ Container with 4 cores (x86_64), CPython 3.13.18, FElupe 12.1.1, NumPy 2.5.3, me
 | the points | 40 MB |  4.4 s |  1.7 s | 141 MB |        18 ms / 8 ms |
 
 The file grows with the substeps, about 2 MB per substep at the cells and 3.6 MB with the points for this mesh, and reading it takes about 3.5 times its size in memory. A file of a large model with many substeps, e.g. 100 substeps of this mesh (about 230 MB), needs some 800 MB while it is read, which is much for Pyodide on a phone. Once read, a scene takes the time of the scene of a run. Not measured in the browser yet.
+
+**With the data in HDF5** (#659): the export is the XDMF file and the HDF5 file of its data in a ZIP archive, which the import reads as it is. The same model (`NeoHookeCompressible`, 11 substeps), container with 4 cores (x86_64), CPython 3.13, FElupe 12.4.1, meshio 5.3.5, h5py 3.16. One run:
+
+| Values at  | Files (XDMF + HDF5) |    ZIP | Export | Import |  Peak |
+| ---------- | ------------------: | -----: | -----: | -----: | ----: |
+| the cells  |              8.9 MB | 2.9 MB |  1.8 s | 0.09 s | 26 MB |
+| the points |               15 MB | 5.0 MB |  4.6 s | 0.15 s | 50 MB |
+
+The ZIP is about 8 times smaller than the XML of before, the import about 11 times faster and its memory about a third: the export takes the time of evaluating the data of every substep, not of writing them as text.

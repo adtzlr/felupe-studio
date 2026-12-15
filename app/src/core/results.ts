@@ -333,16 +333,17 @@ export const formatValue = (value: number) =>
 
 /**
  * The XDMF file of the results of a job among the chosen files and the others,
- * those of its data, e.g. of HDF5 (#659). Throws without exactly one XDMF file.
+ * those of its data, e.g. of HDF5 (#659); or a ZIP archive of them, as exported.
+ * Throws without exactly one XDMF file or archive.
  */
 export function resultFiles<T extends { name: string }>(
   files: T[],
 ): { file: T; data: T[] } {
-  const xdmf = files.filter((f) => f.name.toLowerCase().endsWith(".xdmf"));
+  const xdmf = files.filter((f) => /\.(xdmf|zip)$/i.test(f.name));
   if (xdmf.length !== 1)
     throw new Error(
-      "Choose one XDMF file of results (.xdmf), with the HDF5 files of its " +
-        "data (.h5) if it has any.",
+      "Choose one XDMF file of results (.xdmf) with the HDF5 files of its " +
+        "data (.h5) if it has any, or their ZIP archive (.xdmf.zip).",
     );
   return { file: xdmf[0], data: files.filter((f) => f !== xdmf[0]) };
 }
