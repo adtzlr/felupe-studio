@@ -29,7 +29,33 @@ type SchemaNode = {
 export const MIGRATIONS: Record<
   number,
   (document: Record<string, unknown>) => Record<string, unknown>
-> = { 1: rampItems, 2: cutbackSettings, 3: jobStarts };
+> = { 1: rampItems, 2: cutbackSettings, 3: jobStarts, 4: cutbackByDefault };
+
+/**
+ * Schema version 4 → 5: a job has the cutback by default and at most 8 Newton
+ * iterations per substep (#653). Before, it had no cutback and the 16 iterations of
+ * FElupe, so a job without them gets `"cutback": false` and `"maxiter": 16`: the
+ * project runs as before.
+ */
+function cutbackByDefault(
+  document: Record<string, unknown>,
+): Record<string, unknown> {
+  const commands = Array.isArray(document.commands) ? document.commands : [];
+  return {
+    ...document,
+    schema_version: 5,
+    commands: commands.map((command: unknown) => {
+      if (typeof command !== "object" || command === null) return command;
+      const cmd = command as Record<string, unknown>;
+      if (cmd.command !== "job.add") return cmd;
+      return {
+        ...cmd,
+        ...("maxiter" in cmd ? {} : { maxiter: 16 }),
+        ...("cutback" in cmd ? {} : { cutback: false }),
+      };
+    }),
+  };
+}
 
 /**
  * Schema version 3 → 4: a job starts from the undeformed model, unless it has the

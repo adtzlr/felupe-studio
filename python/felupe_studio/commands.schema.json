@@ -9,7 +9,7 @@
   "properties": {
     "schema_version": {
       "description": "Version of this schema.",
-      "const": 4
+      "const": 5
     },
     "commands": {
       "type": "array",
@@ -4187,7 +4187,7 @@
           "exclusiveMinimum": 0
         },
         "maxiter": {
-          "description": "The maximum number of Newton iterations of a substep (default 16).",
+          "description": "The maximum number of Newton iterations of a substep (default 8; with the cutback, a substep that does not converge within them is retried with a smaller increment).",
           "type": ["integer", "string"],
           "minimum": 1
         },
@@ -4251,8 +4251,10 @@
           }
         },
         "cutback": {
-          "description": "Retry a substep that does not converge with smaller increments (fem.CutbackPlugin); without a value, a parameter has the default of FElupe.",
-          "type": "object",
+          "description": "Retry a substep that does not converge with smaller increments (fem.CutbackPlugin), on by default (#653); false switches it off. Without a value, a parameter has the default of FElupe.",
+          "type": ["object", "boolean"],
+          "not": { "const": true },
+          "default": {},
           "additionalProperties": false,
           "properties": {
             "factor": {

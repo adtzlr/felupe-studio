@@ -85,15 +85,15 @@ def test_scripts_embed_the_helpers_only_when_needed():
     assert "solver=felupe_faer.FaerSolver())" in default
     assert "def iterative_solver" not in default
     superlu = script({"type": "superlu"})
-    assert "tol=0.01, solver=fem.solve.SuperLUSolver())" in superlu
+    assert "tol=0.01, maxiter=16, solver=fem.solve.SuperLUSolver())" in superlu
     assert "def spsolve" not in superlu
     spsolve = script({"type": "spsolve"})
-    assert "job_1.evaluate(x0=field, tol=0.01, solver=spsolve)" in spsolve
+    assert "job_1.evaluate(x0=field, tol=0.01, maxiter=16, solver=spsolve)" in spsolve
     assert "def spsolve(A, b):" in spsolve and "def iterative_solver(" in spsolve
     cg = script({"type": "iterative", "method": "cg", "maxiter": 50})
     assert 'solver=iterative_solver("cg", rtol=0.0001, maxiter=50)' in cg
     single = script({"type": "superlu", "precision": "single"})
-    assert "solver=single_precision(fem.solve.SuperLUSolver()))" in single
+    assert "solver=single_precision(fem.solve.SuperLUSolver())\n)" in single
     assert "def single_precision(solver):" in single
     assert "def single_precision" not in superlu
 
@@ -169,10 +169,13 @@ def test_scripts_import_pypardiso_only_when_needed():
     assert "pypardiso" not in codegen(with_solver({"type": "superlu"}))
     script = codegen(with_solver({"type": "pardiso"}))
     assert "import numpy as np\nimport pypardiso\n" in script
-    assert "job_1.evaluate(x0=field, tol=0.01, solver=pypardiso.spsolve)" in script
+    assert (
+        "job_1.evaluate(x0=field, tol=0.01, maxiter=16, solver=pypardiso.spsolve)"
+        in script
+    )
     assert "def spsolve" not in script
     single = codegen(with_solver({"type": "pardiso", "precision": "single"}))
-    assert "solver=single_precision(pypardiso.spsolve))" in single
+    assert "solver=single_precision(pypardiso.spsolve)\n)" in single
     assert "def single_precision(solver):" in single
     # the model does not depend on the runtime
     assert errors(with_solver({"type": "pardiso"})) == []
@@ -184,13 +187,14 @@ def test_scripts_import_felupe_faer_only_when_needed():
     assert "felupe_faer" not in codegen(with_solver({"type": "superlu"}))
     script = codegen(with_solver({"type": "faer"}))
     assert "import felupe as fem\nimport felupe_faer\nimport meshio\n" in script
-    assert "job_1.evaluate(x0=field, tol=0.01, solver=felupe_faer.FaerSolver())" in (
-        script
+    assert (
+        "job_1.evaluate(x0=field, tol=0.01, maxiter=16, "
+        "solver=felupe_faer.FaerSolver())" in (script)
     )
     assert "def spsolve" not in script
     # single precision without the helper: refined in float64 by felupe-faer
     single = codegen(with_solver({"type": "faer", "precision": "single"}))
-    assert 'solver=felupe_faer.FaerSolver(dtype="float32"))' in single
+    assert 'solver=felupe_faer.FaerSolver(dtype="float32")\n)' in single
     assert "def single_precision(solver):" not in single
     both = with_solver({"type": "pardiso"})
     job = next(c for c in both["commands"] if c["command"] == "job.add")

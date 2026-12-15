@@ -228,7 +228,7 @@ def sliding(doc, num=8, cutback=True):
     with or without a cutback (#463)."""
     command(doc, "sliding")["ramp"]["num"] = num
     if not cutback:
-        del command(doc, "job_1")["cutback"]
+        command(doc, "job_1")["cutback"] = False
     return doc
 
 
@@ -407,7 +407,7 @@ def blocks(number):
         },
         {"command": "job.add", "name": "job", "steps": ["pull"], "curve": "move"},
     ]
-    return {"schema_version": 4, "commands": commands}
+    return {"schema_version": 5, "commands": commands}
 
 
 @pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")

@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "mesh.import",
@@ -98,7 +98,9 @@
       "steps": [
         "step_1"
       ],
-      "curve": "move"
+      "curve": "move",
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

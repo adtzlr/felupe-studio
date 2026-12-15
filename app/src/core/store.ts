@@ -49,7 +49,7 @@ export class ModelStore {
   /** The command list as a document (schema version and commands). */
   get document(): CommandList {
     return {
-      schema_version: SCHEMA_VERSION as 4,
+      schema_version: SCHEMA_VERSION as 5,
       commands: structuredClone([...this.list]),
     };
   }

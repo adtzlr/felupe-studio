@@ -99,8 +99,11 @@ export type Input =
    * paths relative to the row (see `cells`).
    */
   | { type: "rows"; columns: FieldSpec[]; minItems: number }
-  /** Switches an optional group of fields on or off. */
-  | { type: "toggle" }
+  /**
+   * Switches an optional group of fields on or off; `byDefault` if it is on without
+   * a value and `false` switches it off, e.g. the cutback of a job (#653).
+   */
+  | { type: "toggle"; byDefault?: boolean }
   /** A flag; without a value, the default of the schema applies. */
   | { type: "boolean"; default: boolean };
 
@@ -196,6 +199,11 @@ interface Node {
   "x-labels"?: string[];
   /** A number of the schema that may be an expression (types with "string"). */
   "x-expressions"?: boolean;
+  /**
+   * An object that is on by default and `false` switches it off (the types
+   * ["object", "boolean"], #653), e.g. the cutback of a job.
+   */
+  "x-off"?: boolean;
   /** The physical quantity of a value, e.g. `stress` (#132). */
   "x-quantity"?: Quantity;
   /** A group of the definitions of a variant, e.g. `Polynomial` (#136). */
@@ -222,7 +230,10 @@ const defs = (schema as unknown as { $defs: Record<string, Node> }).$defs;
 
 const refName = (node: Node) => node.$ref?.split("/").pop();
 
-/** The nodes of number fields without the type of their expressions, by node. */
+/**
+ * The nodes of number fields without the type of their expressions, and of objects
+ * without `false` (#653), by node.
+ */
 const numbersOnly = new WeakMap<Node, Node>();
 
 /**
@@ -233,6 +244,14 @@ const numbersOnly = new WeakMap<Node, Node>();
 function resolve(node: Node): Node {
   while (node.$ref) node = defs[refName(node)!];
   const types = node.type;
+  if (Array.isArray(types) && types.includes("object")) {
+    let result = numbersOnly.get(node);
+    if (!result) {
+      result = { ...node, type: "object", "x-off": true };
+      numbersOnly.set(node, result);
+    }
+    return result;
+  }
   if (
     !Array.isArray(types) ||
     !types.includes("string") ||
@@ -732,7 +751,11 @@ export function fieldSpecs(
       return;
     }
     if (property.type !== "object") return;
-    if (!required) {
+    if (property["x-off"]) {
+      // on without a value, off with false (#653)
+      push(path, false, { type: "toggle", byDefault: true }, raw.description);
+      if (value === false) return;
+    } else if (!required) {
       push(path, false, { type: "toggle" }, raw.description);
       if (!isObject(value)) return;
     }

@@ -29,7 +29,7 @@ describe("project files", () => {
       commands: document.commands.map((c) =>
         Object.fromEntries(Object.entries(c).reverse()),
       ),
-      schema_version: 4,
+      schema_version: 5,
     } as unknown as CommandList;
     expect(serialize(document)).toBe(twoSections);
     expect(serialize(shuffled)).toBe(twoSections);
@@ -44,11 +44,11 @@ describe("project files", () => {
     expect(() => parse("{")).toThrow("not valid JSON");
     expect(() => parse("[]")).toThrow("does not contain");
     expect(() => parse('{"commands": []}')).toThrow("no valid schema_version");
-    expect(() => parse('{"schema_version": 5, "commands": []}')).toThrow(
+    expect(() => parse('{"schema_version": 6, "commands": []}')).toThrow(
       "Please update",
     );
     try {
-      parse('{"schema_version": 4, "commands": [{"command": "mesh.import"}]}');
+      parse('{"schema_version": 5, "commands": [{"command": "mesh.import"}]}');
       expect.unreachable();
     } catch (error) {
       expect(error).toBeInstanceOf(ProjectError);
@@ -59,7 +59,7 @@ describe("project files", () => {
   it("checks parameters per material model", () => {
     const text = (parameters: object) =>
       JSON.stringify({
-        schema_version: 4,
+        schema_version: 5,
         commands: [
           { command: "material.add", name: "m", model: "NeoHooke", parameters },
         ],
@@ -71,7 +71,7 @@ describe("project files", () => {
   it("checks the units of the model settings (#132)", () => {
     const text = (units: object) =>
       JSON.stringify({
-        schema_version: 4,
+        schema_version: 5,
         commands: [{ command: "model.settings", name: "settings", units }],
       });
     expect(() => parse(text({ length: "m", force: "kN" }))).not.toThrow();
@@ -84,7 +84,7 @@ describe("project files", () => {
   it("opens a job that repeats a step (#331)", () => {
     const text = (steps: string[]) =>
       JSON.stringify({
-        schema_version: 4,
+        schema_version: 5,
         commands: [{ command: "job.add", name: "cycle", steps }],
       });
     const steps = ["load", "unload", "load"];
@@ -94,7 +94,7 @@ describe("project files", () => {
 
   it("does not check references when loading", () => {
     const text = JSON.stringify({
-      schema_version: 4,
+      schema_version: 5,
       commands: [{ command: "cellset.from_file", name: "a", mesh: "missing" }],
     });
     expect(parse(text).commands[0]).toMatchObject({ mesh: "missing" });
@@ -133,7 +133,7 @@ describe("migrations", () => {
     const step = old.commands.find((c) => c.command === "step.add")!;
     step.ramp = { boundary: "move", also: ["fixed"], end: 0.5, num: 5 };
     const document = parse(JSON.stringify(old));
-    expect(document.schema_version).toBe(4);
+    expect(document.schema_version).toBe(5);
     expect(document.commands.find((c) => c.name === "step_1")).toEqual({
       command: "step.add",
       name: "step_1",
@@ -160,12 +160,13 @@ describe("migrations", () => {
     job.cutback = true;
     old.commands.push({ ...job, name: "job_2", cutback: false });
     const document = parse(JSON.stringify(old));
-    expect(document.schema_version).toBe(4);
+    expect(document.schema_version).toBe(5);
     const [job1, job2] = document.commands.filter(
       (c) => c.command === "job.add",
     );
     expect(job1).toMatchObject({ cutback: {} });
-    expect(job2).not.toHaveProperty("cutback");
+    // without a cutback, also from version 5 on (#653)
+    expect(job2).toMatchObject({ cutback: false });
   });
 
   it("start every job of version 3 but the first from the job before it (#572)", () => {
@@ -177,15 +178,39 @@ describe("migrations", () => {
     const job = old.commands.find((c) => c.command === "job.add")!;
     old.commands.push({ ...job, name: "job_2" }, { ...job, name: "job_3" });
     const document = parse(JSON.stringify(old));
-    expect(document.schema_version).toBe(4);
+    expect(document.schema_version).toBe(5);
     const jobs = document.commands.filter((c) => c.command === "job.add");
     expect(jobs.map((c) => c.start)).toEqual([undefined, job.name, "job_2"]);
-    expect(document.commands.slice(0, -2)).toEqual(
-      (fixture as CommandList).commands,
+    expect(document.commands.slice(0, -3)).toEqual(
+      (fixture as CommandList).commands.slice(0, -1),
     );
     // in the order of the schema: after the name
     expect(serialize(document)).toContain(
       '"name": "job_3",\n      "start": "job_2",\n',
+    );
+  });
+
+  it("keep a job of version 4 without the cutback and with 16 iterations (#653)", () => {
+    const old = structuredClone(fixture) as unknown as {
+      schema_version: number;
+      commands: Record<string, unknown>[];
+    };
+    old.schema_version = 4;
+    const job = old.commands.find((c) => c.command === "job.add")!;
+    old.commands.push({ ...job, name: "job_2", cutback: {}, maxiter: 30 });
+    const document = parse(JSON.stringify(old));
+    expect(document.schema_version).toBe(5);
+    const [job1, job2] = document.commands.filter(
+      (c) => c.command === "job.add",
+    );
+    expect(job1).toMatchObject({ cutback: false, maxiter: 16 });
+    expect(job2).toMatchObject({ cutback: {}, maxiter: 30 });
+    // in the order of the schema, like felupe_studio.project
+    expect(serialize(document)).toContain(
+      '"curve": "move",\n      "maxiter": 16,\n      "cutback": false\n',
+    );
+    expect(document.commands.slice(0, -2)).toEqual(
+      (fixture as CommandList).commands.slice(0, -1),
     );
   });
 

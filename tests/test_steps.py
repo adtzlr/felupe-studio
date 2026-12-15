@@ -38,7 +38,7 @@ def bar(*steps, jobs=None, push=False):
         "force": [PUSH / 9, 0, 0],
     }
     return {
-        "schema_version": 4,
+        "schema_version": 5,
         "commands": [
             {
                 "command": "mesh.generate",
@@ -186,7 +186,8 @@ def test_the_script_of_steps_that_switch_boundaries():
 def test_no_plugin_without_steps_that_switch_boundaries():
     script = codegen(bar(step("pull", ("move", 0, 0.5))))
     assert "BoundarySwitch" not in script and "pick(" not in script
-    assert "plugins=" not in script
+    # only the cutback, by default (#653)
+    assert "plugins=[fem.CutbackPlugin()]" in script
 
 
 def test_pick_the_boundaries_of_a_load_case_and_a_symmetry_plane():
@@ -437,19 +438,23 @@ def test_jobs_from_the_same_job_and_from_the_undeformed_model(tmp_path):
     script = codegen(document)
     assert (
         'states = {"undeformed model": state_of(globals())}\n'
-        "pull_job.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
+        "pull_job.evaluate(x0=field, tol=1e-10, maxiter=8, "
+        "solver=felupe_faer.FaerSolver())\n"
         'states["pull_job"] = state_of(globals())\n'
         "# on from the end of pull_job\n"
-        "on.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
+        "on.evaluate(x0=field, tol=1e-10, maxiter=8, "
+        "solver=felupe_faer.FaerSolver())\n"
         "# again from the end of pull_job\n"
         'globals().update(restored(states["pull_job"], exclude=["pull_job", "on"]))\n'
-        "again.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
+        "again.evaluate(x0=field, tol=1e-10, maxiter=8, "
+        "solver=felupe_faer.FaerSolver())\n"
         "# fresh from the undeformed model\n"
         "globals().update(\n"
         '    restored(states["undeformed model"], exclude=["pull_job", "on", "again"])'
         "\n"
         ")\n"
-        "fresh.evaluate(x0=field, tol=1e-10, solver=felupe_faer.FaerSolver())\n"
+        "fresh.evaluate(x0=field, tol=1e-10, maxiter=8, "
+        "solver=felupe_faer.FaerSolver())\n"
     ) in script
     namespace = run(document)
     on, again = curve(namespace, "on"), curve(namespace, "again")

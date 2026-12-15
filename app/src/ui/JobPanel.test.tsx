@@ -54,7 +54,7 @@ describe("the panel of a running job", () => {
     expect(lines(substep)).toEqual(["Step 1 of 1 · substep 3 of 4", " "]);
     expect(lines({ ...substep, iteration: 2, fnorm: 1.5e-7 })).toEqual([
       "Step 1 of 1 · substep 3 of 4",
-      "Newton iteration 2 of 16 · residuals 1.50e-7",
+      "Newton iteration 2 of 8 · residuals 1.50e-7",
     ]);
     // the maximum iterations of the job (#133)
     expect(
@@ -68,16 +68,12 @@ describe("the panel of a running job", () => {
       ),
     ).toEqual([
       "Step 1 of 1 · substep 3 of 4",
-      "Newton iteration 1 of 16 · residuals 5.00e-1 · cg, rtol 1e-4",
+      "Newton iteration 1 of 8 · residuals 5.00e-1 · cg, rtol 1e-4",
     ]);
   });
 
-  it("has a line for the retries of a cutback from the start", () => {
-    expect(lines({}, { cutback: {} })).toEqual([
-      "Preparing model…",
-      " ",
-      "Cutback: no retries",
-    ]);
+  it("has a line for the retries of a cutback once it retried (#653)", () => {
+    expect(lines({}, { cutback: {} })).toEqual(["Preparing model…", " "]);
     expect(
       lines(
         { ...substep, failed: ["Step 1, substep 3: NewtonConvergenceError"] },

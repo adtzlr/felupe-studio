@@ -556,23 +556,20 @@ describe("editing in the properties panel", () => {
 describe("the settings of a job (#133)", () => {
   it("switch the cutback and set its parameters", () => {
     const { store, properties, field, button, type } = edit("job_1");
-    expect(field("Max. iterations").placeholder).toBe("16");
-    // the parameters of the cutback only with the cutback
-    expect(within(properties).queryByLabelText("Factor")).toBeNull();
-    fireEvent.click(field("Cutback"));
+    expect(field("Max. iterations").placeholder).toBe("8");
+    // the cutback is on by default (#653), with its parameters
+    expect((field("Cutback") as HTMLInputElement).checked).toBe(true);
     expect(properties.textContent).toContain(
-      "Retry a non-converged substep with smaller increments",
+      "Retry a non-converged substep with smaller increments (on by default)",
     );
     expect(field("Factor").placeholder).toBe("0.5");
     expect(field("Max. cutbacks").placeholder).toBe("10");
     expect(field("Growth").placeholder).toBe("2");
-    fireEvent.click(button("Apply"));
-    expect(store.get("job_1")).toMatchObject({ cutback: {} });
 
     type("Factor", "1");
     fireEvent.click(button("Apply"));
     expect(properties.textContent).toContain("Must be less than 1.");
-    expect(store.get("job_1")).toMatchObject({ cutback: {} });
+    expect(store.get("job_1")).not.toHaveProperty("cutback");
     type("Factor", "0.25");
     type("Max. cutbacks", "4");
     type("Max. iterations", "30");
@@ -582,8 +579,16 @@ describe("the settings of a job (#133)", () => {
       cutback: { factor: 0.25, max_cutbacks: 4 },
     });
 
+    // off with false, without its parameters
     fireEvent.click(field("Cutback"));
+    expect((field("Cutback") as HTMLInputElement).checked).toBe(false);
     expect(within(properties).queryByLabelText("Factor")).toBeNull();
+    fireEvent.click(button("Apply"));
+    expect(store.get("job_1")).toMatchObject({ cutback: false });
+
+    // on again: the default, without a value
+    fireEvent.click(field("Cutback"));
+    expect(field("Factor").placeholder).toBe("0.5");
     fireEvent.click(button("Apply"));
     expect(store.get("job_1")).not.toHaveProperty("cutback");
   });
@@ -1030,7 +1035,7 @@ describe("an extrusion of meshes (#516)", () => {
     parameters,
   });
   const document = {
-    schema_version: 4,
+    schema_version: 5,
     commands: [
       mesh("flat", "Rectangle", { a: [1.5, 0.5], b: [2.5, 1.5], n: [3, 3] }),
       mesh("section", "embed", { value: 0 }, ["flat"]),

@@ -5,7 +5,7 @@
 
 Every command of a project creates one named object. The [user guide](guide.md) shows how the commands work together, [commands.md](commands.md) how they become a FElupe script.
 
-A project file is a JSON document `{"schema_version": 4, "commands": [...]}`. Every command has the key `command` and a unique `name`; other commands reference the object by its name. Older project files are migrated when they are opened.
+A project file is a JSON document `{"schema_version": 5, "commands": [...]}`. Every command has the key `command` and a unique `name`; other commands reference the object by its name. Older project files are migrated when they are opened.
 
 ## Names
 
@@ -1023,14 +1023,11 @@ A job evaluating steps one after another (fem.Job), from the undeformed model or
 | `steps` | names of steps (at least 1) | yes | Steps evaluated one after another, in this order; a step may be repeated, e.g. load, unload, load. |
 | `curve` | name of a boundary, load case, point load, Cartesian constraint or cylindrical constraint |  | The boundary, load case, Cartesian or cylindrical constraint or point load of the force-displacement curve. Of a Cartesian constraint, the displacement of its first point and the force of the solid bodies at its points, in its directions 1, 2 and 3. Of a cylindrical constraint, the displacement of its first point in its directions r, theta (the arc length on its undeformed radius) and z, and the sum of the forces of the solid bodies at its points, each in the directions r, theta and z of its point: of points on one radius R, the moment about the axis is R times the force around it. |
 | `tol` | number > 0 (or an expression) |  | Tolerance of the Newton-Raphson method: the norm of the residual forces relative to a reference force, the reaction forces or the forces between the items (e.g. of a pressure on a solid body), if they are larger (default 0.01, like commercial codes). |
-| `maxiter` | integer ≥ 1 (or an expression) |  | The maximum number of Newton iterations of a substep (default 16). |
+| `maxiter` | integer ≥ 1 (or an expression) |  | The maximum number of Newton iterations of a substep (default 8; with the cutback, a substep that does not converge within them is retried with a smaller increment). |
 | `solver` | object |  | The linear solver of the Newton iterations (Job.evaluate(solver=...)); without it, faer of felupe-faer. |
 | `solver.type` | `superlu`, `spsolve`, `pardiso`, `faer` or `iterative` | yes | SuperLU of FElupe (fem.solve.SuperLUSolver, the default of FElupe), spsolve of SciPy (the default of FElupe before v12), PARDISO of Intel oneMKL (pypardiso.spsolve: multithreaded, only in Python on the computer with the package pypardiso, #308), faer (felupe_faer.FaerSolver: supernodal LDLT with a nested dissection ordering, in the browser and in Python on the computer, #617; without a solver the default, #623) or an iterative method of SciPy. |
 | `solver.method` | `minres`, `cg`, `gmres` or `bicgstab` | if `type` is `iterative` | The iterative method of scipy.sparse.linalg: minres (symmetric, also indefinite), cg (symmetric positive definite), gmres or bicgstab. |
 | `solver.rtol` | number > 0, < 1 (or an expression) |  | Relative tolerance of the iterative method, relative to the norm of the residual forces (default: the tolerance of the job / 100). |
 | `solver.maxiter` | integer ≥ 1 (or an expression) |  | The maximum number of iterations of the iterative method (default of SciPy). |
 | `solver.precision` | `double` or `single` |  | The precision of the linear equation system of a direct solver: double (float64, the default) or single (float32: the matrix, the right-hand side and the factorization, the increment back in double precision). The model, the residual forces and the results stay in double precision; the factorization needs half the memory, and the Newton-Raphson method a few more iterations at tight tolerances. PARDISO in single precision needs a PyPardiso that factorizes in float32. faer in single precision factorizes in float32 and refines the increment in float64 against the matrix (mixed precision). |
-| `cutback` | object |  | Retry a substep that does not converge with smaller increments (fem.CutbackPlugin); without a value, a parameter has the default of FElupe. |
-| `cutback.factor` | number > 0, < 1 (or an expression) |  | The factor by which the increment is reduced after a failed attempt (default 0.5). |
-| `cutback.max_cutbacks` | integer ≥ 1 (or an expression) |  | The maximum number of successive cutbacks of the increment (default 10): the smallest increment of a substep is factor ** max_cutbacks. |
-| `cutback.growth` | number ≥ 1 (or an expression) |  | The factor by which the increment is increased after a converged increment (default 2.0); 1 keeps the increment. |
+| `cutback` | object or boolean |  | Retry a substep that does not converge with smaller increments (fem.CutbackPlugin), on by default (#653); false switches it off. Without a value, a parameter has the default of FElupe. Default `{}`. |

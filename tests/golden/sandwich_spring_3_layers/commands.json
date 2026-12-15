@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "model.settings",
@@ -173,7 +173,9 @@
       "steps": [
         "shearing"
       ],
-      "curve": "shear"
+      "curve": "shear",
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

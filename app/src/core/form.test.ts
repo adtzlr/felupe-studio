@@ -155,8 +155,11 @@ describe("fieldSpecs", () => {
       "maxiter:number",
       "solver:toggle",
       "cutback:toggle",
+      "cutback.factor:number",
+      "cutback.max_cutbacks:number",
+      "cutback.growth:number",
     ]);
-    // the settings of a cutback (#133)
+    // the settings of a cutback (#133), on by default (#653) and off with false
     expect(
       summary("job.add", { ...find("job_1"), cutback: {} } as Draft).slice(-4),
     ).toEqual([
@@ -165,6 +168,11 @@ describe("fieldSpecs", () => {
       "cutback.max_cutbacks:number",
       "cutback.growth:number",
     ]);
+    expect(
+      summary("job.add", { ...find("job_1"), cutback: false } as Draft).slice(
+        -1,
+      ),
+    ).toEqual(["cutback:toggle"]);
   });
 
   it("shows the options of an iterative linear solver only for it (#203)", () => {
@@ -758,7 +766,7 @@ describe("drafts", () => {
     expect(offered(spec, job as unknown as Draft, context)).toEqual(["job_3"]);
     // a later job as the start: the store moves the job and those from it behind
     const store = new ModelStore();
-    store.load({ schema_version: 4, commands: jobs } as CommandList);
+    store.load({ schema_version: 5, commands: jobs } as CommandList);
     store.update("job_1", { ...job, start: "job_3" } as Command);
     expect(
       store.commands.filter((c) => c.command === "job.add").map((c) => c.name),

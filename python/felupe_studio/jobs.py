@@ -50,25 +50,31 @@ DEFAULT_SOLVER = DIRECT["faer"]
 # the parameters of fem.CutbackPlugin of the settings of a cutback (#133)
 CUTBACK = {"factor": float, "max_cutbacks": int, "growth": float}
 
+# the default maximum number of Newton iterations of a substep (#653): fewer than
+# the 16 of FElupe, since a substep that does not converge within them is retried
+# by the cutback, which is on by default, with a smaller increment
+MAXITER = 8
+
 
 def evaluate_options(job):
     """Return the keyword arguments of ``Job.evaluate()`` of a ``job.add`` command,
-    besides ``x0``: the settings of the Newton-Raphson method, the tolerance always
-    (:data:`TOL` by default) and the maximum number of iterations if it is given.
+    besides ``x0``: the settings of the Newton-Raphson method, the tolerance
+    (:data:`TOL` by default) and the maximum number of iterations (:data:`MAXITER`
+    by default, #653).
 
     Examples
     --------
     >>> evaluate_options({"name": "job_1", "steps": ["step_1"]})
-    {'tol': 0.01}
+    {'tol': 0.01, 'maxiter': 8}
     >>> evaluate_options({"name": "job_1", "steps": ["step_1"], "tol": 0.05})
-    {'tol': 0.05}
+    {'tol': 0.05, 'maxiter': 8}
     >>> evaluate_options({"name": "job_1", "steps": ["step_1"], "maxiter": 30})
     {'tol': 0.01, 'maxiter': 30}
     """
-    options = {"tol": float(job.get("tol", TOL))}
-    if "maxiter" in job:
-        options["maxiter"] = int(job["maxiter"])
-    return options
+    return {
+        "tol": float(job.get("tol", TOL)),
+        "maxiter": int(job.get("maxiter", MAXITER)),
+    }
 
 
 def solver_rtol(job):
@@ -157,7 +163,8 @@ def uses_solver_helpers(jobs):
 
 def cutback_options(job):
     """Return the keyword arguments of ``fem.CutbackPlugin`` of a ``job.add`` command
-    with a cutback, the parameters that are given (``None`` without a cutback).
+    with a cutback, the parameters that are given (``None`` without a cutback). A job
+    has the cutback by default (#653), ``"cutback": false`` switches it off.
 
     Examples
     --------
@@ -165,12 +172,14 @@ def cutback_options(job):
     {'factor': 0.25}
     >>> cutback_options({"cutback": {}})
     {}
-    >>> cutback_options({}) is None
+    >>> cutback_options({})
+    {}
+    >>> cutback_options({"cutback": False}) is None
     True
     """
-    if "cutback" not in job:
+    cutback = job.get("cutback", {})
+    if cutback is False:
         return None
-    cutback = job["cutback"]
     return {key: kind(cutback[key]) for key, kind in CUTBACK.items() if key in cutback}
 
 

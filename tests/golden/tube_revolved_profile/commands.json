@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "mesh.import",
@@ -127,7 +127,9 @@
         "turn"
       ],
       "curve": "twist",
-      "tol": 1.49e-08
+      "tol": 1.49e-08,
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

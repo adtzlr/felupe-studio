@@ -177,7 +177,7 @@ def test_the_script_of_a_strain_based_function():
             strain_exponent=0,
         ),
     ]
-    script = codegen({"schema_version": 4, "commands": commands})
+    script = codegen({"schema_version": 5, "commands": commands})
     assert (
         "steel = fem.MaterialStrain(\n"
         '    material_function("steel.py", "material"),\n'
@@ -195,7 +195,7 @@ def test_the_script_of_a_strain_based_function():
     assert "def run_material_script(" not in script
     assert "fem.Volumetric" not in script
     assert "framework=" in codegen(
-        {"schema_version": 4, "commands": [material(arguments={"E": 1.0})]}
+        {"schema_version": 5, "commands": [material(arguments={"E": 1.0})]}
     )
 
 
@@ -314,7 +314,7 @@ def test_the_schema_of_a_strain_based_function():
     # strain only, like the strain-based models of the registry
     def valid(**values):
         return not schema_errors(
-            {"schema_version": 4, "commands": [material(**values)]}
+            {"schema_version": 5, "commands": [material(**values)]}
         )
 
     assert valid(statevars=[1, [3, 3]], framework="seth-hill", strain_exponent=0)

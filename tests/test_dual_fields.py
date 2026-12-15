@@ -120,7 +120,7 @@ def model(*steps, jobs=None, tets=True):
         job = {"command": "job.add", "name": name, "steps": names, "curve": "move"}
         start = {"start": before} if before else {}
         commands.append({**job, **start, "tol": TOL})
-    return {"schema_version": 4, "commands": commands}
+    return {"schema_version": 5, "commands": commands}
 
 
 def step(name, start=None, end=None, **fields):
