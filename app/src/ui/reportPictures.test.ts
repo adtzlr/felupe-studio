@@ -17,10 +17,11 @@ import {
 
 describe("the pictures of a report (#631)", () => {
   it("takes the results at the end of every step", () => {
-    expect(stepEnds([6, 6, 6, 3, 6], 27)).toEqual([6, 12, 18, 21, 27]);
+    // counted from 0 (#656)
+    expect(stepEnds([6, 6, 6, 3, 6], 27)).toEqual([5, 11, 17, 20, 26]);
     // a job that did not run again, or results of a file: the last substep
-    expect(stepEnds(undefined, 7)).toEqual([7]);
-    expect(stepEnds([6], 7)).toEqual([7]);
+    expect(stepEnds(undefined, 7)).toEqual([6]);
+    expect(stepEnds([6], 7)).toEqual([6]);
     expect(stepEnds(undefined, 0)).toEqual([]);
   });
 
@@ -35,15 +36,15 @@ describe("the pictures of a report (#631)", () => {
       },
     ]);
     expect(shots.map((s) => [s.step, s.substep, s.quantity])).toEqual([
-      ["load", 6, "displacement"],
-      ["load", 6, "strain_max"],
-      ["load", 6, "stress_mises"],
-      ["unload", 12, "displacement"],
-      ["unload", 12, "strain_max"],
-      ["unload", 12, "stress_mises"],
+      ["load", 5, "displacement"],
+      ["load", 5, "strain_max"],
+      ["load", 5, "stress_mises"],
+      ["unload", 11, "displacement"],
+      ["unload", 11, "strain_max"],
+      ["unload", 11, "stress_mises"],
     ]);
     expect(resultCaption(shots[2], "iso")).toBe(
-      "cycle · step 1 load (substep 6) · Von Mises stress · 3D",
+      "cycle · step 1 load (substep 5) · Von Mises stress · 3D",
     );
     expect(modelCaption("xz")).toBe("Model · XZ");
   });
@@ -156,10 +157,10 @@ describe("taking the pictures of a report (#631)", () => {
       "theme light",
       "model",
       `values ${REPORT_METHOD}`,
-      "job/2/displacement",
-      "job/2/stress_mises",
-      "job/4/displacement",
-      "job/4/stress_mises",
+      "job/1/displacement",
+      "job/1/stress_mises",
+      "job/3/displacement",
+      "job/3/stress_mises",
       `values ${DEFAULT_CONTOUR.values}`,
       "theme chosen",
       "restore",
@@ -175,7 +176,7 @@ describe("taking the pictures of a report (#631)", () => {
     expect(taken.pictures.job).toHaveLength(16);
     expect(taken.pictures.job[0]).toEqual({
       src: "results",
-      caption: "job · step 1 load (substep 2) · Displacement (magnitude) · XY",
+      caption: "job · step 1 load (substep 1) · Displacement (magnitude) · XY",
     });
     expect(host.progress).toHaveBeenLastCalledWith(20, 20);
   });

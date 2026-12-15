@@ -554,10 +554,10 @@ export function agentTools(host: AgentHost): Handler {
         "cells") as ValuesMethod;
       if (!METHODS.includes(method))
         throw new Error(`Unknown method '${method}': ${METHODS.join(", ")}.`);
-      const last = substepsOf(finished, job);
+      const last = substepsOf(finished, job) - 1;
       const substep = optional<number>(args, "substep") ?? last;
-      if (!Number.isInteger(substep) || substep < 1 || substep > last)
-        throw new Error(`Job '${job}' has the substeps 1 to ${last}.`);
+      if (!Number.isInteger(substep) || substep < 0 || substep > last)
+        throw new Error(`Job '${job}' has the substeps 0 to ${last}.`);
       const scene = await needClient().resultScene(
         job,
         substep,
@@ -570,7 +570,7 @@ export function agentTools(host: AgentHost): Handler {
           ([key]) => key !== "surfaces" && key !== "sections",
         ),
       );
-      return { job, substep, substeps: last, ...meta };
+      return { job, substep, substeps: last + 1, ...meta };
     },
 
     selection: async () => host.selection(),

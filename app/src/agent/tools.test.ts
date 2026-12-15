@@ -455,9 +455,14 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       "stress_mises",
       "cells",
     );
-    await expect(call("results", { job: "job_1", substep: 7 })).rejects.toThrow(
-      "Job 'job_1' has the substeps 1 to 6.",
+    // counted from 0 (#656)
+    await expect(call("results", { job: "job_1", substep: 6 })).rejects.toThrow(
+      "Job 'job_1' has the substeps 0 to 5.",
     );
+    expect(await call("results", { job: "job_1" })).toMatchObject({
+      substep: 5,
+      substeps: 6,
+    });
     await expect(call("results", { job: "other" })).rejects.toThrow(
       "No results of job 'other': solve first.",
     );

@@ -370,7 +370,8 @@ class Live(fem.Plugin):
         event = {
             "event": "live",
             "job": self.job,
-            "substep": results_.substeps(self.job),
+            # the converged substep, counted from 0 over all steps (#656)
+            "substep": results_.substeps(self.job) - 1,
         }
         if self.curve is not None and self.curve.x:
             event["x"] = curve_row(self.curve.x[-1], self.rotation, self.frame)

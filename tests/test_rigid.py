@@ -110,7 +110,7 @@ def test_reference_points_are_control_points(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     doc = document()
     run(doc)
-    meta = json.loads(results.scene("job_1", 3, "displacement")[0])
+    meta = json.loads(results.scene("job_1", 2, "displacement")[0])
     points = {p["name"]: p for p in meta["points"]}
     assert set(points) == {"plate", "roller"}
     np.testing.assert_allclose(points["plate"]["displacement"], [0, 0, -0.2])

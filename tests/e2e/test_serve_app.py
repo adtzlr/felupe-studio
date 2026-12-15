@@ -501,7 +501,7 @@ def test_the_report_of_the_jobs(url, page):
     assert html.count('<figure class="picture">') == taken
     assert "<figcaption>Model · 3D</figcaption>" in html
     assert (
-        "<figcaption>cycle · step 1 load (substep 7) · Displacement (magnitude)"
+        "<figcaption>cycle · step 1 load (substep 6) · Displacement (magnitude)"
         " · XY</figcaption>"
     ) in html
     # the views as before, in the theme of the app
@@ -988,7 +988,7 @@ def test_the_compact_layout_of_a_phone(url, page):
         for name in ["Model", "Results", "Play", "Contour settings"]:
             inside(name, width, height)
         inside("Contour", width, height, role="combobox")
-        inside("Substep 9 of 9", width, height, role="slider")
+        inside("Substep 8 of 9", width, height, role="slider")
         if not compact:
             continue
         toolbar = page.get_by_role("toolbar", name="View")
@@ -1837,8 +1837,8 @@ def test_a_cut_of_the_results(url, page):
 
     # an earlier substep: the cut face moved with the material
     substep = page.get_by_role("slider", name=re.compile("^Substep"))
-    substep.fill("3")
-    page.get_by_text("Substep 3 of 7").wait_for()
+    substep.fill("2")
+    page.get_by_text("Substep 2 of 7").wait_for()
     assert abs(undeformed.bounding_box()["x"] - left) < 1
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
     earlier = picture()
@@ -1852,8 +1852,8 @@ def test_a_cut_of_the_results(url, page):
     cut.select_option("z")
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
     assert page.evaluate(DIFFERENT, [earlier, picture()]) == 0
-    substep.fill("1")
-    page.get_by_text("Substep 1 of 7").wait_for()
+    substep.fill("0")
+    page.get_by_text("Substep 0 of 7").wait_for()
     assert abs(undeformed.bounding_box()["x"] - left) < 1
     assert page.errors == []
 
@@ -1885,7 +1885,7 @@ def test_the_results_of_a_file_without_their_model(url, page):
         files=[{"name": name, "mimeType": "application/xml", "buffer": data}]
     )
     page.get_by_text(f"Results of {name}").wait_for(timeout=60_000)
-    page.get_by_text("Substep 22 of 22").wait_for()
+    page.get_by_text("Substep 21 of 22").wait_for()
     controls = page.locator(".results-controls")
     # a 2D model: no displacement in z
     assert controls.locator("option[value=displacement_z]").count() == 0

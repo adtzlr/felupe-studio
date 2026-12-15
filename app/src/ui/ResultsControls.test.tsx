@@ -33,7 +33,7 @@ const view: ResultView = {
 describe("widestReadouts (#577)", () => {
   it("takes the longest texts of the readouts over all substeps", () => {
     expect(widestReadouts(run, view)).toEqual({
-      step: "unload_slowly: 1 of 3",
+      step: "unload_slowly: 0 of 3",
       values: "ux = 0.25, Fx = -2.381e-10",
     });
   });

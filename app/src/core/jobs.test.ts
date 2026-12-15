@@ -47,10 +47,11 @@ describe("progress", () => {
   it("follows the events of the runner", () => {
     let progress = startProgress();
     const states = events.map((event) => (progress = advance(progress, event)));
+    // the steps count from 1, the substeps from 0 (#656)
     expect(states[1]).toMatchObject({
       job: "job_1",
       step: 1,
-      substep: 1,
+      substep: 0,
       done: 0,
       total: 5,
     });
@@ -59,7 +60,7 @@ describe("progress", () => {
     // the substeps of the first step and one of the second step have converged
     expect(states[5]).toMatchObject({
       step: 2,
-      substep: 2,
+      substep: 1,
       done: 4,
       iteration: 0,
       fnorm: null,
@@ -73,7 +74,7 @@ describe("progress", () => {
       message: "NewtonConvergenceError: no convergence",
     });
     expect(progress.failed).toEqual([
-      "Step 2, substep 2: NewtonConvergenceError: no convergence",
+      "Step 2, substep 1: NewtonConvergenceError: no convergence",
     ]);
     progress = advance(progress, { event: "finished", job: "job_1", time: 1 });
     expect(fraction(progress)).toBe(0.5);
@@ -190,7 +191,7 @@ describe("solve", () => {
     client.emit(events[1]);
     expect(runner.run).toMatchObject({
       state: "running",
-      progress: { job: "job_1", substep: 1 },
+      progress: { job: "job_1", substep: 0 },
       commands,
     });
     const results = { job_1: { substeps: 5, time: 0.1 } };
@@ -324,14 +325,14 @@ describe("solve", () => {
     client.emit({
       event: "live",
       job: "job_1",
-      substep: 1,
+      substep: 0,
       x: [0, 0, 0],
       y: [0, 0, 0],
     });
     client.emit({
       event: "live",
       job: "job_1",
-      substep: 2,
+      substep: 1,
       x: [0.1, 0, 0],
       y: [1, 0, 0],
       scene: scene as unknown as ResultScene,
@@ -340,13 +341,13 @@ describe("solve", () => {
     client.emit({
       event: "live",
       job: "job_2",
-      substep: 1,
+      substep: 0,
       scene: scene as unknown as ResultScene,
     });
     const live = (runner.run as Extract<JobRun, { state: "running" }>).live;
     expect(live.quantity).toBe("stress_mises");
     expect(live.jobs.job_1).toEqual({
-      substep: 2,
+      substep: 1,
       x: [
         [0, 0, 0],
         [0.1, 0, 0],
@@ -357,15 +358,15 @@ describe("solve", () => {
       ],
       points: {},
       scene,
-      sceneSubstep: 2,
-    });
-    expect(live.jobs.job_2).toMatchObject({
-      substep: 1,
-      x: [],
       sceneSubstep: 1,
     });
+    expect(live.jobs.job_2).toMatchObject({
+      substep: 0,
+      x: [],
+      sceneSubstep: 0,
+    });
     // the progress is not changed by live events
-    expect(runner.run).toMatchObject({ progress: { substep: 1 } });
+    expect(runner.run).toMatchObject({ progress: { substep: 0 } });
     runner.cancel();
     await solved;
     expect(runner.run).toMatchObject({ state: "cancelled", commands, live });

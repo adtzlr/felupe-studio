@@ -60,7 +60,7 @@ def test_quantities_like_felupe(two_materials):
             "stress_mises": mises.ravel(),
         }
         for quantity, values in expected.items():
-            meta, surfaces = results.scene("job_1", 6, quantity)
+            meta, surfaces = results.scene("job_1", 5, quantity)
             surface = next(s for s in surfaces if s["name"] == section)
             owners = results._surface(section)[0].owners
             np.testing.assert_allclose(
@@ -71,7 +71,7 @@ def test_quantities_like_felupe(two_materials):
 
 def test_substeps_restore_the_fields(two_materials):
     # the right end moves by linsteps([0, 0.5], num=5) in x
-    for substep, moved in enumerate(np.linspace(0, 0.5, 6), start=1):
+    for substep, moved in enumerate(np.linspace(0, 0.5, 6)):
         meta, surfaces = results.scene("job_1", substep, "displacement_x")
         meta = json.loads(meta)
         extremes = meta.pop("extremes")
@@ -95,16 +95,16 @@ def test_substeps_restore_the_fields(two_materials):
             np.testing.assert_allclose(data["values"], data["displacement"][0::3])
 
     # the stresses follow the restored fields
-    low = json.loads(results.scene("job_1", 2, "stress_mises")[0])["range"]
-    high = json.loads(results.scene("job_1", 6, "stress_mises")[0])["range"]
+    low = json.loads(results.scene("job_1", 1, "stress_mises")[0])["range"]
+    high = json.loads(results.scene("job_1", 5, "stress_mises")[0])["range"]
     assert 0 < low[1] < high[1]
 
-    meta, _ = results.scene("job_1", 6, "displacement")
+    meta, _ = results.scene("job_1", 5, "displacement")
     assert json.loads(meta)["range"][1] > 0.5
     with pytest.raises(IndexError):
-        results.scene("job_1", 7, "displacement")
+        results.scene("job_1", 6, "displacement")
     with pytest.raises(KeyError):
-        results.scene("job_2", 1, "displacement")
+        results.scene("job_2", 0, "displacement")
     assert results.substeps("job_1") == 6
 
 
@@ -134,8 +134,8 @@ def test_stresses_of_nearly_incompressible_substeps(volumetric, monkeypatch):
         surface = next(s for s in surfaces if s["name"] == "soft_body")
         return arrays(surface)["values"]
 
-    np.testing.assert_array_equal(stress(3, before=6), stress(3, before=3))
-    np.testing.assert_array_equal(stress(6, before=1), stress(6, before=6))
+    np.testing.assert_array_equal(stress(2, before=5), stress(2, before=2))
+    np.testing.assert_array_equal(stress(5, before=0), stress(5, before=5))
     # the pressure and the volume ratio of the converged substep
     state = solid.results.state
     J = state.volume() / solid.V
@@ -148,7 +148,7 @@ def test_ranges_of_all_substeps(two_materials, quantity):
     # the ranges of the scenes of every substep, for a range over the job (#139)
     expected = [
         json.loads(results.scene("job_1", substep, quantity)[0])["range"]
-        for substep in range(1, 7)
+        for substep in range(6)
     ]
     text = results.ranges("job_1", quantity)
     ranges = json.loads(text)["range"]
@@ -157,7 +157,7 @@ def test_ranges_of_all_substeps(two_materials, quantity):
         np.testing.assert_allclose(got, want, rtol=1e-12, atol=1e-15)
     # kept until the next run, and the scenes are not changed by it
     assert results.ranges("job_1", quantity) == text
-    assert json.loads(results.scene("job_1", 3, quantity)[0])["range"] == expected[2]
+    assert json.loads(results.scene("job_1", 2, quantity)[0])["range"] == expected[2]
     assert json.loads(results.ranges("job_2", quantity)) == {
         "range": [],
         "sections": {"hard_body": [], "soft_body": []},
@@ -170,12 +170,12 @@ def test_ranges_of_every_section(two_materials, quantity):
     # section, of the scenes and of all substeps
     ranges = json.loads(results.ranges("job_1", quantity))
     assert list(ranges["sections"]) == ["hard_body", "soft_body"]
-    for substep in range(1, 7):
+    for substep in range(6):
         meta = json.loads(results.scene("job_1", substep, quantity)[0])
         sections = meta["sections"]
         assert list(sections) == ["hard_body", "soft_body"]
         for name, section in sections.items():
-            assert ranges["sections"][name][substep - 1] == section["range"]
+            assert ranges["sections"][name][substep] == section["range"]
             # the extremes of a section are its own, at its range
             if section["range"]:
                 low, high = section["range"]
@@ -190,7 +190,7 @@ def test_ranges_of_every_section(two_materials, quantity):
         ]
         assert meta["extremes"]["max"]["value"] == max(highs)
     # the sections have ranges of their own
-    last = json.loads(results.scene("job_1", 6, quantity)[0])["sections"]
+    last = json.loads(results.scene("job_1", 5, quantity)[0])["sections"]
     assert last["hard_body"]["range"] != last["soft_body"]["range"]
 
 
@@ -216,7 +216,7 @@ def test_range_of_the_rubber_beside_the_steel(monkeypatch):
     folder, document = bushing()
     monkeypatch.chdir(folder)
     run(document)
-    last = results.substeps("twist")
+    last = results.substeps("twist") - 1
     meta, surfaces = results.scene("twist", last, "stress_mises")
     meta = json.loads(meta)
     rubber = meta["sections"]["soft_body"]
@@ -236,7 +236,7 @@ def test_range_of_the_rubber_beside_the_steel(monkeypatch):
 
 def test_extremes_of_a_contour(two_materials):
     # the minimum and the maximum with their node or cell (#140)
-    meta = json.loads(results.scene("job_1", 6, "stress_mises")[0])
+    meta = json.loads(results.scene("job_1", 5, "stress_mises")[0])
     low, high = meta["range"]
     smallest, largest = meta["extremes"]["min"], meta["extremes"]["max"]
     assert smallest["value"] == pytest.approx(low)
@@ -257,7 +257,7 @@ def test_extremes_of_a_contour(two_materials):
     mises = fem.math.equivalent_von_mises(stress).mean(-2)
     assert mises[largest["index"]] == pytest.approx(high)
 
-    meta = json.loads(results.scene("job_1", 1, "displacement")[0])
+    meta = json.loads(results.scene("job_1", 0, "displacement")[0])
     assert meta["label"] == "Displacement magnitude"
     assert meta["extremes"]["min"]["value"] == 0
     assert meta["extremes"]["min"]["at"] == "point"
@@ -327,7 +327,7 @@ def test_every_cell_type_and_formulation(cell_type, formulation, tmp_path, monke
         ("stress_max", "cells"),
         ("stress_max", "project"),
     ]:
-        substep = results.substeps("job_1")
+        substep = results.substeps("job_1") - 1
         meta, surfaces = results.scene("job_1", substep, quantity, method)
         meta = json.loads(meta)
         assert meta["range"][1] > 0
@@ -412,7 +412,7 @@ def test_export_vtu(two_materials, tmp_path):
     assert sorted(set(section)) == [0, 1]
 
     # an earlier substep
-    mesh = meshio.read(read(results.export("job_1", "vtu", 2), ".vtu", tmp_path))
+    mesh = meshio.read(read(results.export("job_1", "vtu", 1), ".vtu", tmp_path))
     assert mesh.point_data["Displacement"][:, 0].max() == pytest.approx(0.1)
 
 
@@ -426,7 +426,8 @@ def test_export_xdmf(two_materials, tmp_path):
     assert reader.num_steps == 6
     for k, moved in enumerate(np.linspace(0, 0.5, 6)):
         time, point_data, cell_data = reader.read_data(k)
-        assert time == k + 1
+        # the time of a substep is its number, from 0 (#656)
+        assert time == k
         assert point_data["Displacement"][:, 0].max() == pytest.approx(moved, abs=1e-12)
         assert set(cell_data) == {*results.EXPORTED, "Section"}
 
@@ -452,7 +453,7 @@ def test_control_points_are_left_out_of_the_results(monkeypatch, tmp_path):
     ]
     run(document)
     field = LAST["field"]
-    meta, surfaces = results.scene("job_1", 6, "displacement")
+    meta, surfaces = results.scene("job_1", 5, "displacement")
     assert json.loads(meta)["range"][1] == pytest.approx(0.5, rel=0.05)
     assert {s["name"] for s in surfaces} == {"hard_body", "soft_body"}
     # the control point with its position and displacement (pinned)
@@ -501,7 +502,7 @@ def test_displacements_and_forces_of_control_points(monkeypatch):
     run(document)
     curve = LAST["job_1"]
     n = results.substeps("job_1")
-    meta, _ = results.scene("job_1", n, "displacement")
+    meta, _ = results.scene("job_1", n - 1, "displacement")
     [plate] = json.loads(meta)["points"]
     assert plate["name"] == "plate"
     assert plate["displacement"][0] == pytest.approx(curve.x[-1][0])
@@ -515,6 +516,8 @@ def test_displacements_and_forces_of_control_points(monkeypatch):
         "substep,plate.u_x,plate.u_y,plate.u_z,plate.F_x,plate.F_y,plate.F_z"
     )
     assert len(lines) == n + 1
+    # the substeps counted from 0 over all steps (#656)
+    assert [line.split(",")[0] for line in lines[1:]] == [str(i) for i in range(n)]
     assert float(lines[-1].split(",")[4]) == pytest.approx(curve.y[-1][0], rel=1e-6)
 
 
@@ -624,7 +627,7 @@ def test_means_of_the_cells_at_the_points(two_materials):
         data = results._data("stress", section, "mean")[nodes]
         np.testing.assert_allclose(data, expected, rtol=1e-6, atol=1e-9)
         # values of the points: at the points of the surface too
-        meta, surfaces = results.scene("job_1", 6, "stress_max", "mean")
+        meta, surfaces = results.scene("job_1", 5, "stress_max", "mean")
         assert json.loads(meta)["method"] == "mean"
         surface = next(s for s in surfaces if s["name"] == section)
         values = arrays(surface)["values"]
@@ -677,7 +680,7 @@ def test_projected_peak_at_a_hole(monkeypatch):
         if c["command"] == "job.add":
             c["steps"] = ["loading"]
     run(document)
-    last = results.substeps("job")
+    last = results.substeps("job") - 1
     peaks = {}
     for method in results.METHODS:
         meta = json.loads(results.scene("job", last, "stress_mises", method)[0])
@@ -750,19 +753,19 @@ def test_plastic_strain_and_stress_of_every_substep(plastic, tmp_path):
     E, sy, K = 210000.0, 250.0, 1000.0
     u = 0.002
     ep = (u - sy / E) / (1 + K / E)
-    for substep in [11, 3, 11, 3]:
+    for substep in [10, 2, 10, 2]:
         meta, surfaces = results.scene("job_1", substep, "stress_max")
         low, high = json.loads(meta)["range"]
-        if substep == 3:
+        if substep == 2:
             assert low == pytest.approx(sy + K * ep, rel=1e-2)
         else:
             assert abs(high) < 3
-    meta, surfaces = results.scene("job_1", 3, "plastic_strain")
+    meta, surfaces = results.scene("job_1", 2, "plastic_strain")
     meta = json.loads(meta)
     assert meta["label"] == "Equivalent plastic strain"
     assert meta["range"] == pytest.approx([ep, ep], rel=1e-10)
     # the remaining plastic strain after the unloading, and none before yielding
-    end = json.loads(results.scene("job_1", 11, "plastic_strain", "project")[0])
+    end = json.loads(results.scene("job_1", 10, "plastic_strain", "project")[0])
     assert end["range"][0] == pytest.approx(0.0037914691943128, rel=1e-8)
     assert end["at"] == "point"
     ranges = json.loads(results.ranges("job_1", "plastic_strain"))["range"]
@@ -787,11 +790,11 @@ def test_plastic_strain_of_the_three_field_variation(monkeypatch, tmp_path):
     assert isinstance(LAST["solid_body"].umat, fem.ThreeFieldVariation)
     E, sy, K = 210000.0, 250.0, 1000.0
     ep = (0.002 - sy / E) / (1 + K / E)
-    low, high = json.loads(results.scene("job_1", 3, "stress_max")[0])["range"]
+    low, high = json.loads(results.scene("job_1", 2, "stress_max")[0])["range"]
     assert low == pytest.approx(sy + K * ep, rel=1e-2)
-    meta = json.loads(results.scene("job_1", 3, "plastic_strain")[0])
+    meta = json.loads(results.scene("job_1", 2, "plastic_strain")[0])
     assert meta["range"] == pytest.approx([ep, ep], rel=1e-8)
-    end = json.loads(results.scene("job_1", 11, "plastic_strain")[0])
+    end = json.loads(results.scene("job_1", 10, "plastic_strain")[0])
     assert end["range"][0] == pytest.approx(0.0037914691943128, rel=1e-8)
     mesh = meshio.read(read(results.export("job_1", "vtu"), ".vtu", tmp_path))
     data = np.concatenate(mesh.cell_data["Equivalent Plastic Strain"])
@@ -800,7 +803,7 @@ def test_plastic_strain_of_the_three_field_variation(monkeypatch, tmp_path):
 
 def test_plastic_strain_of_a_model_without_plasticity(two_materials, tmp_path):
     # zero, and no plastic strain in the export (#191)
-    meta = json.loads(results.scene("job_1", 6, "plastic_strain")[0])
+    meta = json.loads(results.scene("job_1", 5, "plastic_strain")[0])
     assert meta["range"] == [0.0, 0.0]
     mesh = meshio.read(read(results.export("job_1", "vtu"), ".vtu", tmp_path))
     assert "Equivalent Plastic Strain" not in mesh.cell_data
@@ -827,15 +830,15 @@ def test_mullins_effect_of_every_substep(mullins):
     )["jobs"]["job_1"]
     force = curve["force"]
     assert results._history("body")
-    for substep in [36, 4, 16, 4, 16]:
+    for substep in [35, 3, 15, 3, 15]:
         low, high = json.loads(results.scene("job_1", substep, "stress_max")[0])[
             "range"
         ]
-        if substep in (4, 16):
+        if substep in (3, 15):
             assert low == pytest.approx(high, rel=1e-6)
-            assert high == pytest.approx(1.3 * force[substep - 1], rel=1e-3)
-    first = json.loads(results.scene("job_1", 4, "stress_max")[0])["range"][1]
-    second = json.loads(results.scene("job_1", 16, "stress_max")[0])["range"][1]
+            assert high == pytest.approx(1.3 * force[substep], rel=1e-3)
+    first = json.loads(results.scene("job_1", 3, "stress_max")[0])["range"][1]
+    second = json.loads(results.scene("job_1", 15, "stress_max")[0])["range"][1]
     assert second < 0.8 * first
 
     # the state variable grows with the largest stretch only
@@ -843,11 +846,11 @@ def test_mullins_effect_of_every_substep(mullins):
         results.scene("job_1", substep, "stress_max")
         return mullins["solid_body"].results.statevars.copy()
 
-    peak = statevars(6)
+    peak = statevars(5)
     assert np.all(peak > 0)
-    np.testing.assert_allclose(statevars(18), peak, rtol=1e-6)
-    assert np.all(statevars(30) > peak)
-    np.testing.assert_allclose(statevars(36), statevars(30), rtol=1e-6)
+    np.testing.assert_allclose(statevars(17), peak, rtol=1e-6)
+    assert np.all(statevars(29) > peak)
+    np.testing.assert_allclose(statevars(35), statevars(29), rtol=1e-6)
 
 
 def energy(stretch):
@@ -860,7 +863,7 @@ def test_mullins_energy_of_every_substep(mullins, tmp_path):
     # the contour of the maximum strain energy density of the load history (#346):
     # of the stretch to 1.5 after the first stretch, also released and stretched to
     # 1.5 again, of the stretch to 2 at the end (nearly incompressible)
-    for substep, stretch in [(6, 1.5), (18, 1.5), (12, 1.5), (30, 2), (36, 2)]:
+    for substep, stretch in [(5, 1.5), (17, 1.5), (11, 1.5), (29, 2), (35, 2)]:
         meta = json.loads(results.scene("job_1", substep, "mullins_energy")[0])
         assert meta["label"] == "Max. strain energy density"
         assert meta["range"] == pytest.approx([energy(stretch)] * 2, rel=1e-3)
@@ -871,13 +874,13 @@ def test_mullins_energy_of_every_substep(mullins, tmp_path):
     assert np.all(np.diff(highs) >= -1e-12)
     assert highs[18] == pytest.approx(highs[5], rel=1e-10)
     # at the points, a state variable moved itself
-    meta = json.loads(results.scene("job_1", 6, "mullins_energy", "project")[0])
+    meta = json.loads(results.scene("job_1", 5, "mullins_energy", "project")[0])
     assert meta["at"] == "point"
     assert meta["range"] == pytest.approx([energy(1.5)] * 2, rel=1e-3)
 
     # the exports have it as cell data, and at the points as point data
     name = "Maximum Strain Energy Density"
-    mesh = meshio.read(read(results.export("job_1", "vtu", 18), ".vtu", tmp_path))
+    mesh = meshio.read(read(results.export("job_1", "vtu", 17), ".vtu", tmp_path))
     data = np.concatenate(mesh.cell_data[name])
     np.testing.assert_allclose(data, energy(1.5), rtol=1e-3)
     assert "Equivalent Plastic Strain" not in mesh.cell_data
@@ -900,7 +903,7 @@ def test_mullins_energy_of_a_section_of_another_material(monkeypatch):
     run(document)
     assert results._mullins("soft_body")
     assert not results._mullins("hard_body")
-    _, surfaces = results.scene("job_1", 6, "mullins_energy")
+    _, surfaces = results.scene("job_1", 5, "mullins_energy")
     for surface in surfaces:
         values = arrays(surface)["values"]
         if surface["name"] == "soft_body":
@@ -911,7 +914,7 @@ def test_mullins_energy_of_a_section_of_another_material(monkeypatch):
 
 def test_mullins_energy_of_a_model_without_the_mullins_effect(two_materials, tmp_path):
     # zero, and not in the export (#346)
-    meta = json.loads(results.scene("job_1", 6, "mullins_energy")[0])
+    meta = json.loads(results.scene("job_1", 5, "mullins_energy")[0])
     assert meta["range"] == [0.0, 0.0]
     mesh = meshio.read(read(results.export("job_1", "vtu"), ".vtu", tmp_path))
     assert "Maximum Strain Energy Density" not in mesh.cell_data
@@ -961,7 +964,7 @@ def test_curves_of_the_control_points_of_a_job_without_a_curve_boundary(monkeypa
     plate = result["points"]["plate"]
     assert len(plate["x"]) == len(plate["y"]) == n
     assert "rotation" not in plate
-    meta, _ = results.scene("job_1", n, "displacement")
+    meta, _ = results.scene("job_1", n - 1, "displacement")
     [point] = json.loads(meta)["points"]
     assert plate["x"][-1] == point["displacement"]
     assert plate["y"][-1] == point["force"]

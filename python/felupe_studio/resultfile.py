@@ -217,12 +217,12 @@ class ResultFile:
         return len(self.steps) if job == self.job else 0
 
     def restore(self, job, substep):
-        """Take the data of a substep of the job, counted from 1."""
+        """Take the data of a substep of the job, counted from 0 (#656)."""
         if job != self.job:
             raise KeyError(f"No results of the job '{job}'.")
-        if not 1 <= substep <= len(self.steps):
+        if not 0 <= substep < len(self.steps):
             raise IndexError(f"The job '{job}' has {len(self.steps)} substeps.")
-        self.current = self.steps[substep - 1]
+        self.current = self.steps[substep]
 
     def _nodal(self, values, section=None):
         """Return values of the points of the file at the nodes of the model: of the

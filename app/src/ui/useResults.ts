@@ -140,14 +140,14 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
   // the values of the shown results can be shifted to the points (#231)
   const [shift, setShift] = useState<boolean>();
 
-  /** The previous or next substep, or the first or last one (from 1). */
+  /** The previous or next substep, or the first or last one (from 0, #656). */
   const moveSubstep = (to: "previous" | "next" | "first" | "last") => {
     if (!finished || !view) return;
-    const last = substepsOf(finished, view.job);
+    const last = substepsOf(finished, view.job) - 1;
     const substep = {
-      previous: Math.max(1, view.substep - 1),
+      previous: Math.max(0, view.substep - 1),
       next: Math.min(last, view.substep + 1),
-      first: 1,
+      first: 0,
       last,
     }[to];
     setView({ ...view, substep });
@@ -156,7 +156,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
   /** A job with results in the browser (#196): it shows its last substep. */
   const showJob = (job: string) => {
     if (!finished?.results[job] || !view) return false;
-    setView({ ...view, job, substep: substepsOf(finished, job) });
+    setView({ ...view, job, substep: substepsOf(finished, job) - 1 });
     return true;
   };
 
@@ -170,10 +170,10 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     if (!finished) return "No results yet: solve first.";
     const job = choice.job ?? view?.job ?? Object.keys(finished.results)[0];
     if (!finished.results[job]) return `No results of job '${job}'.`;
-    const last = substepsOf(finished, job);
+    const last = substepsOf(finished, job) - 1;
     const substep = choice.substep ?? last;
-    if (!Number.isInteger(substep) || substep < 1 || substep > last)
-      return `Job '${job}' has the substeps 1 to ${last}.`;
+    if (!Number.isInteger(substep) || substep < 0 || substep > last)
+      return `Job '${job}' has the substeps 0 to ${last}.`;
     const shownView = {
       ...viewOf(finished, view),
       job,

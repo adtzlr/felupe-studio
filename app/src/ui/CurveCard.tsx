@@ -196,7 +196,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   );
   const x = scale(xAxis.domain, [MARGIN.left, WIDTH - MARGIN.right]);
   const y = scale(yAxis.domain, [HEIGHT - MARGIN.bottom, MARGIN.top]);
-  const current = plot[view.substep - 1];
+  const current = plot[view.substep];
   const hovered = hover === undefined ? undefined : points[hover];
   const hoveredPlot = hover === undefined ? undefined : plot[hover];
   const set = (change: Partial<ResultView>) => onChange({ ...view, ...change });
@@ -421,7 +421,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
             onPointerLeave={() => setHover(undefined)}
             onClick={(event) => {
               const index = pick(event as unknown as PointerEvent);
-              if (index !== undefined) set({ substep: index + 1 });
+              if (index !== undefined) set({ substep: index });
             }}
           >
             <defs>

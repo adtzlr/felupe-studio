@@ -164,7 +164,7 @@ def test_glued_plate_moves_and_tilts(monkeypatch):
     folder = folder_of("glued-plate")
     monkeypatch.chdir(folder)
     run(loads((folder / "model.felupe.json").read_text()))
-    meta, _ = results.scene("job", results.substeps("job"), "displacement")
+    meta, _ = results.scene("job", results.substeps("job") - 1, "displacement")
     points = {p["name"]: p for p in json.loads(meta)["points"]}
     np.testing.assert_allclose(points["plate"]["displacement"], [8, 0, 0], atol=1e-8)
     np.testing.assert_allclose(points["tilt"]["displacement"], [0, 0.1, 0], atol=1e-8)
@@ -315,7 +315,7 @@ def test_plate_with_hole_concentrates_the_stress(monkeypatch):
     document["commands"] = commands
     monkeypatch.chdir(folder)
     force = np.array(run(document)["job"]["y"])[-1, 0]
-    meta, _ = results.scene("job", 2, "stress_max")
+    meta, _ = results.scene("job", 1, "stress_max")
     # the center of the cell at the top of the hole
     top = json.loads(meta)["extremes"]["max"]
     assert top["position"][0] == pytest.approx(0, abs=1)
@@ -336,10 +336,12 @@ def test_plastic_plate_unloads_elastically(monkeypatch):
     monkeypatch.chdir(folder)
     result = run(document)["job"]
     u, force = np.array(result["x"])[:, 0], np.array(result["y"])[:, 0]
-    meta, _ = results.scene("job", results.substeps("job"), "plastic_strain")
+    meta, _ = results.scene("job", results.substeps("job") - 1, "plastic_strain")
     extremes = json.loads(meta)["extremes"]
     # projected to the points, it is clipped at zero (#274)
-    meta, _ = results.scene("job", results.substeps("job"), "plastic_strain", "project")
+    meta, _ = results.scene(
+        "job", results.substeps("job") - 1, "plastic_strain", "project"
+    )
     projected = json.loads(meta)["extremes"]
 
     for c in document["commands"]:

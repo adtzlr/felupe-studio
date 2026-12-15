@@ -52,7 +52,8 @@ def test_curve_points_of_every_substep(bar):
     result = run(bar, events.append)["job_1"]
     live = lives(events)
     # without live settings: the points of the curve only, no scenes
-    assert [e["substep"] for e in live] == list(range(1, 11))
+    # counted from 0 over all steps (#656)
+    assert [e["substep"] for e in live] == list(range(10))
     assert all("scene" not in e for e in live)
     assert [e["x"] for e in live] == result["x"]
     assert [e["y"] for e in live] == result["y"]
@@ -75,8 +76,8 @@ def test_scenes_are_throttled_and_equal_the_recorded_ones(bar, method, cut):
     run(bar, events.append, live, Clock())
     scenes = [e for e in lives(events) if "scene" in e]
     shown = [e["substep"] for e in scenes]
-    # the last substeps of both steps (6 and 10) always, others at most every second
-    assert 6 in shown and 10 in shown
+    # the last substeps of both steps (5 and 9) always, others at most every second
+    assert 5 in shown and 9 in shown
     assert 2 < len(shown) < 10
     for event in scenes:
         meta, surfaces = event["scene"]
@@ -102,7 +103,7 @@ def test_scenes_take_a_share_of_the_time_at_most(bar, monkeypatch):
     monkeypatch.setattr(results, "current_scene", slow)
     events = []
     run(bar, events.append, {"quantity": "displacement", "interval": 0}, clock)
-    assert [e["substep"] for e in lives(events) if "scene" in e] == [1, 6, 10]
+    assert [e["substep"] for e in lives(events) if "scene" in e] == [0, 5, 9]
 
 
 def test_run_json_gives_scenes_to_their_own_callback(bar):
@@ -118,7 +119,7 @@ def test_run_json_gives_scenes_to_their_own_callback(bar):
     events = [json.loads(t) for t in texts]
     assert all("scene" not in e for e in events)
     # every substep with a scene (no interval, the whole budget), with the curve
-    assert [e["substep"] for e, _ in scenes] == list(range(1, 11))
+    assert [e["substep"] for e, _ in scenes] == list(range(10))
     assert all("x" in e and "y" in e for e, _ in scenes)
     assert scenes[-1][1][0]["name"] == "body"
     assert np.frombuffer(scenes[-1][1][0]["values"], "<f4").size > 0

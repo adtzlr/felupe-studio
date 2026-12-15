@@ -282,7 +282,8 @@ def agent_server(bridge):  # noqa: C901
         quantity: str | None = None,
     ) -> dict[str, Any]:
         """Show the model (view "model") or the results (view "results") of a job,
-        at a substep (the last one by default) with the contour of a quantity."""
+        at a substep (counted from 0, the last one by default) with the contour of a
+        quantity."""
         arguments = {
             "view": view,
             "job": job,

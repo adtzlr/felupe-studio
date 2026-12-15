@@ -117,7 +117,7 @@ export function resultModel(run: Finished): ResultModel {
 
 export interface ResultView {
   job: string;
-  /** The substep, counted from 1 over all steps of the job. */
+  /** The substep, counted from 0 over all steps of the job (#656). */
   substep: number;
   quantity: Quantity;
   /** The scale of the displacements of the deformed shape. */
@@ -172,11 +172,11 @@ export function advance(
   direction: Direction = 1,
 ): [number, Direction] {
   if (mode === "loop" || total < 2) {
-    return [substep >= total ? 1 : substep + 1, 1];
+    return [substep >= total - 1 ? 0 : substep + 1, 1];
   }
   // turn at an end, also from a substep beyond it
   const turned: Direction =
-    substep >= total ? -1 : substep <= 1 ? 1 : direction;
+    substep >= total - 1 ? -1 : substep <= 0 ? 1 : direction;
   return [substep + turned, turned];
 }
 
@@ -227,7 +227,7 @@ export function viewOf(
     curve: true,
     ...previous,
     job,
-    substep: substepsOf(run, job),
+    substep: substepsOf(run, job) - 1,
   };
   const { groups, sections } = resultModel(run);
   const offered = groups.some((group) =>
@@ -247,7 +247,10 @@ export function viewOf(
 export const sectionsOf = (commands: readonly Command[]): string[] =>
   commands.flatMap((c) => (c.command === "section.add" ? [c.name] : []));
 
-/** The step (its name, counted from 1) and the substep in the step of a substep. */
+/**
+ * The step (its name, counted from 1) and the substep in the step (counted from 0,
+ * #656) of a substep of the job.
+ */
 export function stepOf(
   run: Finished,
   job: string,
@@ -260,7 +263,7 @@ export function stepOf(
   );
   let rest = substep;
   for (let i = 0; i < plan.length; i++) {
-    if (rest <= plan[i] || i === plan.length - 1) {
+    if (rest < plan[i] || i === plan.length - 1) {
       return {
         name: command?.steps[i] ?? `step ${i + 1}`,
         step: i + 1,
@@ -270,7 +273,7 @@ export function stepOf(
     }
     rest -= plan[i];
   }
-  return { name: "", step: 1, substep, substeps: substep };
+  return { name: "", step: 1, substep, substeps: substep + 1 };
 }
 
 /**
@@ -304,7 +307,7 @@ export function largestAxis(result: JobResult): number {
 
 /**
  * The displacement and the force of a characteristic curve at a substep (counted
- * from 1; the last one by default), of a component (by default the one whose
+ * from 0; the last one by default), of a component (by default the one whose
  * displacement changes most, `largestAxis`).
  */
 export function curvePoint(
@@ -312,7 +315,7 @@ export function curvePoint(
   substep?: number,
   axis = largestAxis(result),
 ) {
-  const index = (substep ?? result.x?.length ?? 0) - 1;
+  const index = substep ?? (result.x?.length ?? 0) - 1;
   const x = result.x?.[index];
   const y = result.y?.[index];
   if (!x || !y) return undefined;

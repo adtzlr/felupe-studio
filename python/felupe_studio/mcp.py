@@ -175,7 +175,8 @@ DESCRIPTIONS = {
         "names). A failure returns the message and the traceback."
     ),
     "results": (
-        "The result of a quantity at a substep (the last one by default): its range, "
+        "The result of a quantity at a substep (counted from 0 over all steps of the "
+        "job, the last one by default): its range, "
         "the minimum and the maximum with their section, node or cell and position, "
         "and the control points with their forces. Quantities: displacement, "
         "displacement_x/y/z, strain_max/mid/min, stress_max/mid/min, stress_mises, "
@@ -707,10 +708,10 @@ class Session:
             raise ToolError(
                 f"Unknown quantity '{quantity}': {', '.join(results_.QUANTITIES)}."
             )
-        last = results_.substeps(job)
-        substep = last if substep is None else substep
-        if not 1 <= substep <= last:
-            raise ToolError(f"Job '{job}' has the substeps 1 to {last}.")
+        count = results_.substeps(job)
+        substep = count - 1 if substep is None else substep
+        if not 0 <= substep < count:
+            raise ToolError(f"Job '{job}' has the substeps 0 to {count - 1}.")
         try:
             meta, _ = results_.scene(job, substep, quantity, method)
         except ValueError as error:
@@ -718,7 +719,7 @@ class Session:
         meta = json.loads(meta)
         # the range of all sections; the range of chosen sections is the app's (#377)
         meta.pop("sections", None)
-        return {"job": job, "substep": substep, "substeps": last, **meta}
+        return {"job": job, "substep": substep, "substeps": count, **meta}
 
     def export(self, job, file_format, path, substep=None, method="cells"):
         self._need_results(job)
@@ -932,9 +933,9 @@ def server(session=None):  # noqa: C901
         substep: int | None = None,
         method: str = "cells",
     ) -> dict[str, Any]:
-        """Export the results of a job: vtu (a substep, the last one by default),
-        xdmf (all substeps) or csv (the curve and the control points), to a path
-        (relative to the project folder)."""
+        """Export the results of a job: vtu (a substep, counted from 0, the last one by
+        default), xdmf (all substeps) or csv (the curve and the control points), to a
+        path (relative to the project folder)."""
         return session.export(job, format, path, substep, method)
 
     # the documentation of a clone of the repository, or of the package (#275)

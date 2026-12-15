@@ -341,7 +341,7 @@ export class RuntimeClient {
   }
 
   /**
-   * The result of a substep of a job of the last run (substeps count from 1), cut
+   * The result of a substep of a job of the last run (substeps count from 0), cut
    * by a cut of the view (#395).
    */
   async resultScene(

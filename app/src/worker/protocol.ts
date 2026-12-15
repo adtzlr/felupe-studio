@@ -387,7 +387,7 @@ export type JobEvent =
        */
       event: "live";
       job: string;
-      /** The substep, counted from 1 over all steps of the job. */
+      /** The substep, counted from 0 over all steps of the job (#656). */
       substep: number;
       x?: (number | null)[];
       y?: (number | null)[];
@@ -725,7 +725,7 @@ export type ToWorker =
       id: number;
       job: string;
       format: "vtu" | "xdmf" | "csv";
-      /** The substep of a VTU file (the last one by default). */
+      /** The substep of a VTU file, counted from 0 (the last one by default). */
       substep?: number;
       /** The strains and stresses at the points, too (#231). */
       method?: ValuesMethod;

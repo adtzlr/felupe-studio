@@ -21,7 +21,7 @@ export interface JobProgress {
   plan: Record<string, number[]>;
   /** The running job (or the last one). */
   job?: string;
-  /** Step and substep of the running job (counted from 1). */
+  /** Step (counted from 1) and substep in the step (from 0, #656) of the running job. */
   step: number;
   steps: number;
   substep: number;
@@ -96,7 +96,7 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
         job: event.job,
         step: event.step + 1,
         steps: event.steps,
-        substep: event.substep + 1,
+        substep: event.substep,
         substeps: event.substeps,
         // the substeps of the steps before and of this step have converged
         done: sum(substeps.slice(0, event.step)) + event.substep,
@@ -119,7 +119,7 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
         recovering: undefined,
         failed: [
           ...progress.failed,
-          `Step ${event.step + 1}, substep ${event.substep + 1}: ${event.message}`,
+          `Step ${event.step + 1}, substep ${event.substep}: ${event.message}`,
         ],
       };
     case "warning":
@@ -142,7 +142,7 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
 
 /** The live results of a job of a running run (#207). */
 export interface LiveJob {
-  /** The last converged substep, counted from 1 over all steps. */
+  /** The last converged substep, counted from 0 over all steps (#656). */
   substep: number;
   /** The points of the curve of a characteristic curve, one per substep. */
   x: (number | null)[][];
