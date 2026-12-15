@@ -7,7 +7,7 @@
 // A browser can have the dialog and still refuse it (#439): Chrome and Edge reject
 // it with a NotAllowedError if the site setting *File editing* or a policy blocks
 // the editing of files. Then the file is downloaded, and so are the next ones.
-import { ARCHIVE_SUFFIX, mediaType, SUFFIX } from "./files";
+import { ARCHIVE_SUFFIX, mediaType, RESULTS_SUFFIX, SUFFIX } from "./files";
 
 export type FileData = string | Blob;
 
@@ -71,6 +71,7 @@ export type Save = (
 const DESCRIPTIONS: Record<string, string> = {
   [SUFFIX]: "Project file",
   [ARCHIVE_SUFFIX]: "Project archive",
+  [RESULTS_SUFFIX]: "XDMF results with HDF5 data (ZIP)",
   ".py": "Python script",
   ".xdmf": "XDMF results",
   ".vtu": "VTK unstructured grid",
@@ -93,7 +94,7 @@ export const PICKER_IDS: Record<SaveKind, string> = {
 export function pickerOptions(name: string, kind: SaveKind): PickerOptions {
   const dot = name.lastIndexOf(".");
   const suffix =
-    [SUFFIX, ARCHIVE_SUFFIX].find((s) => name.endsWith(s)) ??
+    [SUFFIX, ARCHIVE_SUFFIX, RESULTS_SUFFIX].find((s) => name.endsWith(s)) ??
     (dot > 0 ? name.slice(dot) : undefined);
   return {
     suggestedName: name,

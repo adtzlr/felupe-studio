@@ -5,6 +5,8 @@ import {
   isZip,
   mediaType,
   projectNameProblem,
+  RESULTS_SUFFIX,
+  resultsStem,
   stemOf,
   suffixOf,
 } from "./files";
@@ -21,6 +23,12 @@ describe("exports", () => {
     expect(exportName("bar.felupe.zip", ".py")).toBe("bar.py");
     expect(stemOf("bar (1).zip")).toBe("bar (1)");
     expect(stemOf("bar")).toBe("bar");
+    // the files in the ZIP archive of the results of a job (#659)
+    expect(exportName("bar.felupe.json", `-job_1${RESULTS_SUFFIX}`)).toBe(
+      "bar-job_1.xdmf.zip",
+    );
+    expect(resultsStem("bar-job_1.xdmf.zip")).toBe("bar-job_1");
+    expect(resultsStem("results.ZIP")).toBe("results");
   });
 
   it("have media types", () => {

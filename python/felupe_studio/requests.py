@@ -236,6 +236,8 @@ def _export_results(request, send):
         request["format"],
         request.get("substep"),
         request.get("method") or "cells",
+        # the names of the files in the ZIP archive of an XDMF time series (#659)
+        request.get("name") or "result",
     )
     send({"type": "bytes", "id": request["id"], "data": data})
 

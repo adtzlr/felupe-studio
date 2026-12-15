@@ -431,7 +431,7 @@ export function App({
       />
       <input
         type="file"
-        accept=".xdmf,.h5"
+        accept=".xdmf,.h5,.zip"
         multiple
         hidden
         data-testid="import-results"

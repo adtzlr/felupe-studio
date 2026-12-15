@@ -1,5 +1,7 @@
 import copy
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import felupe as fem
@@ -380,6 +382,12 @@ def test_every_cell_type_and_formulation(cell_type, formulation, tmp_path, monke
 
 def read(data, suffix, tmp_path):
     path = tmp_path / f"result{suffix}"
+    if suffix == ".xdmf":
+        # the XDMF file and the HDF5 file of its data, in a ZIP archive (#659)
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            assert sorted(archive.namelist()) == ["result.h5", "result.xdmf"]
+            archive.extractall(tmp_path)
+        return path
     path.write_bytes(data)
     return path
 
@@ -418,7 +426,8 @@ def test_export_vtu(two_materials, tmp_path):
 
 def test_export_xdmf(two_materials, tmp_path):
     path = read(results.export("job_1", "xdmf"), ".xdmf", tmp_path)
-    assert not list(tmp_path.glob("*.h5"))
+    # its data in HDF5 (#659)
+    assert b'Format="HDF"' in path.read_bytes()
     reader = meshio.xdmf.TimeSeriesReader(str(path))
     points, cells = reader.read_points_cells()
     assert {block.type for block in cells} == {"hexahedron"}

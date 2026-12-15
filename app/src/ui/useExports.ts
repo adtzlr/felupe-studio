@@ -3,7 +3,13 @@
 // format (#230). Each asks with the save dialog of the system where there is one,
 // before it is made, else it is downloaded (#400).
 import { useRef, useState } from "preact/hooks";
-import { exportName, mediaType, stemOf } from "../core/files";
+import {
+  exportName,
+  mediaType,
+  RESULTS_SUFFIX,
+  resultsStem,
+  stemOf,
+} from "../core/files";
 import {
   generateChain,
   generateSources,
@@ -14,7 +20,7 @@ import {
 } from "../core/meshfiles";
 import { dimensions } from "../core/meshtools";
 import type { Command as ResolvedCommand } from "../core/resolved";
-import type { FileData, Save } from "../core/save";
+import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
 
 /** A mesh of a file or a script, with the values of its expressions (#242). */
@@ -70,7 +76,7 @@ export function useExports({
    * Save an export (#400): the save dialog first, where there is one, then `make`
    * makes the file; nothing after *Cancel*.
    */
-  const exportFile = (name: string, make: () => FileData | Promise<FileData>) =>
+  const exportFile = (name: string, make: Parameters<Save>[1]) =>
     save({ name, kind: "export" }, make);
 
   // the report of the project, with the pictures of the views (#631)
@@ -207,15 +213,17 @@ export function useExports({
         ? `-${job}-${substep}.vtu`
         : format === "csv"
           ? `-${job}-points.csv`
-          : `-${job}.xdmf`;
+          : `-${job}${RESULTS_SUFFIX}`;
     const name = exportName(fileName, suffix);
-    await exportFile(name, async () => {
+    await exportFile(name, async (chosen) => {
       // the strains and the stresses at the points too, as in the view (#231)
       const data = await client.exportResults(
         job,
         format,
         format === "vtu" ? substep : undefined,
         values,
+        // the files of the ZIP archive named like it (#659)
+        format === "xdmf" ? resultsStem(chosen) : undefined,
       );
       return new Blob([data as BlobPart], { type: mediaType(name) });
     });
@@ -243,8 +251,8 @@ export function useExports({
       id: "xdmf",
       label: "Results of the job (XDMF)",
       hint: view
-        ? `All substeps of ${view.job} with displacements, strains and stresses, for ParaView.`
-        : "All substeps of the job, for ParaView.",
+        ? `All substeps of ${view.job} with displacements, strains and stresses, for ParaView. XDMF and HDF5 in a ZIP.`
+        : "All substeps of the job, for ParaView. XDMF and HDF5 in a ZIP.",
       blocker: results.blocker,
       onSelect: () =>
         void exportResults("xdmf").catch(

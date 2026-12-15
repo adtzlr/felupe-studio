@@ -1,9 +1,11 @@
 """The results of a file (#414): the XDMF export of the results of a job, read back
 and shown like the results of its run."""
 
+import io
 import json
 import os
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import meshio
@@ -42,9 +44,15 @@ def middle():
     return {"axis": "x", "value": float(points[:, 0].mean()), "half": "+"}
 
 
-def imported(job, data, name=None):
+def imported(job, data, name=None, files=None):
     """Show the results of an export of a job, and return their description."""
-    return json.loads(resultfile.load(name or f"model-{job}.xdmf", data))
+    return json.loads(resultfile.load(name or f"model-{job}.xdmf", data, files))
+
+
+def exported(job, **kwargs):
+    """The XDMF file of the export of a job and the HDF5 file of its data (#659)."""
+    files = results.export_files(job, "xdmf", name="result", **kwargs)
+    return files["result.xdmf"], {"result.h5": files["result.h5"]}
 
 
 def information(data):
@@ -155,15 +163,16 @@ def test_every_method_at_the_points_takes_those_of_the_file(monkeypatch):
 
 def test_the_export_has_the_sections_and_the_units(monkeypatch, tmp_path):
     solve("plasticity_cube", monkeypatch)
-    data = results.export("job_1", "xdmf")
+    data, files = exported("job_1")
     assert json.loads(information(data).get("Value")) == {
         "sections": ["body"],
         "units": {"length": "mm", "force": "N"},
         "nodes": list(range(len(results._state["namespace"]["field"][0].values))),
     }
     # meshio reads the file as before
-    path = tmp_path / "results.xdmf"
+    path = tmp_path / "result.xdmf"
     path.write_bytes(data)
+    (tmp_path / "result.h5").write_bytes(files["result.h5"])
     with meshio.xdmf.TimeSeriesReader(path) as reader:
         points, cells = reader.read_points_cells()
         assert reader.num_steps == results.substeps("job_1")
@@ -173,12 +182,13 @@ def test_the_export_has_the_sections_and_the_units(monkeypatch, tmp_path):
 def test_a_file_without_the_information(monkeypatch):
     # e.g. of FElupe Studio 0.10: the sections by their index, as in ParaView
     solve("bar_two_materials", monkeypatch)
-    root = ET.fromstring(results.export("job_1", "xdmf"))
+    data, files = exported("job_1")
+    root = ET.fromstring(data)
     domain = root.find("Domain")
     domain.remove(domain.find("Information"))
     data = ET.tostring(root)
     assert information(data) is None
-    description = imported("job_1", data)
+    description = imported("job_1", data, files=files)
     assert description["sections"] == ["Section 0", "Section 1"]
     assert description["units"] is None
     meta, _ = results.scene(description["job"], 0, "displacement")
@@ -189,18 +199,19 @@ def test_a_file_with_other_nodes(monkeypatch):
     # the points of the file are those of the nodes of its information
     solve("bar_two_materials", monkeypatch)
     [(expected, surfaces)] = scenes("job_1", ["displacement"])[-1:]
-    root = ET.fromstring(results.export("job_1", "xdmf"))
+    data, files = exported("job_1")
+    root = ET.fromstring(data)
     element = root.find("Domain").find("Information")
     value = json.loads(element.get("Value"))
     element.set("Value", json.dumps({**value, "nodes": value["nodes"][:-1]}))
     with pytest.raises(ValueError, match="points, not one per node"):
-        imported("job_1", ET.tostring(root))
+        imported("job_1", ET.tostring(root), files=files)
 
     # other numbers of the nodes: the same scenes at those nodes
     element.set(
         "Value", json.dumps({**value, "nodes": [2 * n for n in value["nodes"]]})
     )
-    job = imported("job_1", ET.tostring(root))["job"]
+    job = imported("job_1", ET.tostring(root), files=files)["job"]
     [(meta, shown)] = scenes(job, ["displacement"])[-1:]
     assert meta["extremes"]["max"]["index"] == 2 * expected["extremes"]["max"]["index"]
     for surface, other in zip(shown, surfaces, strict=True):
@@ -249,6 +260,37 @@ def test_files_that_are_not_results(data, message, monkeypatch):
         resultfile.load("other.xdmf", data)
     # the results of the run stay
     assert results.substeps("job_1") == 6
+
+
+def test_a_zip_archive_of_the_export(monkeypatch):
+    """The export of a job, the XDMF file and the HDF5 file of its data in a ZIP
+    archive (#659), imported as it is: the job is the name of the archive."""
+    solve("bar_two_materials", monkeypatch)
+    data = results.export("job_1", "xdmf", name="bar-job_1")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert sorted(archive.namelist()) == ["bar-job_1.h5", "bar-job_1.xdmf"]
+    expected = scenes("job_1", ["stress_mises"])
+    description = imported("job_1", data, "bar-job_1.xdmf.zip")
+    assert description["file"] == "bar-job_1.xdmf.zip"
+    assert description["job"] == "bar-job_1"
+    assert description["sections"] == ["hard_body", "soft_body"]
+    assert scenes("bar-job_1", ["stress_mises"]) == expected
+
+
+@pytest.mark.parametrize(
+    "members, message",
+    [
+        ({"a.h5": b"HDF"}, "other.zip has no XDMF files, not one."),
+        ({"a.xdmf": b"<Xdmf/>", "b.xdmf": b"<Xdmf/>"}, "has 2 XDMF files"),
+    ],
+)
+def test_zip_archives_without_one_xdmf_file(members, message):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+    with pytest.raises(ValueError, match=message):
+        resultfile.read("other.zip", buffer.getvalue())
 
 
 def test_time_series_without_results(tmp_path):

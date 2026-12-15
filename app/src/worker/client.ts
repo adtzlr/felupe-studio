@@ -280,16 +280,18 @@ export class RuntimeClient {
 
   /**
    * The results of a job of the last run as a file: VTU of a substep (the last one
-   * by default) or XDMF of all substeps.
+   * by default) or XDMF of all substeps, with the HDF5 file of its data in a ZIP
+   * archive, both named `name` (#659).
    */
   async exportResults(
     job: string,
     format: "vtu" | "xdmf" | "csv",
     substep?: number,
     method?: ValuesMethod,
+    name?: string,
   ): Promise<Uint8Array> {
     const message = await this.request(
-      { type: "export-results", job, format, substep, method },
+      { type: "export-results", job, format, substep, method, name },
       "bytes",
     );
     return new Uint8Array(

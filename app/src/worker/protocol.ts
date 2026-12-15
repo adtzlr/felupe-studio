@@ -729,6 +729,11 @@ export type ToWorker =
       substep?: number;
       /** The strains and stresses at the points, too (#231). */
       method?: ValuesMethod;
+      /**
+       * The name of the XDMF file and of the HDF5 file of its data in the ZIP archive
+       * of an XDMF export, without their extensions (#659); "result" by default.
+       */
+      name?: string;
     }
   /**
    * The results of a job of an XDMF file exported before, instead of those of the

@@ -1823,14 +1823,15 @@ describe("solve", () => {
     fireEvent.click(exportItem(/Results of the job/));
     await waitFor(() =>
       expect(download).toHaveBeenCalledWith(
-        "untitled-job_1.xdmf",
+        "untitled-job_1.xdmf.zip",
         expect.any(Blob),
       ),
     );
-    // (the strains and the stresses at the cells, as in the view, #231)
+    // (the strains and the stresses at the cells, as in the view, #231; the XDMF
+    // and the HDF5 file in the ZIP named like it, #659)
     expect(exportResults.mock.calls).toEqual([
-      ["job_1", "vtu", 4, "cells"],
-      ["job_1", "xdmf", undefined, "cells"],
+      ["job_1", "vtu", 4, "cells", undefined],
+      ["job_1", "xdmf", undefined, "cells", "untitled-job_1"],
     ]);
 
     // the substeps with the keyboard (#129), not while the focus is in the tree
@@ -2595,7 +2596,13 @@ describe("solve", () => {
       ),
     );
     await waitFor(() =>
-      expect(exportResults).toHaveBeenCalledWith("job_1", "vtu", 0, "project"),
+      expect(exportResults).toHaveBeenCalledWith(
+        "job_1",
+        "vtu",
+        0,
+        "project",
+        undefined,
+      ),
     );
     // kept in the browser, and for the live scenes of the next run
     expect(

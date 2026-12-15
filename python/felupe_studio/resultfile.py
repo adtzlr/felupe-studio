@@ -24,10 +24,12 @@ be kept in HDF5 files next to it (meshio's default), which are read with the fil
 with h5py, imported only then.
 """
 
+import io
 import json
 import os
 import tempfile
 import xml.etree.ElementTree as ET
+import zipfile
 
 import numpy as np
 
@@ -69,10 +71,16 @@ def load(name, data, files=None):
 
 def read(name, data, files=None):
     """Return the results of an XDMF file (:class:`ResultFile`), of its name, its
-    content and the content of the files of its data (HDF5) by their names."""
+    content and the content of the files of its data (HDF5) by their names. The
+    file may also be a ZIP archive of the XDMF file and the files of its data, as
+    :func:`felupe_studio.results.export` writes it (#659)."""
     import meshio
 
     files = {os.path.basename(key): value for key, value in (files or {}).items()}
+    archive = None
+    if zipfile.is_zipfile(io.BytesIO(data)):
+        archive, (name, data), members = name, *_unzip(name, data)
+        files = {**members, **files}
     try:
         root = ET.fromstring(data)
     except ET.ParseError as error:
@@ -115,7 +123,25 @@ def read(name, data, files=None):
             raise ValueError(
                 f"The data of {name} are not in {_names(needed)}."
             ) from error
-    return ResultFile(name, points, blocks, steps, information)
+    return ResultFile(name, points, blocks, steps, information, file=archive)
+
+
+def _unzip(name, data):
+    """Return the name and the content of the XDMF file of a ZIP archive, and the
+    content of its other files by their names."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        members = {
+            os.path.basename(info.filename): archive.read(info)
+            for info in archive.infolist()
+            if not info.is_dir()
+        }
+    xdmf = [member for member in members if member.lower().endswith(".xdmf")]
+    if len(xdmf) != 1:
+        raise ValueError(
+            f"{name} has {len(xdmf) or 'no'} XDMF file{'' if len(xdmf) == 1 else 's'}"
+            ", not one."
+        )
+    return (xdmf[0], members.pop(xdmf[0])), members
 
 
 def _hdf_references(root):
@@ -183,16 +209,20 @@ class ResultFile:
     information : dict
         The information of the export: the names of the ``sections``, the ``units``
         of the model and the ``nodes`` of the model of the points, if any.
+    file : str, optional
+        The name of the chosen file, if not the XDMF file: its ZIP archive (#659).
     """
 
-    def __init__(self, name, points, blocks, steps, information):
+    def __init__(self, name, points, blocks, steps, information, file=None):
         if not steps:
             raise ValueError(f"{name} has no time steps.")
         point_data, cell_data = steps[0]
         if not blocks:
             raise ValueError(f"{name} has no cells.")
-        self.name = name
-        self.job = os.path.splitext(os.path.basename(name))[0]
+        self.name = file or name
+        # the name of the chosen file without its extensions, e.g. of a ZIP archive
+        # bushing-job.xdmf.zip (#659)
+        self.job = os.path.splitext(os.path.basename(self.name).removesuffix(".zip"))[0]
         # the sections of the cell data ``Section``, else a section per block of
         # cells, e.g. of the XDMFWriterPlugin of FElupe (#659)
         if "Section" in cell_data:

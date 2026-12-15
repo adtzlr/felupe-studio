@@ -54,6 +54,13 @@ describe("the options of the save dialog (#400)", () => {
         accept: { "application/xml": [".vtu"] },
       },
     ]);
+    // the results of a job, XDMF and HDF5 in a ZIP archive (#659)
+    expect(pickerOptions("bushing-job.xdmf.zip", "export").types).toEqual([
+      {
+        description: "XDMF results with HDF5 data (ZIP)",
+        accept: { "application/zip": [".xdmf.zip"] },
+      },
+    ]);
     expect(pickerOptions("bushing.py", "export").types[0].description).toBe(
       "Python script",
     );

@@ -5,6 +5,7 @@ import asyncio
 import json
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 import meshio
@@ -98,6 +99,15 @@ def test_build_solve_and_save(tmp_path):
         session.results("job_1", "stress")
     written = session.export("job_1", "vtu", "results/cube.vtu")
     assert meshio.read(written["written"]).point_data["Displacement"].shape[1] == 3
+    # an XDMF file and the HDF5 file of its data next to it, or both in a ZIP (#659)
+    written = session.export("job_1", "xdmf", "results/cube.xdmf")
+    assert [Path(file).name for file in written["files"]] == ["cube.h5", "cube.xdmf"]
+    assert Path(written["written"]).name == "cube.xdmf"
+    with meshio.xdmf.TimeSeriesReader(written["written"]) as reader:
+        assert reader.num_steps == 6
+    written = session.export("job_1", "xdmf", "results/cube.xdmf.zip")
+    with zipfile.ZipFile(written["written"]) as archive:
+        assert sorted(archive.namelist()) == ["cube.h5", "cube.xdmf"]
 
     # a renamed command: the references follow; a used one is not deleted
     session.update_command("tension", {"name": "pull"})

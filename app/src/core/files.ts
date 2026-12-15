@@ -5,6 +5,16 @@ export const SUFFIX = ".felupe.json";
 export const ARCHIVE_SUFFIX = ".felupe.zip";
 
 /**
+ * File name suffix of the results of a job: the XDMF file and the HDF5 file of its
+ * data in a ZIP archive (#659), e.g. `bushing-job.xdmf.zip`.
+ */
+export const RESULTS_SUFFIX = ".xdmf.zip";
+
+/** The name of the files in an archive of results, e.g. "bushing-job". */
+export const resultsStem = (name: string): string =>
+  name.replace(/(\.xdmf)?\.zip$/i, "");
+
+/**
  * Whether a project of this name is saved as an archive: `.felupe.zip`, or `.zip`
  * of a name chosen in the save dialog (#400).
  */

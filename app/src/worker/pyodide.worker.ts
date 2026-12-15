@@ -4,6 +4,7 @@
 // the local runtime of `felupe-studio serve`, and their arrays are transferred.
 import type { PyodideInterface } from "pyodide";
 import type { PyCallable, PyProxy } from "pyodide/ffi";
+import { isZip } from "../core/files";
 import { ON_DEMAND_PACKAGES, PACKAGES } from "../pyodide";
 import { encodeFrame, restore } from "./frames";
 import { toWorkerMessage, transfers } from "./messages";
@@ -193,11 +194,16 @@ async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
 
 /**
  * Load the packages of Pyodide that a request needs (ON_DEMAND_PACKAGES): h5py for
- * the results of a file with the HDF5 files of its data (#659).
+ * the results of a file with the HDF5 files of its data, in the files of the
+ * request or in its ZIP archive, and for the XDMF export with them (#659).
  */
 async function loadOnDemand(message: Exclude<ToWorker, { type: "init" }>) {
-  if (message.type !== "import-results") return;
-  if (!Object.keys(message.files ?? {}).length) return;
+  const needed =
+    message.type === "import-results"
+      ? Object.keys(message.files ?? {}).length > 0 ||
+        isZip(new Uint8Array(message.data))
+      : message.type === "export-results" && message.format === "xdmf";
+  if (!needed) return;
   const py = python();
   await py.loadPackage(ON_DEMAND_PACKAGES);
   // their bytecode in the cache too (ADR 0017)
