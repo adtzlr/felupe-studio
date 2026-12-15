@@ -441,6 +441,10 @@ describe("Viewport", () => {
     const panel = screen.getByRole("status", { name: "Picked face" });
     // the plane is the bound of the (flat) mesh: stored as the bound (#181)
     expect(panel.textContent).toContain("Plane z = 0 (min) · 3 points");
+    // only a face of a section picks a curved surface by its angle (#654)
+    expect(panel.textContent).toContain(
+      "Add a section to this mesh to pick curved surfaces by their angle.",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Create point set" }));
     expect(create).toHaveBeenCalledWith({
       name: "z_min",
@@ -1109,6 +1113,7 @@ describe("Viewport", () => {
     });
     const panel = screen.getByRole("status", { name: "Picked face" });
     expect(panel.textContent).toContain("not normal to x, y or z");
+    expect(panel.textContent).toContain("Add a section to this mesh");
     expect(
       screen.queryByRole("button", { name: "Create point set" }),
     ).toBeNull();

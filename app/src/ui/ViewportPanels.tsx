@@ -195,7 +195,10 @@ interface PickedProps {
   more: string;
 }
 
-/** A picked face: its plane, normal to x, y or z, and what it creates. */
+/**
+ * A picked face: its plane, normal to x, y or z, and what it creates. Only a face of a
+ * section picks its surface by an angle (#189), so without one the panel says so (#654).
+ */
 export function PickedFacePanel({ picking, model, create, more }: PickedProps) {
   const { picked, pickedBound, preview, planeFaces } = picking;
   const { commands, nodes, sections } = model;
@@ -271,6 +274,11 @@ export function PickedFacePanel({ picking, model, create, more }: PickedProps) {
         <span class="muted">
           This face is not normal to x, y or z. Point sets and face sets select
           planes normal to an axis. Use {more} to pick faces.
+        </span>
+      )}
+      {!picked?.section && (
+        <span class="muted">
+          Add a section to this mesh to pick curved surfaces by their angle.
         </span>
       )}
       {close("Clear the picked face", picking.clearPicked)}
