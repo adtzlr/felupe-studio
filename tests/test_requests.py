@@ -99,7 +99,7 @@ def test_the_requests_of_the_app(answers, tmp_path, monkeypatch):
             "type": "result",
             "id": 6,
             "job": "job_1",
-            "substep": 5,
+            "substep": 4,
             "quantity": "displacement",
         }
     )
@@ -111,7 +111,7 @@ def test_the_requests_of_the_app(answers, tmp_path, monkeypatch):
             "type": "result",
             "id": 6,
             "job": "job_1",
-            "substep": 5,
+            "substep": 4,
             "quantity": "displacement",
             "cut": cut,
         }
@@ -129,7 +129,7 @@ def test_the_requests_of_the_app(answers, tmp_path, monkeypatch):
             "id": 8,
             "job": "job_1",
             "format": "vtu",
-            "substep": 5,
+            "substep": 4,
         }
     )
     assert vtu["type"] == "bytes" and vtu["data"].startswith(b"<?xml")
@@ -310,7 +310,7 @@ def test_results_of_a_file(answers, tmp_path, monkeypatch):
             "type": "result",
             "id": 5,
             "job": "cube-job_1",
-            "substep": 6,
+            "substep": 5,
             "quantity": "stress_mises",
         }
     )

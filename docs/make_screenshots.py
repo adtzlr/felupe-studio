@@ -183,8 +183,8 @@ def capture(context, url, out, theme="dark"):
             confirm.get_by_role("button", name="Open", exact=True).click()
 
     def solve(substep=None, quantity=None, job=None):
-        """Solve the model and show the results of a substep (default the last) of a
-        job (default the one that is shown first)."""
+        """Solve the model and show the results of a substep (counted from 0, default
+        the last) of a job (default the one that is shown first)."""
         # from the Model workspace, whose job panel offers the results
         page.get_by_role("button", name="Model", exact=True).click()
         page.get_by_role("button", name="Solve").first.click()
@@ -203,7 +203,7 @@ def capture(context, url, out, theme="dark"):
             field("Job").select_option(job)
         if quantity:
             field("Contour").select_option(quantity)
-        if substep:
+        if substep is not None:
             controls.locator(".substep input").fill(str(substep))
         page.wait_for_timeout(1500)
 
@@ -218,13 +218,13 @@ def capture(context, url, out, theme="dark"):
     page.wait_for_selector("text=sandwich-spring.felupe.zip")
 
     # a 2D model: the largest principal stress at the hole of the elastic-plastic
-    # plate at the end of its loading (substep 1 is the start)
+    # plate at the end of its loading (substep 0 is the start)
     open_sample("Elastic-plastic plate with a hole", "plastic-plate.felupe.zip")
     page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
         "button", name="Open", exact=True
     ).click()
     page.wait_for_selector("text=plastic-plate.felupe.zip")
-    solve(substep=11, quantity="stress_max")
+    solve(substep=10, quantity="stress_max")
     show(page, "Curve", False)  # the whole plate
     shot("plane-strain")
 
@@ -234,7 +234,7 @@ def capture(context, url, out, theme="dark"):
         "hyperelastic-spring.felupe.zip",
     )
     page.wait_for_selector("text=hyperelastic-spring.felupe.zip")
-    solve(substep=5, quantity="strain_max")
+    solve(substep=4, quantity="strain_max")
     show(page, "Curve", True)
     # the plates in the middle without labels
     set_pressed(page.get_by_role("button", name="Min/Max"), False)
@@ -242,11 +242,11 @@ def capture(context, url, out, theme="dark"):
 
     # v0.5: the engine mount in plane strain, its soft body in contact with
     # itself across its cavities (#556), at the end of the horizontal shift by 8 mm
-    # (substep 1 is the start), where its arms touch the soft body beside them; the von
+    # (substep 0 is the start), where its arms touch the soft body beside them; the von
     # Mises stress at the points, the means of the cells (a smooth contour)
     open_sample("Engine mount", "engine-mount.felupe.zip")
     page.wait_for_selector("text=engine-mount.felupe.zip")
-    solve(substep=9, quantity="stress_mises", job="horizontal")
+    solve(substep=8, quantity="stress_mises", job="horizontal")
     contour_settings(page).get_by_label("Values at").select_option("mean")
     page.keyboard.press("Escape")
     show(page, "Curve", True)
@@ -313,7 +313,7 @@ def capture(context, url, out, theme="dark"):
         "button", name="Open", exact=True
     ).click()
     page.wait_for_selector("text=bushing-tools.felupe.zip")
-    solve(substep=14, quantity="mullins_energy", job="cycle")
+    solve(substep=13, quantity="mullins_energy", job="cycle")
     show(page, "Curve", True)
     shot("mullins")
 

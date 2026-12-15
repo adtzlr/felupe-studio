@@ -93,15 +93,15 @@ def test_runs_2d_cells(tmp_path, monkeypatch, analysis, cells, formulation):
     assert result["substeps"] == 3
     assert result["y"][-1][0] > 0
     # the results in the plane z = 0, with the out-of-plane stress
-    meta, surfaces = results.scene("job_1", 3, "displacement_z")
+    meta, surfaces = results.scene("job_1", 2, "displacement_z")
     positions = np.frombuffer(surfaces[0]["positions"], "<f4").reshape(-1, 3)
     displacement = np.frombuffer(surfaces[0]["displacement"], "<f4").reshape(-1, 3)
     assert np.all(positions[:, 2] == 0) and np.all(displacement[:, 2] == 0)
     assert positions[:, :2].max(axis=0) == pytest.approx([3, 1])
-    meta, _ = results.scene("job_1", 3, "stress_min")
+    meta, _ = results.scene("job_1", 2, "stress_min")
     assert json.loads(meta)["range"] is not None
     for file_format in ("vtu", "xdmf"):
-        assert results.export("job_1", file_format, 3)
+        assert results.export("job_1", file_format, 2)
 
 
 def pressure_document(analysis, select):
@@ -227,7 +227,7 @@ def test_rotation_point_of_a_2d_model(tmp_path, monkeypatch):
     )
     assert last["pivot.M_z"] == pytest.approx(result["y"][-1][2], rel=1e-6)
     # the control points of the scenes, in the plane z = 0
-    meta = json.loads(results.scene("job_1", 3, "displacement")[0])
+    meta = json.loads(results.scene("job_1", 2, "displacement")[0])
     pivot = next(p for p in meta["points"] if p["name"] == "pivot")
     assert pivot["position"] == [3.5, 0.6, 0] and pivot["rotation"]
     assert pivot["displacement"][2] == pytest.approx(0.1)

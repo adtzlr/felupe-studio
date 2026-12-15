@@ -58,13 +58,14 @@ describe("force-displacement curve", () => {
     expect(hasCurve({ substeps: 1, time: 0 })).toBe(false);
     expect(hasCurve(undefined)).toBe(false);
     const points = curveOf(result, "ux", "Fx");
-    expect(points[2]).toEqual({ substep: 3, u: 0.2, f: null });
+    // the substeps count from 0 (#656)
+    expect(points[2]).toEqual({ substep: 2, u: 0.2, f: null });
     expect(curveOf(result, "uy", "Fy")[3]).toEqual({
-      substep: 4,
+      substep: 3,
       u: 1.5,
       f: 0.3,
     });
-    expect(finitePoints(points).map((p) => p.substep)).toEqual([1, 2, 4]);
+    expect(finitePoints(points).map((p) => p.substep)).toEqual([0, 1, 3]);
   });
 
   it("finds round ticks", () => {
@@ -105,19 +106,19 @@ describe("force-displacement curve", () => {
     };
     expect(curveCsv(run, "job_1").split("\n")).toEqual([
       "substep,step,u_x,u_y,u_z,F_x,F_y,F_z",
-      "1,load,0,0,0,0,0,0",
-      "2,load,0.1,0.5,0,1,0.1,0",
-      "3,load,0.2,1,0,,0.2,0",
-      "4,hold,0.3,1.5,0,3,0.3,0",
+      "0,load,0,0,0,0,0,0",
+      "1,load,0.1,0.5,0,1,0.1,0",
+      "2,load,0.2,1,0,,0.2,0",
+      "3,hold,0.3,1.5,0,3,0.3,0",
       "",
     ]);
     // the clipboard (#500): the same data with tabs, a spreadsheet pastes it into cells
     expect(curveCsv(run, "job_1", undefined, "\t").split("\n")).toEqual([
       "substep\tstep\tu_x\tu_y\tu_z\tF_x\tF_y\tF_z",
-      "1\tload\t0\t0\t0\t0\t0\t0",
-      "2\tload\t0.1\t0.5\t0\t1\t0.1\t0",
-      "3\tload\t0.2\t1\t0\t\t0.2\t0",
-      "4\thold\t0.3\t1.5\t0\t3\t0.3\t0",
+      "0\tload\t0\t0\t0\t0\t0\t0",
+      "1\tload\t0.1\t0.5\t0\t1\t0.1\t0",
+      "2\tload\t0.2\t1\t0\t\t0.2\t0",
+      "3\thold\t0.3\t1.5\t0\t3\t0.3\t0",
       "",
     ]);
     // a tab or a line break in the name of a step does not split the cells
@@ -128,7 +129,7 @@ describe("force-displacement curve", () => {
       ] as unknown as Command[],
     };
     expect(curveCsv(named, "job_1", undefined, "\t").split("\n")[1]).toBe(
-      "1\ta b\t0\t0\t0\t0\t0\t0",
+      "0\ta b\t0\t0\t0\t0\t0\t0",
     );
     // a 2D model has two components (#175)
     const planar = {
@@ -140,10 +141,10 @@ describe("force-displacement curve", () => {
       curveCsv({ ...run, results: { job_1: planar } }, "job_1").split("\n"),
     ).toEqual([
       "substep,step,u_x,u_y,F_x,F_y",
-      "1,load,0,0,0,0",
-      "2,load,0.1,0.5,1,0.1",
-      "3,load,0.2,1,,0.2",
-      "4,hold,0.3,1.5,3,0.3",
+      "0,load,0,0,0,0",
+      "1,load,0.1,0.5,1,0.1",
+      "2,load,0.2,1,,0.2",
+      "3,hold,0.3,1.5,3,0.3",
       "",
     ]);
     expect(seriesOf(planar)).toEqual(["ux", "uy", "Fx", "Fy", "substep"]);
@@ -352,15 +353,15 @@ describe("axes of the curve (#197)", () => {
     };
     expect(defaultSeries(there)).toEqual(["ux", "Fx"]);
     expect(curveOf(result, "ux", "uy")[3]).toEqual({
-      substep: 4,
+      substep: 3,
       u: 0.3,
       f: 1.5,
     });
     expect(curveOf(result, "substep", "Fx").map((p) => p.u)).toEqual([
-      1, 2, 3, 4,
+      0, 1, 2, 3,
     ]);
     expect(curveOf(result, "Fz", "Fx")[2]).toEqual({
-      substep: 3,
+      substep: 2,
       u: 0,
       f: null,
     });
@@ -371,12 +372,12 @@ describe("axes of the curve (#197)", () => {
       symbol: "F",
     });
     // the values of the axes at a substep, without the substep and a missing one
-    expect(seriesValues(result, 2, ["ux", "Fx"], q)).toMatchObject([
+    expect(seriesValues(result, 1, ["ux", "Fx"], q)).toMatchObject([
       { label: { symbol: "u", component: "x" }, value: 0.1 },
       { label: { symbol: "F", component: "x" }, value: 1 },
     ]);
-    expect(seriesValues(result, 3, ["substep", "Fx"], q)).toEqual([]);
-    expect(seriesValues(result, 2, ["uy", "uy"], q)).toHaveLength(1);
+    expect(seriesValues(result, 2, ["substep", "Fx"], q)).toEqual([]);
+    expect(seriesValues(result, 1, ["uy", "uy"], q)).toHaveLength(1);
   });
 
   it("negates values and takes logarithms of absolute values", () => {
@@ -389,7 +390,7 @@ describe("axes of the curve (#197)", () => {
       x: log,
       y: { scale: "linear", negate: true },
     });
-    expect(points[0]).toEqual({ substep: 1, u: null, f: -0 });
+    expect(points[0]).toEqual({ substep: 0, u: null, f: -0 });
     expect(points[3].f).toBe(-3);
   });
 
@@ -619,7 +620,7 @@ describe("the curves of the control points (#472)", () => {
       "substep,step,phi_x [rad],phi_y [rad],phi_z [rad],M_x,M_y,M_z",
     );
     expect(curveCsv(run, "job_1", "plate").split("\n")[2]).toMatch(
-      /^2,.*,0\.5,0,0,8,0,0$/,
+      /^1,.*,0\.5,0,0,8,0,0$/,
     );
     expect(curveCsv(run, "job_1").split("\n")[0]).toBe(
       "substep,step,u_x,u_y,u_z,F_x,F_y,F_z",

@@ -401,17 +401,17 @@ def _restore(job, substep):
     records = _state["records"].get(job)
     if not records:
         raise KeyError(f"No results of the job '{job}'.")
-    if not 1 <= substep <= len(records):
+    if not 0 <= substep < len(records):
         raise IndexError(f"The job '{job}' has {len(records)} substeps.")
     field = _state["namespace"]["field"]
-    for f, values in zip(field.fields, records[substep - 1], strict=True):
+    for f, values in zip(field.fields, records[substep], strict=True):
         f.values[:] = values
     # the state variables of the substep (#191, #346): with them, the stress of an
     # elastic-plastic material or of the Mullins effect is the one of the substep (no
     # strain increment, the same maximum strain energy density)
     statevars = _state.get("statevars", {}).get(job, [])
-    if len(statevars) >= substep:
-        for section, values in statevars[substep - 1].items():
+    if len(statevars) > substep:
+        for section, values in statevars[substep].items():
             solid = _state["namespace"][f"solid_{section}"]
             solid.results.statevars = values.copy()
 
@@ -697,7 +697,7 @@ def ranges(job, quantity, method="cells"):
     if key not in cache:
         count = source.substeps(job)
         sections = {section: [] for section in _state["sections"]}
-        for substep in range(1, count + 1):
+        for substep in range(count):
             source.restore(job, substep)
             for section, result in sections.items():
                 data, [(values, _)] = _values(section, kind, component, method)
@@ -722,7 +722,7 @@ def scene(job, substep, quantity, method="cells", cut=None):
     job : str
         The name of the job.
     substep : int
-        The substep, counted from 1 over all steps of the job.
+        The substep, counted from 0 over all steps of the job (#656).
     quantity : str
         A key of :data:`QUANTITIES`.
     method : str, optional
@@ -885,7 +885,7 @@ def _control_points(job, substep):
     namespace = _state["namespace"]
     points = namespace["field"].mesh_container.points
     values = _state.get("controls", {}).get(job, [])
-    values = values[substep - 1] if 1 <= substep <= len(values) else []
+    values = values[substep] if 0 <= substep < len(values) else []
     rotations = _rotation_points()
     result = []
     for name, value in zip(_state.get("points", []), values, strict=False):
@@ -950,7 +950,7 @@ def control_csv(job):
             for a in "xyz"
         ]
     rows = [",".join(header)]
-    for substep, values in enumerate(_state["controls"][job], start=1):
+    for substep, values in enumerate(_state["controls"][job]):
         row = [str(substep)]
         for value in values:
             row += [repr(float(x)) for x in value["displacement"] + value["force"]]
@@ -1042,7 +1042,7 @@ def export(job, file_format, substep=None, method="cells"):
         inside the XML file, so that no HDF5 file is needed) or ``"csv"`` for the
         displacements and forces of the control points of all substeps.
     substep : int or None, optional
-        The substep of a VTU file, counted from 1 over all steps of the job.
+        The substep of a VTU file, counted from 0 over all steps of the job (#656).
     method : str, optional
         The method of the values of the strains and the stresses (#231), see
         :func:`scene`: with a method at the points, they are point data too, those
@@ -1076,7 +1076,7 @@ def export(job, file_format, substep=None, method="cells"):
     with tempfile.TemporaryDirectory() as folder:
         filename = os.path.join(folder, f"result.{file_format}")
         if file_format == "vtu":
-            _restore(job, substep or substeps(job))
+            _restore(job, substeps(job) - 1 if substep is None else substep)
             point_data, cell_data = _export_data(nodes, parts, method)
             meshio.Mesh(
                 points, cells, point_data=point_data, cell_data=cell_data
@@ -1084,7 +1084,7 @@ def export(job, file_format, substep=None, method="cells"):
         elif file_format == "xdmf":
             with meshio.xdmf.TimeSeriesWriter(filename, data_format="XML") as writer:
                 writer.write_points_cells(points, cells)
-                for substep in range(1, substeps(job) + 1):
+                for substep in range(substeps(job)):
                     _restore(job, substep)
                     point_data, cell_data = _export_data(nodes, parts, method)
                     writer.write_data(float(substep), point_data, cell_data)

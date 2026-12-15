@@ -102,7 +102,7 @@ def test_contact_force_at_the_reference_point(tmp_path, monkeypatch):
     shutil.copy(GOLDEN / "block_contact_plane" / "block.vtu", tmp_path)
     monkeypatch.chdir(tmp_path)
     result = run(document())["job_1"]
-    meta = json.loads(results.scene("job_1", 6, "displacement")[0])
+    meta = json.loads(results.scene("job_1", 5, "displacement")[0])
     (plate,) = meta["points"]
     np.testing.assert_allclose(plate["displacement"], [0, 0, -0.2], atol=1e-12)
     assert plate["force"][2] == np.float64(result["y"][-1][2]) != 0

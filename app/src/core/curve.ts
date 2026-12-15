@@ -306,7 +306,7 @@ export function seriesValue(
   series: Series,
   index: number,
 ): number | null {
-  if (series === "substep") return index + 1;
+  if (series === "substep") return index;
   const row = series[0] === "u" ? result.x?.[index] : result.y?.[index];
   const value = row?.[AXES.indexOf(series[1] as (typeof AXES)[number])];
   return value === null || value === undefined || !Number.isFinite(value)
@@ -330,7 +330,7 @@ export function defaultSeries(
 
 /**
  * The values of the quantities of the axes of the curve at a substep (counted from
- * 1), without the substep itself, e.g. ux and Fx for the results panel.
+ * 0, #656), without the substep itself, e.g. ux and Fx for the results panel.
  */
 export function seriesValues(
   result: JobResult | undefined,
@@ -342,13 +342,14 @@ export function seriesValues(
   return series
     .filter((s, i) => s !== "substep" && series.indexOf(s) === i)
     .flatMap((s) => {
-      const value = seriesValue(result, s, substep - 1);
+      const value = seriesValue(result, s, substep);
       return value === null ? [] : [{ label: seriesLabel(s, q), value }];
     });
 }
 
 /** A point of the curve per substep (null for a non-finite value). */
 export interface CurvePoint {
+  /** Counted from 0 over all steps of the job (#656). */
   substep: number;
   /** The value of the horizontal axis. */
   u: number | null;
@@ -359,7 +360,7 @@ export interface CurvePoint {
 /** The points of the curve of a job with the quantities of its axes. */
 export function curveOf(result: JobResult, x: Series, y: Series): CurvePoint[] {
   return (result.x ?? []).map((_, i) => ({
-    substep: i + 1,
+    substep: i,
     u: seriesValue(result, x, i),
     f: seriesValue(result, y, i),
   }));
@@ -704,8 +705,8 @@ export function curveCsv(
     const cell = (value: number | null | undefined) =>
       value === null || value === undefined ? "" : String(value);
     return [
-      String(i + 1),
-      text(stepOf(run, job, i + 1).name),
+      String(i),
+      text(stepOf(run, job, i).name),
       ...axes.map((_, a) => cell(x[a])),
       ...axes.map((_, a) => cell(y[a])),
     ].join(separator);

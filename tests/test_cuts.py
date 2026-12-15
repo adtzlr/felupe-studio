@@ -323,7 +323,7 @@ def two_materials(monkeypatch):
 def test_results_scene(two_materials):
     """The results of a substep cut: the surfaces of the sections with the values
     inside, the ranges and the extremes of the sections."""
-    last = results.substeps("job_1")
+    last = results.substeps("job_1") - 1
     meta, plain = results.scene("job_1", last, "stress_mises")
     bounds = np.vstack(
         [np.frombuffer(s["positions"], "<f4").reshape(-1, 3) for s in plain]
@@ -368,13 +368,13 @@ def test_results_scene(two_materials):
 def test_results_cache(two_materials):
     """The geometry of a cut is kept per section, until the next cut or run."""
     cut = {"axis": "y", "value": 0.0, "half": "-"}
-    results.scene("job_1", 1, "displacement", cut=cut)
+    results.scene("job_1", 0, "displacement", cut=cut)
     section = results._state["sections"][0]
     first = results._drawn(section, cuts.plane(cut))
-    results.scene("job_1", 2, "displacement_x", cut=cut)
+    results.scene("job_1", 1, "displacement_x", cut=cut)
     assert results._drawn(section, cuts.plane(cut)) is first
     other = {**cut, "value": 0.1}
-    results.scene("job_1", 2, "displacement", cut=other)
+    results.scene("job_1", 1, "displacement", cut=other)
     assert results._drawn(section, cuts.plane(other)) is not first
     assert results._drawn(section) is results._surface(section)[0]
 
@@ -382,7 +382,7 @@ def test_results_cache(two_materials):
 def test_results_point_values(two_materials):
     """Values at the points are interpolated to the points of the cut face."""
     cut = {"axis": "z", "value": 0.0, "half": "+"}
-    meta, surfaces = results.scene("job_1", 3, "stress_max", "mean", cut=cut)
+    meta, surfaces = results.scene("job_1", 2, "stress_max", "mean", cut=cut)
     assert json.loads(meta)["at"] == "point"
     for s in surfaces:
         values = np.frombuffer(s["values"], "<f4")

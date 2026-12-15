@@ -50,7 +50,7 @@ const run: Finished = {
 function Card({ initial }: { initial?: Partial<ResultView> }) {
   const [view, setView] = useState<ResultView>({
     job: "job_1",
-    substep: 4,
+    substep: 3,
     quantity: "displacement",
     scale: 1,
     undeformed: true,
@@ -141,7 +141,7 @@ describe("the axes of the curve card (#197)", () => {
     fireEvent.click(within(card()).getByRole("button", { name: "Table" }));
     const rows = within(card()).getAllByRole("row");
     expect(rows[0].textContent).toBe("Substep−uz−Fz");
-    expect(rows[4].textContent).toBe("41050");
+    expect(rows[4].textContent).toBe("31050");
     // kept in the browser
     unmount();
     render(<Card />);
@@ -193,7 +193,7 @@ describe("the axes of the curve card (#197)", () => {
     fireEvent.click(within(card()).getByRole("button", { name: "Table" }));
     const rows = within(card()).getAllByRole("row");
     expect(rows[0].textContent).toBe("Substepuz2 × −Fz");
-    expect(rows[4].textContent).toBe("4-10100");
+    expect(rows[4].textContent).toBe("3-10100");
     fireEvent.click(within(card()).getByRole("button", { name: "Table" }));
     const svg = within(card()).getByRole("img");
     svg.getBoundingClientRect = () =>
@@ -227,7 +227,8 @@ describe("the axes of the curve card (#197)", () => {
     fireEvent.pointerMove(svg, { clientX: 320, clientY: 100 });
     const tooltip = card().querySelector(".curve-tooltip")!;
     expect(tooltip.textContent).toContain("Fz = -50");
-    expect(tooltip.textContent).toContain("Substep 4 · step_1");
+    // counted from 0 (#656)
+    expect(tooltip.textContent).toContain("Substep 3 · step_1");
     expect(tooltip.textContent).not.toContain("uz");
   });
 });
@@ -247,7 +248,7 @@ describe("the curve of a control point (#472)", () => {
   };
   const shown: ResultView = {
     job: "job_1",
-    substep: 2,
+    substep: 1,
     quantity: "displacement",
     scale: 1,
     undeformed: true,
@@ -283,7 +284,7 @@ describe("the curve of a control point (#472)", () => {
     expect(within(card()).getByRole("heading").textContent).toContain("plate");
     fireEvent.click(within(card()).getByRole("button", { name: "CSV" }));
     expect(saved.mock.calls[1][0]).toBe("job_1_plate.csv");
-    expect(saved.mock.calls[1][1]).toContain("\n2,");
+    expect(saved.mock.calls[1][1]).toContain("\n1,");
   });
 
   it("has the full name of the curve in the title of the select and of the heading (#511)", () => {
@@ -445,7 +446,7 @@ describe("the copy of the curve to the clipboard (#500)", () => {
 function shown(): ResultView {
   return {
     job: "job_1",
-    substep: 4,
+    substep: 3,
     quantity: "displacement",
     scale: 1,
     undeformed: true,

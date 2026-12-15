@@ -153,7 +153,7 @@ function JobField({ run, view, set }: Shown) {
         value={view.job}
         onChange={(event) => {
           const job = event.currentTarget.value;
-          set({ job, substep: substepsOf(run, job) });
+          set({ job, substep: substepsOf(run, job) - 1 });
         }}
       >
         {jobs.map((job) => (
@@ -313,8 +313,8 @@ function SubstepField({
       )}
       <input
         type="range"
-        min={1}
-        max={total}
+        min={0}
+        max={total - 1}
         step={1}
         value={view.substep}
         disabled={total < 2 || !!live}
@@ -404,7 +404,7 @@ export function widestReadouts(
 ): { step: string; values: string } {
   const widest = { step: "", values: "" };
   const total = substepsOf(run, view.job);
-  for (let substep = 1; substep <= total; substep++) {
+  for (let substep = 0; substep < total; substep++) {
     const texts = readoutTexts(run, view, substep);
     if (texts.step.length > widest.step.length) widest.step = texts.step;
     if (texts.values.length > widest.values.length)

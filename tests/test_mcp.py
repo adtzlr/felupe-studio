@@ -87,7 +87,10 @@ def test_build_solve_and_save(tmp_path):
     force = np.array(curve["y"])[:, 0]
     np.testing.assert_allclose(force, expected["jobs"]["job_1"]["force"], rtol=1e-6)
     result = session.results("job_1", "stress_max")
-    assert result["substep"] == result["substeps"] == 6
+    # the last substep, counted from 0 (#656)
+    assert result["substep"] == 5 and result["substeps"] == 6
+    with pytest.raises(ToolError, match="substeps 0 to 5"):
+        session.results("job_1", "stress_max", 6)
     assert result["extremes"]["max"]["value"] == pytest.approx(result["range"][1])
     # the range of all sections, without those of every section (#377)
     assert "sections" not in result

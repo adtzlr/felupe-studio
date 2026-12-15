@@ -58,7 +58,7 @@ The tools are few and generic and follow the schema of the commands, like the co
 | `check()` | The checks that need the mesh data: cells in no or in two sections, hanging points of interfaces, sections of cells that their formulation does not take (#420). |
 | `script()` | The FElupe script, as the app exports it. |
 | `solve(job?)` | Solves the jobs with FElupe, or only `job` with the jobs that it starts from (#574), but not those whose end state is kept from a run before of the same model (`kept`: their names, #576); progress as notifications. Returns per job the substeps, the time, the curve (displacements and forces per substep) and the `points`: the same for every control point by its name (#472), or the message and the traceback of a failure. |
-| `results(job, quantity?, substep?, method?)` | A quantity at a substep (the last one): its range, the minimum and the maximum with their section, node or cell and position, the control points with their forces. |
+| `results(job, quantity?, substep?, method?)` | A quantity at a substep (counted from 0 over all steps of the job, #656; the last one by default): its range, the minimum and the maximum with their section, node or cell and position, the control points with their forces. |
 | `export(job, format, path, substep?, method?)` | The results as VTU, XDMF or CSV. |
 
 ## Expressions of parameters

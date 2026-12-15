@@ -70,7 +70,8 @@ describe("results view", () => {
   it("starts at the last substep and keeps the choices", () => {
     expect(viewOf(run, undefined)).toEqual({
       job: "job_1",
-      substep: 5,
+      // the last of 5 substeps, counted from 0 (#656)
+      substep: 4,
       quantity: "displacement",
       scale: 1,
       undeformed: true,
@@ -85,12 +86,12 @@ describe("results view", () => {
       curve: false,
       axis: 1,
     };
-    expect(viewOf(run, previous)).toEqual({ ...previous, substep: 2 });
+    expect(viewOf(run, previous)).toEqual({ ...previous, substep: 1 });
     expect(viewOf(run, { ...previous, job: "gone" }).job).toBe("job_1");
     // the choices of a first view, e.g. without the curve on a phone (#378)
     expect(viewOf(run, { curve: false })).toEqual({
       job: "job_1",
-      substep: 5,
+      substep: 4,
       quantity: "displacement",
       scale: 1,
       undeformed: true,
@@ -125,7 +126,7 @@ describe("results view", () => {
       viewOf(imported, { quantity: "stress_max", rangeSections: ["steel"] }),
     ).toMatchObject({
       job: "bushing-radial",
-      substep: 4,
+      substep: 3,
       quantity: "displacement",
     });
     expect(
@@ -134,20 +135,21 @@ describe("results view", () => {
   });
 
   it("finds the step of a substep", () => {
-    expect(stepOf(run, "job_1", 1)).toEqual({
+    // the steps count from 1, the substeps from 0 (#656)
+    expect(stepOf(run, "job_1", 0)).toEqual({
       name: "load",
       step: 1,
-      substep: 1,
+      substep: 0,
       substeps: 3,
     });
-    expect(stepOf(run, "job_1", 3)).toMatchObject({ name: "load", substep: 3 });
-    expect(stepOf(run, "job_1", 4)).toEqual({
+    expect(stepOf(run, "job_1", 2)).toMatchObject({ name: "load", substep: 2 });
+    expect(stepOf(run, "job_1", 3)).toEqual({
       name: "unload",
       step: 2,
-      substep: 1,
+      substep: 0,
       substeps: 2,
     });
-    expect(stepOf(run, "job_2", 2)).toMatchObject({ name: "", substep: 2 });
+    expect(stepOf(run, "job_2", 1)).toMatchObject({ name: "", substep: 1 });
   });
 
   it("finds a repeated step by its position (#331)", () => {
@@ -162,23 +164,23 @@ describe("results view", () => {
       ] as unknown as Command[],
       progress: { ...startProgress(), plan: { job_1: [2, 2, 2] } },
     };
-    expect(stepOf(cycle, "job_1", 2)).toMatchObject({ name: "load", step: 1 });
-    expect(stepOf(cycle, "job_1", 3)).toMatchObject({
+    expect(stepOf(cycle, "job_1", 1)).toMatchObject({ name: "load", step: 1 });
+    expect(stepOf(cycle, "job_1", 2)).toMatchObject({
       name: "unload",
       step: 2,
     });
-    expect(stepOf(cycle, "job_1", 6)).toEqual({
+    expect(stepOf(cycle, "job_1", 5)).toEqual({
       name: "load",
       step: 3,
-      substep: 2,
+      substep: 1,
       substeps: 2,
     });
   });
 
   it("takes the curve along the axis of the largest last displacement", () => {
     const result = run.results.job_1;
-    expect(curvePoint(result, 3)).toEqual({ axis: "x", u: 0.2, f: 2 });
-    expect(curvePoint(result, 3, 1)).toEqual({ axis: "y", u: 0.02, f: 0 });
+    expect(curvePoint(result, 2)).toEqual({ axis: "x", u: 0.2, f: 2 });
+    expect(curvePoint(result, 2, 1)).toEqual({ axis: "y", u: 0.02, f: 0 });
     // non-finite values are null
     expect(curvePoint(result)).toBeUndefined();
     expect(curvePoint(run.results.job_2)).toBeUndefined();
@@ -194,36 +196,37 @@ describe("results view", () => {
 
 describe("the substeps ahead (#141)", () => {
   it("loop after the last substep", () => {
-    expect(nextSubstep(2, 5)).toBe(3);
-    expect(nextSubstep(5, 5)).toBe(1);
-    expect(substepsAhead(3, 5, 4)).toEqual([4, 5, 1, 2]);
+    // counted from 0 (#656)
+    expect(nextSubstep(1, 5)).toBe(2);
+    expect(nextSubstep(4, 5)).toBe(0);
+    expect(substepsAhead(2, 5, 4)).toEqual([3, 4, 0, 1]);
     // never the substep itself
-    expect(substepsAhead(2, 3, 4)).toEqual([3, 1]);
-    expect(substepsAhead(1, 1, 4)).toEqual([]);
+    expect(substepsAhead(1, 3, 4)).toEqual([2, 0]);
+    expect(substepsAhead(0, 1, 4)).toEqual([]);
   });
 
   it("go back and forth", () => {
     // forward, turn at the last substep, backward, turn at the first one
     const played: number[] = [];
-    let state: [number, Direction] = [1, 1];
+    let state: [number, Direction] = [0, 1];
     for (let i = 0; i < 9; i++) {
       state = advance(state[0], 4, "bounce", state[1]);
       played.push(state[0]);
     }
-    expect(played).toEqual([2, 3, 4, 3, 2, 1, 2, 3, 4]);
+    expect(played).toEqual([1, 2, 3, 2, 1, 0, 1, 2, 3]);
     // from the last substep backward, also from a substep beyond the ends
-    expect(advance(5, 5, "bounce", 1)).toEqual([4, -1]);
-    expect(advance(7, 5, "bounce", 1)).toEqual([6, -1]);
-    expect(advance(1, 5, "bounce", -1)).toEqual([2, 1]);
-    expect(advance(3, 5, "bounce", -1)).toEqual([2, -1]);
+    expect(advance(4, 5, "bounce", 1)).toEqual([3, -1]);
+    expect(advance(6, 5, "bounce", 1)).toEqual([5, -1]);
+    expect(advance(0, 5, "bounce", -1)).toEqual([1, 1]);
+    expect(advance(2, 5, "bounce", -1)).toEqual([1, -1]);
     // a single substep stays
-    expect(advance(1, 1, "bounce", 1)).toEqual([1, 1]);
+    expect(advance(0, 1, "bounce", 1)).toEqual([0, 1]);
     // looping is always forward
-    expect(advance(5, 5, "loop", -1)).toEqual([1, 1]);
+    expect(advance(4, 5, "loop", -1)).toEqual([0, 1]);
     // the substeps ahead in the order of playing, each once
-    expect(substepsAhead(3, 5, 4, "bounce", 1)).toEqual([4, 5]);
-    expect(substepsAhead(4, 5, 4, "bounce", -1)).toEqual([3, 2, 1]);
-    expect(substepsAhead(2, 2, 4, "bounce", 1)).toEqual([1]);
+    expect(substepsAhead(2, 5, 4, "bounce", 1)).toEqual([3, 4]);
+    expect(substepsAhead(3, 5, 4, "bounce", -1)).toEqual([2, 1, 0]);
+    expect(substepsAhead(1, 2, 4, "bounce", 1)).toEqual([0]);
   });
 });
 

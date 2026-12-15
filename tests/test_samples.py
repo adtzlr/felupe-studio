@@ -149,12 +149,13 @@ def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):
         _, surfaces = results.scene("job", substep, "mullins_energy")
         return np.concatenate([np.frombuffer(s["values"], "<f4") for s in surfaces])
 
-    # the scenes count the substeps from 1; the same everywhere in a homogeneous test
+    # the scenes count the substeps from 0 (#656), like the curve; the same everywhere
+    # in a homogeneous test
     peak = 0.5 / 2 * (1.5**2 + 2 / 1.5 - 3)
-    for substep in (11, 22, 33):
+    for substep in (10, 21, 32):
         np.testing.assert_allclose(energy(substep), peak, rtol=1e-3)
     assert round(peak, 3) == 0.146
-    np.testing.assert_allclose(energy(44), 0.5, rtol=1e-3)
+    np.testing.assert_allclose(energy(43), 0.5, rtol=1e-3)
 
 
 def test_glued_plate_moves_and_tilts(monkeypatch):
@@ -164,7 +165,7 @@ def test_glued_plate_moves_and_tilts(monkeypatch):
     folder = folder_of("glued-plate")
     monkeypatch.chdir(folder)
     run(loads((folder / "model.felupe.json").read_text()))
-    meta, _ = results.scene("job", results.substeps("job"), "displacement")
+    meta, _ = results.scene("job", results.substeps("job") - 1, "displacement")
     points = {p["name"]: p for p in json.loads(meta)["points"]}
     np.testing.assert_allclose(points["plate"]["displacement"], [8, 0, 0], atol=1e-8)
     np.testing.assert_allclose(points["tilt"]["displacement"], [0, 0.1, 0], atol=1e-8)
@@ -315,7 +316,7 @@ def test_plate_with_hole_concentrates_the_stress(monkeypatch):
     document["commands"] = commands
     monkeypatch.chdir(folder)
     force = np.array(run(document)["job"]["y"])[-1, 0]
-    meta, _ = results.scene("job", 2, "stress_max")
+    meta, _ = results.scene("job", 1, "stress_max")
     # the center of the cell at the top of the hole
     top = json.loads(meta)["extremes"]["max"]
     assert top["position"][0] == pytest.approx(0, abs=1)
@@ -336,10 +337,12 @@ def test_plastic_plate_unloads_elastically(monkeypatch):
     monkeypatch.chdir(folder)
     result = run(document)["job"]
     u, force = np.array(result["x"])[:, 0], np.array(result["y"])[:, 0]
-    meta, _ = results.scene("job", results.substeps("job"), "plastic_strain")
+    meta, _ = results.scene("job", results.substeps("job") - 1, "plastic_strain")
     extremes = json.loads(meta)["extremes"]
     # projected to the points, it is clipped at zero (#274)
-    meta, _ = results.scene("job", results.substeps("job"), "plastic_strain", "project")
+    meta, _ = results.scene(
+        "job", results.substeps("job") - 1, "plastic_strain", "project"
+    )
     projected = json.loads(meta)["extremes"]
 
     for c in document["commands"]:
@@ -472,11 +475,11 @@ def test_bushing_softens_after_its_first_loading(monkeypatch):
         values = {s["name"]: np.frombuffer(s["values"], "<f4") for s in surfaces}
         return values[section]
 
-    peak = energy(7, "soft_body").max()
+    peak = energy(6, "soft_body").max()
     assert peak > 0
-    assert energy(14, "soft_body").max() == pytest.approx(peak, rel=1e-6)
-    assert energy(25, "soft_body").max() > 1.5 * peak
-    assert np.all(energy(25, "inner_steel") == 0)
+    assert energy(13, "soft_body").max() == pytest.approx(peak, rel=1e-6)
+    assert energy(24, "soft_body").max() > 1.5 * peak
+    assert np.all(energy(24, "inner_steel") == 0)
 
     elastic = run(bushing(cycle=False, mullins=False))["twist"]
     twisted = np.array(result["twist"]["y"])[-1, 0]

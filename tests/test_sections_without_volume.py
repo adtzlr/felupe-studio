@@ -376,7 +376,7 @@ def test_the_results_of_a_section_without_volume(folder):
     and the extremes skip them, and the exports (VTU and XDMF, of the cells and at
     the points) write them, so that the import of results (#414) reads them."""
     runner.run(model())
-    last = results.substeps("job")
+    last = results.substeps("job") - 1
     for quantity in ("strain_max", "stress_min", "stress_mises"):
         for method in ("cells", "mean", "project"):
             meta = json.loads(results.scene("job", last, quantity, method)[0])
@@ -384,7 +384,7 @@ def test_the_results_of_a_section_without_volume(folder):
             assert meta["range"] == meta["sections"]["soft"]["range"]
             assert meta["extremes"]["max"]["section"] == "soft"
             ranges = json.loads(results.ranges("job", quantity, method))
-            assert ranges["sections"]["metal"] == [None] * last
+            assert ranges["sections"]["metal"] == [None] * (last + 1)
     for method in ("cells", "mean"):
         assert results.export("job", "vtu", method=method)
     data = results.export("job", "xdmf")

@@ -1347,7 +1347,8 @@ describe("solve", () => {
     });
     jobs.emit({ event: "iteration", iteration: 3, fnorm: 1.5e-7, xnorm: 1 });
     expect(panel.textContent).toContain("Solving job_1");
-    expect(panel.textContent).toContain("Step 1 of 1 · substep 3 of 4");
+    // the steps count from 1, the substeps from 0 (#656)
+    expect(panel.textContent).toContain("Step 1 of 1 · substep 2 of 4");
     expect(panel.textContent).toContain(
       "Newton iteration 3 of 8 · residuals 1.50e-7",
     );
@@ -1659,12 +1660,13 @@ describe("solve", () => {
       document.querySelector<HTMLElement>('main[aria-label="Viewport"]')!
         .hidden,
     ).toBe(true);
-    await waitFor(() => expect(scenes).toEqual([["job_1", 6, "displacement"]]));
+    await waitFor(() => expect(scenes).toEqual([["job_1", 5, "displacement"]]));
     expect(results.textContent).toContain("Loading results");
 
     const panel = screen.getByRole("tabpanel");
-    expect(panel.textContent).toContain("Substep 6 of 6");
-    expect(panel.textContent).toContain("step_1: 6 of 6");
+    // the last substep, counted from 0 (#656)
+    expect(panel.textContent).toContain("Substep 5 of 6");
+    expect(panel.textContent).toContain("step_1: 5 of 6");
     expect(panel.textContent).toContain("ux = 0.5, Fx = 5");
     // one style of the controls (#529): toggle buttons instead of checkboxes, and
     // the step and the values of the curve as readouts with a small label
@@ -1680,7 +1682,7 @@ describe("solve", () => {
       r.querySelector("output")!.textContent,
     ]);
     expect(readouts).toEqual([
-      ["Step", "step_1: 6 of 6"],
+      ["Step", "step_1: 5 of 6"],
       ["Curve values", "ux = 0.5, Fx = 5"],
     ]);
     // the readouts take the width of their longest texts over all substeps (#577)
@@ -1688,24 +1690,24 @@ describe("solve", () => {
       [...panel.querySelectorAll(".readout output")].map((o) =>
         o.getAttribute("data-widest"),
       );
-    expect(widest()).toEqual(["step_1: 1 of 6", "ux = 0.1, Fx = 1"]);
+    expect(widest()).toEqual(["step_1: 0 of 6", "ux = 0.1, Fx = 1"]);
 
     // the latest substep wins while a scene is loading
     const slider = within(panel).getByRole("slider") as HTMLInputElement;
+    fireEvent.input(slider, { target: { value: "1" } });
     fireEvent.input(slider, { target: { value: "2" } });
-    fireEvent.input(slider, { target: { value: "3" } });
     expect(panel.textContent).toContain("ux = 0.2, Fx = 2");
-    expect(widest()).toEqual(["step_1: 1 of 6", "ux = 0.1, Fx = 1"]);
+    expect(widest()).toEqual(["step_1: 0 of 6", "ux = 0.1, Fx = 1"]);
     await act(async () => resolveScene(scene("Displacement")));
     await waitFor(() => expect(scenes).toHaveLength(2));
-    expect(scenes[1]).toEqual(["job_1", 3, "displacement"]);
+    expect(scenes[1]).toEqual(["job_1", 2, "displacement"]);
     await act(async () => resolveScene(scene("Displacement")));
 
     fireEvent.change(within(panel).getByLabelText("Contour"), {
       target: { value: "stress_mises" },
     });
     await waitFor(() =>
-      expect(scenes.at(-1)).toEqual(["job_1", 3, "stress_mises"]),
+      expect(scenes.at(-1)).toEqual(["job_1", 2, "stress_mises"]),
     );
     await act(async () => resolveScene(scene("Von Mises")));
     expect(scenes).toHaveLength(3);
@@ -1745,9 +1747,9 @@ describe("solve", () => {
     const rows = within(card).getAllByRole("row");
     expect(rows).toHaveLength(7);
     expect(rows[3].getAttribute("aria-current")).toBe("true");
-    expect(rows[3].textContent).toBe("30.22");
+    expect(rows[3].textContent).toBe("20.22");
     fireEvent.click(rows[5]);
-    expect(panel.textContent).toContain("Substep 5 of 6");
+    expect(panel.textContent).toContain("Substep 4 of 6");
     expect(panel.textContent).toContain("ux = 0.4, Fx = 4");
     await act(async () => resolveScene(scene("Von Mises")));
 
@@ -1756,7 +1758,7 @@ describe("solve", () => {
       expect(download).toHaveBeenCalledWith(
         "job_1.csv",
         expect.stringContaining(
-          "substep,step,u_x,u_y,u_z,F_x,F_y,F_z\n1,step_1,0,0,0,0,0,0\n",
+          "substep,step,u_x,u_y,u_z,F_x,F_y,F_z\n0,step_1,0,0,0,0,0,0\n",
         ),
       ),
     );
@@ -1808,13 +1810,13 @@ describe("solve", () => {
       );
     };
     expect(exportItem(/Results of the substep/).textContent).toContain(
-      "Substep 5 of job_1",
+      "Substep 4 of job_1",
     );
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(exportItem(/Results of the substep/));
     await waitFor(() =>
       expect(download).toHaveBeenCalledWith(
-        "untitled-job_1-5.vtu",
+        "untitled-job_1-4.vtu",
         expect.any(Blob),
       ),
     );
@@ -1827,24 +1829,24 @@ describe("solve", () => {
     );
     // (the strains and the stresses at the cells, as in the view, #231)
     expect(exportResults.mock.calls).toEqual([
-      ["job_1", "vtu", 5, "cells"],
+      ["job_1", "vtu", 4, "cells"],
       ["job_1", "xdmf", undefined, "cells"],
     ]);
 
     // the substeps with the keyboard (#129), not while the focus is in the tree
     const key = (k: string) => fireEvent.keyDown(document.body, { key: k });
     key("ArrowRight");
-    expect(panel.textContent).toContain("Substep 6 of 6");
-    key("ArrowRight");
-    expect(panel.textContent).toContain("Substep 6 of 6");
-    key("Home");
-    expect(panel.textContent).toContain("Substep 1 of 6");
-    key("ArrowLeft");
-    expect(panel.textContent).toContain("Substep 1 of 6");
-    key("End");
-    expect(panel.textContent).toContain("Substep 6 of 6");
-    key("ArrowLeft");
     expect(panel.textContent).toContain("Substep 5 of 6");
+    key("ArrowRight");
+    expect(panel.textContent).toContain("Substep 5 of 6");
+    key("Home");
+    expect(panel.textContent).toContain("Substep 0 of 6");
+    key("ArrowLeft");
+    expect(panel.textContent).toContain("Substep 0 of 6");
+    key("End");
+    expect(panel.textContent).toContain("Substep 5 of 6");
+    key("ArrowLeft");
+    expect(panel.textContent).toContain("Substep 4 of 6");
   });
 
   it("leaves the results for the properties of a clicked object (#196)", async () => {
@@ -1892,13 +1894,13 @@ describe("solve", () => {
       !document.querySelector<HTMLElement>('main[aria-label="Results"]')!
         .hidden;
     expect(inResults()).toBe(true);
-    expect(panel().textContent).toContain("Substep 6 of 6");
+    expect(panel().textContent).toContain("Substep 5 of 6");
     const tree = screen.getByRole("tree", { name: "Model" });
 
     // a job with results: its results
     fireEvent.click(within(tree).getByRole("treeitem", { name: "job_2" }));
     expect(inResults()).toBe(true);
-    expect(panel().textContent).toContain("Substep 3 of 3");
+    expect(panel().textContent).toContain("Substep 2 of 3");
     expect(screen.queryByRole("region", { name: "Properties" })).toBeNull();
     // the eye keeps the results
     fireEvent.click(
@@ -1918,7 +1920,7 @@ describe("solve", () => {
     // the results keep their view
     fireEvent.click(screen.getByRole("button", { name: "Results" }));
     expect(inResults()).toBe(true);
-    expect(panel().textContent).toContain("Substep 3 of 3");
+    expect(panel().textContent).toContain("Substep 2 of 3");
   });
 
   it("shows the results with the units of the model (#132)", async () => {
@@ -2062,7 +2064,7 @@ describe("solve", () => {
       "bushing-radial.xdmf",
       expect.any(ArrayBuffer),
     );
-    expect(panel.textContent).toContain("Substep 4 of 4");
+    expect(panel.textContent).toContain("Substep 3 of 4");
     expect(panel.textContent).not.toContain("changed after solving");
     // with results, the import is in the File menu only: the ribbon keeps its rows
     expect(within(panel).queryByRole("button", { name: /Import/ })).toBeNull();
@@ -2074,7 +2076,7 @@ describe("solve", () => {
     await waitFor(() =>
       expect(resultScene).toHaveBeenCalledWith(
         "bushing-radial",
-        4,
+        3,
         "displacement",
         "cells",
       ),
@@ -2109,7 +2111,7 @@ describe("solve", () => {
     await act(async () =>
       jobs.settle().resolve({ job_1: { substeps: 2, time: 0.1 } }),
     );
-    await waitFor(() => expect(panel.textContent).toContain("Substep 2 of 2"));
+    await waitFor(() => expect(panel.textContent).toContain("Substep 1 of 2"));
     expect(panel.textContent).not.toContain("bushing-radial.xdmf");
   });
 
@@ -2200,15 +2202,16 @@ describe("solve", () => {
             }
           : {}),
       });
-    live(1, false);
+    // the converged substeps count from 0 (#656)
+    live(0, false);
     const results = () => screen.getByRole("main", { name: "Results" });
     expect(results().textContent).toContain(
       "Solving… The view shows the converged substeps.",
     );
-    live(2);
-    live(3, false);
+    live(1);
+    live(2, false);
     expect(within(results()).getByRole("status").textContent).toBe(
-      "Live · substep 2 of 4",
+      "Live · substep 1 of 4",
     );
     // no scene is requested from the busy worker
     expect(resultScene).not.toHaveBeenCalled();
@@ -2220,7 +2223,7 @@ describe("solve", () => {
     expect(within(card).getAllByRole("row")).toHaveLength(4);
     // the controls: the status, no substeps to choose, a quantity for the next run
     const panel = screen.getByRole("tabpanel");
-    expect(panel.textContent).toContain("Live · substep 2 of 4");
+    expect(panel.textContent).toContain("Live · substep 1 of 4");
     const slider = within(panel).getByRole("slider") as HTMLInputElement;
     expect(slider.disabled).toBe(true);
     fireEvent.change(within(panel).getByLabelText("Contour"), {
@@ -2243,7 +2246,7 @@ describe("solve", () => {
     await waitFor(() =>
       expect(resultScene).toHaveBeenCalledWith(
         "job_1",
-        4,
+        3,
         "stress_mises",
         "cells",
       ),
@@ -2515,12 +2518,12 @@ describe("solve", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     const last = () => resultScene.mock.calls.at(-1)?.slice(1);
-    await waitFor(() => expect(last()).toEqual([1, "displacement", "cells"]));
+    await waitFor(() => expect(last()).toEqual([0, "displacement", "cells"]));
     const panel = screen.getByRole("tabpanel");
     fireEvent.change(within(panel).getByLabelText("Contour"), {
       target: { value: "stress_mises" },
     });
-    await waitFor(() => expect(last()).toEqual([1, "stress_mises", "cells"]));
+    await waitFor(() => expect(last()).toEqual([0, "stress_mises", "cells"]));
 
     fireEvent.click(screen.getByRole("button", { name: "Contour settings" }));
     const popover = screen.getByRole("dialog", { name: "Contour settings" });
@@ -2535,12 +2538,12 @@ describe("solve", () => {
     // (a choice of another model: projected instead)
     fireEvent.change(values, { target: { value: "topoints" } });
     await waitFor(() =>
-      expect(last()).toEqual([1, "stress_mises", "topoints"]),
+      expect(last()).toEqual([0, "stress_mises", "topoints"]),
     );
     expect(values.value).toBe("project");
     expect(popover.textContent).toContain("projected instead of shifted");
     fireEvent.change(values, { target: { value: "project" } });
-    await waitFor(() => expect(last()).toEqual([1, "stress_mises", "project"]));
+    await waitFor(() => expect(last()).toEqual([0, "stress_mises", "project"]));
     expect(popover.textContent).toContain("L2 projection");
     // the range over all substeps and the exports take the method
     fireEvent.click(within(popover).getByLabelText("All substeps"));
@@ -2560,7 +2563,7 @@ describe("solve", () => {
       ),
     );
     await waitFor(() =>
-      expect(exportResults).toHaveBeenCalledWith("job_1", "vtu", 1, "project"),
+      expect(exportResults).toHaveBeenCalledWith("job_1", "vtu", 0, "project"),
     );
     // kept in the browser, and for the live scenes of the next run
     expect(
@@ -2642,7 +2645,7 @@ describe("solve", () => {
     const resultScene = vi.fn(
       async (_: string, substep: number, quantity: string) => {
         calls.push([substep, quantity]);
-        if (substep === 2 && quantity === "stress_mises") {
+        if (substep === 1 && quantity === "stress_mises") {
           throw new Error("No scene");
         }
         return {
@@ -2678,7 +2681,8 @@ describe("solve", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     const panel = screen.getByRole("tabpanel");
-    await waitFor(() => expect(calls).toEqual([[6, "displacement"]]));
+    // the substeps count from 0 (#656)
+    await waitFor(() => expect(calls).toEqual([[5, "displacement"]]));
     // nothing is loaded ahead while not playing
     await act(async () => {});
     expect(calls).toHaveLength(1);
@@ -2689,15 +2693,15 @@ describe("solve", () => {
       target: { value: "20" },
     });
     fireEvent.click(within(panel).getByRole("button", { name: "Play" }));
-    await waitFor(() => expect(panel.textContent).toContain("Substep 3 of 6"));
-    expect(calls.slice(0, 5).map(([s]) => s)).toEqual([6, 1, 2, 3, 4]);
+    await waitFor(() => expect(panel.textContent).toContain("Substep 2 of 6"));
+    expect(calls.slice(0, 5).map(([s]) => s)).toEqual([5, 0, 1, 2, 3]);
     // the curve follows the substep
     fireEvent.click(within(panel).getByRole("button", { name: "Pause" }));
     const substep = Number(/Substep (\d)/.exec(panel.textContent!)![1]);
     await new Promise((r) => setTimeout(r, 150));
     expect(panel.textContent).toContain(`Substep ${substep} of 6`);
     expect(panel.textContent).toContain(
-      `ux = ${[0, 0.1, 0.2, 0.3, 0.4, 0.5][substep - 1]}`,
+      `ux = ${[0, 0.1, 0.2, 0.3, 0.4, 0.5][substep]}`,
     );
 
     // kept scenes are not loaded again
@@ -2713,20 +2717,20 @@ describe("solve", () => {
     fireEvent.change(within(panel).getByLabelText("Contour"), {
       target: { value: "stress_mises" },
     });
-    await waitFor(() => expect(calls.at(-1)).toEqual([1, "stress_mises"]));
+    await waitFor(() => expect(calls.at(-1)).toEqual([0, "stress_mises"]));
     key(" ");
     await waitFor(() =>
       expect(
         within(panel).queryByRole("button", { name: "Play" }),
       ).not.toBeNull(),
     );
-    expect(panel.textContent).toContain("Substep 2 of 6");
+    expect(panel.textContent).toContain("Substep 1 of 6");
     expect(screen.getByRole("main", { name: "Results" }).textContent).toContain(
       "No scene",
     );
     // playing again goes on with the next substep
     key(" ");
-    await waitFor(() => expect(panel.textContent).toContain("Substep 3 of 6"));
+    await waitFor(() => expect(panel.textContent).toContain("Substep 2 of 6"));
     expect(within(panel).getByRole("button", { name: "Pause" })).toBeTruthy();
     key(" ");
     expect(within(panel).getByRole("button", { name: "Play" })).toBeTruthy();
@@ -2779,7 +2783,7 @@ describe("solve", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     const panel = screen.getByRole("tabpanel");
-    await waitFor(() => expect(calls).toEqual([6]));
+    await waitFor(() => expect(calls).toEqual([5]));
 
     // from the last substep backward: the scenes ahead are the ones before it
     const bounce = within(panel).getByRole("button", {
@@ -2792,13 +2796,13 @@ describe("solve", () => {
       target: { value: "20" },
     });
     fireEvent.click(within(panel).getByRole("button", { name: "Play" }));
-    await waitFor(() => expect(panel.textContent).toContain("Substep 4 of 6"));
-    expect(calls.slice(0, 5)).toEqual([6, 5, 4, 3, 2]);
-    // at the first substep it turns forward again
-    await waitFor(() => expect(panel.textContent).toContain("Substep 1 of 6"));
     await waitFor(() => expect(panel.textContent).toContain("Substep 3 of 6"));
+    expect(calls.slice(0, 5)).toEqual([5, 4, 3, 2, 1]);
+    // at the first substep it turns forward again
+    await waitFor(() => expect(panel.textContent).toContain("Substep 0 of 6"));
+    await waitFor(() => expect(panel.textContent).toContain("Substep 2 of 6"));
     fireEvent.click(within(panel).getByRole("button", { name: "Pause" }));
-    expect(calls).toEqual([6, 5, 4, 3, 2, 1]);
+    expect(calls).toEqual([5, 4, 3, 2, 1, 0]);
   });
 
   it("exports the script and a picture of the view", async () => {
@@ -2936,13 +2940,14 @@ describe("solve", () => {
         within(row).getByRole("combobox", { name: "Contour" }),
       ).toBeTruthy();
       expect(within(row).getByRole("button", { name: "Play" })).toBeTruthy();
+      // the last of 6 substeps, counted from 0 (#656)
       const slider = within(row).getByRole("slider", {
-        name: "Substep 6 of 6",
+        name: "Substep 5 of 6",
       });
-      expect(row.textContent).toContain("6/6");
-      fireEvent.input(slider, { target: { value: "3" } });
+      expect(row.textContent).toContain("5/6");
+      fireEvent.input(slider, { target: { value: "2" } });
       expect(
-        within(row).getByRole("slider", { name: "Substep 3 of 6" }),
+        within(row).getByRole("slider", { name: "Substep 2 of 6" }),
       ).toBeTruthy();
 
       // the other controls behind a button

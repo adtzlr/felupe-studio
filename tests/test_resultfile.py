@@ -27,7 +27,7 @@ def scenes(job, quantities, method="cells", cut=None):
     surfaces."""
     shown = []
     for quantity in quantities:
-        for substep in range(1, results._source().substeps(job) + 1):
+        for substep in range(results._source().substeps(job)):
             meta, surfaces = results.scene(job, substep, quantity, method, cut)
             meta = json.loads(meta)
             meta.pop("shift")
@@ -138,11 +138,11 @@ def test_every_method_at_the_points_takes_those_of_the_file(monkeypatch):
     job = imported("job_1", results.export("job_1", "xdmf", method="mean"))["job"]
     # nothing is projected instead
     for method in ("project", "topoints"):
-        meta, _ = results.scene(job, 3, "stress_mises", method)
+        meta, _ = results.scene(job, 2, "stress_mises", method)
         assert json.loads(meta)["at"] == "point"
         assert json.loads(meta)["shift"] is True
     with pytest.raises(ValueError, match="Unknown method"):
-        results.scene(job, 3, "stress_mises", "nodes")
+        results.scene(job, 2, "stress_mises", "nodes")
 
     # a file without them: the values stay at the cells
     solve("bar_single_body", monkeypatch)
@@ -166,7 +166,7 @@ def test_the_export_has_the_sections_and_the_units(monkeypatch, tmp_path):
     with meshio.xdmf.TimeSeriesReader(path) as reader:
         points, cells = reader.read_points_cells()
         assert reader.num_steps == results.substeps("job_1")
-        assert reader.read_data(0)[0] == 1
+        assert reader.read_data(0)[0] == 0
 
 
 def test_a_file_without_the_information(monkeypatch):
@@ -180,7 +180,7 @@ def test_a_file_without_the_information(monkeypatch):
     description = imported("job_1", data)
     assert description["sections"] == ["Section 0", "Section 1"]
     assert description["units"] is None
-    meta, _ = results.scene(description["job"], 1, "displacement")
+    meta, _ = results.scene(description["job"], 0, "displacement")
     assert list(json.loads(meta)["sections"]) == ["Section 0", "Section 1"]
 
 
@@ -217,17 +217,17 @@ def test_the_results_of_a_file_replace_those_of_the_run(monkeypatch):
     # no results of the run any more, and none of other jobs
     assert results.substeps("job_1") == 0
     with pytest.raises(KeyError):
-        results.scene("job_1", 1, "displacement")
+        results.scene("job_1", 0, "displacement")
     with pytest.raises(KeyError):
         results.export("job_1", "vtu")
     assert json.loads(results.ranges("job_1", "displacement"))["range"] == []
     with pytest.raises(IndexError, match="has 6 substeps"):
-        results.scene(job, 7, "displacement")
-    meta, _ = results.scene(job, 6, "displacement")
+        results.scene(job, 6, "displacement")
+    meta, _ = results.scene(job, 5, "displacement")
     assert json.loads(meta)["points"] == []
     # a quantity that the file does not have
     with pytest.raises(KeyError, match="no Equivalent Plastic Strain"):
-        results.scene(job, 6, "plastic_strain")
+        results.scene(job, 5, "plastic_strain")
 
     # a new run replaces them
     solve("bar_two_materials", monkeypatch)

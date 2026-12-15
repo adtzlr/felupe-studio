@@ -25,18 +25,18 @@ export const REPORT_QUANTITIES: readonly Quantity[] = [
 export const REPORT_METHOD: ValuesMethod = "mean";
 
 /**
- * The substeps at the ends of the steps of a job (counted from 1 over all its
- * steps), from the substeps of every step; the last substep without them, e.g. of
- * a job that did not run again (#576) or of results of a file (#414).
+ * The substeps at the ends of the steps of a job (counted from 0 over all its
+ * steps, #656), from the substeps of every step; the last substep without them,
+ * e.g. of a job that did not run again (#576) or of results of a file (#414).
  */
 export function stepEnds(
   plan: readonly number[] | undefined,
   substeps: number,
 ): number[] {
   if (!plan?.length || plan.reduce((a, b) => a + b, 0) !== substeps)
-    return substeps > 0 ? [substeps] : [];
+    return substeps > 0 ? [substeps - 1] : [];
   let sum = 0;
-  return plan.map((count) => (sum += count));
+  return plan.map((count) => (sum += count) - 1);
 }
 
 /** The directions of the camera of the pictures: only XY of a planar model. */
