@@ -74,23 +74,31 @@ describe("face sets and the mesh files (#142)", () => {
     ).toBeUndefined();
   });
 
-  it("are a problem on tetrahedrons", async () => {
+  it("are a problem of the cells of the MINI element (#664)", async () => {
     const model = [...commands, faces];
-    expect(faceSetNotes(model, await files("hexahedron20")).size).toBe(0);
+    for (const type of ["hexahedron20", "tetra10", "quad8", "triangle6"])
+      expect(faceSetNotes(model, await files(type)).size).toBe(0);
+    // the section soft of u-p-J has mixed fields on linear tetrahedrons
     expect(
       Object.fromEntries(faceSetNotes(model, await files("tetra"))),
     ).toEqual({
       end: [
-        "The faces of tetra cells of 'section_soft' have no boundary region in FElupe 12; a face set needs a section of hexahedrons.",
+        "The faces of the tetra cells of 'section_soft' on mixed fields have a bubble point (MINI) and no boundary region in FElupe yet. Convert them into quadratic cells, or use a formulation without mixed fields.",
       ],
     });
+    expect(faceSetNotes(model, await files("triangle")).get("end")).toEqual([
+      "The edges of the triangle cells of 'section_soft' on mixed fields have a bubble point (MINI) and no boundary region in FElupe yet. Convert them into quadratic cells, or use a formulation without mixed fields.",
+    ]);
+    // but not of a formulation of the displacements only
+    const plain = model.map((c) =>
+      c.name === "section_soft" ? { ...c, formulation: "u" } : c,
+    ) as Command[];
+    expect(faceSetNotes(plain, await files("tetra")).size).toBe(0);
+    expect(faceSetNotes(plain, await files("wedge")).get("end")).toEqual([
+      "The faces of the wedge cells of 'section_soft' have no boundary region in FElupe. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.",
+    ]);
     // without the mesh file, nothing is known
     expect(faceSetNotes(model, new MeshFiles()).size).toBe(0);
-    // the edges of the 2D cells of 2D models (#175)
-    expect(faceSetNotes(model, await files("quad8")).size).toBe(0);
-    expect(faceSetNotes(model, await files("triangle")).get("end")).toEqual([
-      "The edges of triangle cells of 'section_soft' have no boundary region in FElupe 12; a face set of a 2D model needs a section of quads.",
-    ]);
   });
 });
 
@@ -132,19 +140,34 @@ describe("the cells of a contact between bodies (#462)", () => {
     },
   ] as Command[];
 
-  it("are hexahedrons or quads, linear or quadratic", async () => {
-    for (const type of ["hexahedron", "hexahedron27", "quad", "quad8"])
+  it("are hexahedrons, tetrahedrons, quads or triangles", async () => {
+    for (const type of ["hexahedron", "hexahedron27", "tetra10", "quad8"])
       expect(contactNotes(model, await files(type)).size).toBe(0);
     expect(
-      Object.fromEntries(contactNotes(model, await files("tetra"))),
+      Object.fromEntries(contactNotes(model, await files("wedge"))),
     ).toEqual({
       touch: [
-        "Contact 'touch' between bodies: the tetra cells of 'section_soft' have no faces for a contact in felupe-contact. Use hexahedrons or quads, linear or quadratic.",
-        "Contact 'touch' between bodies: the tetra cells of 'section_hard' have no faces for a contact in felupe-contact. Use hexahedrons or quads, linear or quadratic.",
+        "Contact 'touch' between bodies: the wedge cells of 'section_soft' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.",
+        "Contact 'touch' between bodies: the wedge cells of 'section_hard' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.",
       ],
     });
     // without the mesh file, nothing is known
     expect(contactNotes(model, new MeshFiles()).size).toBe(0);
+  });
+
+  it("are not those of the MINI element (#664)", async () => {
+    // the section soft of u-p-J has mixed fields on linear tetrahedrons
+    expect(
+      Object.fromEntries(contactNotes(model, await files("triangle"))),
+    ).toEqual({
+      touch: [
+        "Contact 'touch' between bodies: the triangle cells of 'section_soft' on mixed fields have a bubble point (MINI), whose faces felupe-contact does not take yet. Convert them into quadratic cells, or use a formulation without mixed fields.",
+      ],
+    });
+    const plain = model.map((c) =>
+      c.name === "section_soft" ? { ...c, formulation: "u" } : c,
+    ) as Command[];
+    expect(contactNotes(plain, await files("tetra")).size).toBe(0);
   });
 });
 

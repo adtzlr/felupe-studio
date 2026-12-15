@@ -158,13 +158,17 @@ def pressure_document(analysis, select):
 
 
 @pytest.mark.parametrize("analysis", ["plane-strain", "axisymmetric"])
-@pytest.mark.parametrize("cells", ["quad", "quad8", "quad9"])
+@pytest.mark.parametrize("cells", ["quad", "quad8", "quad9", "triangle", "triangle6"])
 @pytest.mark.parametrize("picked", [False, True])
 def test_pressures_on_edges(tmp_path, monkeypatch, analysis, cells, picked):
-    # the face sets of 2D models are edges of quads (#175)
+    # the face sets of 2D models are edges of quads (#175) or of triangles (#664)
     mesh = fem.Rectangle(b=(3, 1), n=(4, 5))
-    if cells != "quad":
+    if cells.startswith("triangle"):
+        mesh = mesh.triangulate()
+    if cells in ("quad8", "quad9"):
         mesh = fem.mesh.convert(mesh, order=2, calc_midfaces=cells == "quad9")
+    if cells == "triangle6":
+        mesh = mesh.add_midpoints_edges()
     meshio.Mesh(
         np.pad(mesh.points, ((0, 0), (0, 1))), [(mesh.cell_type, mesh.cells)]
     ).write(tmp_path / "plate.vtu")
@@ -184,18 +188,6 @@ def test_pressures_on_edges(tmp_path, monkeypatch, analysis, cells, picked):
     area = 1 if analysis == "plane-strain" else np.pi
     force = run(doc)["job_1"]["y"][-1][0]
     assert abs(force) == pytest.approx(1e-3 * area, rel=1e-3)
-
-
-def test_edges_of_triangles(tmp_path, monkeypatch):
-    # FElupe 12 has no boundary regions of triangles
-    mesh = fem.Rectangle(b=(3, 1), n=(4, 5)).triangulate()
-    meshio.Mesh(
-        np.pad(mesh.points, ((0, 0), (0, 1))), [(mesh.cell_type, mesh.cells)]
-    ).write(tmp_path / "plate.vtu")
-    monkeypatch.chdir(tmp_path)
-    doc = pressure_document("plane-strain", {"axis": "x", "value": 3})
-    with pytest.raises(NotImplementedError, match="triangle cells have no boundary"):
-        run(doc)
 
 
 def test_rotation_point_of_a_2d_model(tmp_path, monkeypatch):
