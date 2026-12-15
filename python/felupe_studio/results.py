@@ -643,7 +643,9 @@ def _values(section, kind, component, method="cells", surfaces=None):
                 (np.linalg.norm(d, axis=1), d) for d in displacements
             ]
         return used[:, component], [(d[:, component], d) for d in displacements]
-    data = _source().data(kind, section, method)[:, component]
+    values = _source().data(kind, section, method)
+    # the magnitude of a vector of further data of a file (#659)
+    data = np.linalg.norm(values, axis=1) if component is None else values[:, component]
     if method == "cells":
         return data, [
             (data[s.owners], d) for s, d in zip(surfaces, displacements, strict=True)
@@ -677,6 +679,21 @@ def _union(ranges):
     return [min(r[0] for r in ranges), max(r[1] for r in ranges)]
 
 
+def _quantity(quantity, method):
+    """Return the kind, the component and the label of a quantity, and the method of
+    its values (the methods of strains and stresses, see :func:`method_of`; at the
+    cells for the displacements). A quantity of further data of a file (#659), see
+    :mod:`felupe_studio.resultfile`, has the values of the file: at the cells or at
+    the points, whatever the method."""
+    source = _source()
+    further = getattr(source, "data_quantities", {}).get(quantity)
+    if further is not None:
+        kind, component, label, at = further
+        return kind, component, label, "cells" if at == "cell" else "mean"
+    kind, component, label = QUANTITIES[quantity]
+    return kind, component, label, source.method(method)
+
+
 def ranges(job, quantity, method="cells"):
     """Return the ranges of a quantity of all substeps of a job, for a range of the
     contour over all substeps (#139), with the values of the strains and the
@@ -691,9 +708,9 @@ def ranges(job, quantity, method="cells"):
         :func:`scene`, and of the ranges of every section (``sections``, by name),
         lists like it, for the range of chosen sections (#377).
     """
-    kind, component, _ = QUANTITIES[quantity]
+    kind, component, _, method = _quantity(quantity, method)
     source = _source()
-    method = source.method(method) if kind != "displacement" else "cells"
+    method = method if kind != "displacement" else "cells"
     key = (job, quantity, method)
     cache = _state.setdefault("ranges", {})
     if key not in cache:
@@ -726,7 +743,7 @@ def scene(job, substep, quantity, method="cells", cut=None):
     substep : int
         The substep, counted from 0 over all steps of the job (#656).
     quantity : str
-        A key of :data:`QUANTITIES`.
+        A key of :data:`QUANTITIES`, or of further data of a file (#659).
     method : str, optional
         The method of the values of the strains and the stresses, one of
         :data:`METHODS` (#231): ``"cells"`` (the means of the quadrature points of
@@ -777,8 +794,8 @@ def current_scene(job, substep, quantity, method="cells", cut=None):
     without restoring a substep: e.g. the live results of a running job after a
     converged substep (#207), whose fields are current."""
     source = _source()
-    kind, component, label = QUANTITIES[quantity]
-    method = source.method(method)
+    kind, component, label, method = _quantity(quantity, method)
+    further = kind.startswith("data:")
     at = "point" if kind == "displacement" or method != "cells" else "cell"
     surfaces = []
     # the ranges and the extremes of every section (#377)
@@ -823,7 +840,8 @@ def current_scene(job, substep, quantity, method="cells", cut=None):
     meta = {
         "label": label,
         "at": at,
-        **({"method": method} if kind != "displacement" else {}),
+        # (the values of further data of a file are those of the file, #659)
+        **({"method": method} if kind != "displacement" and not further else {}),
         "shift": source.shift(),
         "range": _union(s["range"] for s in sections.values()),
         "extremes": _combined_extremes(sections.values()),

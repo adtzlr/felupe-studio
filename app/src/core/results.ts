@@ -52,9 +52,30 @@ export const QUANTITY_GROUPS: {
 
 /** The label of a quantity, e.g. "Von Mises stress" (its id if it is unknown). */
 export const quantityLabel = (quantity: string): string =>
-  QUANTITY_GROUPS.flatMap((group) => group.options).find(
-    (option) => option.id === quantity,
-  )?.label ?? quantity;
+  isFileData(quantity)
+    ? dataLabel(quantity)
+    : (QUANTITY_GROUPS.flatMap((group) => group.options).find(
+        (option) => option.id === quantity,
+      )?.label ?? quantity);
+
+/** Whether a quantity is further data of a file of results (#659). */
+export const isFileData = (quantity: string): quantity is `data:${string}` =>
+  quantity.startsWith("data:");
+
+/**
+ * The label of further data of a file (#659), like `data_label()` of
+ * `felupe_studio.resultfile`: e.g. "Damage", "Deformation Gradient xy" or
+ * "Velocity (magnitude)".
+ */
+export function dataLabel(quantity: string): string {
+  const rest = quantity.slice("data:".length);
+  const colon = rest.lastIndexOf(":");
+  if (colon < 0) return rest;
+  const [name, component] = [rest.slice(0, colon), rest.slice(colon + 1)];
+  return component === "magnitude"
+    ? `${name} (magnitude)`
+    : `${name} ${component}`;
+}
 
 /**
  * The quantities of the contour of a model: no displacement in z in 2D (#175), the
@@ -101,10 +122,19 @@ export function resultModel(run: Finished): ResultModel {
       sections: file.sections,
       planar: file.planar,
       units: file.units ?? undefined,
-      groups: QUANTITY_GROUPS.map((group) => ({
-        ...group,
-        options: group.options.filter((o) => file.quantities.includes(o.id)),
-      })).filter((group) => group.options.length),
+      groups: [
+        ...QUANTITY_GROUPS.map((group) => ({
+          ...group,
+          options: group.options.filter((o) => file.quantities.includes(o.id)),
+        })),
+        // the further point and cell data of the file (#659)
+        {
+          label: "Data of the file",
+          options: file.quantities
+            .filter(isFileData)
+            .map((id) => ({ id, label: dataLabel(id) })),
+        },
+      ].filter((group) => group.options.length),
     };
   const { commands } = run;
   return {
