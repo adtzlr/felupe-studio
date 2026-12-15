@@ -489,7 +489,7 @@ def test_jobs_from_another_job_in_the_runner():
         np.testing.assert_allclose(y, curve(namespace, name)[1], atol=1e-12)
     # the last substep of a job shows its own displacements
     for name, end in (("on", 1.0), ("fresh", 0.5)):
-        meta, _ = results.scene(name, ran[name]["substeps"], "displacement_x")
+        meta, _ = results.scene(name, ran[name]["substeps"] - 1, "displacement_x")
         assert json.loads(meta)["range"][1] == pytest.approx(end)
 
 

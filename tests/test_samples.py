@@ -149,12 +149,13 @@ def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):
         _, surfaces = results.scene("job", substep, "mullins_energy")
         return np.concatenate([np.frombuffer(s["values"], "<f4") for s in surfaces])
 
-    # the scenes count the substeps from 1; the same everywhere in a homogeneous test
+    # the scenes count the substeps from 0 (#656), like the curve; the same everywhere
+    # in a homogeneous test
     peak = 0.5 / 2 * (1.5**2 + 2 / 1.5 - 3)
-    for substep in (11, 22, 33):
+    for substep in (10, 21, 32):
         np.testing.assert_allclose(energy(substep), peak, rtol=1e-3)
     assert round(peak, 3) == 0.146
-    np.testing.assert_allclose(energy(44), 0.5, rtol=1e-3)
+    np.testing.assert_allclose(energy(43), 0.5, rtol=1e-3)
 
 
 def test_glued_plate_moves_and_tilts(monkeypatch):
@@ -474,11 +475,11 @@ def test_bushing_softens_after_its_first_loading(monkeypatch):
         values = {s["name"]: np.frombuffer(s["values"], "<f4") for s in surfaces}
         return values[section]
 
-    peak = energy(7, "soft_body").max()
+    peak = energy(6, "soft_body").max()
     assert peak > 0
-    assert energy(14, "soft_body").max() == pytest.approx(peak, rel=1e-6)
-    assert energy(25, "soft_body").max() > 1.5 * peak
-    assert np.all(energy(25, "inner_steel") == 0)
+    assert energy(13, "soft_body").max() == pytest.approx(peak, rel=1e-6)
+    assert energy(24, "soft_body").max() > 1.5 * peak
+    assert np.all(energy(24, "inner_steel") == 0)
 
     elastic = run(bushing(cycle=False, mullins=False))["twist"]
     twisted = np.array(result["twist"]["y"])[-1, 0]
