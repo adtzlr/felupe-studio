@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from felupe_studio import checks, codegen, meshes, meshtools
-from felupe_studio._helpers import tags_of
+from felupe_studio._helpers import convert_cells, tags_of
 from felupe_studio.commands import errors
 from felupe_studio.expressions import resolve
 
@@ -28,7 +28,7 @@ def test_the_registry_of_the_tools():
         *("Point", "Line", "Rectangle", "Cube", "Circle", "Triangle"),
         *("expand", "revolve", "embed", "translate", "rotate", "mirror"),
         *("fill_between", "extrude", "triangulate", "subdivide", "convert"),
-        *("add_runouts", "stack"),
+        *("convert_cells", "add_runouts", "stack"),
     ]
     for name, definition in meshtools.tools().items():
         rule = definition["x-dimension"]
@@ -36,7 +36,11 @@ def test_the_registry_of_the_tools():
             # an operation: a method of its input, or a function of its inputs
             assert definition["x-group"] == "Operations"
             optional = {"tags", "cell_type_with"}
-            assert set(rule) - optional == {"inputs", "cell_type", "points"}
+            if "conversions" in rule:
+                # the cell type of a parameter (#661)
+                assert set(rule) == {"inputs", "cell_type_of", "conversions", "points"}
+            else:
+                assert set(rule) - optional == {"inputs", "cell_type", "points"}
         else:
             assert definition["x-label"] == name
             assert definition["x-felupe"].startswith("fem.")
@@ -1216,3 +1220,151 @@ def test_the_worker_makes_a_conversion():
     info = json.loads(info)
     assert info["dimension"]["cell_type"] == "tetra10" and "error" not in info
     assert list(surfaces) == ["tetra10"]
+
+
+# --- convert cells (#661) ---
+LINEAR = {"quad": FACE, "triangle": TRIANGLES, "hexahedron": BLOCK, "tetra": TETRAS}
+CHAINS = {"quad": [FACE], "triangle": [FACE, TRIANGLES], "hexahedron": [BLOCK]}
+CHAINS["tetra"] = [BLOCK, TETRAS]
+QUADRATIC_OF = {
+    **dict.fromkeys(["quad8", "quad9"], "quad"),
+    "triangle6": "triangle",
+    **dict.fromkeys(["hexahedron20", "hexahedron27"], "hexahedron"),
+    "tetra10": "tetra",
+}
+PAIRS = [
+    (source, target)
+    for source, targets in meshtools.tools()["convert_cells"]["x-dimension"][
+        "conversions"
+    ].items()
+    for target in targets
+]
+
+
+def converted(name, mesh, cell_type):
+    return step(name, "convert_cells", [mesh], cell_type=cell_type)
+
+
+def chain_of(cell_type):
+    """The commands of a mesh of a cell type: a linear one of the tools, or one
+    converted from it."""
+    linear = QUADRATIC_OF.get(cell_type, cell_type)
+    chain = CHAINS[linear]
+    if linear == cell_type:
+        return chain, chain[-1]["name"]
+    return [*chain, converted("source", chain[-1]["name"], cell_type)], "source"
+
+
+def test_the_conversions_of_cells():
+    assert len(PAIRS) == 16
+    # every conversion goes both ways
+    assert all((target, source) in PAIRS for source, target in PAIRS)
+    assert meshtools.conversions("quad") == ["quad8", "quad9"]
+    assert meshtools.conversions("tetra10") == ["tetra"]
+    assert meshtools.conversions("line") == []
+
+
+@pytest.mark.parametrize(("source", "target"), PAIRS, ids="-".join)
+def test_a_conversion_of_cells(source, target):
+    chain, name = chain_of(source)
+    commands = [*chain, converted("made", name, target)]
+    dimension = meshtools.dimensions(commands)["made"]
+    dim = meshtools.CELLS[target]
+    assert dimension == {"points": dim, "cells": dim, "cell_type": target}
+    made_meshes = meshtools.generate(commands)
+    mesh = made_meshes["made"]
+    assert mesh.cell_type == target
+    # the mesh of the cell type made the direct way: the same points and cells
+    reference_chain, reference = chain_of(target)
+    expected = meshtools.generate(reference_chain)[reference]
+    np.testing.assert_allclose(mesh.points, expected.points)
+    np.testing.assert_array_equal(mesh.cells, expected.cells)
+    assert mesh.ncells == made_meshes[name].ncells
+
+
+def test_a_round_trip_of_a_conversion_of_cells():
+    commands = [
+        BLOCK,
+        converted("lagrange", "block", "hexahedron27"),
+        converted("back", "lagrange", "hexahedron"),
+    ]
+    made_meshes = meshtools.generate(commands)
+    np.testing.assert_array_equal(
+        made_meshes["back"].points, made_meshes["block"].points
+    )
+    np.testing.assert_array_equal(made_meshes["back"].cells, made_meshes["block"].cells)
+
+
+def test_a_trimmed_mesh_is_an_input_of_the_other_tools():
+    # e.g. a mesh of tetra10 of Gmsh trimmed for a triangulation or a stack (#654)
+    commands = [
+        BLOCK,
+        QUADRATIC,
+        converted("linear", "quadratic", "hexahedron"),
+        step("tetras", "triangulate", ["linear"]),
+    ]
+    known = meshtools.dimensions(commands)
+    assert known["tetras"]["cell_type"] == "tetra"
+    assert meshtools.input_problems(commands[-1], known) == []
+
+
+def test_the_lines_of_a_conversion_of_cells():
+    commands = [BLOCK, converted("lagrange", "block", "hexahedron27")]
+    script = codegen({"schema_version": 5, "commands": commands}, evaluate=False)
+    assert 'lagrange = convert_cells(block, cell_type="hexahedron27")' in script
+    # the helper is a part of the script
+    assert "def convert_cells(mesh, cell_type):" in script
+    script = codegen({"schema_version": 5, "commands": [BLOCK]}, evaluate=False)
+    assert "def convert_cells" not in script
+
+
+def test_the_inputs_of_a_conversion_of_cells():
+    command = converted("x", "block", "tetra10")
+    known = meshtools.dimensions([BLOCK, command])
+    assert "x" not in known
+    assert meshtools.input_problems(command, known) == [
+        "'block' has hexahedron cells, which convert to hexahedron20 or "
+        "hexahedron27, not tetra10."
+    ]
+    line = made("Line", "line", a=0, b=1, n=3)
+    command = converted("x", "line", "quad8")
+    assert meshtools.input_problems(command, meshtools.dimensions([line])) == [
+        "convert_cells to quad8 needs a mesh of quad or quad9 cells; 'line' has line "
+        "cells."
+    ]
+    # a mesh of a file of cells that are not known before the read: the cell type is
+    # the one it converts to, the read checks the one it has
+    source = {"command": "mesh.import", "name": "part", "file": "part.msh"}
+    command = converted("linear", "part", "tetra")
+    known = meshtools.dimensions([source, command])
+    assert known["linear"] == {"points": 3, "cells": 3, "cell_type": "tetra"}
+    assert meshtools.input_problems(command, known) == []
+    command = converted("lagrange", "part", "hexahedron27")
+    known = meshtools.dimensions([source, command])
+    assert known["lagrange"] == {"points": 3, "cells": 3, "cell_type": "hexahedron27"}
+    command = converted("x", "part", "quad9")
+    assert meshtools.input_problems(command, meshtools.dimensions([source])) == [
+        "convert_cells to quad9 needs a mesh of quad or quad8 cells; 'part' has 3D "
+        "cells."
+    ]
+
+
+@pytest.mark.parametrize("target", ["hexahedron27", "hexahedron"])
+def test_the_cell_tags_of_a_conversion_of_cells(target):
+    command = converted("made", "mesh", target)
+    assert meshtools.tag_inputs(command) == ["mesh"]
+    mesh = fem.Cube(n=(3, 3, 2))
+    if target == "hexahedron":
+        mesh = convert_cells(mesh, "hexahedron20")
+    mesh.tags = np.arange(mesh.ncells) * 10
+    made_mesh = convert_cells(mesh, target)
+    made_mesh.tags = tags_of(made_mesh, mesh)
+    np.testing.assert_array_equal(made_mesh.tags, mesh.tags)
+
+
+def test_the_worker_makes_a_conversion_of_cells():
+    commands = [BLOCK, TETRAS, step("q", "convert", ["tetras"])]
+    info, surfaces = meshes.generate([*commands, converted("t", "q", "tetra")], "t")
+    info = json.loads(info)
+    assert info["dimension"]["cell_type"] == "tetra" and "error" not in info
+    assert list(surfaces) == ["tetra"]

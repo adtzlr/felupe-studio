@@ -6,6 +6,7 @@ import { analysisOf, is2d } from "./analysis";
 import type { Command } from "./commands";
 import { fits, fitting, formulationOf } from "./formulations";
 import { isMaterial } from "./materials";
+import { CONVERT_CELLS, conversions, dimensions } from "./meshtools";
 import type { CommandType, Kind } from "./validate";
 
 export interface FieldInfo {
@@ -67,6 +68,25 @@ export interface CommandInfo {
    * in an axisymmetric model (#422).
    */
   unavailable?: (commands: readonly Command[]) => string | undefined;
+}
+
+/**
+ * A new conversion of cells (#661) converts to the first cell type that the cells of
+ * its mesh convert to, e.g. `hexahedron20` of hexahedrons; none while the cell type
+ * is unknown, e.g. of a file before its read.
+ */
+function initialConversion(
+  draft: Record<string, unknown>,
+  commands: readonly Command[],
+): Record<string, unknown> {
+  const parameters = (draft.parameters ?? {}) as Record<string, unknown>;
+  if (draft.tool !== CONVERT_CELLS || parameters.cell_type !== undefined)
+    return draft;
+  const [input] = (draft.inputs ?? []) as string[];
+  const [target] = conversions(dimensions(commands).get(input)?.cell_type);
+  return target === undefined
+    ? draft
+    : { ...draft, parameters: { ...parameters, cell_type: target } };
 }
 
 /** The components x and y of a 2D model (#175), instead of all three. */
@@ -314,6 +334,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     label: "Mesh tool",
     tab: "mesh",
     prefix: "mesh",
+    initial: initialConversion,
     fields: {
       tool: { label: "Tool", default: "Cube" },
       inputs: { label: "Mesh", hint: "Mesh created by an earlier tool" },
@@ -321,6 +342,10 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "parameters.normalize": {
         label: "Normalize",
         hint: "Keep the shape of the ends; runouts become indents",
+      },
+      "parameters.cell_type": {
+        label: "To cell type",
+        hint: "A cell type that the cells of the mesh convert to",
       },
       "parameters.midfaces": {
         label: "Midfaces",

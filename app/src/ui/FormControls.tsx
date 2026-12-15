@@ -275,15 +275,18 @@ function ChoiceControl({ form, spec, common, value }: Args<"choice">) {
 }
 
 function VariantControl({ form, spec, input, common, value }: Args<"variant">) {
+  const current = currentVariant(spec, value);
+  // an option kept for the projects that have it only if it is the value (#661)
+  const offered = input.options.filter((o) => !o.legacy || o.value === current);
   return (
     <select
       {...common}
-      value={currentVariant(spec, value)}
+      value={current}
       onChange={(event) =>
         form.change(spec, input.seeds[event.currentTarget.value])
       }
     >
-      {optionGroups(input.options).map(({ group, options }) => {
+      {optionGroups(offered).map(({ group, options }) => {
         const items = options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}

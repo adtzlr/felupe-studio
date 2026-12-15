@@ -119,13 +119,20 @@ function commandItems(type: CommandType): RibbonItem[] {
   if (!variant || variant.input.type !== "variant") {
     return [{ id: type, type, label: REGISTRY[type].label, preset: {} }];
   }
-  return variant.input.options.map((option) => ({
-    id: `${type}:${option.value}`,
-    type,
-    label: option.label,
-    preset: { [variant.key]: option.value },
-    ...(option.group ? { group: option.group } : {}),
-  }));
+  // not the options kept for the projects that have them, e.g. Convert (#661)
+  return variant.input.options.flatMap((option) =>
+    option.legacy
+      ? []
+      : [
+          {
+            id: `${type}:${option.value}`,
+            type,
+            label: option.label,
+            preset: { [variant.key]: option.value },
+            ...(option.group ? { group: option.group } : {}),
+          },
+        ],
+  );
 }
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");

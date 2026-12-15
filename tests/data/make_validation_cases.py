@@ -1644,6 +1644,27 @@ CHANGES = {
         planar(d),
     ),
     "a line converted": lambda d: operation(d, "convert", ["bottom_2d"], LINES),
+    # a conversion of cells, both ways (#661)
+    "a cube converted into hexahedron27 cells": lambda d: operation(
+        d, "convert_cells", ["block"], [CUBE], cell_type="hexahedron27"
+    ),
+    "a cube of hexahedron27 cells trimmed into hexahedrons": lambda d: operation(
+        d,
+        "convert_cells",
+        ["lagrange"],
+        [CUBE, made("lagrange", "convert_cells", ["block"], cell_type="hexahedron27")],
+        cell_type="hexahedron",
+    ),
+    "a cube converted into tetra10 cells": lambda d: operation(
+        d, "convert_cells", ["block"], [CUBE], cell_type="tetra10"
+    ),
+    "a rectangle converted into quad9 cells in a 2D model": lambda d: (
+        operation(d, "convert_cells", ["face"], [RECTANGLE], cell_type="quad9"),
+        planar(d),
+    ),
+    "a line converted into quad8 cells": lambda d: operation(
+        d, "convert_cells", ["bottom_2d"], LINES, cell_type="quad8"
+    ),
     "runouts of a rectangle": lambda d: (
         operation(
             d,

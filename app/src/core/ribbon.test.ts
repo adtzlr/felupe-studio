@@ -39,7 +39,8 @@ describe("ribbonGroups", () => {
         "Extrude",
         "Triangulate",
         "Subdivide",
-        "Convert",
+        // Convert cells, not Convert, kept for the projects that have it (#661)
+        "Convert cells",
         "Add runouts",
         "Stack",
         "Mesh script",

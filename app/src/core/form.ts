@@ -9,7 +9,13 @@ import { isColor } from "./colormaps";
 import { ExpressionError, evaluate } from "./expressions";
 import { type Loadcase, loadcaseFieldErrors } from "./loadcases";
 import { MATERIAL_MODELS } from "./materials";
-import { usersOf } from "./meshtools";
+import {
+  CONVERT_CELLS,
+  conversions,
+  dimensions,
+  type MeshDimension,
+  usersOf,
+} from "./meshtools";
 import { KIND_LABELS, REGISTRY } from "./registry";
 import { numberText, parameterValues } from "./resolve";
 import { schema } from "./schema";
@@ -32,6 +38,11 @@ export interface Option {
   label: string;
   /** A group of options, e.g. a menu of the ribbon (`x-group`, #136). */
   group?: string;
+  /**
+   * An option kept for the projects that have it (`x-legacy`), not offered for a new
+   * object, e.g. the mesh tool *Convert* (#661).
+   */
+  legacy?: boolean;
 }
 
 export type Input =
@@ -160,6 +171,12 @@ export interface Context {
    */
   withoutVolume?: ReadonlySet<string>;
   /**
+   * The dimensions and cell types of the meshes, also of the read meshes of files
+   * and scripts, e.g. for the cell types that a mesh converts to (#661); without
+   * them, those of the commands alone.
+   */
+  meshes?: ReadonlyMap<string, MeshDimension>;
+  /**
    * The fields of an object of values whose keys are not in the schema, by the
    * key of the object, e.g. the arguments of the strain energy function of a file
    * (#424) from its run: undefined if they are not known. The keys of the draft
@@ -208,6 +225,8 @@ interface Node {
   "x-quantity"?: Quantity;
   /** A group of the definitions of a variant, e.g. `Polynomial` (#136). */
   "x-group"?: string;
+  /** A definition kept for the projects that have it, not offered (#661). */
+  "x-legacy"?: boolean;
   /** When to use a definition, the hint of the field that selects it (#420). */
   "x-hint"?: string;
   /** Lists of values that need the same number of values, e.g. of Ogden. */
@@ -574,6 +593,7 @@ function definitionInput(
         ? { label: n["x-label"] }
         : {}),
       ...(n["x-group"] ? { group: n["x-group"] } : {}),
+      ...(n["x-legacy"] ? { legacy: true } : {}),
     })),
     seeds: Object.fromEntries(ids.map((id) => [id, id])),
   };
@@ -799,7 +819,47 @@ export function fieldSpecs(
   };
 
   walk(node, draft, []);
-  return specs.map((spec) => offSpec(type, spec, draft, context));
+  return specs.map((spec) =>
+    conversionSpec(type, offSpec(type, spec, draft, context), draft, context),
+  );
+}
+
+/**
+ * The cell type of a conversion of cells (#661): the cell types that the cells of its
+ * mesh convert to, and the value of the draft, with the cell type of the mesh in the
+ * hint (*From*); all of them while the cell type is unknown, e.g. of a file before
+ * its read.
+ */
+function conversionSpec(
+  type: CommandType,
+  spec: FieldSpec,
+  draft: Draft,
+  context?: Context,
+): FieldSpec {
+  if (
+    type !== "mesh.generate" ||
+    draft.tool !== CONVERT_CELLS ||
+    spec.key !== "parameters.cell_type" ||
+    spec.input.type !== "choice" ||
+    !context
+  )
+    return spec;
+  const [input] = (draft.inputs ?? []) as string[];
+  const meshes = context.meshes ?? dimensions(context.commands);
+  const from = input === undefined ? undefined : meshes.get(input)?.cell_type;
+  const targets = conversions(from);
+  if (!targets.length) return spec;
+  const value = getValue(draft, spec.path);
+  return {
+    ...spec,
+    hint: `From ${from}, the cells of '${input}'`,
+    input: {
+      ...spec.input,
+      options: spec.input.options.filter(
+        (o) => targets.includes(o.value) || o.value === value,
+      ),
+    },
+  };
 }
 
 /**

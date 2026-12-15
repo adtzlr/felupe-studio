@@ -1127,6 +1127,17 @@ function readDimensions(
 }
 
 /**
+ * The dimensions and cell types of the meshes of the model, also of the read meshes
+ * of files and scripts (#438), e.g. for the cell types that a mesh converts to in
+ * the form (#661).
+ */
+export const meshDimensions = (
+  commands: readonly Command[],
+  files: MeshFiles,
+): Map<string, MeshDimension> =>
+  dimensions(commands, readDimensions(commands, files));
+
+/**
  * Why the inputs of a tool do not fit it by the cell types of the read meshes of
  * files and scripts (#438), e.g. a stack of an imported mesh of tetrahedrons and a
  * cube: the rules of the commands do not know them (`inputProblems()` without the

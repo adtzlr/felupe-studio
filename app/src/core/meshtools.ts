@@ -27,12 +27,20 @@ export interface MeshDimension {
  * of its mesh are repeated per layer of cells, or, with `tags: "cells"`, once per cell
  * for the cells it makes of it (the triangles of a quad, #516). A boolean parameter of
  * `cell_type_with` that is true takes its cell types instead (#605), e.g.
- * `hexahedron27` of a conversion with `midfaces`.
+ * `hexahedron27` of a conversion with `midfaces`. A conversion of cells takes the cell
+ * type of a parameter (#661).
  */
 export interface OperationRule {
   inputs: number | "list" | "sweep";
   cell_type: Record<string, string> | "same";
   cell_type_with?: Record<string, Record<string, string>>;
+  /**
+   * A conversion of cells (#661): the parameter of the cell type to convert to, and
+   * the cell types that each cell type converts to; its `cell_type` follows from
+   * them (`ruleOf()`).
+   */
+  cell_type_of?: string;
+  conversions?: Record<string, string[]>;
   points: number | Record<string, number>;
   tags?: "cells";
 }
@@ -137,10 +145,43 @@ function ruleOf(
   parameters: unknown,
 ): MeshDimension | OperationRule {
   if (!isOperation(rule)) return rule;
+  if (rule.conversions)
+    return { ...rule, cell_type: converted(rule, parameters) };
   const key = withKey(rule, parameters);
   return key === undefined
     ? rule
     : { ...rule, cell_type: rule.cell_type_with![key] };
+}
+
+/**
+ * The cell types of a conversion of cells (#661) by those that convert to the cell
+ * type of its parameter (`cell_type_of`), e.g. `hexahedron` and `hexahedron20` to
+ * `hexahedron27` (like `_converted()` in Python).
+ */
+function converted(
+  rule: OperationRule,
+  parameters: unknown,
+): Record<string, string> {
+  const target = ((parameters ?? {}) as Record<string, unknown>)[
+    rule.cell_type_of!
+  ];
+  return Object.fromEntries(
+    Object.entries(rule.conversions!)
+      .filter(([, targets]) => targets.includes(target as string))
+      .map(([source]) => [source, target as string]),
+  );
+}
+
+/** The tool of the conversions of cells (#661). */
+export const CONVERT_CELLS = "convert_cells";
+
+/**
+ * The cell types that a conversion of cells takes a cell type to (#661), none of a
+ * cell type that it does not take (like `conversions()` in Python).
+ */
+export function conversions(cellType: string | undefined): string[] {
+  const rule = TOOLS.get(CONVERT_CELLS)!.dimension as OperationRule;
+  return cellType === undefined ? [] : [...(rule.conversions![cellType] ?? [])];
 }
 
 /**
@@ -178,7 +219,12 @@ function output(
       new Set(fitting.map((t) => madeOf(rule, t).join(" "))).size === 1
     ) {
       const alike = output(rule, { ...dimension, cell_type: fitting[0] })!;
-      return { points: alike.points, cells: alike.cells };
+      // the cell type of the mesh if all of them make the same one, e.g. of a
+      // conversion to hexahedron27 (#661)
+      const made = new Set(fitting.map((t) => types[t]));
+      return made.size === 1
+        ? alike
+        : { points: alike.points, cells: alike.cells };
     }
     type = fitting.length === 1 ? fitting[0] : undefined;
   }
@@ -327,6 +373,8 @@ export function inputProblems(
       const dimension = known.get(name);
       if (!dimension) return [];
       const made = output(rule, dimension);
+      if (!made && rule.conversions)
+        return [conversionProblem(command, name, dimension, rule)];
       if (!made) {
         const types = Object.keys(rule.cell_type);
         const names = `${types.slice(0, -1).join(", ")} or ${types.at(-1)}`;
@@ -345,6 +393,38 @@ export function inputProblems(
       return axisProblems(command, name, dimension, made);
     }),
   );
+}
+
+/** Names in a message: `a`, `a or b`, `a, b or c`. */
+const either = (names: readonly string[]) =>
+  names.length > 1
+    ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`
+    : names.join("");
+
+/**
+ * Why a conversion of cells (#661) does not take a mesh: its cell type does not
+ * convert to the one of the command, or it is no cell type that converts (like
+ * `_conversion_problem()` in Python).
+ */
+function conversionProblem(
+  command: ToolCommand,
+  name: string,
+  dimension: MeshDimension,
+  rule: OperationRule,
+): string {
+  const target = (command.parameters as Record<string, unknown>)[
+    rule.cell_type_of!
+  ];
+  const targets = conversions(dimension.cell_type);
+  if (targets.length)
+    return `'${name}' has ${dimension.cell_type} cells, which convert to ${either(targets)}, not ${String(target)}.`;
+  // the cell types that convert to the one of the command, or all of them
+  const sources = Object.keys(rule.cell_type);
+  const types = sources.length ? sources : Object.keys(rule.conversions!);
+  const label = sources.length
+    ? `${command.tool} to ${String(target)}`
+    : command.tool;
+  return `${label} needs a mesh of ${either(types)} cells; '${name}' has ${cellsOf(dimension)} cells.`;
 }
 
 /**
