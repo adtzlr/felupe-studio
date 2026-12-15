@@ -2728,6 +2728,7 @@ button {
 }
 
 .job-panel .progress {
+  display: flex;
   height: 6px;
   margin-top: var(--space-8);
   overflow: hidden;
@@ -2739,6 +2740,19 @@ button {
   height: 100%;
   background: var(--color-accent);
   transition: width 0.2s;
+}
+
+/* the load factor that a cutback reached in the running substep (#647): gray, not
+   yet converged as a substep */
+.job-panel .progress > .reached {
+  background: var(--color-text-muted);
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .job-panel .progress > div {
+    transition: none;
+  }
 }
 
 .job-results {

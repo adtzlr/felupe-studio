@@ -18,6 +18,7 @@ command list needs.
 import contextlib
 import importlib
 import json
+import math
 import sys
 import time
 import warnings
@@ -127,16 +128,65 @@ def model_warnings(report):
 
 
 class Progress(fem.Plugin):
-    """A plugin that reports the progress of a job as dicts."""
+    """A plugin that reports the progress of a job as dicts.
 
-    def __init__(self, report, job, substeps):
+    With a :class:`felupe.CutbackPlugin` of the job, it reports the progress of a
+    substep that the cutback recovers (#647) as events ``increment``: the load factor
+    ``t`` of the last converged increment and the attempted increment ``Δt``. The
+    cutback subdivides the substep within its hook ``after_failed_substep``, and its
+    increments trigger the hooks of the Newton-Raphson method again, like those that
+    the ``DashboardWidgetPlugin`` of FElupe observes: an attempt without
+    ``after_newton`` before the next ``before_newton`` has failed. So ``t`` and
+    ``Δt`` follow from the attempts with the ``factor`` and the ``growth`` of the
+    cutback, by its rules: a failed attempt reduces the increment, a converged one
+    adds it to the load factor and increases the next one, up to the rest of the
+    substep. An event ``increment`` starts every attempt of the cutback."""
+
+    def __init__(self, report, job, substeps, cutback=None):
         self.report = report
         self.job = job
         self.substeps = substeps
         self.iterations = 0
+        self.cutback = cutback
+        self._recovery(None)
+
+    def _recovery(self, state):
+        "Start the attempts of a substep: its first one is the whole substep."
+        self.state = state
+        self.load_factor = 0.0
+        self.increment = 1.0
+        self.cutbacks = 0
+        # an attempt that started and did not converge (yet)
+        self.attempting = False
+
+    def _left(self):
+        """The cutbacks of the attempted increment that are left: down to the
+        smallest increment ``factor ** max_cutbacks``."""
+        factor, smallest = (
+            self.cutback.factor,
+            self.cutback.factor**self.cutback.max_cutbacks,
+        )
+        return max(
+            0,
+            math.floor(math.log(self.increment / smallest) / -math.log(factor) + 1e-9),
+        )
+
+    def _increment(self):
+        self.report(
+            {
+                "event": "increment",
+                "step": self.state.stepnumber,
+                "substep": self.state.substepnumber,
+                "load_factor": self.load_factor,
+                "increment": self.increment,
+                "left": self._left(),
+                "cutbacks": self.cutbacks,
+            }
+        )
 
     def before_substep(self, context, state):
         self.iterations = 0
+        self._recovery(state)
         self.report(
             {
                 "event": "substep",
@@ -146,6 +196,30 @@ class Progress(fem.Plugin):
                 "substep": state.substepnumber,
                 "substeps": self.substeps[state.stepnumber],
             }
+        )
+
+    def before_newton(self, context, state):
+        if self.cutback is None or self.state is None:
+            return
+        if self.attempting:
+            # the attempt before failed: the cutback reduces the increment
+            self.cutbacks += 1
+            self.increment *= self.cutback.factor
+        self.attempting = True
+        if self.cutbacks:
+            self._increment()
+
+    def after_newton(self, context, state):
+        if self.cutback is None or self.state is None:
+            return
+        self.attempting = False
+        if not self.cutbacks:
+            return
+        # a converged increment of the cutback, the last one ends the substep
+        reached = self.load_factor + self.increment
+        self.load_factor = 1.0 if reached > 1.0 - 1e-12 else reached
+        self.increment = min(
+            self.cutback.growth * self.increment, 1.0 - self.load_factor
         )
 
     def after_iteration(self, context, state):
@@ -632,7 +706,12 @@ def run(
             state = states.pop(start.state) if final else states[start.state]
             namespace.update(restored(state, exclude=jobs[:index]))
         job = namespace[name]
-        job.dispatcher.add_plugin(Progress(report, name, substeps[name]))
+        # the cutback of the job, for the progress of a recovered substep (#647)
+        cutback = next(
+            (p for p in job.dispatcher.plugins if isinstance(p, fem.CutbackPlugin)),
+            None,
+        )
+        job.dispatcher.add_plugin(Progress(report, name, substeps[name], cutback))
         job.dispatcher.add_plugin(results_.Recorder(name, namespace["field"]))
         roundoff = RoundOff() if single else None
         if roundoff:

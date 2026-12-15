@@ -355,6 +355,20 @@ export type JobEvent =
       xnorm: number | null;
     }
   | { event: "failed"; step: number; substep: number; message: string }
+  /**
+   * An attempt of a cutback that recovers a substep (#647): the load factor of its
+   * last converged increment (0 … 1), the attempted increment, the cutbacks of the
+   * substep so far and those left down to the smallest increment.
+   */
+  | {
+      event: "increment";
+      step: number;
+      substep: number;
+      load_factor: number;
+      increment: number;
+      cutbacks: number;
+      left: number;
+    }
   /** A warning of the run, e.g. of a contact between bodies (#462). */
   | { event: "warning"; message: string }
   | {

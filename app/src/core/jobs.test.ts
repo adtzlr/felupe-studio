@@ -80,6 +80,39 @@ describe("progress", () => {
     expect(fraction(startProgress())).toBe(0);
   });
 
+  it("follows a substep that a cutback recovers (#647)", () => {
+    let progress = startProgress();
+    for (const event of events) progress = advance(progress, event);
+    const increment = {
+      event: "increment" as const,
+      step: 1,
+      substep: 1,
+      load_factor: 0.5,
+      increment: 0.25,
+      cutbacks: 2,
+      left: 8,
+    };
+    progress = advance(progress, increment);
+    expect(progress.recovering).toEqual({
+      load_factor: 0.5,
+      increment: 0.25,
+      cutbacks: 2,
+      left: 8,
+    });
+    // the converged substeps, and with the reached load factor: 4.5 of 5 of the
+    // first of two jobs
+    expect(fraction(progress)).toBeCloseTo(0.4);
+    expect(fraction(progress, true)).toBeCloseTo(0.45);
+    expect(fraction(startProgress(), true)).toBe(0);
+    // the substep converged, or failed, or the next one starts
+    for (const next of [
+      { event: "converged", step: 1, substep: 1, iterations: 3, increments: 4 },
+      { event: "failed", step: 1, substep: 1, message: "Cutback failed" },
+      events[5],
+    ] as JobEvent[])
+      expect(advance(progress, next).recovering).toBeUndefined();
+  });
+
   it("takes the exception of a traceback", () => {
     expect(
       exceptionOf(
