@@ -298,15 +298,20 @@ export class RuntimeClient {
   }
 
   /**
-   * Read the results of a job of an XDMF file exported before (#414): they replace
-   * the results of the last run in Python. The data is transferred, not copied.
+   * Read the results of a job of an XDMF file exported before (#414), with the
+   * files of its data by their names, e.g. of HDF5 (#659): they replace the results
+   * of the last run in Python. The data is transferred, not copied.
    */
-  async importResults(name: string, data: ArrayBuffer): Promise<ResultFile> {
+  async importResults(
+    name: string,
+    data: ArrayBuffer,
+    files: Record<string, ArrayBuffer> = {},
+  ): Promise<ResultFile> {
     const message = await this.request(
-      { type: "import-results", name, data },
+      { type: "import-results", name, data, files },
       "text",
       undefined,
-      [data],
+      [data, ...Object.values(files)],
     );
     return JSON.parse(
       (message as Extract<FromWorker, { type: "text" }>).text,

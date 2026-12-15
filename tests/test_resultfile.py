@@ -2,6 +2,7 @@
 and shown like the results of its run."""
 
 import json
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -260,11 +261,153 @@ def test_time_series_without_results(tmp_path):
         resultfile.load("mesh.xdmf", path.read_bytes())
     with meshio.xdmf.TimeSeriesWriter(path, data_format="XML") as writer:
         writer.write_points_cells(points, cells)
-        writer.write_data(0.0, {"u": points}, {})
-    with pytest.raises(ValueError, match="no point data 'Displacement'"):
+        writer.write_data(0.0, {"u": points}, {"e": [np.ones(1)]})
+    with pytest.raises(ValueError, match="mesh.xdmf has no results"):
         resultfile.load("mesh.xdmf", path.read_bytes())
+
+
+def felupe_job(path, mesh, region, dim=3, data_format="HDF"):
+    """Write the results of a job of FElupe with its XDMFWriterPlugin (#659): with
+    the data in an HDF5 file next to the file (its default), or in the file."""
+    import functools
+
+    import felupe as fem
+
+    field = fem.FieldContainer([fem.Field(region, dim=dim)])
+    bounds = fem.dof.uniaxial(field, clamped=True)
+    solid = fem.SolidBody(fem.NeoHooke(mu=1, bulk=2), field)
+    move = fem.math.linsteps([0, 0.3], num=3)
+    step = fem.Step(items=[solid], ramp={bounds["move"]: move}, boundaries=bounds)
+    writer = meshio.xdmf.TimeSeriesWriter
+    meshio.xdmf.TimeSeriesWriter = functools.partial(writer, data_format=data_format)
+    # meshio writes the HDF5 file into the current folder
+    folder = os.getcwd()
+    os.chdir(path.parent)
+    try:
+        fem.Job([step]).evaluate(filename=path.name, verbose=0)
+    finally:
+        meshio.xdmf.TimeSeriesWriter = writer
+        os.chdir(folder)
+    return field
+
+
+def felupe_meshes():
+    import felupe as fem
+
+    hexahedrons = fem.Cube(n=3)
+    tetra10 = fem.Cube(n=3).triangulate().add_midpoints_edges()
+    quads = fem.Rectangle(n=3)
+    return {
+        "hexahedron": (hexahedrons, fem.RegionHexahedron(hexahedrons), 3),
+        "tetra10": (tetra10, fem.RegionQuadraticTetra(tetra10), 3),
+        "quad": (quads, fem.RegionQuad(quads), 2),
+    }
+
+
+@pytest.mark.parametrize("cells", ["hexahedron", "tetra10", "quad"])
+def test_a_file_of_felupe(cells, tmp_path):
+    """A file of the XDMFWriterPlugin of FElupe (#659): a section of its cells, the
+    displacements and the principal values of the strains, its data in HDF5."""
+    mesh, region, dim = felupe_meshes()[cells]
+    path = tmp_path / "result.xdmf"
+    field = felupe_job(path, mesh, region, dim)
+    data = path.read_bytes()
+    files = {"result.h5": (tmp_path / "result.h5").read_bytes()}
+    description = json.loads(resultfile.load("result.xdmf", data, files))
+    planar = dim == 2
+    assert description == {
+        "file": "result.xdmf",
+        "job": "result",
+        "substeps": 4,
+        "sections": ["Section 0"],
+        "planar": planar,
+        "units": None,
+        "quantities": ["displacement", "displacement_x", "displacement_y"]
+        + ([] if planar else ["displacement_z"])
+        + ["strain_max"]
+        + ([] if planar else ["strain_mid"])
+        + ["strain_min"],
+    }
+    source = results._source()
+    assert source.mesh("Section 0")[2] == mesh.cell_type
+    # the last substep is that of the field
+    u = source.displacement("Section 0")
+    np.testing.assert_allclose(u[:, :dim], field[0].values, atol=1e-12)
+    strain = source.data("strain", "Section 0")
+    principal = fem_principal(field)
+    np.testing.assert_allclose(strain[:, 0], principal[:, 0], atol=1e-10)
+    np.testing.assert_allclose(strain[:, 2], principal[:, -1], atol=1e-10)
+    assert np.isnan(strain[:, 1]).all() == planar
+    # its scenes
+    for quantity in description["quantities"]:
+        for substep in range(4):
+            meta, surfaces = results.scene("result", substep, quantity, "cells", None)
+            assert surfaces
+
+
+def fem_principal(field):
+    """The principal values of the logarithmic strains of FElupe, the means of the
+    quadrature points of every cell."""
+    import felupe as fem
+
+    return fem.math.eigvalsh(fem.math.strain(field)).mean(axis=-2)[::-1].T
+
+
+def test_a_file_of_felupe_with_its_data_inside(tmp_path):
+    """The data of a file of FElupe in the file (XML), without h5py."""
+    mesh, region, dim = felupe_meshes()["hexahedron"]
+    path = tmp_path / "result.xdmf"
+    felupe_job(path, mesh, region, dim, data_format="XML")
+    description = json.loads(resultfile.load("result.xdmf", path.read_bytes()))
+    assert description["sections"] == ["Section 0"]
+    assert description["substeps"] == 4
+
+
+def test_the_files_of_the_data_of_a_file(tmp_path, monkeypatch):
+    mesh, region, dim = felupe_meshes()["hexahedron"]
+    path = tmp_path / "result.xdmf"
+    felupe_job(path, mesh, region, dim)
+    data = path.read_bytes()
+    h5 = (tmp_path / "result.h5").read_bytes()
+    # without them: which ones to choose with it
+    message = "result.xdmf keeps its data in result.h5: choose it together with"
+    with pytest.raises(ValueError, match=message):
+        resultfile.read("result.xdmf", data)
+    with pytest.raises(ValueError, match=message):
+        resultfile.read("result.xdmf", data, {"other.h5": h5})
+    # by their names, of any folder
+    assert resultfile.read("result.xdmf", data, {"a/b/result.h5": h5}).steps
+    # other data
+    with pytest.raises(ValueError, match="The data of result.xdmf are not in result"):
+        resultfile.read("result.xdmf", data, {"result.h5": b"no HDF5"})
+    # without h5py
+    monkeypatch.setitem(__import__("sys").modules, "h5py", None)
+    with pytest.raises(ValueError, match="needs the Python package h5py, a dependency"):
+        resultfile.read("result.xdmf", data, {"result.h5": h5})
+
+
+def test_a_section_per_block_of_cells(tmp_path):
+    """A file without the cell data ``Section`` and ``Displacement``, of two cell
+    types: a section per block, no displacements."""
+    points = np.array(
+        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [0, 1, 1.0]]
+    )
+    cells = [
+        ("tetra", np.array([[0, 1, 3, 4]])),
+        ("wedge", np.array([[1, 2, 3, 4, 5, 5]])),
+    ]
+    strain = [np.array([[3, 2, 1.0]]), np.array([[6, 5, 4.0]])]
+    path = tmp_path / "blocks.xdmf"
     with meshio.xdmf.TimeSeriesWriter(path, data_format="XML") as writer:
         writer.write_points_cells(points, cells)
-        writer.write_data(0.0, {"Displacement": points}, {})
-    with pytest.raises(ValueError, match="no cell data 'Section'"):
-        resultfile.load("mesh.xdmf", path.read_bytes())
+        name = "Principal Values of Logarithmic Strain"
+        writer.write_data(0.0, {}, {name: strain})
+    description = json.loads(resultfile.load("blocks.xdmf", path.read_bytes()))
+    assert description["sections"] == ["Section 0", "Section 1"]
+    assert description["quantities"] == ["strain_max", "strain_mid", "strain_min"]
+    source = results._source()
+    assert source.mesh("Section 1")[2] == "wedge"
+    np.testing.assert_array_equal(source.data("strain", "Section 1"), strain[1])
+    np.testing.assert_array_equal(source.displacement("Section 0"), 0)
+    meta, surfaces = results.scene("blocks", 0, "strain_max", "cells", None)
+    assert {surface["name"] for surface in surfaces} >= {"Section 0", "Section 1"}

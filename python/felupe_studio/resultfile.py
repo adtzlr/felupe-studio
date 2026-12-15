@@ -16,6 +16,12 @@ the points of every section are those of the model again, so its scenes are thos
 of the run. A file without it, e.g. of FElupe Studio 0.10, has the sections
 ``Section 0``, ``Section 1``, … (the values of ``Section``, as in ParaView), no units
 and the points of the file as the nodes.
+
+A file of another writer, e.g. of the ``XDMFWriterPlugin`` of FElupe (#659), may
+have neither: every block of cells is a section then, and a file without the point
+data ``Displacement`` has no displacements (zero ones for the scenes). Its data may
+be kept in HDF5 files next to it (meshio's default), which are read with the file
+with h5py, imported only then.
 """
 
 import json
@@ -28,13 +34,16 @@ import numpy as np
 from . import results
 from .analysis import CELLS_3D
 
+# the kinds of the principal values: the maximum, the middle and the minimum one
+PRINCIPAL = ("strain", "stress")
+
 # the names of the data of the exports by kind
 NAMES = {
     kind: name for name, kind in {**results.EXPORTED, **results.EXPORTED_STATE}.items()
 }
 
 
-def load(name, data):
+def load(name, data, files=None):
     """Read the results of an XDMF file and show them instead of the results of the
     last run (:func:`felupe_studio.results.show`).
 
@@ -44,6 +53,8 @@ def load(name, data):
         The name of the file; without its extension, the name of the job.
     data : bytes
         The content of the file.
+    files : dict of bytes, optional
+        The content of the files of its data (HDF5) by their names (#659).
 
     Returns
     -------
@@ -51,20 +62,48 @@ def load(name, data):
         The JSON text of the description of the results, see
         :attr:`ResultFile.description`.
     """
-    file = read(name, data)
+    file = read(name, data, files)
     results.show(file)
     return json.dumps(file.description)
 
 
-def read(name, data):
-    """Return the results of an XDMF file (:class:`ResultFile`), of its name and its
-    content."""
+def read(name, data, files=None):
+    """Return the results of an XDMF file (:class:`ResultFile`), of its name, its
+    content and the content of the files of its data (HDF5) by their names."""
     import meshio
+
+    files = {os.path.basename(key): value for key, value in (files or {}).items()}
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as error:
+        raise ValueError(f"{name} is not an XDMF time series.") from error
+    references = _hdf_references(root)
+    needed = sorted(set(references.values()))
+    missing = [file for file in needed if file not in files]
+    if missing:
+        raise ValueError(
+            f"{name} keeps its data in {_names(missing)}: choose "
+            f"{'it' if len(missing) == 1 else 'them'} together with {name}."
+        )
+    if references:
+        try:
+            import h5py  # noqa: F401
+        except ImportError as error:
+            raise ValueError(
+                f"{name} keeps its data in {_names(needed)} (HDF5), which "
+                "needs the Python package h5py, a dependency of felupe-studio: "
+                "pip install h5py."
+            ) from error
+    # the data files next to the file, which refers to them by their names
+    for item, file in references.items():
+        item.text = f"{file}:{item.text.strip().split(':', 1)[1]}"
 
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "results.xdmf")
-        with open(path, "wb") as file:
-            file.write(data)
+        ET.ElementTree(root).write(path)
+        for file in needed:
+            with open(os.path.join(folder, file), "wb") as stream:
+                stream.write(files[file])
         try:
             with meshio.xdmf.TimeSeriesReader(path) as reader:
                 points, blocks = reader.read_points_cells()
@@ -72,7 +111,26 @@ def read(name, data):
                 information = _information(reader.domain)
         except (ET.ParseError, meshio.ReadError) as error:
             raise ValueError(f"{name} is not an XDMF time series.") from error
+        except (OSError, KeyError) as error:
+            raise ValueError(
+                f"The data of {name} are not in {_names(needed)}."
+            ) from error
     return ResultFile(name, points, blocks, steps, information)
+
+
+def _hdf_references(root):
+    """Return the name of the HDF5 file of every data item of a file which keeps its
+    data in one, by the data item."""
+    return {
+        item: os.path.basename(item.text.strip().split(":", 1)[0])
+        for item in root.iter("DataItem")
+        if item.get("Format") == "HDF" and item.text and ":" in item.text
+    }
+
+
+def _names(names):
+    """Return names as text, e.g. ``a.h5 and b.h5``."""
+    return " and ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
 
 
 def _information(domain):
@@ -131,15 +189,19 @@ class ResultFile:
         if not steps:
             raise ValueError(f"{name} has no time steps.")
         point_data, cell_data = steps[0]
-        for data, key, kind in (
-            (point_data, "Displacement", "point data"),
-            (cell_data, "Section", "cell data"),
-        ):
-            if key not in data:
-                raise ValueError(f"{name} has no {kind} '{key}' of results.")
+        if not blocks:
+            raise ValueError(f"{name} has no cells.")
         self.name = name
         self.job = os.path.splitext(os.path.basename(name))[0]
-        sections = _sections(blocks, np.concatenate(cell_data["Section"]).astype(int))
+        # the sections of the cell data ``Section``, else a section per block of
+        # cells, e.g. of the XDMFWriterPlugin of FElupe (#659)
+        if "Section" in cell_data:
+            index = np.concatenate(cell_data["Section"]).astype(int)
+        else:
+            index = np.concatenate(
+                [np.full(len(block.data), k) for k, block in enumerate(blocks)]
+            )
+        sections = _sections(blocks, index)
         names = information.get("sections") or []
 
         def section(number):
@@ -165,24 +227,47 @@ class ResultFile:
         # a 2D model (#175): 2D cells, the points in the plane z = 0
         self.planar = all(t not in CELLS_3D for t, _, _ in self.blocks.values())
         self.points = self._nodal(points[:, :2] if self.planar else points)
-        self.steps = [self._step(*step) for step in steps]
+        # without the point data ``Displacement``, the scenes show the undeformed
+        # model, but no displacements (#659)
+        self.has_displacement = "Displacement" in point_data
+        zero = np.zeros((len(points), points.shape[1]))
+        self.steps = [self._step(*step, zero) for step in steps]
         self.current = self.steps[-1]
         # the strains and the stresses at the points, if they were exported there
         self.at_points = bool(self.current["points"])
-        kinds = {"displacement", *self.current["cells"]}
+        kinds = set(self.current["cells"])
+        if self.has_displacement:
+            kinds.add("displacement")
+        # the principal values in the plane of a 2D model of FElupe (#659): the
+        # maximum and the minimum one, no middle one
+        in_plane = {
+            kind
+            for kind in PRINCIPAL
+            if kind in self.current["cells"]
+            and self.current["cells"][kind].shape[1] == 2
+        }
+        self.steps = [self._in_plane(step, in_plane) for step in self.steps]
+        self.current = self.steps[-1]
         self.quantities = [
             quantity
             for quantity, (kind, component, _) in results.QUANTITIES.items()
             if kind in kinds
             and not (self.planar and kind == "displacement" and component == 2)
+            and not (kind in in_plane and component == 1)
         ]
+        if not self.quantities:
+            raise ValueError(
+                f"{name} has no results: neither the point data 'Displacement' nor "
+                "the cell data of strains, stresses or state variables of FElupe "
+                "Studio."
+            )
 
     @staticmethod
-    def _step(point_data, cell_data):
-        """Return the data of a substep: the displacements, and the data of every
-        kind at the points and at the cells of all sections."""
+    def _step(point_data, cell_data, zero):
+        """Return the data of a substep: the displacements (else zero ones), and the
+        data of every kind at the points and at the cells of all sections."""
         return {
-            "displacement": point_data["Displacement"],
+            "displacement": point_data.get("Displacement", zero),
             "points": {
                 kind: _columns(point_data[name])
                 for kind, name in NAMES.items()
@@ -195,13 +280,27 @@ class ResultFile:
             },
         }
 
+    @staticmethod
+    def _in_plane(step, kinds):
+        """Return the data of a substep with the two principal values in the plane
+        of the kinds as the maximum and the minimum one (the middle one is NaN)."""
+
+        def expand(values):
+            middle = np.full((len(values), 1), np.nan)
+            return np.hstack([values[:, :1], middle, values[:, 1:]])
+
+        for at in ("points", "cells"):
+            for kind in kinds & set(step[at]):
+                step[at][kind] = expand(step[at][kind])
+        return step
+
     @property
     def description(self):
         """The name of the ``file`` and of the ``job``, the number of ``substeps``,
         the names of the ``sections``, whether the model is 2D (``planar``), its
         ``units`` (or None) and the ``quantities`` of the file (keys of
         :data:`felupe_studio.results.QUANTITIES`: the displacements, not in z of a
-        2D model, and those of its data)."""
+        2D model, if the file has them, and those of its data)."""
         return {
             "file": self.name,
             "job": self.job,

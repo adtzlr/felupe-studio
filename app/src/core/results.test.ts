@@ -9,6 +9,7 @@ import {
   formatValue,
   nextSubstep,
   quantityGroups,
+  resultFiles,
   resultModel,
   stepOf,
   substepsAhead,
@@ -132,6 +133,22 @@ describe("results view", () => {
     expect(
       viewOf(imported, { rangeSections: ["steel", "sleeve"] }).rangeSections,
     ).toEqual(["sleeve"]);
+    // a file without displacements (#659): its first quantity
+    const strains: Finished = {
+      ...imported,
+      imported: { ...imported.imported!, quantities: ["strain_max"] },
+    };
+    expect(viewOf(strains, undefined).quantity).toBe("strain_max");
+  });
+
+  it("finds the XDMF file among the chosen files (#659)", () => {
+    const [xdmf, h5] = [{ name: "a.XDMF" }, { name: "a.h5" }];
+    expect(resultFiles([h5, xdmf])).toEqual({ file: xdmf, data: [h5] });
+    expect(resultFiles([xdmf])).toEqual({ file: xdmf, data: [] });
+    for (const files of [[h5], [xdmf, { name: "b.xdmf" }], []])
+      expect(() => resultFiles(files)).toThrow(
+        "Choose one XDMF file of results (.xdmf)",
+      );
   });
 
   it("finds the step of a substep", () => {

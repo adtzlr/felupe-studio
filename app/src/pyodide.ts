@@ -7,6 +7,12 @@ import { currentBrand } from "./brand";
 /** The packages of Pyodide that the worker loads; rich is a dependency of meshio. */
 export const PACKAGES = ["numpy", "scipy", "rich"];
 
+/**
+ * The packages of Pyodide that the worker loads when they are needed: h5py for the
+ * results of an XDMF file with its data in HDF5 files (#659).
+ */
+export const ON_DEMAND_PACKAGES = ["h5py"];
+
 /** The folder of a Pyodide version on the CDN. */
 export const cdnUrl = (version: string): string =>
   `https://cdn.jsdelivr.net/pyodide/v${version}/full/`;

@@ -4,7 +4,7 @@
 // the local runtime of `felupe-studio serve`, and their arrays are transferred.
 import type { PyodideInterface } from "pyodide";
 import type { PyCallable, PyProxy } from "pyodide/ffi";
-import { PACKAGES } from "../pyodide";
+import { ON_DEMAND_PACKAGES, PACKAGES } from "../pyodide";
 import { encodeFrame, restore } from "./frames";
 import { toWorkerMessage, transfers } from "./messages";
 import {
@@ -192,6 +192,19 @@ async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
 }
 
 /**
+ * Load the packages of Pyodide that a request needs (ON_DEMAND_PACKAGES): h5py for
+ * the results of a file with the HDF5 files of its data (#659).
+ */
+async function loadOnDemand(message: Exclude<ToWorker, { type: "init" }>) {
+  if (message.type !== "import-results") return;
+  if (!Object.keys(message.files ?? {}).length) return;
+  const py = python();
+  await py.loadPackage(ON_DEMAND_PACKAGES);
+  // their bytecode in the cache too (ADR 0017)
+  py.runPython(REFIX_SOURCE);
+}
+
+/**
  * Post an answer of Python: the JSON text of a message and its buffers (the parts
  * of a frame, `felupe_studio.frames.split()`), as the message of the worker with
  * its arrays transferred.
@@ -210,6 +223,7 @@ function answer(text: string, buffers: PyProxy) {
 async function request(message: Exclude<ToWorker, { type: "init" }>) {
   if (!handleFrame) throw new Error("Pyodide is not initialized.");
   await loadLazyWheels(message);
+  await loadOnDemand(message);
   const frame = encodeFrame(message);
   handleFrame(
     typeof frame === "string" ? frame : new Uint8Array(frame),

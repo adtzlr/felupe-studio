@@ -1,6 +1,7 @@
 // The import of the results of a file (#414): File ▸ Import results… and the empty
 // Results ribbon open the file dialog of a hidden input; the results of the chosen
-// XDMF file are shown in the Results workspace, or the error in a banner.
+// XDMF file, with the HDF5 files of its data (#659), are shown in the Results
+// workspace, or the error in a banner.
 import { useRef } from "preact/hooks";
 import type { Results } from "./useResults";
 
@@ -22,9 +23,10 @@ export function useResultsFile({ results, onShown, onError }: Options) {
       ref: input,
       onChange: (event: Event) => {
         const element = event.currentTarget as HTMLInputElement;
-        const file = element.files?.[0];
+        const files = [...(element.files ?? [])];
         element.value = "";
-        if (file && importResults) importResults(file).then(onShown, onError);
+        if (files.length && importResults)
+          importResults(files).then(onShown, onError);
       },
     },
   };

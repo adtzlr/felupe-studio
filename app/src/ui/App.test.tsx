@@ -2063,9 +2063,41 @@ describe("solve", () => {
     expect(importResults).toHaveBeenLastCalledWith(
       "bushing-radial.xdmf",
       expect.any(ArrayBuffer),
+      {},
     );
     expect(panel.textContent).toContain("Substep 3 of 4");
     expect(panel.textContent).not.toContain("changed after solving");
+
+    // with the HDF5 file of its data (#659), chosen together with it
+    fireEvent.change(input, {
+      target: {
+        files: [
+          new File(["HDF"], "bushing-radial.h5"),
+          new File(["<Xdmf/>"], "bushing-radial.xdmf"),
+        ],
+      },
+    });
+    await waitFor(() =>
+      expect(importResults).toHaveBeenLastCalledWith(
+        "bushing-radial.xdmf",
+        expect.any(ArrayBuffer),
+        { "bushing-radial.h5": expect.any(ArrayBuffer) },
+      ),
+    );
+    // without an XDMF file: which files to choose
+    const calls = importResults.mock.calls.length;
+    choose("bushing-radial.h5");
+    await waitFor(() =>
+      expect(screen.getByRole("alert").textContent).toContain(
+        "Choose one XDMF file of results (.xdmf)",
+      ),
+    );
+    expect(importResults).toHaveBeenCalledTimes(calls);
+    fireEvent.click(
+      within(screen.getByRole("alert")).getByRole("button", {
+        name: "Dismiss",
+      }),
+    );
     // with results, the import is in the File menu only: the ribbon keeps its rows
     expect(within(panel).queryByRole("button", { name: /Import/ })).toBeNull();
     // the quantities of the file, and its units in the scalar bar

@@ -2,8 +2,8 @@
 // the build copies Pyodide into `pyodide/v<version>/` of the app (src/pyodide.ts):
 //
 // - the core of the npm package `pyodide`, which package.json pins;
-// - the packages that the worker loads (PACKAGES) and their dependencies in
-//   pyodide-lock.json, downloaded from the CDN into a cache folder once and checked
+// - the packages that the worker loads (PACKAGES), also when they are needed
+//   (ON_DEMAND_PACKAGES), and their dependencies in pyodide-lock.json, downloaded from the CDN into a cache folder once and checked
 //   against the SHA-256 of the lock file.
 //
 // So the build needs internet access the first time, the deployment does not. This
@@ -12,7 +12,12 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
-import { cdnUrl, PACKAGES, selfHostedFolder } from "../pyodide";
+import {
+  cdnUrl,
+  ON_DEMAND_PACKAGES,
+  PACKAGES,
+  selfHostedFolder,
+} from "../pyodide";
 
 /** The files of the core of Pyodide that the app loads. */
 export const CORE = [
@@ -38,7 +43,10 @@ interface Lock {
 }
 
 /** The packages and their dependencies in a lock file, by name. */
-export function packageFiles(lock: Lock, names = PACKAGES): LockPackage[] {
+export function packageFiles(
+  lock: Lock,
+  names = [...PACKAGES, ...ON_DEMAND_PACKAGES],
+): LockPackage[] {
   const found = new Map<string, LockPackage>();
   const visit = (name: string) => {
     if (found.has(name)) return;

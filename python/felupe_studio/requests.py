@@ -244,7 +244,8 @@ def _import_results(request, send):
     from . import resultfile
 
     # the results of a file replace those of the last run (#414)
-    text = resultfile.load(request["name"], request["data"])
+    # with the files of its data, e.g. of HDF5 (#659)
+    text = resultfile.load(request["name"], request["data"], request.get("files"))
     send({"type": "text", "id": request["id"], "text": text})
 
 
