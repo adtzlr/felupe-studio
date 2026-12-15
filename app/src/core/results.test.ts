@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Command } from "./resolved";
+import type { Quantity } from "../worker/protocol";
 import { startProgress } from "./jobs";
 import {
   advance,
@@ -9,6 +10,7 @@ import {
   formatValue,
   nextSubstep,
   quantityGroups,
+  quantityLabel,
   resultFiles,
   resultModel,
   stepOf,
@@ -259,6 +261,35 @@ describe("what the results have of their model", () => {
     const model = resultModel({ ...run, commands });
     expect(model).toMatchObject({ sections: ["rubber"], planar: true, units });
     expect(model.groups).toEqual(quantityGroups(commands));
+  });
+
+  it("of a file with further data: a group of them (#659)", () => {
+    const file = {
+      ...imported.imported!,
+      quantities: [
+        "displacement",
+        "data:Damage",
+        "data:Deformation Gradient:xy",
+        "data:Velocity:magnitude",
+      ] as Quantity[],
+    };
+    const { groups } = resultModel({ ...imported, imported: file });
+    expect(groups.map((g) => g.label)).toEqual([
+      "Displacement",
+      "Data of the file",
+    ]);
+    expect(groups[1].options).toEqual([
+      { id: "data:Damage", label: "Damage" },
+      { id: "data:Deformation Gradient:xy", label: "Deformation Gradient xy" },
+      { id: "data:Velocity:magnitude", label: "Velocity (magnitude)" },
+    ]);
+    expect(quantityLabel("data:a:b:c")).toBe("a:b c");
+    expect(quantityLabel("stress_mises")).toBe("Von Mises stress");
+    // a view of a quantity of the file keeps it
+    expect(
+      viewOf({ ...imported, imported: file }, { quantity: "data:Damage" })
+        .quantity,
+    ).toBe("data:Damage");
   });
 
   it("of a file: of the file (#414)", () => {

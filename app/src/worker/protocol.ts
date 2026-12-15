@@ -471,7 +471,12 @@ export type Quantity =
    * The maximum strain energy density of the load history of a material with the
    * Mullins effect (#346).
    */
-  | "mullins_energy";
+  | "mullins_energy"
+  /**
+   * Further point or cell data of a file of results (#659), e.g. `data:Damage` or
+   * `data:Deformation Gradient:xy` (`felupe_studio.resultfile`).
+   */
+  | `data:${string}`;
 
 /**
  * The method of the values of the strains and the stresses (#231,
@@ -579,7 +584,10 @@ export interface ResultFile {
   planar: boolean;
   /** The units of the model (#132), if the file has them. */
   units: Units | null;
-  /** The quantities of the contour that the file has. */
+  /**
+   * The quantities of the contour that the file has, also of its further data
+   * (`data:…`, #659).
+   */
   quantities: Quantity[];
 }
 

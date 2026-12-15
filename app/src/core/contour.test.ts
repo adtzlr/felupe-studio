@@ -142,6 +142,8 @@ describe("contour settings (#139)", () => {
     const settings = { ...DEFAULT_CONTOUR, values: "project" as const };
     expect(methodOf("displacement_x", settings)).toBe("cells");
     expect(methodOf("stress_mises", settings)).toBe("project");
+    // further data of a file are its values (#659)
+    expect(methodOf("data:Damage", settings)).toBe("cells");
   });
 });
 

@@ -125,13 +125,16 @@ export const VALUES_METHODS: readonly {
 
 /**
  * The method of the values of a quantity (#231): the displacements are values of
- * the points (the scenes and their ranges do not depend on the method).
+ * the points, and further data of a file are its values (#659): their scenes and
+ * ranges do not depend on the method.
  */
 export const methodOf = (
   quantity: Quantity,
   settings: ContourSettings,
 ): ValuesMethod =>
-  quantity.startsWith("displacement") ? "cells" : settings.values;
+  quantity.startsWith("displacement") || quantity.startsWith("data:")
+    ? "cells"
+    : settings.values;
 
 type Range = readonly [number, number];
 

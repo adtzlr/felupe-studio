@@ -22,6 +22,13 @@ have neither: every block of cells is a section then, and a file without the poi
 data ``Displacement`` has no displacements (zero ones for the scenes). Its data may
 be kept in HDF5 files next to it (meshio's default), which are read with the file
 with h5py, imported only then.
+
+Further point and cell data of a file, e.g. a damage or the ``Logarithmic Strain``
+and the ``Deformation Gradient`` of FElupe, are quantities of the file too (#659):
+``data:<name>`` of a scalar, else ``data:<name>:<component>``, e.g.
+``data:Deformation Gradient:xy`` or the magnitude of a vector
+``data:Velocity:magnitude`` (see :func:`components`). Their values are those of
+the file, at the points or at the cells.
 """
 
 import io
@@ -38,6 +45,66 @@ from .analysis import CELLS_3D
 
 # the kinds of the principal values: the maximum, the middle and the minimum one
 PRINCIPAL = ("strain", "stress")
+
+# the names of the point and cell data of a file that are no further data (#659)
+KNOWN = ("Displacement", "Section")
+
+# the names of the components of further data by their number of columns (#659)
+VOIGT = ("xx", "yy", "zz", "xy", "yz", "xz")
+VOIGT_2D = ("xx", "yy", "xy")
+TENSOR = ("xx", "xy", "xz", "yx", "yy", "yz", "zx", "zy", "zz")
+TENSOR_2D = ("xx", "xy", "yx", "yy")
+
+
+def components(columns, at, planar):
+    """Return the components of further data of a number of columns (#659): their
+    names and columns, None of a scalar or of the magnitude of a vector.
+
+    A scalar has one column, a vector at the points two or three (x, y and its
+    magnitude; of a 2D model without z, which meshio pads), as has a vector of a 3D
+    model at the cells; three columns at the cells of a 2D model and six columns are
+    the Voigt notation of FElupe (xx, yy, zz, xy, yz, xz), four and nine columns the
+    tensors of 2D and 3D models row by row (xx, xy, …), and any other number of
+    columns is given by the index of the column.
+
+    Examples
+    --------
+    >>> components(1, "cell", False)
+    [(None, 0)]
+    >>> components(3, "point", True)
+    [('magnitude', None), ('x', 0), ('y', 1)]
+    >>> components(3, "cell", True)
+    [('xx', 0), ('yy', 1), ('xy', 2)]
+    >>> components(5, "cell", False)[:2]
+    [('0', 0), ('1', 1)]
+    """
+    if columns == 1:
+        return [(None, 0)]
+    vector = columns == 2 or (columns == 3 and (at == "point" or not planar))
+    if vector:
+        axes = "xy" if planar or columns == 2 else "xyz"
+        return [("magnitude", None)] + [(axis, i) for i, axis in enumerate(axes)]
+    names = {3: VOIGT_2D, 4: TENSOR_2D, 6: VOIGT, 9: TENSOR}.get(columns)
+    names = names or [str(i) for i in range(columns)]
+    return [(name, i) for i, name in enumerate(names)]
+
+
+def data_label(quantity):
+    """Return the label of a quantity of further data (#659), e.g. ``Deformation
+    Gradient xy`` of ``data:Deformation Gradient:xy``.
+
+    Examples
+    --------
+    >>> data_label("data:Damage")
+    'Damage'
+    >>> data_label("data:Velocity:magnitude")
+    'Velocity (magnitude)'
+    """
+    name, _, component = quantity.removeprefix("data:").rpartition(":")
+    if not name:
+        return component
+    return f"{name} (magnitude)" if component == "magnitude" else f"{name} {component}"
+
 
 # the names of the data of the exports by kind
 NAMES = {
@@ -168,6 +235,11 @@ def _information(domain):
     return {}
 
 
+def _numeric(values):
+    """Whether values are numbers (no text), e.g. further data of a file."""
+    return np.issubdtype(np.asarray(values).dtype, np.number)
+
+
 def _columns(values):
     """Return values with a component per column, also of scalars."""
     values = np.asarray(values)
@@ -264,8 +336,8 @@ class ResultFile:
         self.steps = [self._step(*step, zero) for step in steps]
         self.current = self.steps[-1]
         # the strains and the stresses at the points, if they were exported there
-        self.at_points = bool(self.current["points"])
-        kinds = set(self.current["cells"])
+        self.at_points = any(kind in NAMES for kind in self.current["points"])
+        kinds = {kind for kind in self.current["cells"] if kind in NAMES}
         if self.has_displacement:
             kinds.add("displacement")
         # the principal values in the plane of a 2D model of FElupe (#659): the
@@ -285,29 +357,54 @@ class ResultFile:
             and not (self.planar and kind == "displacement" and component == 2)
             and not (kind in in_plane and component == 1)
         ]
+        # the further data of the file (#659): key, kind, component and label, and
+        # where the values are
+        self.data_quantities = {}
+        for at, data in (
+            ("point", self.current["points"]),
+            ("cell", self.current["cells"]),
+        ):
+            for kind, values in data.items():
+                if kind in NAMES:
+                    continue
+                for component, column in components(values.shape[1], at, self.planar):
+                    key = kind if component is None else f"{kind}:{component}"
+                    self.data_quantities[key] = (kind, column, data_label(key), at)
+        self.quantities += list(self.data_quantities)
         if not self.quantities:
             raise ValueError(
-                f"{name} has no results: neither the point data 'Displacement' nor "
-                "the cell data of strains, stresses or state variables of FElupe "
-                "Studio."
+                f"{name} has no results: no point data and no cell data of numbers "
+                "but 'Section'."
             )
 
     @staticmethod
     def _step(point_data, cell_data, zero):
         """Return the data of a substep: the displacements (else zero ones), and the
-        data of every kind at the points and at the cells of all sections."""
+        data of every kind at the points and at the cells of all sections, of
+        further data as the kind ``data:<name>`` (#659; of cell data with the name
+        of point data ``data:<name> (cells)``)."""
+        points = {
+            kind: _columns(point_data[name])
+            for kind, name in NAMES.items()
+            if name in point_data
+        }
+        cells = {
+            kind: _columns(np.concatenate(cell_data[name]))
+            for kind, name in NAMES.items()
+            if name in cell_data
+        }
+        known = (*KNOWN, *NAMES.values())
+        for name, values in point_data.items():
+            if name not in known and _numeric(values):
+                points[f"data:{name}"] = _columns(values)
+        for name, values in cell_data.items():
+            if name not in known and all(_numeric(v) for v in values):
+                kind = f"data:{name}" + (" (cells)" if name in point_data else "")
+                cells[kind] = _columns(np.concatenate(values))
         return {
             "displacement": point_data.get("Displacement", zero),
-            "points": {
-                kind: _columns(point_data[name])
-                for kind, name in NAMES.items()
-                if name in point_data
-            },
-            "cells": {
-                kind: _columns(np.concatenate(cell_data[name]))
-                for kind, name in NAMES.items()
-                if name in cell_data
-            },
+            "points": points,
+            "cells": cells,
         }
 
     @staticmethod
@@ -330,7 +427,8 @@ class ResultFile:
         the names of the ``sections``, whether the model is 2D (``planar``), its
         ``units`` (or None) and the ``quantities`` of the file (keys of
         :data:`felupe_studio.results.QUANTITIES`: the displacements, not in z of a
-        2D model, if the file has them, and those of its data)."""
+        2D model, if the file has them, and those of its data), also of further data
+        of the file (``data:<name>``, ``data:<name>:<component>``, #659)."""
         return {
             "file": self.name,
             "job": self.job,
@@ -378,7 +476,8 @@ class ResultFile:
         at = "cells" if method == "cells" else "points"
         data = self.current[at].get(kind)
         if data is None:
-            raise KeyError(f"{self.name} has no {NAMES[kind]} at the {at}.")
+            name = NAMES.get(kind, kind.removeprefix("data:"))
+            raise KeyError(f"{self.name} has no {name} at the {at} of this substep.")
         if at == "cells":
             return data[self.blocks[section][2]]
         return self._nodal(data, section)

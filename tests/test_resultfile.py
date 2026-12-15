@@ -303,7 +303,7 @@ def test_time_series_without_results(tmp_path):
         resultfile.load("mesh.xdmf", path.read_bytes())
     with meshio.xdmf.TimeSeriesWriter(path, data_format="XML") as writer:
         writer.write_points_cells(points, cells)
-        writer.write_data(0.0, {"u": points}, {"e": [np.ones(1)]})
+        writer.write_data(0.0, {}, {"Section": [np.zeros(1)]})
     with pytest.raises(ValueError, match="mesh.xdmf has no results"):
         resultfile.load("mesh.xdmf", path.read_bytes())
 
@@ -357,6 +357,8 @@ def test_a_file_of_felupe(cells, tmp_path):
     files = {"result.h5": (tmp_path / "result.h5").read_bytes()}
     description = json.loads(resultfile.load("result.xdmf", data, files))
     planar = dim == 2
+    strains = resultfile.VOIGT_2D if planar else resultfile.VOIGT
+    tensor = resultfile.TENSOR_2D if planar else resultfile.TENSOR
     assert description == {
         "file": "result.xdmf",
         "job": "result",
@@ -368,7 +370,11 @@ def test_a_file_of_felupe(cells, tmp_path):
         + ([] if planar else ["displacement_z"])
         + ["strain_max"]
         + ([] if planar else ["strain_mid"])
-        + ["strain_min"],
+        + ["strain_min"]
+        # its further data (#659): the logarithmic strain (Voigt) and the
+        # deformation gradient at the cells
+        + [f"data:Logarithmic Strain:{c}" for c in strains]
+        + [f"data:Deformation Gradient:{c}" for c in tensor],
     }
     source = results._source()
     assert source.mesh("Section 0")[2] == mesh.cell_type
@@ -380,6 +386,15 @@ def test_a_file_of_felupe(cells, tmp_path):
     np.testing.assert_allclose(strain[:, 0], principal[:, 0], atol=1e-10)
     np.testing.assert_allclose(strain[:, 2], principal[:, -1], atol=1e-10)
     assert np.isnan(strain[:, 1]).all() == planar
+    # the further data as in the file: the deformation gradient row by row
+    F = field.extract()[0].mean(-2)
+    gradient = source.data("data:Deformation Gradient", "Section 0")
+    np.testing.assert_allclose(gradient, F.reshape(dim * dim, -1).T, atol=1e-12)
+    meta, _ = results.scene("result", 3, "data:Deformation Gradient:xy", "mean", None)
+    meta = json.loads(meta)
+    assert meta["label"] == "Deformation Gradient xy" and meta["at"] == "cell"
+    assert "method" not in meta
+    assert meta["range"] == pytest.approx([F[0, 1].min(), F[0, 1].max()], abs=1e-6)
     # its scenes
     for quantity in description["quantities"]:
         for substep in range(4):
@@ -426,6 +441,80 @@ def test_the_files_of_the_data_of_a_file(tmp_path, monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "h5py", None)
     with pytest.raises(ValueError, match="needs the Python package h5py, a dependency"):
         resultfile.read("result.xdmf", data, {"result.h5": h5})
+
+
+@pytest.mark.parametrize(
+    "columns, at, planar, expected",
+    [
+        (1, "point", False, [(None, 0)]),
+        (3, "point", False, [("magnitude", None), ("x", 0), ("y", 1), ("z", 2)]),
+        (3, "cell", False, [("magnitude", None), ("x", 0), ("y", 1), ("z", 2)]),
+        (3, "point", True, [("magnitude", None), ("x", 0), ("y", 1)]),
+        (2, "cell", True, [("magnitude", None), ("x", 0), ("y", 1)]),
+        (3, "cell", True, list(zip(resultfile.VOIGT_2D, range(3), strict=True))),
+        (4, "cell", True, list(zip(resultfile.TENSOR_2D, range(4), strict=True))),
+        (6, "cell", False, list(zip(resultfile.VOIGT, range(6), strict=True))),
+        (9, "point", False, list(zip(resultfile.TENSOR, range(9), strict=True))),
+        (5, "cell", False, [(str(i), i) for i in range(5)]),
+    ],
+)
+def test_the_components_of_further_data(columns, at, planar, expected):
+    assert resultfile.components(columns, at, planar) == expected
+
+
+def test_the_labels_of_further_data():
+    assert resultfile.data_label("data:Damage") == "Damage"
+    assert resultfile.data_label("data:Velocity:magnitude") == "Velocity (magnitude)"
+    assert resultfile.data_label("data:Deformation Gradient:xy") == (
+        "Deformation Gradient xy"
+    )
+    assert resultfile.data_label("data:a:b:c") == "a:b c"
+
+
+def test_further_data_of_a_file(tmp_path):
+    """Further point and cell data of a file, e.g. a damage (#659): quantities of
+    the file with the values of the file, at the points or at the cells."""
+    points = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1.0]])
+    cells = [("tetra", np.array([[0, 1, 2, 3]]))]
+    path = tmp_path / "damage.xdmf"
+    with meshio.xdmf.TimeSeriesWriter(path, data_format="XML") as writer:
+        writer.write_points_cells(points, cells)
+        for k in range(2):
+            writer.write_data(
+                float(k),
+                {
+                    "Displacement": 0.1 * k * points,
+                    "Damage": np.array([0, 0.1, 0.2, 0.3]) * k,
+                    "Velocity": points * k,
+                },
+                {"Damage": [np.array([0.5 * k])], "Section": [np.zeros(1)]},
+            )
+    description = json.loads(resultfile.load("damage.xdmf", path.read_bytes()))
+    further = [q for q in description["quantities"] if q.startswith("data:")]
+    assert further == [
+        "data:Damage",
+        *("data:Velocity:magnitude", "data:Velocity:x"),
+        *("data:Velocity:y", "data:Velocity:z"),
+        "data:Damage (cells)",
+    ]
+    # at the points: interpolated over the surface
+    meta, surfaces = results.scene("damage", 1, "data:Damage", "cells", None)
+    meta = json.loads(meta)
+    assert meta["label"] == "Damage" and meta["at"] == "point"
+    assert meta["range"] == pytest.approx([0, 0.3])
+    assert meta["extremes"]["max"]["index"] == 3
+    # the magnitude of a vector
+    meta, _ = results.scene("damage", 1, "data:Velocity:magnitude", "cells", None)
+    assert json.loads(meta)["range"] == pytest.approx([0, 1])
+    # at the cells, whatever the method
+    meta, surfaces = results.scene("damage", 1, "data:Damage (cells)", "mean", None)
+    meta = json.loads(meta)
+    assert meta["at"] == "cell" and meta["range"] == pytest.approx([0.5, 0.5])
+    ranges = json.loads(results.ranges("damage", "data:Damage (cells)", "mean"))
+    assert ranges["range"] == [[0, 0], [0.5, 0.5]]
+    # not a quantity of a run
+    with pytest.raises(KeyError):
+        results.QUANTITIES["data:Damage"]
 
 
 def test_a_section_per_block_of_cells(tmp_path):
