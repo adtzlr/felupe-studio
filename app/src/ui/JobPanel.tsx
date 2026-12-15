@@ -26,12 +26,20 @@ interface Props {
 
 const seconds = (time: number) => `${time.toFixed(time < 10 ? 2 : 1)} s`;
 
-/** Whether a job of a command list retries substeps with a cutback. */
-const usesCutback = (commands: readonly Command[]) =>
-  commands.some((c) => c.command === "job.add" && c.cutback);
+/**
+ * Whether a job retries substeps with a cutback: by default (#653). Without a
+ * job, e.g. before the first one started, whether all jobs do.
+ */
+const cutbackOf = (commands: readonly Command[], job: string | undefined) =>
+  commands
+    .filter((c) => c.command === "job.add" && (!job || c.name === job))
+    .every((c) => c.command === "job.add" && c.cutback !== false);
 
-/** The default maximum number of Newton iterations of a substep in FElupe. */
-const MAXITER = 16;
+/**
+ * The default maximum number of Newton iterations of a substep (#653): fewer than
+ * the 16 of FElupe, as the cutback retries a substep with a smaller increment.
+ */
+const MAXITER = 8;
 
 /** The linear solver of a job, if it is not the default (#203). */
 const solverOf = (commands: readonly Command[], job: string | undefined) => {
@@ -54,16 +62,15 @@ const Line = ({ text, class: name }: { text: string; class?: string }) => (
 
 /**
  * The progress of the running job in a fixed number of lines (#108): the position,
- * the Newton iteration (empty between iterations) and, with a cutback, its retries.
+ * the Newton iteration (empty between iterations) and, once a cutback retried a
+ * substep, its retries (#653).
  */
 function Running({
   progress,
-  cutback,
   maxiter,
   solver,
 }: {
   progress: JobProgress;
-  cutback: boolean;
   /** The maximum number of Newton iterations of the running job. */
   maxiter: number;
   /** The linear solver of the running job, if it is not the default (#203). */
@@ -86,9 +93,7 @@ function Running({
         (solver ? ` · ${solver}` : "")
       : "";
   const n = failed.length;
-  const retries = n
-    ? `Cutback: ${n === 1 ? "1 attempt" : `${n} attempts`} retried with smaller increments`
-    : "Cutback: no retries";
+  const retries = `Cutback: ${n === 1 ? "1 attempt" : `${n} attempts`} retried with smaller increments`;
   return (
     <>
       <div
@@ -109,11 +114,8 @@ function Running({
       {progress.recovering ? (
         <Recovery progress={progress} recovering={progress.recovering} />
       ) : (
-        (cutback || n > 0) && (
-          <p
-            class={`job-line ${n ? "warning" : "muted"}`}
-            title={n ? failed.join("\n") : undefined}
-          >
+        n > 0 && (
+          <p class="job-line warning" title={failed.join("\n")}>
             {retries}
           </p>
         )
@@ -271,7 +273,6 @@ export function JobPanel({
       {run.state === "running" && (
         <Running
           progress={run.progress}
-          cutback={usesCutback(run.commands)}
           maxiter={maxiterOf(run.commands, run.progress.job)}
           solver={solverOf(run.commands, run.progress.job)}
         />
@@ -353,8 +354,9 @@ export function JobPanel({
           <p class="error">{exceptionOf(run.message)}</p>
           {run.message.includes("NewtonConvergenceError") && (
             <p>
-              Use more increments in the ramp of the step, enable the cutback of
-              the job or relax its tolerance.
+              {cutbackOf(run.commands, run.progress.job)
+                ? "Use more increments in the ramp of the step, a smaller factor or more cutbacks of the job, or relax its tolerance."
+                : "Use more increments in the ramp of the step, enable the cutback of the job or relax its tolerance."}
             </p>
           )}
           <details>

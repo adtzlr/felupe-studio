@@ -196,7 +196,7 @@ describe("App shell", () => {
     const files = new MeshFiles(undefined, { write: async () => {}, make });
     render(<App store={store} files={files} />);
     const project = JSON.stringify({
-      schema_version: 4,
+      schema_version: 5,
       commands: [
         {
           command: "parameter.add",
@@ -1165,7 +1165,7 @@ describe("solve", () => {
     const exportMesh = vi.fn(async () => new Uint8Array([1]));
     const download = vi.fn();
     const store = new ModelStore({
-      schema_version: 4,
+      schema_version: 5,
       commands: [
         { command: "parameter.add", name: "width", value: 2 },
         { command: "parameter.add", name: "cells", value: 3, integer: true },
@@ -1254,7 +1254,7 @@ describe("solve", () => {
     const exportMesh = vi.fn(async () => new Uint8Array([1]));
     const download = vi.fn();
     const store = new ModelStore({
-      schema_version: 4,
+      schema_version: 5,
       commands: [
         { command: "parameter.add", name: "width", value: 2 },
         {
@@ -1349,7 +1349,7 @@ describe("solve", () => {
     expect(panel.textContent).toContain("Solving job_1");
     expect(panel.textContent).toContain("Step 1 of 1 · substep 3 of 4");
     expect(panel.textContent).toContain(
-      "Newton iteration 3 of 16 · residuals 1.50e-7",
+      "Newton iteration 3 of 8 · residuals 1.50e-7",
     );
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "50",
@@ -1415,7 +1415,8 @@ describe("solve", () => {
     expect(panel.querySelector(".error")?.textContent).toBe(
       "NewtonConvergenceError: The solution did not converge.",
     );
-    expect(panel.textContent).toContain("enable the cutback");
+    // the job has the cutback by default (#653)
+    expect(panel.textContent).toContain("a smaller factor or more cutbacks");
     expect(panel.querySelector("pre")?.textContent).toBe(traceback);
 
     fireEvent.click(solveButton());

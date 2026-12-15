@@ -67,8 +67,27 @@ def _job_starts(document):
     return {**document, "schema_version": 4, "commands": commands}
 
 
+def _cutback_by_default(document):
+    """Schema version 4 → 5: a job has the cutback by default and at most 8 Newton
+    iterations per substep (#653). Before, it had no cutback and the 16 iterations of
+    FElupe, so a job without them gets ``"cutback": false`` and ``"maxiter": 16``:
+    the project runs as before."""
+    commands = []
+    for command in document["commands"]:
+        if command.get("command") == "job.add":
+            before = {"maxiter": 16, "cutback": False}
+            command = command | {k: v for k, v in before.items() if k not in command}
+        commands.append(command)
+    return {**document, "schema_version": 5, "commands": commands}
+
+
 # migrations from a schema version to the next one: {version: function(document)}
-MIGRATIONS = {1: _ramp_items, 2: _cutback_settings, 3: _job_starts}
+MIGRATIONS = {
+    1: _ramp_items,
+    2: _cutback_settings,
+    3: _job_starts,
+    4: _cutback_by_default,
+}
 
 
 class ProjectError(ValueError):

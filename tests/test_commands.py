@@ -102,7 +102,7 @@ def test_own_color_of_a_section_and_a_cell_set(document):
 @pytest.mark.parametrize(
     "change",
     [
-        lambda d: d.update(schema_version=5),
+        lambda d: d.update(schema_version=6),
         lambda d: d["commands"].append({"command": "mesh.delete", "name": "a"}),
         lambda d: find(d, "hard").update(name="1hard"),
         lambda d: find(d, "hard").update(name="h" * 25),
@@ -147,6 +147,7 @@ def test_own_color_of_a_section_and_a_cell_set(document):
         lambda d: find(d, "step_1")["ramp"].update(num=0),
         lambda d: find(d, "job_1").update(steps=[]),
         lambda d: find(d, "job_1").update(cutback=True),
+        lambda d: find(d, "job_1").update(cutback=None),
         lambda d: find(d, "job_1").update(cutback={"factor": 1}),
         lambda d: find(d, "job_1").update(cutback={"max_cutbacks": 0}),
         lambda d: find(d, "job_1").update(cutback={"growth": 0.5}),

@@ -1,6 +1,6 @@
 """Command schema and validation of command lists.
 
-A command list is a JSON document ``{"schema_version": 4, "commands": [...]}``. Every
+A command list is a JSON document ``{"schema_version": 5, "commands": [...]}``. Every
 command creates one named object; other commands reference it by its name. The
 validation first checks the JSON schema, then the expressions of the parameters and
 then the rules of the commands (:mod:`.rules`), e.g. their references.
@@ -12,7 +12,7 @@ from importlib.resources import files
 
 from .directions import DIRECTIONS
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # kind of object created by each command
 # commands of which a model has at most one

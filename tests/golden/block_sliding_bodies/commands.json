@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "mesh.generate",
@@ -199,7 +199,8 @@
       ],
       "curve": "slide",
       "tol": 1e-08,
-      "cutback": {}
+      "cutback": {},
+      "maxiter": 16
     }
   ]
 }

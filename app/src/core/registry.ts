@@ -1211,8 +1211,8 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       maxiter: {
         label: "Max. iterations",
-        hint: "Newton iterations per substep",
-        placeholder: "16",
+        hint: "Newton iterations per substep; with the cutback, a substep that needs more is retried with a smaller increment",
+        placeholder: "8",
       },
       solver: {
         label: "Linear solver",
@@ -1241,7 +1241,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       cutback: {
         label: "Cutback",
-        hint: "Retry a non-converged substep with smaller increments",
+        hint: "Retry a non-converged substep with smaller increments (on by default)",
       },
       "cutback.factor": {
         label: "Factor",

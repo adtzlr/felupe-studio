@@ -130,6 +130,28 @@ def test_settings_of_the_cutback(monkeypatch):
     }
 
 
+def test_the_cutback_and_8_iterations_by_default(monkeypatch):
+    # a job without settings has the cutback and at most 8 Newton iterations per
+    # attempt (#653): it recovers a substep that fails without the cutback
+    monkeypatch.chdir(GOLDEN / "bar_two_materials")
+    document = copy.deepcopy(load("bar_two_materials"))
+    step = next(c for c in document["commands"] if c["command"] == "step.add")
+    step["ramp"]["num"] = 1
+    step["ramp"]["items"][0]["end"] = 5.0
+    job = next(c for c in document["commands"] if c["command"] == "job.add")
+    del job["cutback"], job["maxiter"]
+    events = []
+    results = run(document, events.append)
+    assert results["job_1"]["y"][-1][0] > 0
+    assert any(e["event"] == "increment" for e in events)
+    iterations = [e["iteration"] for e in events if e["event"] == "iteration"]
+    assert max(iterations) <= 8
+
+    job["cutback"] = False
+    with pytest.raises(fem.NewtonConvergenceError):
+        run(document)
+
+
 @pytest.mark.parametrize(
     "end, options",
     [

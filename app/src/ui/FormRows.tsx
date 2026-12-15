@@ -135,10 +135,17 @@ export function BooleanField({ form, spec }: FieldProps) {
   );
 }
 
-/** An optional object, e.g. a cutback: on with its defaults, or off. */
+/**
+ * An optional object: on with its defaults, or off. The cutback of a job is on
+ * without a value and off with `false` (#653).
+ */
 export function ToggleField({ form, spec }: FieldProps) {
   const id = form.idOf(spec.key);
-  const on = getValue(form.draft, spec.path) !== undefined;
+  const value = getValue(form.draft, spec.path);
+  const byDefault = spec.input.type === "toggle" && spec.input.byDefault;
+  const on = byDefault ? value !== false : value !== undefined;
+  const switched = (checked: boolean) =>
+    byDefault ? (checked ? undefined : false) : checked ? {} : undefined;
   return (
     <div class="form-toggle">
       <label class="check" title={spec.description}>
@@ -148,7 +155,7 @@ export function ToggleField({ form, spec }: FieldProps) {
           checked={on}
           aria-describedby={spec.hint ? `${id}-hint` : undefined}
           onChange={(event) =>
-            form.change(spec, event.currentTarget.checked ? {} : undefined)
+            form.change(spec, switched(event.currentTarget.checked))
           }
         />
         {spec.label}

@@ -220,7 +220,7 @@ describe("import dialog", () => {
 
   it("scales a mesh in other units than the model (#135)", async () => {
     const store = new ModelStore({
-      schema_version: 4,
+      schema_version: 5,
       commands: [
         {
           command: "model.settings",
@@ -360,7 +360,7 @@ describe("import dialog", () => {
 
   it("imports a file of 2D cells into a 2D model without the choice", async () => {
     const store = new ModelStore({
-      schema_version: 4,
+      schema_version: 5,
       commands: [
         {
           command: "model.settings",

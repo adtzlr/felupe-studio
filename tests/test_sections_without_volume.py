@@ -203,7 +203,7 @@ def model(sheets=0, kind="u", metal=True, steps=None, load=False):
         step,
         {"command": "job.add", "name": "job", "steps": ["pull"], "curve": curve},
     ]
-    return {"schema_version": 4, "commands": commands}
+    return {"schema_version": 5, "commands": commands}
 
 
 def ramp(target):
@@ -339,7 +339,9 @@ def test_the_script_of_the_steps():
     # the forces of a point load are the forces of the solid bodies with a volume
     text = codegen(model(load=True))
     assert "    items=[*with_volume(solid_soft, solid_metal), force],\n" in text
-    assert "boundary=force, items=with_volume(solid_soft, solid_metal)\n" in text
+    assert (
+        "    boundary=force,\n    items=with_volume(solid_soft, solid_metal),\n" in text
+    )
     # a model without meshes of scripts
     document = json.loads((GOLDEN / "bar_two_materials" / "commands.json").read_text())
     text = codegen(document)

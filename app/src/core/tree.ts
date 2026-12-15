@@ -317,7 +317,8 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     joined(
       cmd.steps.join(", "),
       cmd.curve && `curve ${cmd.curve}`,
-      cmd.cutback && "cutback",
+      // the cutback is on by default (#653)
+      cmd.cutback === false && "no cutback",
       describeSolver(cmd),
       cmd.tol !== undefined && `tol ${cmd.tol}`,
       cmd.maxiter !== undefined && `maxiter ${cmd.maxiter}`,

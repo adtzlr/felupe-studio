@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "mesh.import",
@@ -109,7 +109,9 @@
       "tol": 1.49e-08,
       "solver": {
         "type": "pardiso"
-      }
+      },
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

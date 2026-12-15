@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "model.settings",
@@ -78,7 +78,9 @@
         "unloading"
       ],
       "curve": "tension",
-      "tol": 1.49e-08
+      "tol": 1.49e-08,
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

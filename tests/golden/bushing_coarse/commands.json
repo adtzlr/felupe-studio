@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "model.settings",
@@ -254,7 +254,9 @@
       "steps": [
         "loading"
       ],
-      "curve": "torsion"
+      "curve": "torsion",
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

@@ -623,7 +623,7 @@ def resolve(document):
 
     Examples
     --------
-    >>> document = {"schema_version": 4, "commands": [
+    >>> document = {"schema_version": 5, "commands": [
     ...     {"command": "parameter.add", "name": "h", "value": 4},
     ...     {"command": "symmetry.add", "name": "s", "axes": ["z"], "z": "h / 2"},
     ... ]}

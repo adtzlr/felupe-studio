@@ -171,7 +171,14 @@ describe("deriveTree", () => {
     expect(find(deriveTree(second), "job_3")!.detail).toBe("step_1");
     // with the linear solver (#203)
     expect(find(deriveTree(jobs), "job_1")!.detail).toBe(
-      "step_1 · cutback · minres, rtol 5e-4 · tol 0.05 · maxiter 30",
+      "step_1 · minres, rtol 5e-4 · tol 0.05 · maxiter 30",
+    );
+    // the cutback is on by default (#653), a job without it says so
+    const off = jobs.map((c) =>
+      c.command === "job.add" ? { ...c, cutback: false } : c,
+    ) as Command[];
+    expect(find(deriveTree(off), "job_1")!.detail).toBe(
+      "step_1 · no cutback · minres, rtol 5e-4 · tol 0.05 · maxiter 30",
     );
     // control points
     const control: Command = {

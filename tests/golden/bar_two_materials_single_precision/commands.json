@@ -1,5 +1,5 @@
 {
-  "schema_version": 4,
+  "schema_version": 5,
   "commands": [
     {
       "command": "mesh.import",
@@ -110,7 +110,9 @@
       "solver": {
         "type": "superlu",
         "precision": "single"
-      }
+      },
+      "maxiter": 16,
+      "cutback": false
     }
   ]
 }

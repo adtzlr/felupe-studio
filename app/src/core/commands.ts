@@ -290,7 +290,7 @@ export interface CommandList {
   /**
    * Version of this schema.
    */
-  schema_version: 4;
+  schema_version: 5;
   commands: Command[];
 }
 /**
@@ -2278,7 +2278,7 @@ export interface JobAdd {
    */
   tol?: number | string;
   /**
-   * The maximum number of Newton iterations of a substep (default 16).
+   * The maximum number of Newton iterations of a substep (default 8; with the cutback, a substep that does not converge within them is retried with a smaller increment).
    */
   maxiter?: number | string;
   /**
@@ -2307,20 +2307,22 @@ export interface JobAdd {
     precision?: "double" | "single";
   };
   /**
-   * Retry a substep that does not converge with smaller increments (fem.CutbackPlugin); without a value, a parameter has the default of FElupe.
+   * Retry a substep that does not converge with smaller increments (fem.CutbackPlugin), on by default (#653); false switches it off. Without a value, a parameter has the default of FElupe.
    */
-  cutback?: {
-    /**
-     * The factor by which the increment is reduced after a failed attempt (default 0.5).
-     */
-    factor?: number | string;
-    /**
-     * The maximum number of successive cutbacks of the increment (default 10): the smallest increment of a substep is factor ** max_cutbacks.
-     */
-    max_cutbacks?: number | string;
-    /**
-     * The factor by which the increment is increased after a converged increment (default 2.0); 1 keeps the increment.
-     */
-    growth?: number | string;
-  };
+  cutback?:
+    | {
+        /**
+         * The factor by which the increment is reduced after a failed attempt (default 0.5).
+         */
+        factor?: number | string;
+        /**
+         * The maximum number of successive cutbacks of the increment (default 10): the smallest increment of a substep is factor ** max_cutbacks.
+         */
+        max_cutbacks?: number | string;
+        /**
+         * The factor by which the increment is increased after a converged increment (default 2.0); 1 keeps the increment.
+         */
+        growth?: number | string;
+      }
+    | boolean;
 }
