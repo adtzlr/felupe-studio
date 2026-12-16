@@ -35,7 +35,7 @@ from ._helpers import cell_volumes, run_mesh_script, volume_cells
 from .codegen import analysis_of, parameter_value
 from .commands import validate
 from .expressions import resolve
-from .formulations import cell_problem, formulation_of
+from .formulations import cell_problem
 from .meshes import cell_orientations
 
 # faces of the solid cells by their corner points (VTK ordering, quadratic cells
@@ -374,20 +374,11 @@ CONTACT_CELLS = (
 )
 
 
-# the cell types of the automatic formulation u-p-J with the displacements only,
-# whose pressure and volume ratio are condensed per cell (``mixed_field()`` of the
-# scripts): the other cells have mixed fields (#670)
-DISPLACEMENTS_ONLY = ("hexahedron", "quad")
-
-
-def contact_problem(contact, section, cell_type, method="penalty", fields="u"):
+def contact_problem(contact, section, cell_type):
     """Return why the cells of a section of a contact between bodies have no contact
     surface, or None (#462): the message of ``contactNotes()`` of the app. Linear
     tetrahedrons and triangles on mixed fields, those of the MINI element with a
-    bubble point, have one since felupe-contact 0.4 (#664). A stress-based contact
-    (Nitsche's method, #670) needs the stresses from the displacements only, so not
-    the mixed fields of the automatic formulation (``fields``) of other cells than
-    linear hexahedrons and quads.
+    bubble point, have one since felupe-contact 0.4 (#664).
 
     Examples
     --------
@@ -395,37 +386,19 @@ def contact_problem(contact, section, cell_type, method="penalty", fields="u"):
     Contact 'contact' between bodies: the wedge cells of 'rubber' have no faces ...
     >>> print(contact_problem("contact", "rubber", "tetra10"))
     None
-    >>> print(contact_problem("contact", "rubber", "tetra", "nitsche", "automatic"))
-    ... # doctest: +ELLIPSIS
-    Contact 'contact' between bodies: the tetra cells of 'rubber' have mixed ...
-    >>> contact_problem("contact", "rubber", "quad", "nitsche", "automatic") is None
-    True
     """
-    if cell_type not in CONTACT_CELLS:
-        return (
-            f"Contact '{contact}' between bodies: the {cell_type} cells of "
-            f"'{section}' have no faces for a contact in felupe-contact. Use "
-            "hexahedrons, tetrahedrons, quads or triangles, linear or quadratic."
-        )
-    if (
-        method == "nitsche"
-        and fields == "automatic"
-        and cell_type not in DISPLACEMENTS_ONLY
-    ):
-        return (
-            f"Contact '{contact}' between bodies: the {cell_type} cells of "
-            f"'{section}' have mixed fields of the pressure and the volume ratio, "
-            "but the stress-based contact (Nitsche) needs the stresses from the "
-            "displacements only. Use the penalty method, linear hexahedrons or "
-            "quads, or a compressible material with the formulation u."
-        )
-    return None
+    if cell_type in CONTACT_CELLS:
+        return None
+    return (
+        f"Contact '{contact}' between bodies: the {cell_type} cells of '{section}' "
+        "have no faces for a contact in felupe-contact. Use hexahedrons, "
+        "tetrahedrons, quads or triangles, linear or quadratic."
+    )
 
 
 def _contacts(commands, meshes, cellsets, sections, messages):
     """The contacts between bodies of sections of cells without a contact surface in
-    felupe-contact (#462), e.g. wedges, and the stress-based contacts of sections of
-    mixed fields by their cells (#670)."""
+    felupe-contact (#462), e.g. wedges."""
     by_name = {sec["name"]: sec for sec in sections}
     problems = []
     for contact in commands:
@@ -434,13 +407,7 @@ def _contacts(commands, meshes, cellsets, sections, messages):
         names = dict.fromkeys([contact["section"], contact.get("primary")])
         for name in filter(None, names):
             cell_type = meshes[cellsets[by_name[name]["cellset"]][0]].cell_type
-            problem = contact_problem(
-                contact["name"],
-                name,
-                cell_type,
-                contact.get("method", "penalty"),
-                formulation_of(by_name[name]).fields,
-            )
+            problem = contact_problem(contact["name"], name, cell_type)
             if problem is not None:
                 problems.append(
                     {

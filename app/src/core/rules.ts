@@ -845,28 +845,6 @@ const bodycontactSlip: Rule<CommandOf<"bodycontact.add">> = (_, cmd) =>
       ]
     : [];
 
-/**
- * A stress-based contact (Nitsche's method, #670) takes the stresses of its solid
- * bodies at the surface from their displacements, so not of a section of mixed
- * fields, like `bodycontact_stresses()` of felupe_studio.rules. The automatic
- * formulation has mixed fields depending on the cells (`contactNotes()`).
- */
-const bodycontactStresses: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
-  cmd.method !== "nitsche"
-    ? []
-    : bodycontactNames(cmd).flatMap((name) => {
-        const other = model.before(name);
-        if (other?.command !== "section.add") return [];
-        const formulation = formulationOf(other.formulation);
-        if (formulation?.fields !== "mixed") return [];
-        return [
-          {
-            message: `contact '${cmd.name}' is stress-based (Nitsche), which needs the stresses of its bodies from their displacements, but the section '${name}' has mixed fields (${formulation.name}): take the penalty method, or u-p-J-condensed of hexahedrons and quads.`,
-            field: "method",
-          },
-        ];
-      });
-
 type Contact = CommandOf<"contact.add"> | CommandOf<"bodycontact.add">;
 
 /** Whether a contact between bodies is stress-based: Nitsche's method (#670). */
@@ -1091,12 +1069,7 @@ export const RULES: Rules = {
   "point.add": [vertexCoordinates],
   "rigid.add": [vertexCoordinates, rigidShape],
   "contact.add": [contactPoints],
-  "bodycontact.add": [
-    bodycontactPoints,
-    bodycontactSections,
-    bodycontactSlip,
-    bodycontactStresses,
-  ],
+  "bodycontact.add": [bodycontactPoints, bodycontactSections, bodycontactSlip],
   "mpc.add": [rotationComponents],
   "material.add": [material],
   "material.script": [functionArguments],

@@ -7527,27 +7527,6 @@
     },
     {
       "command": {
-        "command": "section.add",
-        "name": "cylinder",
-        "cellset": "cylinder_cells",
-        "material": "rubber",
-        "formulation": "u-p-J-condensed",
-        "bulk": "50"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
         "command": "bodycontact.add",
         "name": "contact",
         "section": "cylinder",

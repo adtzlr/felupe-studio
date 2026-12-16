@@ -677,30 +677,6 @@ def bodycontact_slip(model, cmd):
     return []
 
 
-def bodycontact_stresses(model, cmd):
-    """A stress-based contact (Nitsche's method, #670) takes the stresses of its solid
-    bodies at the surface from their displacements, so not of a section of mixed
-    fields: its stress depends on the pressure and the volume ratio of their own
-    fields. The automatic formulation has mixed fields depending on the cells, which
-    the checks of the cell types find (``checks.contact_problem``)."""
-    if not stress_based(cmd):
-        return []
-    problems = []
-    for name in bodycontact_names(cmd):
-        other = model.before(name)
-        if other is None or other["command"] != "section.add":
-            continue
-        formulation = formulation_of(other)
-        if formulation.fields == "mixed":
-            problems.append(
-                f"contact '{cmd['name']}' is stress-based (Nitsche), which needs "
-                f"the stresses of its bodies from their displacements, but the "
-                f"section '{name}' has mixed fields ({formulation.name}): take the "
-                "penalty method, or u-p-J-condensed of hexahedrons and quads."
-            )
-    return problems
-
-
 def contacts_of(model, step):
     """The contacts of a step: of its constraints, by default all contacts, without
     the contacts between bodies of a section that it leaves out (#462)."""
@@ -900,7 +876,6 @@ RULES = {
         bodycontact_points,
         bodycontact_sections,
         bodycontact_slip,
-        bodycontact_stresses,
     ),
     "mpc.add": (rotation_components,),
     "material.add": (material,),

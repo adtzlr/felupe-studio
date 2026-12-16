@@ -83,7 +83,7 @@
       "name": "cylinder",
       "cellset": "cylinder_cells",
       "material": "rubber",
-      "formulation": "u-p-J-condensed",
+      "formulation": "u-p-J-mixed",
       "bulk": 50
     },
     {
