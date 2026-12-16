@@ -340,26 +340,19 @@ def test_contacts_of_different_cells():
         np.testing.assert_allclose(curve(doc)[-1], force, rtol=1e-3)
 
 
-def test_check_names_the_cells_without_a_contact_surface():
-    # felupe-contact has no boundary regions of the cells of the MINI element, linear
-    # tetrahedrons on mixed fields (#664)
+def test_contacts_of_the_mini_element():
+    # felupe-contact 0.4 takes the faces of the cells of the MINI element, linear
+    # tetrahedrons on mixed fields with a bubble point (#664): without the locking of
+    # the linear tetrahedrons of the displacements only (-1.9066), the force is close
+    # to the one of the quadratic hexahedrons (-1.5212)
     doc = converted(document("blocks_contact_bodies"), "tetra")
     command(doc, "rubber_block")["formulation"] = "u-p-J-three-field"
     report = checks.check(doc)
-    assert not report["ok"]
-    assert report["contacts"] == [
-        {"contact": "contact", "section": "rubber_block", "cell_type": "tetra"}
-    ]
-    assert (
-        "Contact 'contact' between bodies: the tetra cells of 'rubber_block' on mixed "
-        "fields have a bubble point (MINI), whose faces felupe-contact does not take "
-        "yet. Convert them into quadratic cells, or use a formulation without mixed "
-        "fields."
-    ) in report["messages"]
-    # but those of quadratic tetrahedrons
-    doc = converted(document("blocks_contact_bodies"), "tetra10")
-    command(doc, "rubber_block")["formulation"] = "u-p-J-three-field"
-    assert checks.check(doc)["contacts"] == []
+    assert report["ok"] and report["contacts"] == []
+    assert "mixed_region(block_cells)" in codegen(doc)
+    force = curve(doc)[-1]
+    np.testing.assert_allclose(force, -1.5519, rtol=1e-3)
+    np.testing.assert_allclose(force, -1.5212, rtol=3e-2)
 
 
 # a soft block 0 <= x, y, z <= 1 and a block above it with a gap, or for

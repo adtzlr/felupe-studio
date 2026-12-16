@@ -661,19 +661,6 @@ export const FACE_CELL_TYPES = [
 ];
 
 /**
- * Whether the cells of a section are those of the MINI element (#664): linear
- * tetrahedrons or triangles on mixed fields, with a bubble point, like `mini()` of
- * felupe_studio.formulations. Their faces have no boundary region in FElupe yet.
- */
-export function isMini(formulation: string, cellType: string): boolean {
-  const fields = formulationOf(formulation)?.fields;
-  return (
-    (cellType === "tetra" || cellType === "triangle") &&
-    (fields === "mixed" || fields === "automatic")
-  );
-}
-
-/**
  * The solid cells of the mesh of a section, with its cell set and its mesh object,
  * if its mesh file is read or its mesh is made.
  */
@@ -761,18 +748,10 @@ export function sectionsWithoutVolume(
 export const cellTypeOf = (mesh: MeshObject): string | undefined =>
   mesh.command === "mesh.generate" ? undefined : mesh.cell_type;
 
-/** The formulation of a section, if it is one. */
-const formulationOfSection = (
-  commands: readonly Command[],
-  section: string,
-) => {
-  const sec = commands.find((c) => c.name === section);
-  return sec?.command === "section.add" ? sec.formulation : undefined;
-};
-
 /**
  * Problems of face sets that need the mesh files (#142): the faces of cells without
- * a boundary region in FElupe, e.g. wedges or those of the MINI element (#664).
+ * a boundary region in FElupe, e.g. wedges. Those of the MINI element have boundary
+ * regions since FElupe 12.6 (`tetra5`, `triangle4` of `BOUNDARY_REGIONS`).
  */
 export function faceSetNotes(
   commands: readonly Command[],
@@ -783,12 +762,7 @@ export function faceSetNotes(
     if (command.command !== "faceset.add") continue;
     const type = sectionCellType(commands, command.section, files);
     if (!type) continue;
-    const formulation = formulationOfSection(commands, command.section);
-    if (formulation && isMini(formulation, type))
-      notes.set(command.name, [
-        `The ${CELLS_2D.includes(type) ? "edges" : "faces"} of the ${type} cells of '${command.section}' on mixed fields have a bubble point (MINI) and no boundary region in FElupe yet. Convert them into quadratic cells, or use a formulation without mixed fields.`,
-      ]);
-    else if (!FACE_CELL_TYPES.includes(type))
+    if (!FACE_CELL_TYPES.includes(type))
       notes.set(command.name, [
         `The faces of the ${type} cells of '${command.section}' have no boundary region in FElupe. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,
       ]);
@@ -799,15 +773,17 @@ export function faceSetNotes(
 /**
  * The cells whose faces are a contact surface of felupe-contact (#462, #664): it
  * has the boundary regions of linear and quadratic hexahedrons, tetrahedrons, quads
- * and triangles, like `CONTACT_CELLS` of felupe_studio.checks.
+ * and triangles, also of those of the MINI element (felupe-contact 0.4), like
+ * `CONTACT_CELLS` of felupe_studio.checks.
  */
 const CONTACT_CELL_TYPES = FACE_CELL_TYPES;
 
 /**
  * Problems of contacts between bodies that need the mesh data (#462): a section of
- * cells without a contact surface in felupe-contact, e.g. wedges or those of the
- * MINI element (#664). Like `formulationNotes()`, an issue of the model that
- * blocks Solve, with the message of `contact_problem()` of felupe_studio.checks.
+ * cells without a contact surface in felupe-contact, e.g. wedges. Those of the MINI
+ * element have one since felupe-contact 0.4 (#664). Like `formulationNotes()`, an
+ * issue of the model that blocks Solve, with the message of `contact_problem()` of
+ * felupe_studio.checks.
  */
 export function contactNotes(
   commands: readonly Command[],
@@ -821,13 +797,7 @@ export function contactNotes(
     ];
     const problems = sections.flatMap((section) => {
       const type = sectionCellType(commands, section, files);
-      if (!type) return [];
-      const formulation = formulationOfSection(commands, section);
-      if (formulation && isMini(formulation, type))
-        return [
-          `Contact '${command.name}' between bodies: the ${type} cells of '${section}' on mixed fields have a bubble point (MINI), whose faces felupe-contact does not take yet. Convert them into quadratic cells, or use a formulation without mixed fields.`,
-        ];
-      return CONTACT_CELL_TYPES.includes(type)
+      return !type || CONTACT_CELL_TYPES.includes(type)
         ? []
         : [
             `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,

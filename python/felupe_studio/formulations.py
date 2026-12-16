@@ -207,24 +207,6 @@ def alternatives(formulation, cell_type):
     ]
 
 
-def mini(section, cell_type):
-    """Whether a section of cells of a type has the mixed fields of the MINI element:
-    linear tetrahedrons or triangles with a bubble point in every cell (#226), of a
-    formulation of mixed fields, whose faces have no boundary region in FElupe and
-    felupe-contact yet (#664).
-
-    Examples
-    --------
-    >>> mini({"formulation": "u-p-J-mixed"}, "tetra")
-    True
-    >>> mini({"formulation": "u-p-J-mixed"}, "tetra10")
-    False
-    >>> mini({"formulation": "u"}, "tetra")
-    False
-    """
-    return cell_type in ("tetra", "triangle") and formulation_of(section).fields in DUAL
-
-
 def cell_problem(section, cell_type):
     """Return why the formulation of a section does not take its cells, or None
     (#420), and the formulations of its menu that do: the message of

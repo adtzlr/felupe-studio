@@ -13,8 +13,8 @@
   e.g. condensed per cell hexahedrons and quads only (#420), like
   ``formulationNotes()`` of the app.
 - **Contacts between bodies:** the sections of a contact between bodies have faces
-  that felupe-contact takes, of hexahedrons, tetrahedrons, quads and triangles
-  (#462, #664), not of the MINI element, like ``contactNotes()`` of the app.
+  that felupe-contact takes, of hexahedrons, tetrahedrons, quads and triangles,
+  also of the MINI element (#462, #664), like ``contactNotes()`` of the app.
 - **Orientations:** the cells of the sections have positive volumes (#594): the
   script reorders the points of reversed cells (a note), distorted cells are an
   issue, like ``orientationNotes()`` of the app.
@@ -35,7 +35,7 @@ from ._helpers import cell_volumes, run_mesh_script, volume_cells
 from .codegen import analysis_of, parameter_value
 from .commands import validate
 from .expressions import resolve
-from .formulations import cell_problem, mini
+from .formulations import cell_problem
 from .meshes import cell_orientations
 
 # faces of the solid cells by their corner points (VTK ordering, quadratic cells
@@ -364,19 +364,21 @@ def _orientations(commands, meshes, cellsets, sections, messages):
 
 
 # the cells whose faces are a contact surface of felupe-contact (#462): it has the
-# boundary regions of linear and quadratic hexahedrons and quads, and since
-# felupe-contact 0.3 of tetrahedrons and triangles (#664)
+# boundary regions of linear and quadratic hexahedrons and quads, since
+# felupe-contact 0.3 of tetrahedrons and triangles (#664), and since 0.4 of those of
+# the MINI element (the region of the mixed fields of linear tetrahedrons and
+# triangles, which are the cell types of their meshes here)
 CONTACT_CELLS = (
     *("hexahedron", "hexahedron20", "hexahedron27", "tetra", "tetra10"),
     *("quad", "quad8", "quad9", "triangle", "triangle6"),
 )
 
 
-def contact_problem(contact, section, cell_type, mini=False):
+def contact_problem(contact, section, cell_type):
     """Return why the cells of a section of a contact between bodies have no contact
-    surface, or None (#462): the message of ``contactNotes()`` of the app. The cells
-    of the MINI element (linear tetrahedrons and triangles on mixed fields, ``mini``)
-    have none yet (#664).
+    surface, or None (#462): the message of ``contactNotes()`` of the app. Linear
+    tetrahedrons and triangles on mixed fields, those of the MINI element with a
+    bubble point, have one since felupe-contact 0.4 (#664).
 
     Examples
     --------
@@ -384,19 +386,9 @@ def contact_problem(contact, section, cell_type, mini=False):
     Contact 'contact' between bodies: the wedge cells of 'rubber' have no faces ...
     >>> print(contact_problem("contact", "rubber", "tetra10"))
     None
-    >>> print(contact_problem("contact", "rubber", "tetra", mini=True))
-    ... # doctest: +ELLIPSIS
-    Contact 'contact' between bodies: the tetra cells of 'rubber' on mixed fields ...
     """
-    if cell_type in CONTACT_CELLS and not mini:
+    if cell_type in CONTACT_CELLS:
         return None
-    if mini:
-        return (
-            f"Contact '{contact}' between bodies: the {cell_type} cells of "
-            f"'{section}' on mixed fields have a bubble point (MINI), whose faces "
-            "felupe-contact does not take yet. Convert them into quadratic cells, or "
-            "use a formulation without mixed fields."
-        )
     return (
         f"Contact '{contact}' between bodies: the {cell_type} cells of '{section}' "
         "have no faces for a contact in felupe-contact. Use hexahedrons, "
@@ -406,7 +398,7 @@ def contact_problem(contact, section, cell_type, mini=False):
 
 def _contacts(commands, meshes, cellsets, sections, messages):
     """The contacts between bodies of sections of cells without a contact surface in
-    felupe-contact (#462), e.g. wedges or the cells of the MINI element (#664)."""
+    felupe-contact (#462), e.g. wedges."""
     by_name = {sec["name"]: sec for sec in sections}
     problems = []
     for contact in commands:
@@ -415,9 +407,7 @@ def _contacts(commands, meshes, cellsets, sections, messages):
         names = dict.fromkeys([contact["section"], contact.get("primary")])
         for name in filter(None, names):
             cell_type = meshes[cellsets[by_name[name]["cellset"]][0]].cell_type
-            problem = contact_problem(
-                contact["name"], name, cell_type, mini(by_name[name], cell_type)
-            )
+            problem = contact_problem(contact["name"], name, cell_type)
             if problem is not None:
                 problems.append(
                     {

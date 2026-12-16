@@ -158,10 +158,14 @@ def pressure_document(analysis, select):
 
 
 @pytest.mark.parametrize("analysis", ["plane-strain", "axisymmetric"])
-@pytest.mark.parametrize("cells", ["quad", "quad8", "quad9", "triangle", "triangle6"])
+@pytest.mark.parametrize(
+    "cells", ["quad", "quad8", "quad9", "triangle", "triangle6", "triangle4"]
+)
 @pytest.mark.parametrize("picked", [False, True])
 def test_pressures_on_edges(tmp_path, monkeypatch, analysis, cells, picked):
-    # the face sets of 2D models are edges of quads (#175) or of triangles (#664)
+    # the face sets of 2D models are edges of quads (#175) or of triangles (#664),
+    # also of the triangles of the MINI element on mixed fields (triangle4, FElupe
+    # 12.6)
     mesh = fem.Rectangle(b=(3, 1), n=(4, 5))
     if cells.startswith("triangle"):
         mesh = mesh.triangulate()
@@ -177,6 +181,8 @@ def test_pressures_on_edges(tmp_path, monkeypatch, analysis, cells, picked):
     centers = [[3, y, 0] for y in (0.125, 0.375, 0.625, 0.875)]
     select = {"centers": centers} if picked else {"axis": "x", "value": 3}
     doc = pressure_document(analysis, select)
+    if cells == "triangle4":
+        doc["commands"][4]["formulation"] = "u-p-J-three-field"
     assert errors(doc) == []
     script = codegen(doc)
     field = "FieldPlaneStrain" if analysis == "plane-strain" else "FieldAxisymmetric"
