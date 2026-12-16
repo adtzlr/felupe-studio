@@ -4,6 +4,23 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-16
+
+Materials fitted to measurements, stress-based contact between bodies, faer as the default solver and the cutback by default:
+- **Materials:** force-stretch curves of the hyperelastic materials (#644), measurements of the load cases as CSV files next to the project and a fit of the parameters of a material on them (#646, ADR 0028, ADR 0029), also as tools of the agents (#650).
+- **Contact between bodies:** of tetrahedrons and triangles, linear, quadratic and of the MINI element (#664), a stress-based contact by Nitsche's method beside the penalty contact, also of mixed fields (#670), and the contour *Contact status* (#669).
+- **Solving:** faer (felupe-faer) as the default linear solver (#617, #623), the cutback by default with 8 Newton iterations per substep (#653), and the progress of a substep in a cutback (#647).
+- **Results:** the report of a project with pictures of the views and the curves (#631, #640), the XDMF results of FElupe and their further data, and the export of the results of a job with HDF5 data in a ZIP (#659); the substeps are numbered from 0 (#656), and a factor of an axis of the curve (#628).
+- **Model:** the mesh operation *Convert cells* (#661), curved surfaces picked on a mesh with a section only, with a hint (#654), point sets hidden by default (#636), and a professional, compact wording of the app (#642).
+
+**Schema version 5** (#653): its jobs have the cutback and 8 Newton iterations by default. A project of v0.18 does not open in v0.17 (*The file has schema version 5, but this version of FElupe Studio supports 4. Please update FElupe Studio.*). A project of v0.17 and earlier opens and is migrated: its jobs keep no cutback and 16 iterations, so they run as before.
+
+**Samples:** the same 11. They take the new defaults (the cutback and 8 iterations), with the same curves.
+
+**Brands:** `brand_version` 1 stays, so a brand of v0.17 builds with `FELUPE_STUDIO_VERSION: "0.18.0"`.
+
+FElupe 12.7.0 (`felupe>=12.7.0`, was 12.3.0), felupe-contact 0.6.1 (was 0.1.1), felupe-faer 0.3.0 and h5py are dependencies now; Pyodide 314.0.7 is unchanged.
+
 ### Changed
 
 - **FElupe 12.7.0 and felupe-contact 0.6.1** (#664, #670): `felupe>=12.7.0`, was 12.4.1, and `felupe-contact>=0.6.1,<0.7`, was 0.2.1, the wheels of the app and CI. They add the faces of tetrahedrons and triangles, linear and quadratic, and of the MINI element; felupe-contact takes different cell types of the two surfaces of a penalty contact, 0.6 sections of mixed fields in a stress-based contact, and 0.6.1 leaves out the faces of an axisymmetric section on the axis (r = 0), which are inside the solid of revolution: no more warnings of a division by zero, and the forces of `cylinder_contact_bodies_axisymmetric` differ by 1e-4 (its reference is updated). FElupe 12.7 interpolates the geometry of the MINI element by its corners only and normalizes its bubble, whose value at the bubble point is now an amplitude and not a displacement: the point sets of a section of mixed fields (`select: {section}`), the solid points (the bounds of point sets, the points of rigid contacts) and the mean displacements of the bodies of contacts leave out the bubble points (`corner_cells()` of the scripts), so a boundary on all points of such a section no longer prescribes its bubbles.
@@ -773,6 +790,7 @@ The first release: a model of hyperelastic solids, from mesh files to results, i
 - `felupe_studio.codegen()`: the command list as a readable FElupe script, checked by golden tests against reference curves.
 - JSON schema of the command list (schema version 1) as the single source of the app and of the package.
 
+[0.18.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.18.0
 [0.17.1]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.1
 [0.17.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.0
 [0.16.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.16.0
