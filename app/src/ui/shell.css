@@ -3097,6 +3097,23 @@ button {
   grid-column: 2;
 }
 
+/* the categories of a discrete quantity (#669), e.g. the contact status: a swatch
+   and a label per value */
+.app-scalar-bar .scalar-categories {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: var(--space-4);
+  row-gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.app-scalar-bar .scalar-categories canvas.scalar-category {
+  width: 14px;
+  height: 10px;
+}
+
 /* the short title of a narrow view (#535), e.g. "Von Mises stress [MPa]" */
 .app-scalar-bar .fv-bar-short {
   display: none;

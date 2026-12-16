@@ -2,7 +2,8 @@
 // with the classes of the scalar bars of the viewer (so the picture export takes
 // it): the map in its bands over the shown range, and the outside color below and
 // above it if values are outside of the range. A note below the title names the
-// sections of a range of chosen sections (#377).
+// sections of a range of chosen sections (#377). A discrete quantity, e.g. the
+// contact status (#669), lists its categories with their colors instead.
 import { colorMap, lookupTable } from "../core/colormaps";
 import type { ContourLook } from "../core/contour";
 
@@ -54,6 +55,37 @@ function strip(colors: Uint8Array, className: string): HTMLCanvasElement {
   return canvas;
 }
 
+/**
+ * The title of a scalar bar, and the short title of a narrow view (#535) if it is
+ * another one.
+ */
+function titles(label: string, short?: string): HTMLElement[] {
+  const title = document.createElement("div");
+  title.className = "fv-bar-title";
+  title.textContent = label;
+  if (!short || short === label) return [title];
+  const brief = document.createElement("div");
+  brief.className = "fv-bar-title fv-bar-short";
+  brief.textContent = short;
+  brief.title = label;
+  title.classList.add("fv-bar-full");
+  return [title, brief];
+}
+
+/** The list of the categories of a discrete quantity (#669), with their colors. */
+function categories(look: ContourLook): HTMLElement {
+  const list = document.createElement("div");
+  list.className = "scalar-categories";
+  for (const { label, color } of look.categories ?? []) {
+    // a canvas, which the picture export draws (#30)
+    const swatch = strip(Uint8Array.from(color), "scalar-category");
+    const text = document.createElement("span");
+    text.textContent = label;
+    list.append(swatch, text);
+  }
+  return list;
+}
+
 /** Draw the scalar bar of a contour into the root of the viewer, or remove it. */
 export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
   root.querySelector(`.${CLASS}`)?.remove();
@@ -66,24 +98,18 @@ export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
   container.className = `fv-bars ${CLASS}`;
   const element = document.createElement("div");
   element.className = "fv-bar";
-  const title = document.createElement("div");
-  title.className = "fv-bar-title";
-  title.textContent = label;
-  // a narrow view shows the short title in one line instead (#535)
-  const brief =
-    short && short !== label ? document.createElement("div") : undefined;
-  if (brief) {
-    brief.className = "fv-bar-title fv-bar-short";
-    brief.textContent = short ?? "";
-    brief.title = label;
-    title.classList.add("fv-bar-full");
+  container.appendChild(element);
+  root.appendChild(container);
+  if (look.categories) {
+    element.append(...titles(label, short), categories(look));
+    return;
   }
+
   const note = look.note ? document.createElement("div") : undefined;
   if (note) {
     note.className = "fv-bar-note";
     note.textContent = look.note ?? "";
   }
-
   const scale = document.createElement("div");
   scale.className = "scalar-scale";
   const outside = Uint8Array.from(colorMap(look.map).outside);
@@ -117,12 +143,5 @@ export function renderScalarBar(root: HTMLElement, bar?: ScalarBar): void {
     look.above ? swatch("above", high) : document.createElement("span"),
     ticks,
   );
-  element.append(
-    title,
-    ...(brief ? [brief] : []),
-    ...(note ? [note] : []),
-    scale,
-  );
-  container.appendChild(element);
-  root.appendChild(container);
+  element.append(...titles(label, short), ...(note ? [note] : []), scale);
 }

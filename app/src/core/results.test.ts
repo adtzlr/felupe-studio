@@ -3,6 +3,7 @@ import type { Command } from "./resolved";
 import type { Quantity } from "../worker/protocol";
 import { startProgress } from "./jobs";
 import {
+  CATEGORIES,
   advance,
   curvePoint,
   type Direction,
@@ -359,5 +360,16 @@ describe("quantities of the contour", () => {
     expect(ids(material(mullins))).not.toContain("plastic_strain");
     const groups = quantityGroups(material(mullins)).map((g) => g.label);
     expect(groups.at(-1)).toBe("Mullins effect");
+  });
+
+  it("has the contact status with contacts (#669)", () => {
+    expect(ids([])).not.toContain("contact_status");
+    for (const command of ["bodycontact.add", "contact.add"]) {
+      const commands = [{ command, name: "c" }] as unknown as Command[];
+      expect(ids(commands).at(-1)).toBe("contact_status");
+      expect(quantityGroups(commands).at(-1)!.label).toBe("Contact");
+    }
+    expect(CATEGORIES.contact_status).toEqual(["Not in contact", "In contact"]);
+    expect(quantityLabel("contact_status")).toBe("Contact status");
   });
 });

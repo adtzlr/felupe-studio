@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { contourLook, DEFAULT_CONTOUR } from "../core/contour";
+import { categoricalLook, contourLook, DEFAULT_CONTOUR } from "../core/contour";
 import { formatTick, renderScalarBar, tickParameters } from "./scalarbar";
 
 describe("scalar bar of a contour (#139)", () => {
@@ -90,5 +90,25 @@ describe("scalar bar of a contour (#139)", () => {
     expect(
       [...root.querySelectorAll(".fv-bar-title")].map((t) => t.className),
     ).toEqual(["fv-bar-title"]);
+  });
+
+  it("lists the categories of a discrete quantity (#669)", () => {
+    const root = document.createElement("div");
+    const look = categoricalLook(DEFAULT_CONTOUR, [
+      "Not in contact",
+      "In contact",
+    ]);
+    renderScalarBar(root, { label: "Contact status", look });
+    const bar = root.querySelector(".fv-bars.app-scalar-bar")!;
+    expect(bar.querySelector(".fv-bar-title")!.textContent).toBe(
+      "Contact status",
+    );
+    const list = bar.querySelector(".scalar-categories")!;
+    expect(
+      [...list.querySelectorAll("span")].map((s) => s.textContent),
+    ).toEqual(["Not in contact", "In contact"]);
+    // a canvas per category, which the picture export draws, and no map
+    expect(list.querySelectorAll("canvas.scalar-category")).toHaveLength(2);
+    expect(bar.querySelector(".scalar-gradient, .fv-ticks")).toBeNull();
   });
 });

@@ -473,6 +473,11 @@ export type Quantity =
    */
   | "mullins_energy"
   /**
+   * The contact status of the points (#669): 1 in contact in one of the contacts or
+   * more, else 0.
+   */
+  | "contact_status"
+  /**
    * Further point or cell data of a file of results (#659), e.g. `data:Damage` or
    * `data:Deformation Gradient:xy` (`felupe_studio.resultfile`).
    */

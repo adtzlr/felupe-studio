@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { lookupTable } from "./colormaps";
+import { colorOf, lookupTable } from "./colormaps";
 import type { ResultExtreme, ResultScene } from "../worker/protocol";
 import {
+  categoricalLook,
   contourLook,
   contourRange,
   DEFAULT_CONTOUR,
@@ -307,5 +308,41 @@ describe("the other sections of chosen sections (#396)", () => {
       otherSectionsOf({ ...color, othersColor: "gray" }, ["rubber"], sections)
         ?.color,
     ).toBe(undefined);
+  });
+});
+
+describe("the look of a discrete quantity (#669)", () => {
+  it("has a band of the map per value, whatever the range and the bands", () => {
+    const settings = {
+      ...DEFAULT_CONTOUR,
+      map: "viridis" as const,
+      bands: 10,
+      range: "manual" as const,
+      min: 5,
+      max: 9,
+    };
+    const look = categoricalLook(settings, ["Not in contact", "In contact"]);
+    expect(look).toMatchObject({
+      bands: 2,
+      range: [0, 1],
+      shown: [0, 1],
+      mapBands: 2,
+      below: false,
+      above: false,
+    });
+    expect(look.lut).toEqual(lookupTable("viridis", { bands: 2 }));
+    expect(look.categories).toEqual([
+      { label: "Not in contact", color: colorOf("viridis", 0.25) },
+      { label: "In contact", color: colorOf("viridis", 0.75) },
+    ]);
+    // the values of the points take the colors of their categories
+    expect([...look.lut.subarray(0, 3)]).toEqual(colorOf("viridis", 0.25));
+    expect([...look.lut.subarray(765)]).toEqual(colorOf("viridis", 0.75));
+  });
+
+  it("has the values at the points, whatever the method", () => {
+    expect(
+      methodOf("contact_status", { ...DEFAULT_CONTOUR, values: "project" }),
+    ).toBe("cells");
   });
 });

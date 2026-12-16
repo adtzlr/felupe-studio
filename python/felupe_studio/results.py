@@ -55,7 +55,12 @@ QUANTITIES = {
     "stress_mises": ("mises", 0, "Von Mises equivalent Cauchy stress"),
     "plastic_strain": ("plastic", 0, "Equivalent plastic strain"),
     "mullins_energy": ("mullins", 0, "Max. strain energy density"),
+    "contact_status": ("contact", 0, "Contact status"),
 }
+
+# the kinds of data at the points of the model, whatever the method of the strains
+# and the stresses: the displacements and the contact status (#669)
+AT_POINTS = ("displacement", "contact")
 
 # the state variables as quantities, the first one of a material: the equivalent
 # plastic strain of an elastic-plastic material (#191) and the maximum strain energy
@@ -124,6 +129,8 @@ def reset(namespace, sections, points=(), units=None, mullins=(), contacts=()):
         statevars={},
         controls={},
         bodyvalues={},
+        contactstatus={},
+        contact=None,
         ranges={},
         regions={},
         cuts={},
@@ -158,6 +165,7 @@ class Recorder(fem.Plugin):
         _state.setdefault("statevars", {})[job] = []
         _state.setdefault("controls", {})[job] = []
         _state.setdefault("bodyvalues", {})[job] = []
+        _state.setdefault("contactstatus", {})[job] = []
 
     def after_substep(self, context, state):
         values = [f.values.copy() for f in self.field.fields]
@@ -169,6 +177,10 @@ class Recorder(fem.Plugin):
         )
         _state["controls"][self.job].append(_control_values(self.field))
         _state["bodyvalues"][self.job].append(_body_values(self.field))
+        # the contact status of the points (#669), also of the live results
+        status = _contact_status(self.field)
+        _state["contactstatus"][self.job].append(status)
+        _state["contact"] = status
 
 
 # the materials of the mixed fields of a solid body, which wrap the material of a
@@ -327,6 +339,53 @@ def _body_values(field):
     return result
 
 
+# the contacts with rigid surfaces (#220), which have a contact status (#669)
+RIGID_CONTACTS = (fem.ContactRigidPlane, fem.ContactRigidCylinder)
+
+# the relative tolerance of a contact force at a point to the largest one of all
+# points, above which the point is in contact (#669)
+CONTACT_TOLERANCE = 1e-8
+
+
+def _contacts():
+    """Return the contacts of the namespace of the run (#669): the contacts between
+    bodies (felupe-contact, #462) and the contacts with rigid surfaces (#220)."""
+    namespace = _state["namespace"]
+    bodies = [namespace.get(name) for name in _state.get("bodycontacts", [])]
+    rigid = [v for v in namespace.values() if isinstance(v, RIGID_CONTACTS)]
+    return [c for c in bodies if c is not None] + rigid
+
+
+def has_contact():
+    """True if the model of the run has contacts, and so a contact status (#669)."""
+    return _state.get("namespace") is not None and bool(_contacts())
+
+
+def _contact_status(field):
+    """Return the contact status of the points of the model (#669), or None without
+    contacts: 1 at a point with a contact force of any contact (a contact between
+    bodies or with a rigid surface), else 0. The contacts are merged: a point is in
+    contact if it is in contact in one of them or more. A contact force counts above
+    a tolerance relative to the largest one of all points (:data:`CONTACT_TOLERANCE`,
+    of round-off)."""
+    contacts = _contacts()
+    if not contacts:
+        return None
+    dim = field[0].dim
+    magnitudes = np.zeros(len(field[0].values))
+    for contact in contacts:
+        vector = getattr(getattr(contact, "results", None), "force", None)
+        if vector is None:
+            continue
+        vector = vector.toarray().ravel() if hasattr(vector, "toarray") else vector
+        first = np.split(np.asarray(vector).ravel(), field.offsets)[0]
+        magnitudes += np.linalg.norm(first.reshape(-1, dim), axis=1)
+    largest = magnitudes.max(initial=0.0)
+    if not largest > 0:
+        return np.zeros(len(magnitudes), dtype=np.uint8)
+    return (magnitudes > CONTACT_TOLERANCE * largest).astype(np.uint8)
+
+
 def _in_3d(vector, rotation=False):
     """Return a vector of a point of a 2D model (#175) with three components: z is 0,
     and of a rotation point the first component is the rotation (or the moment)
@@ -419,6 +478,9 @@ def _restore(job, substep):
         for section, values in statevars[substep].items():
             solid = _state["namespace"][f"solid_{section}"]
             solid.results.statevars = values.copy()
+    # the contact status of the substep (#669)
+    status = _state.get("contactstatus", {}).get(job, [])
+    _state["contact"] = status[substep] if len(status) > substep else None
 
 
 def _cauchy_stress(solid, field):
@@ -624,6 +686,12 @@ def _data(kind, section, method="cells"):
     cells (the means of the quadrature points)."""
     if kind == "displacement":
         return _state["namespace"][f"field_{section}"][0].values
+    if kind == "contact":
+        # the contact status of all points of the model (#669)
+        status = _state.get("contact")
+        if status is None:
+            raise KeyError("The model has no contacts, and so no contact status.")
+        return status.astype(float)[:, None]
     if method != "cells":
         return _point_data(kind, section, method)
     return _reduce(_quadrature_data(kind, section), section, method)
@@ -694,6 +762,9 @@ def _quantity(quantity, method):
         kind, component, label, at = further
         return kind, component, label, "cells" if at == "cell" else "mean"
     kind, component, label = QUANTITIES[quantity]
+    if kind == "contact":
+        # the contact status is at the points (#669), whatever the method
+        return kind, component, label, "points"
     return kind, component, label, source.method(method)
 
 
@@ -799,7 +870,7 @@ def current_scene(job, substep, quantity, method="cells", cut=None):
     source = _source()
     kind, component, label, method = _quantity(quantity, method)
     further = kind.startswith("data:")
-    at = "point" if kind == "displacement" or method != "cells" else "cell"
+    at = "point" if kind in AT_POINTS or method != "cells" else "cell"
     surfaces = []
     # the ranges and the extremes of every section (#377)
     sections = {}
@@ -844,7 +915,7 @@ def current_scene(job, substep, quantity, method="cells", cut=None):
         "label": label,
         "at": at,
         # (the values of further data of a file are those of the file, #659)
-        **({"method": method} if kind != "displacement" and not further else {}),
+        **({"method": method} if kind not in AT_POINTS and not further else {}),
         "shift": source.shift(),
         "range": _union(s["range"] for s in sections.values()),
         "extremes": _combined_extremes(sections.values()),
@@ -996,6 +1067,10 @@ EXPORTED_STATE = {
     "Maximum Strain Energy Density": "mullins",
 }
 
+# the point data of the exports by kind, of a model with contacts: the contact status
+# of the points (#669)
+EXPORTED_CONTACT = {"Contact Status": "contact"}
+
 # the name of the information of an XDMF export (#414): the names of the sections, the
 # units of the model and the node of the model of every point, for an import of the
 # file
@@ -1045,6 +1120,11 @@ def _export_data(nodes, parts, method="cells"):
                 at_points[name].append(_point_data(kind, section, method)[part])
     if method != "cells":
         point_data.update({name: np.concatenate(at_points[name]) for name in exported})
+    # the contact status of a model with contacts (#669), of the nodes of the points
+    status = _state.get("contact")
+    if status is not None:
+        for name in EXPORTED_CONTACT:
+            point_data[name] = status[nodes].astype(np.uint8)
     cell_data["Section"] = [
         np.full(len(_cells(section)[1]), i)
         for i, section in enumerate(_state["sections"])
@@ -1099,7 +1179,8 @@ def export_files(job, file_format, substep=None, method="cells", name="result"):
     stress (the means of the quadrature points of every cell, like
     :class:`felupe.ViewSolid`), the equivalent plastic strain of a model with
     plasticity (#191), the maximum strain energy density of a model with the Mullins
-    effect (#346) and the index of the section. With a method at the points,
+    effect (#346) and the index of the section, and the contact status of a model
+    with contacts as point data (#669). With a method at the points,
     the strains and the stresses are point data too, per section as in the view:
     every section has its own points then, and a point of two sections is in the
     file twice, with the values of each section (#414). An XDMF file has the names

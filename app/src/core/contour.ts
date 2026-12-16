@@ -15,9 +15,11 @@ import type {
 import {
   type ColorMapId,
   colorMap,
+  colorOf,
   COLOR_MAPS,
   isColor,
   lookupTable,
+  type RGB,
 } from "./colormaps";
 
 /** Where the range of the contour comes from. */
@@ -124,15 +126,17 @@ export const VALUES_METHODS: readonly {
 ];
 
 /**
- * The method of the values of a quantity (#231): the displacements are values of
- * the points, and further data of a file are its values (#659): their scenes and
- * ranges do not depend on the method.
+ * The method of the values of a quantity (#231): the displacements and the contact
+ * status (#669) are values of the points, and further data of a file are its values
+ * (#659): their scenes and ranges do not depend on the method.
  */
 export const methodOf = (
   quantity: Quantity,
   settings: ContourSettings,
 ): ValuesMethod =>
-  quantity.startsWith("displacement") || quantity.startsWith("data:")
+  quantity.startsWith("displacement") ||
+  quantity.startsWith("data:") ||
+  quantity === "contact_status"
     ? "cells"
     : settings.values;
 
@@ -312,6 +316,38 @@ export interface ContourLook {
   note?: string;
   /** The other sections, in one color or hidden (#396). */
   others?: OtherSections;
+  /**
+   * The categories of a discrete quantity (#669), e.g. the contact status: the
+   * label and the color of the values 0, 1, …, which the scalar bar lists instead
+   * of a map.
+   */
+  categories?: { label: string; color: RGB }[];
+}
+
+/**
+ * The look of a discrete quantity (#669), e.g. the contact status: a band of the
+ * color map for each of its values 0, 1, …, whatever the range and the bands of
+ * the contour; the faces between points of two values change their color halfway.
+ */
+export function categoricalLook(
+  settings: ContourSettings,
+  labels: readonly string[],
+): ContourLook {
+  const bands = labels.length;
+  return {
+    lut: lookupTable(settings.map, { bands }),
+    bands,
+    range: [0, bands - 1],
+    shown: [0, bands - 1],
+    mapBands: bands,
+    map: settings.map,
+    below: false,
+    above: false,
+    categories: labels.map((label, i) => ({
+      label,
+      color: colorOf(settings.map, (i + 0.5) / bands),
+    })),
+  };
 }
 
 /**
