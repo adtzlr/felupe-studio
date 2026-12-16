@@ -9881,6 +9881,286 @@
     "notes": []
   },
   {
+    "name": "stress-based contact between bodies",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "bodycontact.add",
+          "name": "touch",
+          "section": "section_soft",
+          "primary": "section_hard",
+          "method": "nitsche",
+          "max_gap": 0.05,
+          "friction": 0.3,
+          "penalty_tangential": 100
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "solver": {
+            "type": "iterative",
+            "method": "gmres"
+          }
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "options of the methods of contacts between bodies",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "mesh.import",
+          "name": "specimen",
+          "file": "specimen.vtu",
+          "tag": "material"
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "hard",
+          "mesh": "specimen",
+          "value": 1
+        },
+        {
+          "command": "cellset.from_tag",
+          "name": "soft",
+          "mesh": "specimen",
+          "value": 2
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J-mixed",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "bodycontact.add",
+          "name": "touch",
+          "section": "section_soft",
+          "primary": "section_hard",
+          "method": "nitsche",
+          "friction": 0.3,
+          "elastic_slip": 0.01,
+          "penalty_tangential": 100,
+          "symmetric": true
+        },
+        {
+          "command": "bodycontact.add",
+          "name": "springs",
+          "section": "section_hard",
+          "self_contact": true,
+          "method": "penalty",
+          "max_gap": 0.05
+        },
+        {
+          "command": "bodycontact.add",
+          "name": "stresses",
+          "section": "section_hard",
+          "self_contact": true,
+          "method": "nitsche"
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move",
+          "solver": {
+            "type": "iterative",
+            "method": "minres"
+          }
+        }
+      ]
+    },
+    "errors": [
+      "commands/9: contact 'touch' is stress-based (Nitsche), which needs the stresses of its bodies from their displacements, but the section 'section_soft' has mixed fields (u-p-J-mixed): take the penalty method, or u-p-J-condensed of hexahedrons and quads.",
+      "commands/15: job 'job_1' solves with minres, which needs a symmetric matrix, but the stiffness of the stress-based contact 'touch' is not symmetric: take gmres, bicgstab or a direct solver, or the penalty method.",
+      "commands/15: job 'job_1' solves with minres, which needs a symmetric matrix, but the stiffness of the stress-based contact 'stresses' is not symmetric: take gmres, bicgstab or a direct solver, or the penalty method."
+    ],
+    "notes": []
+  },
+  {
     "name": "friction with an iterative method of symmetric matrices",
     "document": {
       "schema_version": 5,

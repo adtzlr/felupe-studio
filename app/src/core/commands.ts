@@ -2083,7 +2083,7 @@ export interface ContactAdd {
   elastic_slip?: number | string;
 }
 /**
- * A contact between the surfaces of solid bodies (felupe_contact.SolidBodyContact of felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4).
+ * A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact (felupe_contact.SolidBodyContact, springs between the surfaces) or a stress-based contact by Nitsche's method (felupe_contact.SolidBodyContactNitsche, #670, the contact pressure from the stresses of the bodies) of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4), the penalty contact only.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "BodyContactAdd".
@@ -2108,11 +2108,15 @@ export interface BodyContactAdd {
    */
   points_primary?: string;
   /**
-   * The penalty stiffness, a contact pressure per unit penetration (default: estimated from the stiffness of the solid bodies at the surfaces, times the scale).
+   * The method of the contact (default penalty): penalty, a stiff spring per unit penetration between the surfaces (felupe_contact.SolidBodyContact), or nitsche, the contact pressure from the normal stress of the bodies at the surface with a small stabilizing penalty term (Nitsche's method, felupe_contact.SolidBodyContactNitsche, #670): consistent, with much less penetration at the same penalty. The stress-based contact needs the stresses of the solid bodies, so not of mixed fields.
+   */
+  method?: "penalty" | "nitsche";
+  /**
+   * The penalty stiffness, a contact pressure per unit penetration, or the Nitsche parameter of the stress-based method, a contact pressure per unit gap (default: estimated from the stiffness of the solid bodies at the surfaces, times the scale).
    */
   penalty?: number | string;
   /**
-   * The factor of the estimated penalty stiffness (default 10). Increase it to reduce the penetration, decrease it if the Newton-Raphson method does not converge. Not used with a penalty.
+   * The factor of the estimated penalty stiffness or Nitsche parameter (default 10). Increase it to reduce the penetration, decrease it if the Newton-Raphson method does not converge. Not used with a penalty.
    */
   penalty_scale?: number | string;
   /**
@@ -2120,13 +2124,17 @@ export interface BodyContactAdd {
    */
   smoothing?: number | string;
   /**
-   * Evaluate the contact twice with the roles of the surfaces exchanged, each with half of the contact potential (default false): no bias of the choice of the secondary surface, in twice the time. Redundant if both surfaces have all faces on the outline of their sections.
+   * Evaluate the contact twice with the roles of the surfaces exchanged (default false for the penalty method, true for the stress-based one): no bias of the choice of the secondary surface, in twice the time. The penalty method takes half of the contact potential each, the stress-based one weights the tractions of both passes by the stiffness of the bodies, so the stress of the softer body counts. Redundant if both surfaces have all faces on the outline of their sections.
    */
   two_pass?: boolean;
   /**
    * The largest penetration of a point of the secondary surface into a face of the primary surface in the last converged state that the contact search considers (default the size of the faces); within a substep, it is enlarged by the motion of the surfaces. Smaller than the thickness of a body.
    */
   max_distance?: number | string;
+  /**
+   * The largest gap of a point of the secondary surface in front of the primary surface that the contact search considers (default half of the size of the faces). A stress-based contact is active as long as the gap is smaller than its normal stress per penalty, also at small positive gaps of compressive stresses. Only with the stress-based method (nitsche).
+   */
+  max_gap?: number | string;
   /**
    * The number of faces of the primary surface that the contact search evaluates per point of the secondary surface (default 8).
    */
@@ -2152,15 +2160,15 @@ export interface BodyContactAdd {
    */
   friction?: number | string;
   /**
-   * The allowable elastic slip of sticking points (default 1 % of the size of the faces): a point starts to slide at this slip, independent of the contact pressure. Decrease it to reduce the slip of sticking points, increase it if the Newton-Raphson method does not converge. Only with friction, not with a tangential penalty.
+   * The allowable elastic slip of sticking points (default 1 % of the size of the faces): a point starts to slide at this slip, independent of the contact pressure. Decrease it to reduce the slip of sticking points, increase it if the Newton-Raphson method does not converge. Only with friction, not with a tangential penalty, and only with the penalty method.
    */
   elastic_slip?: number | string;
   /**
-   * A constant tangential penalty stiffness, a tangential traction per unit elastic slip, instead of the elastic slip. Only with friction.
+   * A constant tangential penalty stiffness, a tangential traction per unit elastic slip, instead of the elastic slip of the penalty method; of the stress-based method, the tangential Nitsche parameter (default the Nitsche parameter). Only with friction.
    */
   penalty_tangential?: number | string;
   /**
-   * The symmetric part of the stiffness matrix of the friction (default false), for the iterative methods minres and cg, which need a symmetric matrix. The consistent stiffness matrix of the friction is not symmetric, and its symmetric part converges more slowly. Only with friction.
+   * The symmetric part of the stiffness matrix of the friction (default false), for the iterative methods minres and cg, which need a symmetric matrix. The consistent stiffness matrix of the friction is not symmetric, and its symmetric part converges more slowly. Only with friction and the penalty method.
    */
   symmetric?: boolean;
 }

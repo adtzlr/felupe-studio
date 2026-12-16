@@ -1024,6 +1024,68 @@ CHANGES = {
         ),
         find(d, "job_1").update(solver={"type": "iterative", "method": "gmres"}),
     ),
+    # the stress-based contact between bodies (Nitsche's method, #670): its maximum
+    # gap, its friction with a tangential penalty, and an iterative method of
+    # matrices that are not symmetric
+    "stress-based contact between bodies": lambda d: (
+        d["commands"].insert(
+            9,
+            {
+                "command": "bodycontact.add",
+                "name": "touch",
+                "section": "section_soft",
+                "primary": "section_hard",
+                "method": "nitsche",
+                "max_gap": 0.05,
+                "friction": 0.3,
+                "penalty_tangential": 100,
+            },
+        ),
+        find(d, "job_1").update(solver={"type": "iterative", "method": "gmres"}),
+    ),
+    # the options of the other method, without an effect (the elastic slip and the
+    # symmetric part of the penalty method, also with a tangential penalty, and the
+    # maximum gap of the stress-based one), a section of mixed fields, and minres,
+    # which needs a symmetric matrix, also without friction
+    "options of the methods of contacts between bodies": lambda d: (
+        find(d, "section_soft").update(formulation="u-p-J-mixed"),
+        d["commands"].insert(
+            9,
+            {
+                "command": "bodycontact.add",
+                "name": "touch",
+                "section": "section_soft",
+                "primary": "section_hard",
+                "method": "nitsche",
+                "friction": 0.3,
+                "elastic_slip": 0.01,
+                "penalty_tangential": 100,
+                "symmetric": True,
+            },
+        ),
+        d["commands"].insert(
+            10,
+            {
+                "command": "bodycontact.add",
+                "name": "springs",
+                "section": "section_hard",
+                "self_contact": True,
+                "method": "penalty",
+                "max_gap": 0.05,
+            },
+        ),
+        d["commands"].insert(
+            11,
+            {
+                "command": "bodycontact.add",
+                "name": "stresses",
+                "section": "section_hard",
+                "self_contact": True,
+                "method": "nitsche",
+            },
+        ),
+        find(d, "job_1").update(solver={"type": "iterative", "method": "minres"}),
+    ),
     # minres and cg need a symmetric matrix (#463): not with the
     # friction of a contact between bodies without its symmetric part, nor with the
     # friction of a rigid surface; a step without a section has no contact between

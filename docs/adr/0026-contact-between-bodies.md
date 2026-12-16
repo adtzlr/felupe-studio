@@ -12,7 +12,7 @@ felupe-contact, an extension package of FElupe, has `SolidBodyContact`:
 - 3D, plane strain and axisymmetric fields;
 - the boundary regions of linear and quadratic hexahedrons and quads.
 
-It also has a Nitsche contact (`SolidBodyContactNitsche`), which v0.12 leaves out. felupe-contact 0.1.0 is on PyPI and a dependency of felupe-studio (#461). The app loads its wheel only for a model with a contact between bodies, like tensortrax (ADR 0017).
+It also has a Nitsche contact (`SolidBodyContactNitsche`), which v0.12 leaves out (since #670, the method *stress-based*). felupe-contact 0.1.0 is on PyPI and a dependency of felupe-studio (#461). The app loads its wheel only for a model with a contact between bodies, like tensortrax (ADR 0017).
 
 A spike (#460) ran `SolidBodyContact` in a script like the generated one. The contact takes the solid bodies of the sections after `fem.field.merge`, also with mixed fields and the vertices of control points, and the point sets of the script limit its faces.
 
@@ -37,6 +37,12 @@ A spike (#460) ran `SolidBodyContact` in a script like the generated one. The co
 - **The checks:**
   - Before *Solve*: the cells of its sections are hexahedrons or quads, linear or quadratic (`checks.contact_problem()`, `contactNotes()` of the app). Since felupe-contact 0.3 (#664) also tetrahedrons and triangles, linear or quadratic; since 0.3.1 also of different cell types of the two surfaces (only the Nitsche contact, which the app does not use, needs the same cell type); since 0.4 also those of the MINI element (linear tetrahedrons and triangles on mixed fields, with the boundary regions of their bubble meshes of FElupe 12.6).
   - Rules of the commands: a point set of a control point, a section of the third medium (which fills the gap instead of a contact), and a step without its sections.
+- **The method** (#670): `method` is `"penalty"` (default, `SolidBodyContact`) or `"nitsche"` (`SolidBodyContactNitsche`), named *Penalty (springs)* and *Stress-based (Nitsche)* in the app, after its physics: the contact pressure is the normal stress of the bodies at the surface, and the penalty only stabilizes it, so the bodies penetrate much less with the same `penalty_scale`.
+  - One command with a choice, not a command of its own: the two share the sections, the point sets, the search and the friction, and a contact changes its method without losing them.
+  - The options of one method only (`elastic_slip` and `symmetric` of the penalty, `max_gap` of the stress-based one) are grayed out in the form with *Only with …* (`only` of the registry), with their values, and the script leaves them out (`METHOD_OPTIONS` of `items.py`), so a change of the method is not an issue. The schema has no `if`/`then` for them, whose errors would not name the field.
+  - The script imports the classes of the contacts that it has (`codegen.contact_import()`).
+  - The stress-based contact takes the stresses of the solid bodies from the displacements. A section of mixed fields (*Mixed fields*, *Three-field variation*) in one is an issue (the rule `bodycontact_stresses`), *Automatic* of other cells than linear hexahedrons and quads too (`contact_problem()`, `contactNotes()`); *Condensed per cell* takes its pressure per cell and works.
+  - Its stiffness is never symmetric, so a job with `minres` or `cg` and a stress-based contact is an issue (`solver_symmetry`).
 - **The warnings of felupe-contact,** e.g. *no contact will be detected* of one body without `self_contact`, are events `warning` of the run. The app shows them with the job, and the tool `solve` of the MCP server returns them.
 
 ## Consequences
@@ -44,11 +50,12 @@ A spike (#460) ran `SolidBodyContact` in a script like the generated one. The co
 - **Accuracy:** the golden cases compare the contact with the rubber body held by boundaries, without a contact. The difference is the penetration of the penalty:
   - 4.7e-3 for a block on a steel plate in 3D, and 4.6e-3 for a pad in plane strain, with `penalty_scale=100`, and 2.2e-2 with the default 10;
   - 1.6e-2 for a cylinder on a disc, axisymmetric with mixed fields, with `penalty_scale=100`.
+- **Stress-based contact** (#670): the golden cases `blocks_contact_bodies_nitsche`, `plate_contact_bodies_nitsche_plane_strain` and `cylinder_contact_bodies_nitsche_axisymmetric` (*Condensed per cell*) give the force of the penalty contact with `penalty_scale=100` within 5e-3 with the default 10, and penetrate less. The axisymmetric one warns of a division by zero on the axis (r = 0) of `FieldAxisymmetric`, without effect on its results.
 - **Self-contact:** `slit_self_contact_plane_strain` closes the slit of one body with `self_contact`; without the contact, its arms pass through each other.
 - **Friction:** `block_sliding_bodies` presses a rubber block onto a stiff base and slides it. In gross sliding, the tangential force is the friction coefficient (0.3) times the normal force within 1e-3. With a cutback, one increment of the whole slide gives the force of two increments, so the anchors are restored.
 - **Single precision:** felupe-contact 0.1.0 assembled the contact in `float64`. FElupe then estimated the round-off of the `float32` forces of the solid bodies with the epsilon of `float64`, and the residual of a steel body (or of the stiff base of the friction) in contact with rubber stalled above it, also at the default tolerance (adtzlr/felupe-contact#16). Since felupe-contact 0.1.1 assembles the contact in the precision of the field, such a model converges in single precision. The estimate of the round-off of a steel body in contact with rubber is above 1e-2 (the golden cases: 1.3e-2 to 4.9e-2, the curves deviate by 7e-5 to 2.7e-3), which the app reports like for a steel body bonded to rubber.
 - **Not supported:**
-  - the Nitsche contact;
+  - the stress-based contact of sections with mixed fields (felupe-contact takes the stresses from the displacements only);
   - results of the contact, e.g. the contact pressure;
   - contact surfaces of tetrahedrons and triangles, and of face sets;
   - an infinite friction coefficient (`np.inf`, no sliding), since JSON has no infinity;

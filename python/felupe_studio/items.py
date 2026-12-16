@@ -120,14 +120,17 @@ def contact(context, command):
     return [call(command["name"], func, args)]
 
 
-# the arguments of felupe_contact.SolidBodyContact after its surfaces (#462), in the
-# order of its signature: the fields of bodycontact.add have their names
+# the arguments of felupe_contact.SolidBodyContact and SolidBodyContactNitsche after
+# their surfaces (#462, #670), in the order of their signatures: the fields of
+# bodycontact.add have their names, without those of the other method
 BODYCONTACT_ARGUMENTS = (
     "penalty",
     "penalty_scale",
     "smoothing",
     "two_pass",
     "max_distance",
+    # the stress-based contact (Nitsche's method, #670)
+    "max_gap",
     "candidates",
     "tolerance",
     "facing",
@@ -139,6 +142,29 @@ BODYCONTACT_ARGUMENTS = (
     "penalty_tangential",
     "symmetric",
 )
+
+
+# the classes of felupe-contact of the methods of a contact between bodies (#670)
+BODYCONTACT_CLASSES = {
+    "penalty": "SolidBodyContact",
+    "nitsche": "SolidBodyContactNitsche",
+}
+
+
+# the options of one method of a contact between bodies (#670): the script leaves
+# them out of a contact of the other method, on which they have no effect, like the
+# form, which grays them out
+METHOD_OPTIONS = {
+    "elastic_slip": "penalty",
+    "symmetric": "penalty",
+    "max_gap": "nitsche",
+}
+
+
+def bodycontact_class(command):
+    """The class of felupe-contact of a contact between bodies: of the penalty method
+    (the default) or of the stress-based one, Nitsche's method (#670)."""
+    return BODYCONTACT_CLASSES[command.get("method", "penalty")]
 
 
 def bodycontact_solids(command):
@@ -165,20 +191,22 @@ def conditional(target, expression, condition):
 def bodycontact(context, command):
     """A contact between the surfaces of solid bodies (felupe-contact, #462): of the
     solid bodies of its sections, on the faces on the outline of their meshes within
-    its point sets. In a script with meshes of scripts, None if a section has no
-    volume (#429)."""
+    its point sets, by the penalty method or by Nitsche's method (#670). In a script
+    with meshes of scripts, None if a section has no volume (#429)."""
     solids = bodycontact_solids(command)
+    cls = bodycontact_class(command)
     args = list(solids)
     for key, mask in (("points", "mask"), ("points_primary", "mask_primary")):
         if key in command:
             args.append(f"{mask}={command[key]}")
+    method = command.get("method", "penalty")
     for key in BODYCONTACT_ARGUMENTS:
-        if key in command:
+        if key in command and METHOD_OPTIONS.get(key, method) == method:
             args.append(f"{key}={command[key]!r}")
     if not context.volumes:
-        return [call(command["name"], "SolidBodyContact", args)]
+        return [call(command["name"], cls, args)]
     condition = " and ".join(f"has_volume({solid})" for solid in solids)
-    return [conditional(command["name"], Call("SolidBodyContact", args), condition)]
+    return [conditional(command["name"], Call(cls, args), condition)]
 
 
 def load(context, command):

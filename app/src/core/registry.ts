@@ -28,6 +28,13 @@ export interface FieldInfo {
    * value kept.
    */
   needs?: string;
+  /**
+   * A field with an effect only at a value of another one, e.g. the elastic slip of
+   * the penalty method of a contact between bodies (#670): grayed out at other
+   * values (*Only with the penalty method*), with its value kept. `fallback` is the
+   * value without one.
+   */
+  only?: { key: string; value: string; fallback?: string; label: string };
 }
 
 export type Tab = "mesh" | "materials" | "sections" | "loads" | "steps";
@@ -1073,14 +1080,20 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         hint: "Limit the faces of the primary section to a point set",
         placeholder: "all faces on the outline",
       },
+      // the stress-based contact, Nitsche's method (#670)
+      method: {
+        label: "Method",
+        hint: "Penalty: springs between the surfaces. Stress-based (Nitsche's method): the contact pressure from the stresses of the bodies, with much less penetration; not for mixed fields",
+        placeholder: "Penalty (springs)",
+      },
       penalty: {
         label: "Penalty",
-        hint: "Contact pressure per unit penetration",
+        hint: "Contact pressure per unit penetration (stress-based: per unit gap)",
         placeholder: "estimated",
       },
       penalty_scale: {
         label: "Penalty scale",
-        hint: "Factor of the estimated penalty. Increase to reduce penetration, decrease if Newton-Raphson does not converge",
+        hint: "Factor of the estimated penalty. Increase to reduce penetration, decrease if Newton-Raphson does not converge. Stress-based needs no large one",
         placeholder: "10",
       },
       smoothing: {
@@ -1090,12 +1103,23 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       two_pass: {
         label: "Two-pass",
-        hint: "Evaluate both surfaces as secondary, each with half the contact. Unbiased, but twice the time",
+        hint: "Evaluate both surfaces as secondary, each with half the contact (stress-based: weighted by the stiffness of the bodies). Unbiased, but twice the time. Off by default, on for stress-based",
       },
       max_distance: {
         label: "Max. distance",
         hint: "Maximum penetration of the contact search in the last converged state, plus the motion within a substep. Keep it below the body thickness",
         placeholder: "1 face",
+      },
+      max_gap: {
+        label: "Max. gap",
+        hint: "Largest gap in front of the primary surface that the contact search considers. A stress-based contact may act at small gaps under compression",
+        placeholder: "half a face",
+        only: {
+          key: "method",
+          value: "nitsche",
+          fallback: "penalty",
+          label: "the stress-based method",
+        },
       },
       candidates: {
         label: "Candidates",
@@ -1131,6 +1155,12 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         hint: "Slip at which a sticking point starts to slide. Decrease to reduce slip, increase if Newton-Raphson does not converge",
         placeholder: "1 % of a face",
         needs: "friction",
+        only: {
+          key: "method",
+          value: "penalty",
+          fallback: "penalty",
+          label: "the penalty method",
+        },
       },
       penalty_tangential: {
         label: "Tangential penalty",
@@ -1142,6 +1172,18 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Symmetric",
         hint: "Use the symmetric part of the friction stiffness, for minres and cg. Converges more slowly",
         needs: "friction",
+        only: {
+          key: "method",
+          value: "penalty",
+          fallback: "penalty",
+          label: "the penalty method",
+        },
+      },
+    },
+    options: {
+      method: {
+        penalty: "Penalty (springs)",
+        nitsche: "Stress-based (Nitsche)",
       },
     },
     initial: initialBodyContact,

@@ -873,6 +873,11 @@ LARGE_ROUNDOFF = {
     "plate_contact_bodies_plane_strain",
     "cylinder_contact_bodies_axisymmetric",
     "block_sliding_bodies",
+    # the same with the stress-based contact (Nitsche's method, #670): estimates of
+    # 1.4e-2 to 4.8e-2, deviations of 1e-4 to 2.3e-4
+    "blocks_contact_bodies_nitsche",
+    "plate_contact_bodies_nitsche_plane_strain",
+    "cylinder_contact_bodies_nitsche_axisymmetric",
 }
 # the three-field variation of steel on quadratic tetrahedrons (#420): the residual
 # of float32 stalls above the tight tolerance of the case, at about 2.5 times the

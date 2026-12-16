@@ -5480,6 +5480,16 @@
     },
     {
       "command": {
+        "command": "bodycontact.add",
+        "name": "contact",
+        "section": "rubber_block",
+        "primary": "plate",
+        "method": "nitsche"
+      },
+      "fields": []
+    },
+    {
+      "command": {
         "command": "model.settings",
         "name": "settings",
         "units": {
@@ -7517,6 +7527,37 @@
     },
     {
       "command": {
+        "command": "section.add",
+        "name": "cylinder",
+        "cellset": "cylinder_cells",
+        "material": "rubber",
+        "formulation": "u-p-J-condensed",
+        "bulk": "50"
+      },
+      "fields": [
+        {
+          "path": [
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "bodycontact.add",
+        "name": "contact",
+        "section": "cylinder",
+        "primary": "disc",
+        "method": "nitsche"
+      },
+      "fields": []
+    },
+    {
+      "command": {
         "command": "faceset.add",
         "name": "end",
         "section": "body",
@@ -8157,6 +8198,18 @@
           "bounds": {}
         }
       ]
+    },
+    {
+      "command": {
+        "command": "bodycontact.add",
+        "name": "contact",
+        "section": "pad",
+        "primary": "plate",
+        "points": "pad_face",
+        "points_primary": "plate_face",
+        "method": "nitsche"
+      },
+      "fields": []
     },
     {
       "command": {

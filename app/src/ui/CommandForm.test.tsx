@@ -1000,14 +1000,20 @@ describe("the friction of a contact between bodies (#463)", () => {
         (r) =>
           (r.querySelector("label.check") ?? r.firstElementChild)!.textContent,
       );
-    const slip = ["Elastic slip", "Tangential penalty", "Symmetric"];
+    // the maximum gap of the stress-based method (#670)
+    const slip = [
+      "Max. gap",
+      "Elastic slip",
+      "Tangential penalty",
+      "Symmetric",
+    ];
     expect(grayed()).toEqual(slip);
     expect(row("Elastic slip").textContent).toContain("Only with friction");
     expect(row("Symmetric").textContent).toContain("Only with friction");
     // the value of a grayed out field is kept
     type("Elastic slip", "0.01");
     type("Friction", "0.3");
-    expect(grayed()).toEqual([]);
+    expect(grayed()).toEqual(["Max. gap"]);
     expect(row("Elastic slip").textContent).toContain("starts to slide");
     fireEvent.click(button("Apply"));
     expect(store.get("touch")).toMatchObject({
@@ -1018,6 +1024,46 @@ describe("the friction of a contact between bodies (#463)", () => {
     type("Friction", "0");
     expect(grayed()).toEqual(slip);
     expect(field("Elastic slip").value).toBe("0.01");
+  });
+});
+
+describe("the method of a contact between bodies (#670)", () => {
+  const contact = {
+    command: "bodycontact.add",
+    name: "touch",
+    section: "section_soft",
+    primary: "section_hard",
+    friction: 0.3,
+    elastic_slip: 0.01,
+  } as Command;
+  const model = {
+    ...(fixture as CommandList),
+    commands: [...(fixture as CommandList).commands, contact],
+  };
+
+  it("offers the penalty and the stress-based method, with their options", () => {
+    const { store, properties, field, button } = edit("touch", model);
+    const method = field("Method") as unknown as HTMLSelectElement;
+    expect([...method.options].map((o) => [o.value, o.textContent])).toEqual([
+      ["", "Penalty (springs)"],
+      ["penalty", "Penalty (springs)"],
+      ["nitsche", "Stress-based (Nitsche)"],
+    ]);
+    const grayed = () =>
+      [...properties.querySelectorAll(".form-row.off")].map(
+        (r) =>
+          (r.querySelector("label.check") ?? r.firstElementChild)!.textContent,
+      );
+    expect(grayed()).toEqual(["Max. gap"]);
+    fireEvent.change(method, { target: { value: "nitsche" } });
+    // the options of the penalty method stay, without an effect
+    expect(grayed()).toEqual(["Elastic slip", "Symmetric"]);
+    expect(field("Elastic slip").value).toBe("0.01");
+    fireEvent.click(button("Apply"));
+    expect(store.get("touch")).toMatchObject({
+      method: "nitsche",
+      elastic_slip: 0.01,
+    });
   });
 });
 

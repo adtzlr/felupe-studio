@@ -302,12 +302,13 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       cmd.friction && `μ = ${cmd.friction}`,
     ),
   // the sections of a contact between bodies (#462), or one section with itself,
-  // and its friction (#463)
+  // its stress-based method (#670) and its friction (#463)
   "bodycontact.add": (cmd) =>
     joined(
       cmd.primary && cmd.primary !== cmd.section
         ? `${cmd.section} with ${cmd.primary}`
         : cmd.section,
+      cmd.method === "nitsche" && "stress-based",
       cmd.self_contact && "self-contact",
       cmd.friction && `μ = ${cmd.friction}`,
     ),

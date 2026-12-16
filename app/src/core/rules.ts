@@ -830,10 +830,13 @@ const bodycontactSections: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
 
 /**
  * The tangential penalty of the friction of a contact between bodies replaces its
- * elastic slip, so they are not both given (#463).
+ * elastic slip, so they are not both given (#463), of the penalty method.
  */
 const bodycontactSlip: Rule<CommandOf<"bodycontact.add">> = (_, cmd) =>
-  cmd.elastic_slip !== undefined && cmd.penalty_tangential !== undefined
+  // the stress-based contact has no elastic slip (#670)
+  cmd.method !== "nitsche" &&
+  cmd.elastic_slip !== undefined &&
+  cmd.penalty_tangential !== undefined
     ? [
         {
           message: `contact '${cmd.name}' has an elastic slip and a tangential penalty: the tangential penalty replaces the elastic slip, so give one of them.`,
@@ -842,7 +845,33 @@ const bodycontactSlip: Rule<CommandOf<"bodycontact.add">> = (_, cmd) =>
       ]
     : [];
 
+/**
+ * A stress-based contact (Nitsche's method, #670) takes the stresses of its solid
+ * bodies at the surface from their displacements, so not of a section of mixed
+ * fields, like `bodycontact_stresses()` of felupe_studio.rules. The automatic
+ * formulation has mixed fields depending on the cells (`contactNotes()`).
+ */
+const bodycontactStresses: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
+  cmd.method !== "nitsche"
+    ? []
+    : bodycontactNames(cmd).flatMap((name) => {
+        const other = model.before(name);
+        if (other?.command !== "section.add") return [];
+        const formulation = formulationOf(other.formulation);
+        if (formulation?.fields !== "mixed") return [];
+        return [
+          {
+            message: `contact '${cmd.name}' is stress-based (Nitsche), which needs the stresses of its bodies from their displacements, but the section '${name}' has mixed fields (${formulation.name}): take the penalty method, or u-p-J-condensed of hexahedrons and quads.`,
+            field: "method",
+          },
+        ];
+      });
+
 type Contact = CommandOf<"contact.add"> | CommandOf<"bodycontact.add">;
+
+/** Whether a contact between bodies is stress-based: Nitsche's method (#670). */
+const stressBased = (contact: Contact) =>
+  contact.command === "bodycontact.add" && contact.method === "nitsche";
 
 /**
  * The contacts of a step: of its constraints, by default all contacts, without the
@@ -866,11 +895,13 @@ function contactsOf(model: Model, step: CommandOf<"step.add">): Contact[] {
 
 /**
  * Whether the stiffness of a contact is not symmetric: of its friction, unless the
- * symmetric part of the friction of a contact between bodies (#463).
+ * symmetric part of the friction of a contact between bodies (#463), and of a
+ * stress-based contact always, also without friction (#670).
  */
 const unsymmetric = (contact: Contact) =>
-  (contact.friction ?? 0) > 0 &&
-  !(contact.command === "bodycontact.add" && contact.symmetric);
+  stressBased(contact) ||
+  ((contact.friction ?? 0) > 0 &&
+    !(contact.command === "bodycontact.add" && contact.symmetric));
 
 /** The iterative methods of symmetric matrices (#203). */
 const SYMMETRIC_METHODS: readonly string[] = ["minres", "cg"];
@@ -890,6 +921,12 @@ const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
   }
   return [...contacts.values()].filter(unsymmetric).map((contact) => {
     const solvers = "gmres, bicgstab or a direct solver";
+    // the stiffness of the stresses of a stress-based contact (#670)
+    if (stressBased(contact))
+      return {
+        message: `job '${cmd.name}' solves with ${method}, which needs a symmetric matrix, but the stiffness of the stress-based contact '${contact.name}' is not symmetric: take ${solvers}, or the penalty method.`,
+        field: "solver.method",
+      };
     const remedy =
       contact.command === "bodycontact.add"
         ? `the symmetric part of its friction, or ${solvers}`
@@ -1054,7 +1091,12 @@ export const RULES: Rules = {
   "point.add": [vertexCoordinates],
   "rigid.add": [vertexCoordinates, rigidShape],
   "contact.add": [contactPoints],
-  "bodycontact.add": [bodycontactPoints, bodycontactSections, bodycontactSlip],
+  "bodycontact.add": [
+    bodycontactPoints,
+    bodycontactSections,
+    bodycontactSlip,
+    bodycontactStresses,
+  ],
   "mpc.add": [rotationComponents],
   "material.add": [material],
   "material.script": [functionArguments],
