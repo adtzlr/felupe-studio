@@ -71,7 +71,7 @@ An empty model shows a welcome panel with *Import mesh*, *Open project* and the 
 | Sample | Shows |
 | --- | --- |
 | Bar of two materials | a Gmsh file with two types of cells, a stiff half of hexahedrons (`u`) and a soft half of tetrahedrons (`u-p-J`, the MINI element), a force-displacement curve |
-| Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve, a cube of the mesh tools with the number of cells per axis as a parameter (one by default) |
+| Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve, a cube of the mesh tools with the number of cells per axis as a parameter (one by default), two invented measurements of uniaxial tension and compression (CSV files of a force and a displacement, and of a strain in % and a stress) to compare the material with and to fit it on |
 | Mount in shear | its layers made by the mesh tools from parameters, nearly square cells with `round()`, three sections, the Mooney-Rivlin model, the shear load case |
 | Hyperelastic block with a rigid plate | control points, a multi-point constraint with a rotation point, a step with several ramps |
 | Sandwich spring with parameters | parameters, a mesh made by a Python script, point sets at the bounds of the meshes, the shear and the increments as expressions of the parameters |

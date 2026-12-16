@@ -11,7 +11,7 @@ import pytest
 
 import felupe_studio
 from felupe_studio import samples
-from felupe_studio.commands import errors
+from felupe_studio.commands import errors, file_names
 from felupe_studio.expressions import resolve
 from felupe_studio.project import dumps, loads
 from felupe_studio.runner import run
@@ -28,7 +28,7 @@ def folder_of(sample_id):
 
 sys.path.insert(0, str(APP / "scripts"))
 
-from make_samples import thumbnail  # noqa: E402
+from make_samples import RUBBER, nominal_stress, thumbnail  # noqa: E402
 
 
 def test_every_sample_describes_itself():
@@ -49,13 +49,10 @@ def test_sample_solves(sample, monkeypatch):
     # a canonical project file, as the app saves it
     assert dumps(document) == text
     assert errors(document) == []
-    # the files of imported meshes and of scripts that make meshes (#182)
-    files = {
-        c["file"]
-        for c in document["commands"]
-        if c["command"] in ("mesh.import", "mesh.script")
-    }
-    assert sorted(files) == list(sample.files)
+    # the files of imported meshes, of scripts that make meshes (#182) and of
+    # measurements (#679)
+    files = file_names(document["commands"])
+    assert files == list(sample.files)
     assert all((folder / name).is_file() for name in files)
 
     monkeypatch.chdir(folder)
@@ -106,6 +103,47 @@ def test_material_test_is_analytical(monkeypatch):
     force = np.array(results["y"])[:, 0]
     # an eighth of a unit cube: the force is the nominal stress of the end face
     np.testing.assert_allclose(force, 0.5 * (stretch - 1 / stretch**2), rtol=2e-3)
+
+
+def test_material_test_has_measurements(monkeypatch):
+    """The invented measurements of the material test (#679): a dumbbell in tension
+    (force and displacement, semicolon and decimal comma) and a button in compression
+    (strain in % and stress), read as the stretches and the nominal stresses of the
+    Yeoh rubber of make_samples.py. A fit of the Yeoh model on both gives its
+    parameters back, one of the Neo-Hooke model of the sample about its μ."""
+    from felupe_studio.fit import fit
+    from felupe_studio.measurements import inspect
+
+    folder = folder_of("material-test")
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    named = {c["name"]: c for c in document["commands"]}
+    measurements = [named["tension_test"], named["compression_test"]]
+    # the files of the measurements are next to the project
+    monkeypatch.chdir(folder)
+    tension, compression = (inspect(c["file"], c) for c in measurements)
+    assert (tension["delimiter"], tension["decimal"]) == ("semicolon", "comma")
+    assert tension["columns"] == ["Time (s)", "Displacement (mm)", "Force (N)"]
+    assert (compression["delimiter"], compression["decimal"]) == ("comma", "point")
+    assert compression["columns"] == ["Strain (%)", "Nominal stress (MPa)"]
+    for info, end in [(tension, 3.0), (compression, 0.75)]:
+        assert info["used"] == info["rows"] and "error" not in info
+        stretch, stress = np.array(info["stretch"]), np.array(info["stress"])
+        assert stretch[0] == 1 and stretch[-1] == pytest.approx(end)
+        expected = nominal_stress(stretch, **RUBBER)
+        assert np.all(abs(stress - expected) < 0.02 + 0.03 * abs(expected))
+
+    yeoh = {
+        "command": "material.add",
+        "name": "yeoh",
+        "model": "Yeoh",
+        "parameters": {"C10": 0.5, "C20": 0, "C30": 0},
+    }
+    result = fit(yeoh, measurements)
+    assert result["success"] and result["points"]["ux"] > 300
+    for key, value in RUBBER.items():
+        assert result["values"][key] == pytest.approx(value, rel=0.05)
+    result = fit(named["hyperelastic"], measurements)
+    assert result["values"]["mu"] == pytest.approx(0.5, rel=0.05)
 
 
 def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):

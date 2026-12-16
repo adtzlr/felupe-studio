@@ -46,8 +46,10 @@ SAMPLES = [
         "title": "Material test: uniaxial tension",
         "description": "An eighth of a cube with symmetry planes, made by the mesh "
         "tool Cube with one cell per axis by default, stretched to twice its length; "
-        "the curve is the analytical one of the incompressible Neo-Hooke model.",
-        "topics": ["load case", "symmetry", "u-p-J", "mesh tools"],
+        "the curve is the analytical one of the incompressible Neo-Hooke model. Two "
+        "invented measurements of a rubber in uniaxial tension and compression, as "
+        "CSV files of a test machine, to compare with the material and to fit it.",
+        "topics": ["load case", "symmetry", "u-p-J", "mesh tools", "measurements"],
     },
     {
         "id": "shear-mount",
@@ -1769,10 +1771,64 @@ def two_materials():
     write("two-materials", commands, {"bar.msh": cells})
 
 
+# the invented rubber of the measurements of the material test: an incompressible
+# Yeoh model, with the initial shear modulus 2 C10 = 0.5 MPa of the Neo-Hooke model of
+# the sample; no data of a real test or of a publication
+RUBBER = {"C10": 0.25, "C20": -0.01, "C30": 0.0015}
+
+
+def nominal_stress(stretch, C10, C20, C30):
+    """The normal force per undeformed area of the incompressible Yeoh model in
+    uniaxial tension or compression."""
+    I1 = stretch**2 + 2 / stretch
+    dW = C10 + 2 * C20 * (I1 - 3) + 3 * C30 * (I1 - 3) ** 2
+    return 2 * (stretch - 1 / stretch**2) * dW
+
+
+def material_test_measurements(seed=646):
+    """Two invented measurements of the rubber :data:`RUBBER` (#679), with a little
+    noise of a fixed seed, as CSV files of a test machine (ADR 0029):
+
+    * ``tension.csv``: a dumbbell of the gauge length 20 mm and the cross section
+      4 mm x 2 mm, pulled at 500 mm/min to 200 % strain and recorded at 50 Hz; the
+      time, the displacement of the gauge length and the force in N, with header
+      rows, a semicolon and a decimal comma (an export of Excel in German);
+    * ``compression.csv``: a lubricated button compressed at 10 mm/min of its
+      height of 12.5 mm to 25 % strain and recorded at 20 Hz; the strain in % and the
+      nominal stress in MPa, negative in compression, with a comma and a decimal
+      point.
+    """
+    rng = np.random.default_rng(seed)
+    gauge, area = 20, 4 * 2
+    # 40 mm in 4.8 s
+    time = np.linspace(0, 4.8, 241)
+    displacement = 500 / 60 * time
+    force = area * nominal_stress(1 + displacement / gauge, **RUBBER)
+    force += rng.normal(0, 0.02 + 0.005 * np.abs(force))
+    rows = ["Specimen;dumbbell, invented example data", "Gauge length;20 mm"]
+    rows += ["Cross section;4 mm x 2 mm", "Time;Displacement;Force", "s;mm;N"]
+    rows += [
+        f"{t:.2f};{u:.3f};{f:.2f}"
+        for t, u, f in zip(time, displacement, force, strict=True)
+    ]
+    tension = "\n".join(rows).replace(".", ",")
+    # 3.125 mm of the height of 12.5 mm in 18.75 s
+    time = np.linspace(0, 18.75, 376)
+    strain = 0.0 - 10 / 60 * time / 12.5
+    stress = nominal_stress(1 + strain, **RUBBER)
+    stress += rng.normal(0, 0.003 + 0.005 * np.abs(stress))
+    rows = ["Strain (%),Nominal stress (MPa)"]
+    rows += [f"{100 * e:.3f},{s:.4f}" for e, s in zip(strain, stress, strict=True)]
+    compression = "\n".join(rows)
+    return {"tension.csv": tension + "\n", "compression.csv": compression + "\n"}
+
+
 def material_test():
     """An eighth of a cube in uniaxial tension (load case with symmetry planes), made
     by the mesh tool Cube with the number of cells per axis as a parameter: one cell
-    by default, enough for the homogeneous test."""
+    by default, enough for the homogeneous test. Two invented measurements in
+    uniaxial tension and compression (:func:`material_test_measurements`) to compare
+    with the material and to fit it (#679)."""
     commands = [
         parameter("cells", 1, "Number of cells per axis", integer=True, min=1, max=10),
         made(
@@ -1788,6 +1844,30 @@ def material_test():
             "name": "hyperelastic",
             "model": "NeoHooke",
             "parameters": {"mu": 0.5},
+        },
+        # a dumbbell: the displacement of the gauge length and the force
+        {
+            "command": "measurement.import",
+            "name": "tension_test",
+            "file": "tension.csv",
+            "load_case": "ux",
+            "x_column": 2,
+            "x_quantity": "displacement",
+            "gauge_length": 20,
+            "y_column": 3,
+            "y_quantity": "force",
+            "area": 8,
+        },
+        # a button: the strain in % and the nominal stress
+        {
+            "command": "measurement.import",
+            "name": "compression_test",
+            "file": "compression.csv",
+            "load_case": "ux",
+            "x_column": 1,
+            "x_quantity": "strain_percent",
+            "y_column": 2,
+            "y_quantity": "stress",
         },
         {
             "command": "section.add",
@@ -1812,7 +1892,7 @@ def material_test():
             "tol": 1e-6,
         },
     ]
-    write("material-test", commands, {})
+    write("material-test", commands, material_test_measurements())
 
 
 # the meshes of the example ex07 of FElupe (its VTK files, #241)

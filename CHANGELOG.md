@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **Measurements in the sample *Material test: uniaxial tension*** (#679): two CSV files next to its project, `tension.csv` of a dumbbell (the time, the displacement of the gauge length of 20 mm and the force in N of the cross section of 4 mm x 2 mm, with header rows, a semicolon and a decimal comma) and `compression.csv` of a button (the strain in % and the nominal stress in MPa, with a comma and a decimal point), read by the measurements `tension_test` and `compression_test` (ADR 0029). The chart of the curves of the material `hyperelastic` shows them, and *Fit to measurements* fits it on both, e.g. μ = 0.51 MPa of the Neo-Hooke model. The data is invented, no data of a real test or of a publication: the curve of an incompressible Yeoh model (C10 = 0.25, C20 = -0.01 and C30 = 0.0015 MPa) with a little noise of a fixed seed, made by `app/scripts/make_samples.py`. The model, its job and its curve are the same.
+
 ## [0.18.0] - 2026-12-16
 
 Materials fitted to measurements, stress-based contact between bodies, faer as the default solver and the cutback by default:
