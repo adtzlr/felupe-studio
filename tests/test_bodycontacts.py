@@ -351,7 +351,7 @@ def test_contacts_of_the_mini_element():
     assert report["ok"] and report["contacts"] == []
     assert "mixed_region(block_cells)" in codegen(doc)
     force = curve(doc)[-1]
-    np.testing.assert_allclose(force, -1.5519, rtol=1e-3)
+    np.testing.assert_allclose(force, -1.5412, rtol=1e-3)
     np.testing.assert_allclose(force, -1.5212, rtol=3e-2)
 
 

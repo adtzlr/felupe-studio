@@ -11,7 +11,13 @@ import meshio
 import numpy as np
 import pytest
 
-from felupe_studio._helpers import Held, hold_dual_fields, mixed_field, mixed_region
+from felupe_studio._helpers import (
+    Held,
+    corner_cells,
+    hold_dual_fields,
+    mixed_field,
+    mixed_region,
+)
 from felupe_studio.codegen import codegen
 from felupe_studio.commands import errors
 
@@ -238,3 +244,37 @@ def test_a_held_field_is_held_at_its_values():
     dof0, _ = fem.dof.partition(field, {"held": held})
     ext0 = fem.dof.apply(field, {"held": held}, dof0)
     np.testing.assert_array_equal(ext0, 1.5)
+
+
+def test_a_point_set_of_a_section_without_the_bubbles(meshes):
+    # since FElupe 12.7, the value of a field at a bubble point of the MINI element
+    # is the amplitude of the bubble, not a displacement: a point set of a section
+    # of mixed fields leaves out the bubble points (``corner_cells``), so a boundary
+    # moves the tetrahedrons as a rigid body, without strains and forces
+    tets = model(tets=True)["commands"]
+    commands = [
+        c for c in tets[:7] if c["name"] in ("tet_mesh", "tet_cells", "rubber", "tets")
+    ]
+    commands += [
+        {"command": "pointset.add", "name": "all", "select": {"section": "tets"}},
+        {
+            "command": "boundary.add",
+            "name": "move",
+            "pointset": "all",
+            "constrained": ["x", "y", "z"],
+        },
+        step("shift", 0, 0.1, sections=["tets"]),
+        {"command": "job.add", "name": "job", "steps": ["shift"], "curve": "move"},
+    ]
+    document = {"schema_version": 5, "commands": commands}
+    assert "all = np.isin(np.arange(len(points)), corner_cells(region_tets))" in (
+        codegen(document)
+    )
+    namespace = run(document)
+    region = namespace["region_tets"]
+    bubbles = np.setdiff1d(np.unique(region.mesh.cells), corner_cells(region))
+    assert len(bubbles) == len(region.mesh.cells)
+    assert not namespace["all"][bubbles].any()
+    u = namespace["field"][0].values
+    np.testing.assert_allclose(u[bubbles], 0, atol=1e-10)
+    np.testing.assert_allclose(forces(namespace), 0, atol=1e-10)

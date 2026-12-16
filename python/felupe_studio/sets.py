@@ -5,15 +5,34 @@ the symmetry planes (``fem.dof``) and the dict of the boundaries on the merged f
 """
 
 from .formatting import List, call, offset, quote, vector, wrap
+from .formulations import DUAL, formulation_of
 from .loadcases import loadcase_call, symmetry_call
 
 AXES = ("x", "y", "z")
 
 
+def section_cells(sec):
+    """The cells of the region of a section, which index the merged points: of mixed
+    fields without the bubble points of the MINI element, whose values are the
+    amplitudes of the bubbles (FElupe 12.7), with the helper ``corner_cells``.
+
+    Examples
+    --------
+    >>> section_cells({"name": "rubber", "formulation": "u-p-J-mixed"})
+    'corner_cells(region_rubber)'
+    >>> section_cells({"name": "steel", "formulation": "u"})
+    'region_steel.mesh.cells'
+    """
+    region = f"region_{sec['name']}"
+    if formulation_of(sec).fields in DUAL:
+        return f"corner_cells({region})"
+    return f"{region}.mesh.cells"
+
+
 def solid_points(context):
     """The points of the cells of the sections, not the control points: for the
     bounds of point sets (#181) and the points of contacts (#220)."""
-    cells = [f"region_{sec['name']}.mesh.cells" for sec in context.sections]
+    cells = [section_cells(sec) for sec in context.sections]
     if len(cells) == 1:
         return [call("solid_points", "np.unique", cells)]
     return [
@@ -60,7 +79,8 @@ def pointset(context, ps):
         return [call(name, "surface_points", [meshes, "points"])]
     if "section" in sel:
         # the points of the cells of a section, e.g. of a rigid part (#241)
-        cells = f"region_{sel['section']}.mesh.cells"
+        sec = next(s for s in context.sections if s["name"] == sel["section"])
+        cells = section_cells(sec)
         return [call(name, "np.isin", ["np.arange(len(points))", cells])]
     if "points" in sel:
         # the points of a 2D model in the xy-plane (#175)
