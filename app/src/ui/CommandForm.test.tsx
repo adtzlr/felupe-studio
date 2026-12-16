@@ -1045,8 +1045,8 @@ describe("the method of a contact between bodies (#670)", () => {
     const { store, properties, field, button } = edit("touch", model);
     const method = field("Method") as unknown as HTMLSelectElement;
     expect([...method.options].map((o) => [o.value, o.textContent])).toEqual([
-      ["", "Penalty (springs)"],
-      ["penalty", "Penalty (springs)"],
+      // the default once, not again as an option of its own
+      ["", "Penalty (springs) (default)"],
       ["nitsche", "Stress-based (Nitsche)"],
     ]);
     const grayed = () =>

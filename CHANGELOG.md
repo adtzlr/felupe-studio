@@ -52,6 +52,8 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Fixed
 
+- **The default of a choice once:** *Analysis* of the model settings offered *3D* twice, as the default and as an option of its own (its placeholder was the label of the option, not its value); so did *Method* of a contact between bodies with *Penalty (springs)*. The default is now *3D (default)* and *Penalty (springs) (default)*, and a test of the registry finds such placeholders.
+
 - The selects of the curve card (#628): with a long name of a curve, e.g. of a control point, *y* no longer wraps into a second row; *Curve of* shrinks and keeps *x*, *y* and itself in one row of the card.
 
 ## [0.17.1] - 2026-12-09

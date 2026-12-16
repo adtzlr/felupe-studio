@@ -474,6 +474,25 @@ describe("fieldSpecs", () => {
   });
 });
 
+describe("the default of a choice", () => {
+  it("is offered once: its placeholder is the value of an option, not its label", () => {
+    // a placeholder of a label of an option gave the default twice, e.g. Penalty
+    // (springs) of the method of a contact between bodies (#670) and 3D of the
+    // analysis
+    const labels = Object.entries(REGISTRY).flatMap(([type, info]) =>
+      Object.entries(info.options ?? {}).flatMap(([key, options]) => {
+        const placeholder = info.fields?.[key]?.placeholder;
+        return placeholder !== undefined &&
+          !(placeholder in options) &&
+          Object.values(options).includes(placeholder)
+          ? [`${type} ${key}: ${placeholder}`]
+          : [];
+      }),
+    );
+    expect(labels).toEqual([]);
+  });
+});
+
 describe("new boundaries and constraints of 2D models (#175)", () => {
   it("constrain x and y", () => {
     const planar = [
