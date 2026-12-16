@@ -117,8 +117,6 @@ def test_script_of_the_options_of_each_method_passes_ruff(tmp_path):
         "cylinder_contact_bodies_axisymmetric",
     ],
 )
-@pytest.mark.filterwarnings("ignore:divide by zero encountered:RuntimeWarning")
-@pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
 def test_forces_like_the_penalty_contact_with_less_penetration(case, monkeypatch):
     # the same forces as the penalty contact (of a penalty scale of 100) within
     # 0.5 %, with the default scale of 10, and less penetration: the gap of the
