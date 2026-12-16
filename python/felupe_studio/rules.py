@@ -666,12 +666,39 @@ def bodycontact_sections(model, cmd):
 def bodycontact_slip(model, cmd):
     """The tangential penalty of the friction of a contact between bodies replaces
     its elastic slip, so they are not both given (#463)."""
+    if stress_based(cmd):
+        # the stress-based contact has no elastic slip (#670)
+        return []
     if "elastic_slip" in cmd and "penalty_tangential" in cmd:
         return [
             f"contact '{cmd['name']}' has an elastic slip and a tangential penalty: "
             "the tangential penalty replaces the elastic slip, so give one of them."
         ]
     return []
+
+
+def bodycontact_stresses(model, cmd):
+    """A stress-based contact (Nitsche's method, #670) takes the stresses of its solid
+    bodies at the surface from their displacements, so not of a section of mixed
+    fields: its stress depends on the pressure and the volume ratio of their own
+    fields. The automatic formulation has mixed fields depending on the cells, which
+    the checks of the cell types find (``checks.contact_problem``)."""
+    if not stress_based(cmd):
+        return []
+    problems = []
+    for name in bodycontact_names(cmd):
+        other = model.before(name)
+        if other is None or other["command"] != "section.add":
+            continue
+        formulation = formulation_of(other)
+        if formulation.fields == "mixed":
+            problems.append(
+                f"contact '{cmd['name']}' is stress-based (Nitsche), which needs "
+                f"the stresses of its bodies from their displacements, but the "
+                f"section '{name}' has mixed fields ({formulation.name}): take the "
+                "penalty method, or u-p-J-condensed of hexahedrons and quads."
+            )
+    return problems
 
 
 def contacts_of(model, step):
@@ -694,9 +721,19 @@ def contacts_of(model, step):
     ]
 
 
+def stress_based(contact):
+    """Whether a contact between bodies is stress-based: by Nitsche's method (#670)."""
+    return contact["command"] == "bodycontact.add" and (
+        contact.get("method") == "nitsche"
+    )
+
+
 def unsymmetric(contact):
     """Whether the stiffness of a contact is not symmetric: of its friction, unless
-    the symmetric part of the friction of a contact between bodies (#463)."""
+    the symmetric part of the friction of a contact between bodies (#463), and of a
+    stress-based contact always, also without friction (#670)."""
+    if stress_based(contact):
+        return True
     friction = contact.get("friction", 0)
     frictional = isinstance(friction, (int, float)) and friction > 0
     return frictional and not contact.get("symmetric", False)
@@ -722,6 +759,14 @@ def solver_symmetry(model, cmd):
         if not unsymmetric(contact):
             continue
         remedy = "gmres, bicgstab or a direct solver"
+        if stress_based(contact):
+            # the stiffness of the stresses of a stress-based contact (#670)
+            problems.append(
+                f"job '{cmd['name']}' solves with {method}, which needs a symmetric "
+                f"matrix, but the stiffness of the stress-based contact '{name}' is "
+                f"not symmetric: take {remedy}, or the penalty method."
+            )
+            continue
         if contact["command"] == "bodycontact.add":
             remedy = f"the symmetric part of its friction, or {remedy}"
         problems.append(
@@ -851,7 +896,12 @@ RULES = {
     "point.add": (vertex_coordinates,),
     "rigid.add": (vertex_coordinates, rigid_shape),
     "contact.add": (contact_points,),
-    "bodycontact.add": (bodycontact_points, bodycontact_sections, bodycontact_slip),
+    "bodycontact.add": (
+        bodycontact_points,
+        bodycontact_sections,
+        bodycontact_slip,
+        bodycontact_stresses,
+    ),
     "mpc.add": (rotation_components,),
     "material.add": (material,),
     "material.script": (function_arguments,),

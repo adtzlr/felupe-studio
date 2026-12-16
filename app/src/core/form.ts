@@ -877,7 +877,9 @@ function unset(value: unknown, context?: Context): boolean {
 
 /**
  * A field without an effect without the value of another one (registry `needs`,
- * #463), e.g. the elastic slip without friction: *Only with friction*.
+ * #463), e.g. the elastic slip without friction: *Only with friction*, or at
+ * another value of it (registry `only`, #670), e.g. the elastic slip of the
+ * stress-based method: *Only with the penalty method*.
  */
 function offSpec(
   type: CommandType,
@@ -885,7 +887,15 @@ function offSpec(
   draft: Draft,
   context?: Context,
 ): FieldSpec {
-  const needs = info(type, spec.key)?.needs;
+  const field = info(type, spec.key);
+  // a field of one value of another field, e.g. of one method (#670)
+  const only = field?.only;
+  if (only !== undefined) {
+    const value = getValue(draft, only.key.split(".")) ?? only.fallback;
+    if (value !== only.value)
+      return { ...spec, off: `Only with ${only.label}` };
+  }
+  const needs = field?.needs;
   if (needs === undefined || !unset(getValue(draft, needs.split(".")), context))
     return spec;
   const label = info(type, needs)?.label ?? needs;

@@ -153,6 +153,24 @@ describe("the cells of a contact between bodies (#462)", () => {
     for (const type of ["tetra", "triangle"])
       expect(contactNotes(model, await files(type)).size).toBe(0);
   });
+
+  it("have no mixed fields of a stress-based contact (#670)", async () => {
+    // the section soft of u-p-J has the displacements only of linear hexahedrons
+    // and quads, else mixed fields, which the stress-based contact does not take
+    const stresses = model.map((c) =>
+      c.command === "bodycontact.add" ? { ...c, method: "nitsche" } : c,
+    ) as Command[];
+    for (const type of ["hexahedron", "quad"])
+      expect(contactNotes(stresses, await files(type)).size).toBe(0);
+    expect(
+      Object.fromEntries(contactNotes(stresses, await files("tetra"))),
+    ).toEqual({
+      touch: [
+        "Contact 'touch' between bodies: the tetra cells of 'section_soft' have mixed fields of the pressure and the volume ratio, but the stress-based contact (Nitsche) needs the stresses from the displacements only. Use the penalty method, linear hexahedrons or quads, or a compressible material with the formulation u.",
+      ],
+    });
+    expect(contactNotes(stresses, await files("hexahedron20")).size).toBe(1);
+  });
 });
 
 describe("the cells of the analysis (#175)", () => {

@@ -62,8 +62,23 @@ HEADER = '''\
 
 MARKER = "# --- embedded in generated scripts ---\n"
 
-# the import of a script with a contact between bodies (#462)
-CONTACT_IMPORT = "from felupe_contact import SolidBodyContact\n"
+
+def contact_import(contacts):
+    """The import of felupe-contact of a script with contacts between bodies (#462):
+    the classes of their methods (#670), e.g. ``SolidBodyContactNitsche``.
+
+    Examples
+    --------
+    >>> contact_import([{"method": "nitsche"}, {}])
+    'from felupe_contact import SolidBodyContact, SolidBodyContactNitsche\\n'
+    >>> contact_import([])
+    ''
+    """
+    from .items import BODYCONTACT_CLASSES, bodycontact_class
+
+    used = {bodycontact_class(c) for c in contacts}
+    names = [name for name in BODYCONTACT_CLASSES.values() if name in used]
+    return f"from felupe_contact import {', '.join(names)}\n" if names else ""
 
 
 def _blocks(markers):
@@ -489,7 +504,7 @@ def header(context):
             faer="import felupe_faer\n" if jobs.uses_faer(solvers) else "",
             imports="import pypardiso\n" if pardiso else "",
             # felupe-contact only in scripts with a contact between bodies (#462)
-            contact=CONTACT_IMPORT if context.bodycontacts else "",
+            contact=contact_import(context.bodycontacts),
         )
     ]
     if context.units:

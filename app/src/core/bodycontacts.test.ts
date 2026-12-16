@@ -52,17 +52,56 @@ describe("a contact between bodies", () => {
       )
         .filter((spec) => spec.off)
         .map((spec) => [spec.key, spec.off]);
-    const slip = ["elastic_slip", "penalty_tangential", "symmetric"].map(
-      (key) => [key, "Only with friction"],
-    );
+    // the maximum gap of the stress-based method (#670) is off at the penalty one
+    const gap = ["max_gap", "Only with the stress-based method"];
+    const slip = [
+      gap,
+      ...["elastic_slip", "penalty_tangential", "symmetric"].map((key) => [
+        key,
+        "Only with friction",
+      ]),
+    ];
     expect(off(undefined)).toEqual(slip);
     expect(off(0)).toEqual(slip);
     expect(off("0")).toEqual(slip);
-    expect(off(0.3)).toEqual([]);
+    expect(off(0.3)).toEqual([gap]);
     // the value of a parameter, and an expression that is not valid yet
-    expect(off("mu")).toEqual([]);
+    expect(off("mu")).toEqual([gap]);
     expect(off("smooth")).toEqual(slip);
-    expect(off("2 *")).toEqual([]);
+    expect(off("2 *")).toEqual([gap]);
+  });
+
+  it("has the options of its method only (#670)", () => {
+    const off = (method: string | undefined, friction = 0.3) =>
+      fieldSpecs(
+        "bodycontact.add",
+        { ...contact, method, friction },
+        { commands },
+      )
+        .filter((spec) => spec.off)
+        .map((spec) => [spec.key, spec.off]);
+    const penalty = "Only with the penalty method";
+    const stresses = "Only with the stress-based method";
+    expect(off(undefined)).toEqual([["max_gap", stresses]]);
+    expect(off("penalty")).toEqual([["max_gap", stresses]]);
+    expect(off("nitsche")).toEqual([
+      ["elastic_slip", penalty],
+      ["symmetric", penalty],
+    ]);
+    // the tangential penalty is the tangential Nitsche parameter, with friction
+    expect(off("nitsche", 0)).toEqual([
+      ["elastic_slip", penalty],
+      ["penalty_tangential", "Only with friction"],
+      ["symmetric", penalty],
+    ]);
+  });
+
+  it("is stress-based in the tree (#670)", () => {
+    const model = [...commands, { ...contact, method: "nitsche" } as Command];
+    const group = deriveTree(model).find((n) => n.id === "group:contact");
+    expect(group?.children[0].detail).toBe(
+      "section_soft with section_hard · stress-based · self-contact",
+    );
   });
 
   it("takes the last section and the one before as its primary one", () => {

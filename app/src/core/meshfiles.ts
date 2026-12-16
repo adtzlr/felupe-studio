@@ -779,9 +779,17 @@ export function faceSetNotes(
 const CONTACT_CELL_TYPES = FACE_CELL_TYPES;
 
 /**
+ * The cell types of the automatic formulation u-p-J with the displacements only
+ * (condensed per cell), like `DISPLACEMENTS_ONLY` of felupe_studio.checks: the other
+ * cells have mixed fields (#670).
+ */
+const DISPLACEMENTS_ONLY: readonly string[] = ["hexahedron", "quad"];
+
+/**
  * Problems of contacts between bodies that need the mesh data (#462): a section of
  * cells without a contact surface in felupe-contact, e.g. wedges. Those of the MINI
- * element have one since felupe-contact 0.4 (#664). Like `formulationNotes()`, an
+ * element have one since felupe-contact 0.4 (#664). A stress-based contact (#670)
+ * of a section of the automatic formulation with mixed fields by its cells. Like `formulationNotes()`, an
  * issue of the model that blocks Solve, with the message of `contact_problem()` of
  * felupe_studio.checks.
  */
@@ -797,11 +805,30 @@ export function contactNotes(
     ];
     const problems = sections.flatMap((section) => {
       const type = sectionCellType(commands, section, files);
-      return !type || CONTACT_CELL_TYPES.includes(type)
-        ? []
-        : [
-            `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,
-          ];
+      if (!type) return [];
+      if (!CONTACT_CELL_TYPES.includes(type))
+        return [
+          `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have no faces for a contact in felupe-contact. Use hexahedrons, tetrahedrons, quads or triangles, linear or quadratic.`,
+        ];
+      // the mixed fields of the automatic formulation of other cells than linear
+      // hexahedrons and quads, without the stresses from the displacements only
+      // that a stress-based contact needs (#670)
+      const sec = commands.find(
+        (c) => c.command === "section.add" && c.name === section,
+      );
+      const fields =
+        sec?.command === "section.add"
+          ? formulationOf(sec.formulation)?.fields
+          : undefined;
+      if (
+        command.method === "nitsche" &&
+        fields === "automatic" &&
+        !DISPLACEMENTS_ONLY.includes(type)
+      )
+        return [
+          `Contact '${command.name}' between bodies: the ${type} cells of '${section}' have mixed fields of the pressure and the volume ratio, but the stress-based contact (Nitsche) needs the stresses from the displacements only. Use the penalty method, linear hexahedrons or quads, or a compressible material with the formulation u.`,
+        ];
+      return [];
     });
     if (problems.length) notes.set(command.name, problems);
   }
