@@ -313,8 +313,11 @@ def _body_values(field):
         forces += first.reshape(-1, dim)
     result = []
     for name in names:
-        # the cells of the section index the merged points of the model
-        points = np.unique(namespace[f"solid_{name}"].field[0].region.mesh.cells)
+        # the cells of the section index the merged points of the model, without
+        # the bubble points of the MINI element (amplitudes, FElupe 12.7)
+        region = namespace[f"solid_{name}"].field[0].region
+        corners = getattr(region.element, "geometry_points", slice(None))
+        points = np.unique(region.mesh.cells[:, corners])
         result.append(
             {
                 "displacement": _in_3d(field[0].values[points].mean(axis=0)).tolist(),

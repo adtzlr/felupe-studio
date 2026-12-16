@@ -170,6 +170,15 @@ def mixed_region(mesh, **kwargs):
     return REGIONS[mesh.cell_type](mesh, **kwargs)
 
 
+def corner_cells(region):
+    """Return the cells of a region without the bubble points of the MINI element.
+    The geometry is interpolated by the points of the cells without the bubble (the
+    geometry points of FElupe 12.7): the bubble is an enrichment, so the value of a
+    field at a bubble point is an amplitude and not the displacement of a point."""
+    points = getattr(region.element, "geometry_points", None)
+    return region.mesh.cells if points is None else region.mesh.cells[:, points]
+
+
 def mixed_field(region, **kwargs):
     """Return the field container of a section with the u-p-J formulation. Linear
     hexahedrons and quads have the displacements only: their pressure and volume
@@ -431,7 +440,7 @@ solid_steel_sheets = fem.SolidBody(steel, field_steel_sheets)
 # point sets of the merged mesh
 points = field.mesh_container.points
 solid_points = np.concatenate(
-    [region_rubber_layers.mesh.cells, region_steel_sheets.mesh.cells], axis=None
+    [corner_cells(region_rubber_layers), region_steel_sheets.mesh.cells], axis=None
 )
 solid_points = np.unique(solid_points)
 base = np.isclose(points[:, 2], points[solid_points, 2].min(), atol=1e-08)

@@ -592,6 +592,11 @@ def deform(mesh, mixed=False):
     F = np.array([[1.2, 0.1, 0.0], [0.0, 0.9, 0.05], [0.0, 0.0, 0.95]])[:dim, :dim]
     points = region.mesh.points
     field[0].values[:] = points @ (F - np.eye(dim)).T
+    # the bubbles of the MINI element are enrichments without an amplitude in a
+    # homogeneous deformation (FElupe 12.7): their values are not displacements
+    corners = _helpers.corner_cells(region)
+    bubbles = np.setdiff1d(np.unique(region.mesh.cells), corners)
+    field[0].values[bubbles] = 0
     results.reset({"field": field, "field_s": field, "solid_s": solid}, ["s"])
 
 

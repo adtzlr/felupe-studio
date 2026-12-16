@@ -161,6 +161,15 @@ def mixed_region(mesh, **kwargs):
     return REGIONS[mesh.cell_type](mesh, **kwargs)
 
 
+def corner_cells(region):
+    """Return the cells of a region without the bubble points of the MINI element.
+    The geometry is interpolated by the points of the cells without the bubble (the
+    geometry points of FElupe 12.7): the bubble is an enrichment, so the value of a
+    field at a bubble point is an amplitude and not the displacement of a point."""
+    points = getattr(region.element, "geometry_points", None)
+    return region.mesh.cells if points is None else region.mesh.cells[:, points]
+
+
 # meshes
 disc_mesh = fem.Rectangle(a=[0, 0], b=[0.5, 2], n=[4, 11])
 cylinder_mesh = fem.Rectangle(a=[0.52, 0], b=[1.52, 1], n=[6, 6])
