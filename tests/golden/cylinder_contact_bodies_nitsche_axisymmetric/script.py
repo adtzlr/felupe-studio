@@ -142,24 +142,32 @@ def points_at(points, coordinates, atol=1e-8):
     return close.any(axis=1)
 
 
-# the cell types whose pressure and volume ratio fem.SolidBodyNearlyIncompressible
-# condenses per cell (u-p-J-condensed, #420)
-CONDENSED = ("hexahedron", "hexahedron20", "hexahedron27", "quad", "quad8", "quad9")
+def mixed_region(mesh, **kwargs):
+    """Return the region of the mixed fields (u-p-J) of a mesh. Linear tetrahedra and
+    triangles get a bubble point in every cell (MINI element), the dual fields are
+    linear. The keyword arguments are those of the region, e.g. ``check_volumes``.
 
-
-def condensed_region(mesh, **kwargs):
-    """Return the region of a mesh of hexahedrons or quads, linear or quadratic, of a
-    section condensed per cell (u-p-J-condensed, #420): its solid body
-    ``fem.SolidBodyNearlyIncompressible`` condenses the constant pressure and volume
-    ratio of every cell. Other cells raise a ``ValueError``: a constant pressure of
-    tetrahedrons and triangles would lock. The keyword arguments are those of the
-    region, e.g. ``check_volumes``."""
-    if mesh.cell_type not in CONDENSED:
-        raise ValueError(
-            "Condensed per cell (u-p-J-condensed) takes hexahedrons and quads, not "
-            f"{mesh.cell_type} cells. Use 'u-p-J' or 'u-p-J-mixed'."
-        )
+    Only the points of the cells are kept: the dual fields of tetrahedra are fields of
+    the points, and a point of another section would be a free degree of freedom
+    without stiffness. ``fem.field.merge`` merges the points of the sections again."""
+    used, cells = np.unique(mesh.cells, return_inverse=True)
+    mesh = fem.Mesh(mesh.points[used], cells.reshape(mesh.cells.shape), mesh.cell_type)
+    if mesh.cell_type == "tetra":
+        bubble = fem.mesh.add_midpoints_volumes(mesh, cell_type_new="tetra5")
+        return fem.RegionTetraMINI(bubble, **kwargs)
+    if mesh.cell_type == "triangle":
+        bubble = fem.mesh.add_midpoints_faces(mesh, cell_type_new="triangle4")
+        return fem.RegionTriangleMINI(bubble, **kwargs)
     return REGIONS[mesh.cell_type](mesh, **kwargs)
+
+
+def corner_cells(region):
+    """Return the cells of a region without the bubble points of the MINI element.
+    The geometry is interpolated by the points of the cells without the bubble (the
+    geometry points of FElupe 12.7): the bubble is an enrichment, so the value of a
+    field at a bubble point is an amplitude and not the displacement of a point."""
+    points = getattr(region.element, "geometry_points", None)
+    return region.mesh.cells if points is None else region.mesh.cells[:, points]
 
 
 # meshes
@@ -182,16 +190,18 @@ rubber = fem.NeoHooke(mu=1)
 # sections: a region and a field container per section
 region_disc = REGIONS[disc_cells.cell_type](disc_cells)
 field_disc = fem.FieldContainer([fem.FieldAxisymmetric(region_disc, dim=2)])
-region_cylinder = condensed_region(cylinder_cells)
-field_cylinder = fem.FieldContainer([fem.FieldAxisymmetric(region_cylinder, dim=2)])
+region_cylinder = mixed_region(cylinder_cells)
+field_cylinder = fem.FieldsMixed(region_cylinder, n=3, axisymmetric=True)
 
 # merge the displacements of all sections into the top-level field
 field = fem.field.merge([field_disc, field_cylinder])
 
 # solid bodies
 solid_disc = fem.SolidBody(steel, field_disc)
-# cylinder: the pressure and the volume ratio condensed per cell
-solid_cylinder = fem.SolidBodyNearlyIncompressible(rubber, field_cylinder, bulk=50)
+# cylinder: the pressure and the volume ratio as mixed fields
+solid_cylinder = fem.SolidBody(
+    fem.NearlyIncompressible(rubber, bulk=50), field_cylinder
+)
 
 # point sets of the merged mesh
 points = field.mesh_container.points

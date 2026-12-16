@@ -2058,7 +2058,7 @@ export interface ContactAdd {
   elastic_slip?: number;
 }
 /**
- * A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact (felupe_contact.SolidBodyContact, springs between the surfaces) or a stress-based contact by Nitsche's method (felupe_contact.SolidBodyContactNitsche, #670, the contact pressure from the stresses of the bodies) of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4), the penalty contact only.
+ * A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact (felupe_contact.SolidBodyContact, springs between the surfaces) or a stress-based contact by Nitsche's method (felupe_contact.SolidBodyContactNitsche, #670, the contact pressure from the stresses of the bodies) of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4).
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "BodyContactAdd".
@@ -2083,7 +2083,7 @@ export interface BodyContactAdd {
    */
   points_primary?: string;
   /**
-   * The method of the contact (default penalty): penalty, a stiff spring per unit penetration between the surfaces (felupe_contact.SolidBodyContact), or nitsche, the contact pressure from the normal stress of the bodies at the surface with a small stabilizing penalty term (Nitsche's method, felupe_contact.SolidBodyContactNitsche, #670): consistent, with much less penetration at the same penalty. The stress-based contact needs the stresses of the solid bodies, so not of mixed fields.
+   * The method of the contact (default penalty): penalty, a stiff spring per unit penetration between the surfaces (felupe_contact.SolidBodyContact), or nitsche, the contact pressure from the normal stress of the bodies at the surface with a small stabilizing penalty term (Nitsche's method, felupe_contact.SolidBodyContactNitsche, #670): consistent, with much less penetration at the same penalty. Both take sections of mixed fields (the stress-based one since felupe-contact 0.6).
    */
   method?: "penalty" | "nitsche";
   /**

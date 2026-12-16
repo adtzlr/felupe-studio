@@ -792,7 +792,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       analysis: {
         label: "Analysis",
         hint: "Axisymmetric: x is the axis of rotation, y the radius, forces are totals over the circumference. Plane strain: forces per unit thickness",
-        placeholder: "3D",
+        placeholder: "3d",
       },
       units: {
         label: "Units",
@@ -1083,8 +1083,8 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       // the stress-based contact, Nitsche's method (#670)
       method: {
         label: "Method",
-        hint: "Penalty: springs between the surfaces. Stress-based (Nitsche's method): the contact pressure from the stresses of the bodies, with much less penetration; not for mixed fields",
-        placeholder: "Penalty (springs)",
+        hint: "Penalty: springs between the surfaces. Stress-based (Nitsche's method): the contact pressure from the stresses of the bodies, with much less penetration",
+        placeholder: "penalty",
       },
       penalty: {
         label: "Penalty",

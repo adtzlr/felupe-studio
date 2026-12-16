@@ -1045,8 +1045,9 @@ CHANGES = {
     ),
     # the options of the other method, without an effect (the elastic slip and the
     # symmetric part of the penalty method, also with a tangential penalty, and the
-    # maximum gap of the stress-based one), a section of mixed fields, and minres,
-    # which needs a symmetric matrix, also without friction
+    # maximum gap of the stress-based one), a section of mixed fields, which the
+    # stress-based contact takes since felupe-contact 0.6, and minres, which needs a
+    # symmetric matrix, also without friction
     "options of the methods of contacts between bodies": lambda d: (
         find(d, "section_soft").update(formulation="u-p-J-mixed"),
         d["commands"].insert(

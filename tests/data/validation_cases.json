@@ -10154,7 +10154,6 @@
       ]
     },
     "errors": [
-      "commands/9: contact 'touch' is stress-based (Nitsche), which needs the stresses of its bodies from their displacements, but the section 'section_soft' has mixed fields (u-p-J-mixed): take the penalty method, or u-p-J-condensed of hexahedrons and quads.",
       "commands/15: job 'job_1' solves with minres, which needs a symmetric matrix, but the stiffness of the stress-based contact 'touch' is not symmetric: take gmres, bicgstab or a direct solver, or the penalty method.",
       "commands/15: job 'job_1' solves with minres, which needs a symmetric matrix, but the stiffness of the stress-based contact 'stresses' is not symmetric: take gmres, bicgstab or a direct solver, or the penalty method."
     ],

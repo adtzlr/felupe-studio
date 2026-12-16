@@ -1,8 +1,8 @@
 """The stress-based contact between bodies (Nitsche's method of felupe-contact,
 ``SolidBodyContactNitsche``, #670): the script of ``method: "nitsche"`` and of the
 options of each method, the forces and the penetration against the penalty contact,
-the friction at the Coulomb limit and the sections of mixed fields that it does not
-take."""
+the friction at the Coulomb limit and the sections of mixed fields, which it takes
+since felupe-contact 0.6."""
 
 import json
 import shutil
@@ -125,9 +125,6 @@ def test_forces_like_the_penalty_contact_with_less_penetration(case, monkeypatch
     # stress-based contact does not grow with the contact pressure
     monkeypatch.chdir(GOLDEN / case)
     doc = document(case)
-    if case.startswith("cylinder"):
-        # the stress-based contact needs the stresses from the displacements only
-        command(doc, "cylinder")["formulation"] = "u-p-J-condensed"
     penalty = np.array(runner.run(doc)["job_1"]["y"])
     springs = penetration()
     nitsche = np.array(runner.run(stress_based(doc))["job_1"]["y"])
@@ -148,14 +145,12 @@ def test_sliding_block_at_the_coulomb_limit():
     np.testing.assert_allclose(ratio[x[moved] >= 0.25], 0.3, rtol=1e-2)
 
 
-def test_sections_of_mixed_fields():
-    # the stress of mixed fields depends on the pressure and the volume ratio of
-    # their own fields: a problem of the rules for the formulations of mixed fields
+def test_sections_of_mixed_fields_are_no_problem():
+    # since felupe-contact 0.6, the stress of mixed fields takes the pressure and the
+    # volume ratio of their own fields at the surface
     doc = stress_based(document("blocks_contact_bodies"))
     command(doc, "rubber_block")["formulation"] = "u-p-J-three-field"
-    found = problems(doc["commands"])
-    assert any("has mixed fields (u-p-J-three-field)" in p for p in found)
-    command(doc, "contact")["method"] = "penalty"
+    assert errors(doc) == []
     assert problems(doc["commands"]) == []
 
 
@@ -175,19 +170,16 @@ def triangulated(doc):
     return doc
 
 
-def test_the_automatic_formulation_by_its_cells():
-    # u-p-J has the displacements only of linear hexahedrons and quads, which the
-    # stress-based contact takes, else mixed fields: a problem of the checks
-    doc = stress_based(document("plate_contact_bodies_plane_strain"))
-    command(doc, "pad")["formulation"] = "u-p-J"
-    assert errors(doc) == []
-    assert checks.check(doc, GOLDEN / "plate_contact_bodies_plane_strain")["ok"]
-    doc = triangulated(doc)
-    report = checks.check(doc, GOLDEN / "plate_contact_bodies_plane_strain")
-    assert not report["ok"]
-    assert report["contacts"] == [
-        {"contact": "contact", "section": "pad", "cell_type": "triangle"}
-    ]
-    assert any("have mixed fields" in m for m in report["messages"])
-    command(doc, "contact")["method"] = "penalty"
-    assert checks.check(doc, GOLDEN / "plate_contact_bodies_plane_strain")["ok"]
+@pytest.mark.parametrize("formulation", ["u-p-J", "u-p-J-mixed"])
+def test_mixed_fields_of_triangles(formulation, monkeypatch):
+    # the MINI element (u-p-J of linear triangles, with a bubble point) and the
+    # mixed fields of triangles: the forces of the penalty contact within 0.5 %
+    case = "plate_contact_bodies_plane_strain"
+    monkeypatch.chdir(GOLDEN / case)
+    doc = triangulated(document(case))
+    command(doc, "pad")["formulation"] = formulation
+    nitsche = stress_based(json.loads(json.dumps(doc)))
+    assert checks.check(nitsche, GOLDEN / case)["ok"]
+    penalty = np.array(runner.run(doc)["job_1"]["y"])
+    stress = np.array(runner.run(nitsche)["job_1"]["y"])
+    np.testing.assert_allclose(stress[-1], penalty[-1], rtol=5e-3, atol=1e-3)

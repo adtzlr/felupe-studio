@@ -13,7 +13,7 @@ env:
   # FElupe version the golden tests and the browser runtime are pinned to
   FELUPE_VERSION: "12.7.0"
   # the pinned wheel of felupe-contact in app/package.json (#461)
-  FELUPE_CONTACT_VERSION: "0.5.0"
+  FELUPE_CONTACT_VERSION: "0.6.0"
   # the pinned wheel of felupe-faer for WebAssembly in app/package.json (#617); the
   # golden case bar_faer solves with it
   FELUPE_FAER_VERSION: "0.3.0"
