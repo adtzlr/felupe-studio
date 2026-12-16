@@ -140,19 +140,21 @@ def points_at(points, coordinates, atol=1e-8):
 
 
 # boundary regions by cell type of the solid cells, also of tetrahedrons and
-# triangles (FElupe 12.5, #664), but not of the cells of the MINI element with a
-# bubble point; the faces of the 2D cells of 2D models are their edges
+# triangles (FElupe 12.5, #664) and of the cells of the MINI element with a bubble
+# point (FElupe 12.6); the faces of the 2D cells of 2D models are their edges
 BOUNDARY_REGIONS = {
     "hexahedron": fem.RegionHexahedronBoundary,
     "hexahedron20": fem.RegionQuadraticHexahedronBoundary,
     "hexahedron27": fem.RegionTriQuadraticHexahedronBoundary,
     "tetra": fem.RegionTetraBoundary,
     "tetra10": fem.RegionQuadraticTetraBoundary,
+    "tetra5": fem.RegionTetraMINIBoundary,
     "quad": fem.RegionQuadBoundary,
     "quad8": fem.RegionQuadraticQuadBoundary,
     "quad9": fem.RegionBiQuadraticQuadBoundary,
     "triangle": fem.RegionTriangleBoundary,
     "triangle6": fem.RegionQuadraticTriangleBoundary,
+    "triangle4": fem.RegionTriangleMINIBoundary,
 }
 
 
@@ -164,11 +166,6 @@ def boundary_faces(mesh, plane=None, centers=None, atol=None):
     their cells; a ``ValueError`` is raised if these select more faces, e.g. both
     sides of a plate that is one cell thick. The faces of 2D cells are their edges,
     with the normals of the edges in the xy-plane (``ensure_3d=True``)."""
-    if mesh.cell_type in ("tetra5", "triangle4"):
-        raise NotImplementedError(
-            f"Faces of {mesh.cell_type} cells of mixed fields (MINI) have no boundary "
-            "region in FElupe yet."
-        )
     if mesh.cell_type not in BOUNDARY_REGIONS:
         raise NotImplementedError(
             f"Faces of {mesh.cell_type} cells have no boundary region in FElupe."

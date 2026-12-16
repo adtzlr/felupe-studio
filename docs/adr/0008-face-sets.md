@@ -4,7 +4,7 @@ Status: Accepted
 
 ## Context
 
-A pressure (#105) and later other surface loads act on faces, not on points. FElupe integrates them over a boundary region: `fem.RegionHexahedronBoundary(mesh, mask=...)` (and the quadratic variants) takes the outer faces of the cells of a mesh whose points are all in a point mask, and a field on this region, linked to the field of the solid, is the field of `fem.SolidBodyPressure`. FElupe 12 has no boundary regions of tetrahedrons (`fem.RegionBoundary` raises for them); FElupe 12.5 has `fem.RegionTetraBoundary` and `fem.RegionQuadraticTetraBoundary` (#664), but none of the bubble cells of the MINI element.
+A pressure (#105) and later other surface loads act on faces, not on points. FElupe integrates them over a boundary region: `fem.RegionHexahedronBoundary(mesh, mask=...)` (and the quadratic variants) takes the outer faces of the cells of a mesh whose points are all in a point mask, and a field on this region, linked to the field of the solid, is the field of `fem.SolidBodyPressure`. FElupe 12 has no boundary regions of tetrahedrons (`fem.RegionBoundary` raises for them); FElupe 12.5 has `fem.RegionTetraBoundary` and `fem.RegionQuadraticTetraBoundary` (#664), and FElupe 12.6 `fem.RegionTetraMINIBoundary` of the bubble cells of the MINI element.
 
 A model of felupe-studio has one field container per section, merged with `fem.field.merge`, which reloads the region of every section with the merged mesh (ADR 0006). Ids of points and faces of the merged mesh change when a section is added or removed.
 

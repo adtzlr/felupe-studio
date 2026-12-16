@@ -1326,10 +1326,12 @@ def test_boundary_faces():
         faces = boundary_faces(mesh, plane=(2, 1.0))
         assert faces.mesh.cell_type == mesh.cell_type
         assert len(faces.mesh.cells) == 2
-    # but not those of the bubble cells of the MINI element
+    # and those of the bubble cells of the MINI element (FElupe 12.6), also picked
     bubble = fem.mesh.add_midpoints_volumes(tetra, cell_type_new="tetra5")
-    with pytest.raises(NotImplementedError, match="tetra5 cells of mixed fields"):
-        boundary_faces(bubble, plane=(2, 1.0))
+    faces = boundary_faces(bubble, plane=(2, 1.0))
+    assert isinstance(faces, fem.RegionTetraMINIBoundary)
+    centers = tetra.points[faces.mesh.cells_faces].mean(axis=1)
+    assert len(boundary_faces(bubble, centers=centers).mesh.cells) == 2
 
 
 def test_pressure(tmp_path, monkeypatch):
@@ -1378,9 +1380,13 @@ def test_pressure(tmp_path, monkeypatch):
         codegen(document)
 
 
-@pytest.mark.parametrize("cells", ["tetra", "tetra10"])
-def test_pressure_on_tetrahedrons(tmp_path, monkeypatch, cells):
-    "A pressure on the faces of tetrahedrons, linear and quadratic (#664)."
+@pytest.mark.parametrize(
+    "cells, formulation",
+    [("tetra", "u"), ("tetra10", "u"), ("tetra", "u-p-J-three-field")],
+)
+def test_pressure_on_tetrahedrons(tmp_path, monkeypatch, cells, formulation):
+    """A pressure on the faces of tetrahedrons, linear and quadratic (#664), and on
+    those of the MINI element, linear tetrahedrons on mixed fields (FElupe 12.6)."""
     golden = Path(__file__).parent / "golden" / "block_pressure"
     document = json.loads((golden / "commands.json").read_text(encoding="utf-8"))
     shutil.copy(golden / "block.vtu", tmp_path)
@@ -1398,9 +1404,14 @@ def test_pressure_on_tetrahedrons(tmp_path, monkeypatch, cells):
         )
     document["commands"][1:1] = tools
     document["commands"][len(tools) + 1]["mesh"] = tools[-1]["name"]
+    for command in document["commands"]:
+        if command["command"] == "section.add":
+            command["formulation"] = formulation
     namespace = run(tight(document), tmp_path, monkeypatch)
     # the homogeneous deformation of the block of hexahedrons
     assert namespace["region_end"].mesh.cell_type == cells
+    mini = formulation != "u"
+    assert isinstance(namespace["region_end"], fem.RegionTetraMINIBoundary) == mini
     u = namespace["field"][0].values
     points = namespace["field"].mesh_container.points
     corner = np.flatnonzero(np.all(np.isclose(points, 1), axis=1))[0]
