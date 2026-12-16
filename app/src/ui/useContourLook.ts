@@ -4,10 +4,12 @@
 // chosen sections (#627): their minimum and maximum, which the scene shows instead
 // of those of all sections; the values of the other sections outside of the range
 // take the outside color, or the other sections are drawn in one color or not at
-// all (#396).
+// all (#396). A discrete quantity, e.g. the contact status (#669), has a band per
+// value instead, whatever the range and the bands.
 import { useMemo } from "preact/hooks";
 import {
   type ContourSettings,
+  categoricalLook,
   contourLook,
   contourRange,
   jobRangeOf,
@@ -16,7 +18,7 @@ import {
   rangeSectionsOf,
   sectionValues,
 } from "../core/contour";
-import type { ResultView } from "../core/results";
+import { CATEGORIES, type ResultView } from "../core/results";
 import type { ResultScene, ValuesMethod } from "../worker/protocol";
 import { type ResultSource, useJobRanges } from "./useResultScene";
 
@@ -74,8 +76,10 @@ export function useContourLook({
   // the range of all sections, and of the chosen ones (if they have values)
   const values = loaded?.range ?? undefined;
   const range = own?.range ?? values;
+  const categories = view && CATEGORIES[view.quantity];
   const look = useMemo(() => {
     if (!loaded) return undefined;
+    if (categories) return categoricalLook(contour, categories);
     const all: [number, number] = values ?? [0, 0];
     const result = contourLook(
       contour,
@@ -91,6 +95,7 @@ export function useContourLook({
     };
   }, [
     loaded,
+    categories,
     contour,
     chosenKey,
     jobRange?.[0],
@@ -100,6 +105,10 @@ export function useContourLook({
   ]);
   // the range over all substeps is still loading (#139)
   const pending =
-    !!view && shown && contour.range === "job" && jobRanges === undefined;
+    !!view &&
+    shown &&
+    !categories &&
+    contour.range === "job" &&
+    jobRanges === undefined;
   return { scene, look, range, pending };
 }

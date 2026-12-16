@@ -29,7 +29,7 @@ The results of a job live in the Python worker as long as the run: the fields of
 
 ## Consequences
 
-- **The XDMF export is a format to keep readable:** the names of its data (`Displacement`, the names of `fem.ViewSolid`, `Equivalent Plastic Strain`, `Maximum Strain Energy Density`), the cell data `Section` and the `Information` of the export. A change of them needs a reader of the old files; the tests read files without the `Information`.
+- **The XDMF export is a format to keep readable:** the names of its data (`Displacement`, the names of `fem.ViewSolid`, `Equivalent Plastic Strain`, `Maximum Strain Energy Density`, the point data `Contact Status` of #669), the cell data `Section` and the `Information` of the export. A change of them needs a reader of the old files; the tests read files without the `Information`.
 - **A scene of a file is that of its run,** byte for byte, at the cells and at the points of the method of the export, with the nodes of the model (the tests compare both, also cut, with two sections of one and of two cell types): the sources share the code of the scenes, the ranges, the extremes and the cut.
 - **The source has eight methods:** a new kind of data of the results, e.g. a further state variable, needs a method or a name of the export for both sources; the tests of the file against the run catch a missing one.
 - **Memory:** meshio parses the XML of all substeps at once, about 3.5 times the size of a file with the data in its XML (earlier versions), about 3 times the size of the HDF5 data since #659, and the file keeps all substeps. In CPython, 8000 hexahedrons with 11 substeps take 1.0 s for a file of 23 MB ([Benchmarks](../benchmarks.md#the-results-of-a-file-414)). A large file can be too much for Pyodide on a phone.

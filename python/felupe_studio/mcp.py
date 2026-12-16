@@ -181,7 +181,8 @@ DESCRIPTIONS = {
         "and the control points with their forces. Quantities: displacement, "
         "displacement_x/y/z, strain_max/mid/min, stress_max/mid/min, stress_mises, "
         "plastic_strain, mullins_energy (the largest strain energy density of the "
-        "load history of the Mullins effect); methods: cells (the means of the "
+        "load history of the Mullins effect), contact_status (1 at the points in "
+        "contact, of a model with contacts); methods: cells (the means of the "
         "cells) or mean, project, topoints (at the points)."
     ),
 }

@@ -48,7 +48,28 @@ export const QUANTITY_GROUPS: {
     label: "Mullins effect",
     options: [{ id: "mullins_energy", label: "Max. strain energy density" }],
   },
+  {
+    label: "Contact",
+    options: [{ id: "contact_status", label: "Contact status" }],
+  },
 ];
+
+/**
+ * The categories of the discrete quantities (#669), the labels of their values 0,
+ * 1, …: the contact status of the points, of all contacts.
+ */
+export const CATEGORIES: Partial<Record<Quantity, readonly string[]>> = {
+  contact_status: ["Not in contact", "In contact"],
+};
+
+/**
+ * Whether a model has contacts, and so a contact status (#669): contacts between
+ * bodies (#462) or with rigid surfaces (#220).
+ */
+export const hasContacts = (commands: readonly Command[]): boolean =>
+  commands.some(
+    (c) => c.command === "bodycontact.add" || c.command === "contact.add",
+  );
 
 /** The label of a quantity, e.g. "Von Mises stress" (its id if it is unknown). */
 export const quantityLabel = (quantity: string): string =>
@@ -80,7 +101,8 @@ export function dataLabel(quantity: string): string {
 /**
  * The quantities of the contour of a model: no displacement in z in 2D (#175), the
  * equivalent plastic strain only with an elastic-plastic material (#191), the
- * maximum strain energy density only with a material with the Mullins effect (#346).
+ * maximum strain energy density only with a material with the Mullins effect (#346),
+ * the contact status only with contacts (#669).
  */
 export function quantityGroups(
   commands: readonly Command[],
@@ -89,6 +111,7 @@ export function quantityGroups(
   const offered: Record<string, boolean> = {
     Plasticity: hasStatevars(commands),
     "Mullins effect": hasMullins(commands),
+    Contact: hasContacts(commands),
   };
   return QUANTITY_GROUPS.filter((group) => offered[group.label] ?? true).map(
     (group) => ({
