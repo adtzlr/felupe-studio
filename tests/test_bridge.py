@@ -148,6 +148,11 @@ def test_the_tools_act_on_the_tab():
                 DESCRIPTIONS["fit_material"]
             )
             assert {"material_curves", "inspect_measurement"} <= set(tools)
+            # the table of the ramp of a step, read in the app (#693)
+            table = await tool(client, "inspect_table", {"step": "cycles"})
+            assert table.structured_content == {"echo": {"step": "cycles"}}
+            assert tab.sent[-1]["tool"] == "inspect_table"
+            assert tools["inspect_table"].description == DESCRIPTIONS["inspect_table"]
 
             progress = []
 

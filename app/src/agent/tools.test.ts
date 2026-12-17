@@ -1,10 +1,17 @@
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import fixture from "../../../tests/data/two_sections.json";
-import type { Command, CommandList, MeasurementImport } from "../core/commands";
+import table from "../../../tests/data/table_tool.json";
+import type {
+  Command,
+  CommandList,
+  MeasurementImport,
+  StepAdd,
+} from "../core/commands";
 import { MeshFiles } from "../core/meshfiles";
 import { ModelStore } from "../core/store";
 import type { RuntimeClient } from "../worker/client";
+import type { TableInfo } from "../worker/protocol";
 import type { Progress } from "./connection";
 import { readSamples } from "../vite/samples";
 import { type AgentHost, agentTools } from "./tools";
@@ -328,6 +335,70 @@ describe("the tools of the agent bridge in the app (#258)", () => {
     expect(
       await call("inspect_measurement", { measurement: "tension" }),
     ).toMatchObject({ error: "The file has 2 columns, not the column 3." });
+  });
+
+  it("read the table of a step, like the MCP server (#693)", async () => {
+    // the same table as the test of the MCP server, read once with the step and
+    // the values of its expressions, like the card of the step
+    const info = table.info as TableInfo;
+    const reads: Record<string, unknown>[] = [];
+    const files = new MeshFiles(undefined, {
+      write: async () => {},
+      table: async (step) => {
+        reads.push(step);
+        const [item] = (step.ramp as { items: { column: number }[] }).items;
+        return item.column === 3 ? { ...info, error: table.error } : info;
+      },
+    });
+    const { call, store } = setup({ files });
+    store.apply([
+      { type: "add", command: table.parameter as Command, index: 0 },
+      { type: "add", command: table.step as Command },
+    ]);
+    await expect(call("inspect_table", { step: "cycles" })).rejects.toThrow(
+      "No file 'history.csv' of the step 'cycles' in the files of the model.",
+    );
+    await files.add(table.file, new TextEncoder().encode(table.text));
+    expect(await call("inspect_table", { step: "cycles" })).toEqual(info);
+    expect(reads).toEqual([
+      expect.objectContaining({
+        ramp: expect.objectContaining({
+          items: [{ target: "move", column: 2, factor: 0.5 }],
+        }),
+      }),
+    ]);
+    // the read of the card: not again
+    await call("inspect_table", { step: "cycles" });
+    expect(reads).toHaveLength(1);
+    // a column that is not in the file
+    const step = table.step as StepAdd;
+    const { ramp } = step;
+    store.update("cycles", {
+      ...step,
+      ramp: { ...ramp, items: [{ target: "move", column: 3 }] },
+    });
+    expect(await call("inspect_table", { step: "cycles" })).toMatchObject({
+      error: table.error,
+    });
+    // errors of the tool
+    await expect(call("inspect_table", { step: "move" })).rejects.toThrow(
+      "'move' is not a step with a table.",
+    );
+    await expect(call("inspect_table", { step: "step_1" })).rejects.toThrow(
+      "'step_1' is not a step with a table.",
+    );
+    await files.add("history.vtu", new Uint8Array([1]));
+    store.update("cycles", {
+      ...step,
+      ramp: {
+        ...ramp,
+        items: ramp?.items ?? [],
+        table: { file: "history.vtu" },
+      },
+    });
+    await expect(call("inspect_table", { step: "cycles" })).rejects.toThrow(
+      "'history.vtu' is not a CSV file.",
+    );
   });
 
   it("run the file of a material once, like the MCP server (#423, #424)", async () => {

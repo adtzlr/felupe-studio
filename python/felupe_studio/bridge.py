@@ -46,8 +46,9 @@ select and show change the view, picture returns an image of it. A Python script
 that you write, of a mesh or of a material, runs after the user agrees in the app;
 try the material.script of a file with inspect_material. Tests of a material are
 CSV files (measurement.import, inspect_measurement): fit_material fits its
-parameters on them, material_curves shows its curves. Lengths, forces and stresses
-are in the units of model.settings."""
+parameters on them, material_curves shows its curves. The ramp of a step may take
+its values from the columns of a CSV file (ramp.table): inspect_table reads it with
+the step. Lengths, forces and stresses are in the units of model.settings."""
 
 
 class Bridge:
@@ -226,6 +227,10 @@ def agent_server(bridge):  # noqa: C901
     async def inspect_measurement(measurement: str) -> dict[str, Any]:
         arguments = {"measurement": measurement}
         return await bridge.call("inspect_measurement", arguments)
+
+    @mcp.tool(description=DESCRIPTIONS["inspect_table"])
+    async def inspect_table(step: str) -> dict[str, Any]:
+        return await bridge.call("inspect_table", {"step": step})
 
     @mcp.tool(
         description=DESCRIPTIONS["fit_material"]

@@ -23,6 +23,8 @@ from felupe_studio.mcp import Session, main, schema, server  # noqa: E402
 GOLDEN = Path(__file__).parent / "golden"
 SAMPLES = Path(__file__).parents[1] / "app" / "samples"
 PLATE = SAMPLES / "07_plastic-plate"
+DATA = Path(__file__).parent / "data"
+BASE = json.loads((DATA / "two_sections.json").read_text(encoding="utf-8"))
 
 
 def test_schema_of_the_commands():
@@ -296,6 +298,42 @@ def call(client, tool, arguments=None, **kwargs):
     return client.call_tool(tool, arguments or {}, **kwargs)
 
 
+def test_the_table_of_a_step(tmp_path):
+    # the table of the ramp of a step read with the step and the values of its
+    # expressions (#693), the same table as the tool of the app
+    case = json.loads((DATA / "table_tool.json").read_text(encoding="utf-8"))
+    session = Session()
+    session.new_project(tmp_path / "model")
+    for command in BASE["commands"]:
+        if command["command"] not in ("step.add", "job.add"):
+            session.add_command(command)
+    session.add_command(case["parameter"])
+    session.add_command(case["step"])
+    with pytest.raises(ToolError, match="^No file 'history.csv' of the step 'cycles'"):
+        session.inspect_table("cycles")
+    session.write_file(case["file"], case["text"])
+    assert session.inspect_table("cycles") == case["info"]
+    # a column that is not in the file
+    item = {"target": "move", "column": 3}
+    session.update_command(
+        "cycles", {"ramp": {**case["step"]["ramp"], "items": [item]}}
+    )
+    assert session.inspect_table("cycles")["error"] == case["error"]
+    # errors of the tool
+    with pytest.raises(ToolError, match="^'move' is not a step with a table.$"):
+        session.inspect_table("move")
+    session.add_command(
+        {"command": "step.add", "name": "linear", "ramp": {"num": 2, "items": []}}
+    )
+    with pytest.raises(ToolError, match="^'linear' is not a step with a table.$"):
+        session.inspect_table("linear")
+    session.write_file("history.py", "x = 1\n")
+    table = {"file": "history.py"}
+    session.update_command("cycles", {"ramp": {**case["step"]["ramp"], "table": table}})
+    with pytest.raises(ToolError, match="^'history.py' is not a CSV file.$"):
+        session.inspect_table("cycles")
+
+
 def test_the_protocol(tmp_path):
     # the tools over MCP with the client of the SDK, in-process: the plate with a
     # hole, solved, with the largest principal stress (#239)
@@ -304,6 +342,7 @@ def test_the_protocol(tmp_path):
             tools = {t.name for t in (await client.list_tools()).tools}
             assert {"schema", "add_command", "solve", "results", "export"} <= tools
             assert {"material_curves", "inspect_measurement", "fit_material"} <= tools
+            assert "inspect_table" in tools
             # the loading of a time-dependent material as arguments (#683)
             schemas = {
                 t.name: t.input_schema for t in (await client.list_tools()).tools

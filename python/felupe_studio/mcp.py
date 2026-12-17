@@ -43,6 +43,7 @@ from . import fit as fit_
 from . import measurements as measurements_
 from . import results as results_
 from . import samples as samples_
+from . import tables as tables_
 from .capabilities import capability_errors
 from .codegen import codegen
 from .commands import SCHEMA_VERSION, file_names, script_names
@@ -78,6 +79,8 @@ DOCUMENTS = {
 }
 
 SUFFIX = ".felupe.json"
+# the suffixes of the data files, like isData() of the app
+DATA_SUFFIXES = (".csv", ".tsv", ".txt")
 ARCHIVE = ".felupe.zip"
 
 INSTRUCTIONS = """\
@@ -89,9 +92,11 @@ results (curve, extremes of a quantity). Mesh files go into the folder of the
 project; write mesh scripts and material scripts with write_file, and try them with
 inspect_mesh and, once a material.script uses it, inspect_material. Tests of a
 material are CSV files in the folder (measurement.import, inspect_measurement):
-fit_material fits its parameters on them, material_curves shows its curves. Save the
-project: the user opens the *.felupe.json in the web app FElupe Studio. Lengths,
-forces and stresses are in the units of model.settings."""
+fit_material fits its parameters on them, material_curves shows its curves. The ramp
+of a step may take its values from the columns of a CSV file in the folder
+(ramp.table): inspect_table reads it with the step. Save the project: the user opens
+the *.felupe.json in the web app FElupe Studio. Lengths, forces and stresses are in
+the units of model.settings."""
 
 
 # the descriptions of the tools that the agent bridge of felupe-studio serve has
@@ -148,6 +153,15 @@ DESCRIPTIONS = {
         "detected delimiter, decimal separator and header rows, the names of the "
         "columns, the number of rows and of used rows, and the points of its load "
         "case (stretch l/L and stress N/A, reduced to at most 200), or the error, "
+        "e.g. a column that is not in the file."
+    ),
+    "inspect_table": (
+        "Read the CSV file of the table of the ramp of a step (step.add with "
+        "ramp.table) with the step and the values of its expressions: the detected "
+        "delimiter, decimal separator and header rows, the names of the columns, "
+        "the number of rows and of used rows, the used_columns of the step (of its "
+        "items, then its time column) with their values (of at most 2000 rows, "
+        "sampled gives their indices) and the values of the last row, or the error, "
         "e.g. a column that is not in the file."
     ),
     "fit_material": (
@@ -589,6 +603,21 @@ class Session:
         with contextlib.chdir(self.folder):
             return measurements_.inspect(command["file"], command)
 
+    def inspect_table(self, step):
+        _, given = self.find(step)
+        if given["command"] != "step.add" or "table" not in given.get("ramp", {}):
+            raise ToolError(f"'{step}' is not a step with a table.")
+        command = self._resolved(step, "step.add")
+        file = command["ramp"]["table"]["file"]
+        if not self._file(file).is_file():
+            raise ToolError(
+                f"No file '{file}' of the step '{step}' in the project folder."
+            )
+        # a CSV file like those of the app (isData), not a mesh file or a script
+        if Path(file).suffix.lower() not in DATA_SUFFIXES:
+            raise ToolError(f"'{file}' is not a CSV file.")
+        return tables_.inspect(self._file(file), command)
+
     def _ranges(self):
         """The stretches of the read measurements by load case, like the chart."""
         stretches = {}
@@ -913,6 +942,10 @@ def server(session=None):  # noqa: C901
     @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
     def inspect_measurement(measurement: str) -> dict[str, Any]:
         return session.inspect_measurement(measurement)
+
+    @mcp.tool(description=DESCRIPTIONS["inspect_table"])
+    def inspect_table(step: str) -> dict[str, Any]:
+        return session.inspect_table(step)
 
     @mcp.tool(description=DESCRIPTIONS["fit_material"])
     def fit_material(

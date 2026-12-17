@@ -1,0 +1,64 @@
+{
+  "_comment": "The table of a step read by the tool inspect_table of the MCP server (tests/test_mcp.py) and of the agent bridge in the app (app/src/agent/tools.test.ts), #693.",
+  "file": "history.csv",
+  "text": "Zeit;Weg\ns;mm\n0;0\n1;2\n2;4\n3;2\n4;0\n",
+  "parameter": {
+    "command": "parameter.add",
+    "name": "k",
+    "value": 1.0
+  },
+  "step": {
+    "command": "step.add",
+    "name": "cycles",
+    "ramp": {
+      "table": {
+        "file": "history.csv",
+        "time_column": 1
+      },
+      "items": [
+        {
+          "target": "move",
+          "column": 2,
+          "factor": "k / 2"
+        }
+      ]
+    }
+  },
+  "info": {
+    "delimiter": "semicolon",
+    "decimal": "point",
+    "header": 2,
+    "columns": [
+      "Zeit (s)",
+      "Weg (mm)"
+    ],
+    "rows": 5,
+    "used_columns": [
+      2,
+      1
+    ],
+    "used": 5,
+    "values": [
+      [
+        0.0,
+        2.0,
+        4.0,
+        2.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        2.0,
+        3.0,
+        4.0
+      ]
+    ],
+    "sampled": null,
+    "last": [
+      0.0,
+      4.0
+    ]
+  },
+  "error": "The table has 2 columns, not the column 3."
+}

@@ -24,6 +24,7 @@ import {
   withParameters,
 } from "../core/meshfiles";
 import { parameterValues } from "../core/resolve";
+import { hasTable, tableRun } from "../core/tables";
 import { type ResultView, substepsOf } from "../core/results";
 import type { Sample } from "../core/samples";
 import type { Edit, ModelStore } from "../core/store";
@@ -462,6 +463,29 @@ export function agentTools(host: AgentHost): Handler {
       if (state.state === "error")
         return state.info ?? { file: measurement.file, error: state.message };
       throw new Error(`The file '${measurement.file}' was not read.`);
+    },
+
+    // the table of the ramp of a step read with the step, the read of its card
+    // (#684, #693)
+    inspect_table: async (args) => {
+      const name = string(args, "step");
+      const step = find(name);
+      if (!hasTable(step))
+        throw new Error(`'${name}' is not a step with a table.`);
+      const { file } = step.ramp.table;
+      const status = files.get(file)?.status;
+      if (!status)
+        throw new Error(
+          `No file '${file}' of the step '${name}' in the files of the model.`,
+        );
+      if (status.state !== "data")
+        throw new Error(`'${file}' is not a CSV file.`);
+      const run = tableRun(step, store.commands);
+      const state = await files.inspectTable(run.key, file, run.step);
+      if (state.state === "ready") return state.info;
+      if (state.state === "error")
+        return state.info ?? { file, error: state.message };
+      throw new Error(`The file '${file}' was not read.`);
     },
 
     // the fit of the parameters of a material on measurements (#646, #650)
