@@ -531,35 +531,61 @@ def test_bushing_softens_after_its_first_loading(monkeypatch):
     np.testing.assert_allclose(force[21:25], once[7:], rtol=1e-3)
 
 
+def spring(folder, tol=None, maxiter=None, self_contact=True):
+    """The results of the job of the hyperelastic spring, optionally with another
+    tolerance and number of iterations, or without its self contact."""
+    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    commands = []
+    for cmd in document["commands"]:
+        if cmd["command"] == "bodycontact.add" and not self_contact:
+            continue
+        if cmd["command"] == "job.add" and tol is not None:
+            cmd.update(tol=tol, maxiter=maxiter)
+        commands.append(cmd)
+    document["commands"] = commands
+    return run(document)["job"]
+
+
 def test_hyperelastic_spring_matches_ex06(monkeypatch):
     """The hyperelastic spring with end stops (#222), compared with the example ex06
-    of FElupe on the same mesh: the forces of the lower plate (the bonded face and
-    the contact of the end stop) in z and x."""
+    of FElupe on the same mesh, nearly incompressible in the three-field variation
+    and with the self contact of its cavity (#698): the forces of the lower plate
+    (the bonded face and the contact of the end stop) in z and x. Both with a tight
+    tolerance: with the loose one of the sample (0.1), the forces would depend on
+    the round-off of the iterations."""
     import felupe as fem
+    from felupe_contact import SolidBodyContact
 
     folder = folder_of("hyperelastic-spring")
     monkeypatch.chdir(folder)
-    results = run(loads((folder / "model.felupe.json").read_text(encoding="utf-8")))
-    x, y = np.array(results["job"]["x"]), np.array(results["job"]["y"])
+    results = spring(folder, tol=1e-6, maxiter=16)
+    x, y = np.array(results["x"]), np.array(results["y"])
 
     # ex06, with as many substeps and the same tolerance
     mesh = fem.mesh.read("spring.vtu")[0]
+    faces = fem.RegionHexahedronBoundary(mesh).mesh_faces().cells
+    surface = np.isin(np.arange(mesh.npoints), np.unique(faces))
+    # the cavity: 35 mm from the axis up to z = 40, from [0, 0, 40] above
+    radius = np.hypot(mesh.x, mesh.y)
+    distance = np.hypot(radius, mesh.z - np.minimum(mesh.z, 40))
+    cavity = surface & (np.abs(distance - 35) < 1e-3)
+    assert cavity.sum() == 232
     mesh.add_points([[0, 0, mesh.z.min()], [0, 0, mesh.z.max() + 0.1]])
+    surface, cavity = np.r_[surface, False, False], np.r_[cavity, False, False]
     region = fem.RegionHexahedron(mesh)
-    field = fem.FieldContainer([fem.Field(region, dim=3)])
+    field = fem.FieldsMixed(region, n=3)
     boundaries = fem.dof.symmetry(field[0], axes=(0, 1, 0))
     boundaries["fixed-contact"] = fem.Boundary(field[0], fz=mesh.z.max())
     boundaries["fixed"] = fem.Boundary(field[0], fz=mesh.z.max() - 0.1)
     boundaries["move-x"] = fem.Boundary(field[0], fz=mesh.z.min(), skip=(0, 1, 1))
     boundaries["move-y"] = fem.Boundary(field[0], fz=mesh.z.min(), skip=(1, 0, 1))
     boundaries["move-z"] = fem.Boundary(field[0], fz=mesh.z.min(), skip=(1, 1, 0))
-    solid = fem.SolidBody(fem.NeoHookeCompressible(mu=1, lmbda=5), field)
-    surface = np.unique(fem.RegionHexahedronBoundary(mesh).mesh_faces().cells)
-    points = np.isin(np.arange(mesh.npoints), surface)
+    umat = fem.ThreeFieldVariation(fem.NeoHookeCompressible(mu=1, lmbda=50))
+    solid = fem.SolidBody(umat, field)
     stops = [
         fem.ContactRigidPlane(
             field,
-            points=points,
+            points=np.flatnonzero(surface),
             centerpoint=center,
             normal=normal,
             friction=0.5,
@@ -567,24 +593,42 @@ def test_hyperelastic_spring_matches_ex06(monkeypatch):
         )
         for center, normal in [(-2, [0, 0, 1]), (-1, [0, 0, -1])]
     ]
-    table = fem.math.linsteps([0, 1], num=4)
+    self_contact = SolidBodyContact(
+        solid, mask=cavity, mask_primary=cavity, self_contact=True, friction=0.5
+    )
     steps = [
         fem.Step(
-            items=[solid, *stops],
-            ramp={boundaries[move]: 40 * table},
+            items=[solid, *stops, self_contact],
+            ramp={boundaries[move]: end * fem.math.linsteps([0, 1], num=num)},
             boundaries=boundaries,
         )
-        for move in ["move-z", "move-x"]
+        for move, end, num in [("move-z", 40, 4), ("move-x", 60, 6)]
     ]
     job = fem.CharacteristicCurve(steps=steps, boundary=boundaries["move-z"])
-    job.evaluate(tol=0.01)
+    job.evaluate(tol=1e-6, maxiter=16)
     np.testing.assert_allclose(x, np.array(job.x), atol=1e-8)
-    # the forces of up to 18 kN, 1 N for the zeros of the lateral force
+    # the forces of up to 22 kN, 1e-3 N for the zeros of the lateral force
     np.testing.assert_allclose(
-        y[:, [0, 2]], np.array(job.y)[:, [0, 2]], rtol=1e-3, atol=1
+        y[:, [0, 2]], np.array(job.y)[:, [0, 2]], rtol=1e-6, atol=1e-3
     )
     # the end stops stiffen the spring
     assert y[4, 2] / y[2, 2] > 2.5
+
+
+def test_hyperelastic_spring_touches_itself(monkeypatch):
+    """The inner cavity of the hyperelastic spring touches itself in the shear
+    (#698): the self contact has points in contact at its end, and the forces differ
+    from those without it only from there on."""
+    from felupe_studio import runner
+
+    folder = folder_of("hyperelastic-spring")
+    monkeypatch.chdir(folder)
+    touching = np.array(spring(folder)["y"])
+    assert runner.LAST["self_contact"].results.npoints_in_contact > 0
+    free = np.array(spring(folder, self_contact=False)["y"])
+    # the substeps of the compression (0-4) and of the shear (5-11)
+    np.testing.assert_allclose(touching[:9], free[:9], rtol=1e-6, atol=1e-3)
+    assert not np.allclose(touching[9:], free[9:], rtol=1e-3)
 
 
 @pytest.mark.parametrize("sample", SAMPLES, ids=IDS)
