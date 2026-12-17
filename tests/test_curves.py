@@ -7,7 +7,15 @@ import felupe as fem
 import numpy as np
 import pytest
 
-from felupe_studio.curves import LOAD_CASES, curves, has_curves, stretches
+from felupe_studio.curves import (
+    LOAD_CASES,
+    RATE,
+    curves,
+    fittable,
+    has_curves,
+    stretches,
+    times,
+)
 from felupe_studio.materials import models
 from felupe_studio.runner import load_tensortrax
 
@@ -125,3 +133,58 @@ def test_an_error_of_a_load_case(monkeypatch):
         "error": "Planar deformation failed.",
     }
     assert "force" in ux and "force" in bx
+
+
+VISCOELASTIC = {
+    "command": "material.add",
+    "name": "rubber",
+    "model": "FiniteStrainViscoelastic",
+    "parameters": {"mu": 1.0, "eta": 10.0},
+}
+
+
+def test_curves_of_a_time_dependent_material():
+    # loaded and unloaded at a stretch rate, like the docstring of the model (#683)
+    result = curves(VISCOELASTIC)
+    assert result["incompressible"] is True and result["rate"] == RATE
+    assert [c["load_case"] for c in result["curves"]] == list(LOAD_CASES)
+    load_cases = stretches(VISCOELASTIC)
+    umat = fem.Hyperelastic(
+        fem.finite_strain_viscoelastic, mu=1.0, eta=10.0, nstatevars=6
+    )
+    expected = umat.view(
+        incompressible=True,
+        **{key: [s, times(s)] for key, s in load_cases.items()},
+    ).evaluate()
+    for curve, (stretch, force, _) in zip(result["curves"], expected, strict=True):
+        np.testing.assert_allclose(curve["stretch"], stretch[0])
+        np.testing.assert_allclose(curve["force"], force, rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(curve["time"], times(curve["stretch"]))
+    ux = result["curves"][0]
+    stretch, force = np.array(ux["stretch"]), np.array(ux["force"])
+    # the hysteresis: unloaded through 2 at a smaller force than loaded
+    loaded, unloaded = np.flatnonzero(np.isclose(stretch, 2.0))[:2]
+    assert force[unloaded] < force[loaded]
+    # a faster stretch rate is stiffer
+    fast = curves(VISCOELASTIC, rate=10.0)
+    assert fast["rate"] == 10.0
+    assert max(fast["curves"][0]["force"]) > force.max()
+    json.dumps(result, allow_nan=False)
+
+
+def test_stretches_of_a_time_dependent_material():
+    s = stretches(VISCOELASTIC, ranges={"ux": [0.5, 3.0], "bx": [1.0, 1.5]})
+    assert s["ux"][0] == 1.0 and s["ux"][-1] == 1.0
+    assert s["ux"].max() == 3.0 and s["ux"].min() == 0.5
+    # biaxial only in tension, at least to its default stretch
+    assert s["bx"].min() == 1.0 and s["bx"].max() == 1.75
+    np.testing.assert_allclose(times([1.0, 2.0, 1.5], rate=0.5), [0.0, 2.0, 3.0])
+
+
+def test_the_stretch_rate_is_positive():
+    with pytest.raises(ValueError, match="greater than zero"):
+        curves(VISCOELASTIC, rate=0.0)
+    # a material that is not time-dependent has no rate
+    assert "rate" not in curves(material("NeoHooke"), rate=0.0)
+    assert has_curves(VISCOELASTIC) and not fittable(VISCOELASTIC)
+    assert fittable(material("Yeoh"))

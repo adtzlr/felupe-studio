@@ -3442,6 +3442,19 @@ button {
   gap: var(--space-8);
 }
 
+/* the stretch rate of a time-dependent material (#683) */
+.material-curves-rate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.material-curves-rate input {
+  width: 96px;
+  min-height: var(--control-height-sm);
+}
+
 .material-curves-plot svg {
   cursor: default;
 }

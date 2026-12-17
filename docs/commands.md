@@ -166,7 +166,7 @@ relax = fem.Step(
 )
 ```
 
-A time-dependent model has no force-stretch curves and no fit yet.
+The force-stretch curves of a time-dependent model are loaded and unloaded from the undeformed state at a constant *Stretch rate* (0.1 per s by default), so they show its hysteresis and its rate dependence. It is not fitted: the measurements have no times.
 
 ## Validation
 

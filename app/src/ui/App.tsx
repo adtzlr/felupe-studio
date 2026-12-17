@@ -151,7 +151,9 @@ export function App({
   const [jobs] = useState(() => client && new JobRunner(client));
   // the force-stretch curves of the hyperelastic materials, evaluated once (#644)
   const [curves] = useState(
-    () => client && new CurvesCache((m, r) => client.materialCurves(m, r)),
+    () =>
+      client &&
+      new CurvesCache((m, r, rate) => client.materialCurves(m, r, rate)),
   );
   // and their fit on the measurements of the project (#646)
   const [fitMaterial] = useState(() => fitterOf(client));

@@ -26,7 +26,7 @@ FElupe Studio had no time: a step ramps its items over substeps, and a user-defi
 - The names `time_step` and `StepTimes` are reserved for the script.
 - The golden cases with materials of files have the time step item in their scripts, with the same results. A new golden case `bar_viscoelastic_relaxation` pulls a viscoelastic bar and holds it.
 - `StepTimes` reads the time at the start of a step at its first substep. `fem.Step` evaluates the substeps in order, from the first one, so this is the time at the end of the step before it, or of the state that the job starts from.
-- A time-dependent model has no force-stretch curves and no fit yet (ADR 0028, ADR 0029): `fem.ViewMaterial` needs the times of the stretches of such a material.
+- **The force-stretch curves of a time-dependent model** (ADR 0028): `fem.ViewMaterial` needs the (absolute) times of the stretches of such a material, `ux=[stretches, times]`. Its load cases are loaded and unloaded from the undeformed state at a constant stretch rate, like the docstring of `fem.finite_strain_viscoelastic` (`RATE = 0.1` per unit time by default): uniaxial up to its largest stretch, back to 1, down to its least stretch and back to 1, planar shear and biaxial up to their largest stretch and back to 1, with the density of the stretches of the other models, extended to the stretches of the measurements. The times follow from the path of the stretches, `times(stretches, rate)`. So the curves show the hysteresis and, with the field *Stretch rate* of the chart (`rate` of the request `material-curves` and of the tool `material_curves`), the rate dependence. A time-dependent model is not fitted (`fittable()`): the measurements have no times (ADR 0029).
 
 ## Alternatives
 

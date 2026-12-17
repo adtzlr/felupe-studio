@@ -206,8 +206,11 @@ def agent_server(bridge):  # noqa: C901
         return await bridge.call("inspect_material", arguments)
 
     @mcp.tool(description=DESCRIPTIONS["material_curves"])
-    async def material_curves(material: str) -> dict[str, Any]:
-        return await bridge.call("material_curves", {"material": material})
+    async def material_curves(
+        material: str, rate: float | None = None
+    ) -> dict[str, Any]:
+        arguments = {"material": material, "rate": rate}
+        return await bridge.call("material_curves", arguments)
 
     @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
     async def inspect_measurement(measurement: str) -> dict[str, Any]:

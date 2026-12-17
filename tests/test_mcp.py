@@ -270,6 +270,20 @@ def test_a_material_fitted_on_a_measurement(tmp_path):
     )
     with pytest.raises(ToolError, match="has no force-stretch curves"):
         session.fit_material("steel")
+    # a time-dependent material at a stretch rate, not fitted (#683)
+    session.add_command(
+        {
+            "command": "material.add",
+            "name": "damper",
+            "model": "FiniteStrainViscoelastic",
+            "parameters": {"mu": 1.0, "eta": 1.0},
+        }
+    )
+    assert session.material_curves("damper", rate=1.0)["rate"] == 1.0
+    with pytest.raises(ToolError, match="greater than zero"):
+        session.material_curves("damper", rate=0.0)
+    with pytest.raises(ToolError, match="not time-dependent"):
+        session.fit_material("damper", ["tension"])
     session.add_command({**tension, "name": "missing", "file": "missing.csv"})
     with pytest.raises(ToolError, match="No file 'missing.csv'"):
         session.fit_material("rubber")

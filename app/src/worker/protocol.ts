@@ -161,6 +161,8 @@ export interface LoadCaseCurve {
   stretch?: number[];
   /** The normal force per undeformed area; null where the volume ratio is not positive. */
   force?: (number | null)[];
+  /** The times of the stretches of a time-dependent material (#683). */
+  time?: (number | null)[];
   /** Why the load case failed, e.g. that the uniaxial deformation did not converge. */
   error?: string;
 }
@@ -172,6 +174,11 @@ export interface LoadCaseCurve {
 export interface MaterialCurves {
   incompressible: boolean;
   curves: LoadCaseCurve[];
+  /**
+   * The stretch rate of a time-dependent material per unit time (#683): loaded and
+   * unloaded from the undeformed state.
+   */
+  rate?: number;
 }
 
 /** The stretches of the curves of a load case: from its least to its largest. */
@@ -697,6 +704,8 @@ export type ToWorker =
       material: Record<string, unknown>;
       /** The stretches of the measurements, to extend the curves to (ADR 0029). */
       ranges?: StretchRanges;
+      /** The stretch rate of a time-dependent material per unit time (#683). */
+      rate?: number;
     }
   /**
    * Fit the parameters of a material on measurements (#646): the commands with

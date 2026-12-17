@@ -132,7 +132,9 @@ DESCRIPTIONS = {
         "`incompressible` (without a bulk modulus) and per load case (ux uniaxial, ps "
         "planar shear, bx biaxial) the stretches l/L and the normal forces per "
         "undeformed area N/A, or its error. They cover the stretches of the "
-        "measurements of the model."
+        "measurements of the model. A time-dependent material is loaded and unloaded "
+        "at a stretch `rate` per unit time (default 0.1), with the times of the "
+        "stretches; it is not fitted."
     ),
     "inspect_measurement": (
         "Read the CSV file of a measurement of the model (measurement.import): the "
@@ -554,8 +556,8 @@ class Session:
         material = self._resolved(name, "material.add")
         if not curves_.has_curves(material):
             raise ToolError(
-                f"'{name}' has no force-stretch curves: only a hyperelastic model "
-                "of the registry has them."
+                f"'{name}' has no force-stretch curves: only a hyperelastic or "
+                "viscoelastic model of the registry has them."
             )
         return material
 
@@ -592,14 +594,17 @@ class Session:
         ranges = {key: [min(v), max(v)] for key, v in stretches.items() if v}
         return ranges or None
 
-    def material_curves(self, material):
+    def material_curves(self, material, rate=None):
         command = self._material(material)
         runner.load_tensortrax()
         try:
             ranges = self._ranges()
         except ToolError:
             ranges = None
-        return curves_.curves(command, ranges=ranges)
+        try:
+            return curves_.curves(command, ranges=ranges, rate=rate)
+        except ValueError as error:  # e.g. a stretch rate of zero
+            raise ToolError(str(error)) from None
 
     def fit_material(
         self, material, measurements=None, fitted=None, relative=False, apply=False
@@ -883,8 +888,8 @@ def server(session=None):  # noqa: C901
         return session.inspect_material(material, parameters)
 
     @mcp.tool(description=DESCRIPTIONS["material_curves"])
-    def material_curves(material: str) -> dict[str, Any]:
-        return session.material_curves(material)
+    def material_curves(material: str, rate: float | None = None) -> dict[str, Any]:
+        return session.material_curves(material, rate)
 
     @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
     def inspect_measurement(measurement: str) -> dict[str, Any]:

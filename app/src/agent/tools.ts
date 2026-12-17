@@ -173,8 +173,8 @@ export function agentTools(host: AgentHost): Handler {
       throw new Error(`'${name}' is not a material.add.`);
     if (!hasCurves(command))
       throw new Error(
-        `'${name}' has no force-stretch curves: only a hyperelastic model of the ` +
-          "registry has them.",
+        `'${name}' has no force-stretch curves: only a hyperelastic or ` +
+          "viscoelastic model of the registry has them.",
       );
     return command;
   };
@@ -440,7 +440,13 @@ export function agentTools(host: AgentHost): Handler {
       material(name);
       const resolved = resolvedMaterial(name);
       const ranges = stretchRanges(measuredPoints(store.commands, files));
-      return needClient().materialCurves(resolved, ranges);
+      // a time-dependent material at its stretch rate (#683)
+      const rate = optional<number>(args, "rate");
+      return needClient()
+        .materialCurves(resolved, ranges, rate)
+        .catch((error: Error) => {
+          throw new Error(valueError(error.message));
+        });
     },
 
     // the CSV file of a measurement read with its command (ADR 0029, #650)

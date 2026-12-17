@@ -2468,6 +2468,28 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     browser.get_by_text("rubber", exact=True).click()
     curves.get_by_text("Compressible", exact=True).wait_for(timeout=60_000)
     assert chart.locator("path.load-case-ux").get_attribute("d") != uniaxial
+    # a time-dependent material at its stretch rate, loaded and unloaded (#683)
+    line.fill(
+        'material.add {"name": "damper", "model": "FiniteStrainViscoelastic", '
+        '"parameters": {"mu": 1, "eta": 10}}'
+    )
+    line.press("Enter")
+    browser.get_by_text("damper", exact=True).click()
+    rate = curves.get_by_label("Stretch rate [1/s]")
+    rate.wait_for(timeout=60_000)
+    chart.locator("path.curve").first.wait_for(timeout=60_000)
+    slow = chart.locator("path.load-case-ux").get_attribute("d")
+    if os.environ.get("SCREENSHOT_DIR"):
+        path = Path(os.environ["SCREENSHOT_DIR"]) / "curves_viscoelastic.png"
+        curves.screenshot(path=path)
+    rate.fill("1")
+    rate.press("Enter")
+    page.wait_for_function(
+        "d => document.querySelector('.material-curves path.load-case-ux')"
+        "?.getAttribute('d') !== d",
+        arg=slow,
+        timeout=60_000,
+    )
     # a section has none
     browser.get_by_text("soft_block", exact=True).click()
     page.get_by_role("region", name="Properties").get_by_text(

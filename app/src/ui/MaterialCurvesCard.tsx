@@ -2,7 +2,8 @@
 // 0028): the normal force per undeformed area over the stretch of the load cases
 // uniaxial, planar shear and biaxial, like `plot()` of FElupe, evaluated by Python,
 // with the measurements of the project as points (ADR 0029), over their stretches
-// too, and the fit of its parameters on them (#646).
+// too, and the fit of its parameters on them (#646). A time-dependent material (#683)
+// is loaded and unloaded at a stretch rate, which is chosen here, and is not fitted.
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Command, MaterialAdd } from "../core/commands";
 import {
@@ -10,7 +11,9 @@ import {
   curvesDomain,
   curvesKey,
   curvesMaterial,
+  fittable,
   type MaterialCurves,
+  RATE,
   stretchRanges,
 } from "../core/materialcurves";
 import {
@@ -62,11 +65,16 @@ export function MaterialCurvesCard({
   fit,
   onApply,
 }: Props) {
-  // only a hyperelastic material of the registry has curves
+  // only a hyperelastic or viscoelastic material of the registry has curves
   const material = curves && curvesMaterial(name, commands);
+  const command = commands.find((c) => c.name === name) as MaterialAdd;
+  // a time-dependent material at its stretch rate (#683), not fitted
+  const timed = command !== undefined && !fittable(command);
+  const [chosenRate, setRate] = useState(RATE);
+  const rate = timed ? chosenRate : undefined;
   // the curves cover the stretches of the measurements too (ADR 0029)
   const ranges = stretchRanges(measured);
-  const key = material ? curvesKey(material, ranges) : undefined;
+  const key = material ? curvesKey(material, ranges, rate) : undefined;
   const [state, setState] = useState<State>({ state: "evaluating" });
   const fitting = useFit(name, commands, measured, fit);
 
@@ -74,7 +82,7 @@ export function MaterialCurvesCard({
     if (!material || !curves) return;
     let current = true;
     setState({ state: "evaluating" });
-    curves.get(material, ranges).then(
+    curves.get(material, ranges, rate).then(
       (result) => current && setState({ state: "ready", result }),
       (error: Error) =>
         current &&
@@ -91,8 +99,8 @@ export function MaterialCurvesCard({
   const preview = usePreview(fitting.state, material, ranges, curves);
 
   if (!material) return null;
-  const stress = unitOf("stress", unitsOf(commands));
-  const command = commands.find((c) => c.name === name) as MaterialAdd;
+  const units = unitsOf(commands);
+  const stress = unitOf("stress", units);
   return (
     <section class="material-curves" aria-label="Force-stretch curves">
       <div class="material-curves-head">
@@ -103,6 +111,13 @@ export function MaterialCurvesCard({
           </span>
         )}
       </div>
+      {timed && (
+        <RateField
+          rate={chosenRate}
+          onRate={setRate}
+          time={unitOf("time", units)}
+        />
+      )}
       {state.state === "evaluating" && <p class="muted">Evaluating…</p>}
       {state.state === "error" && (
         <p class="warning">Curves not evaluated: {state.message}</p>
@@ -115,7 +130,7 @@ export function MaterialCurvesCard({
           unit={stress}
         />
       )}
-      {fit && measured.some((m) => m.measurement) && (
+      {fit && !timed && measured.some((m) => m.measurement) && (
         <MaterialFit
           parameters={fitParameters(command)}
           measured={measured.filter((m) => m.measurement)}
@@ -133,6 +148,38 @@ export function MaterialCurvesCard({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * The stretch rate of the curves of a time-dependent material (#683): loaded and
+ * unloaded from the undeformed state at a constant rate, per unit time.
+ */
+function RateField({
+  rate,
+  onRate,
+  time,
+}: {
+  rate: number;
+  onRate: (rate: number) => void;
+  time: string | undefined;
+}) {
+  return (
+    <label class="field material-curves-rate">
+      <span>Stretch rate{time ? ` [1/${time}]` : ""}</span>
+      <input
+        type="number"
+        min={0}
+        step="any"
+        value={rate}
+        title="Loaded and unloaded from the undeformed state at this stretch rate"
+        onChange={(event) => {
+          const value = Number(event.currentTarget.value);
+          if (Number.isFinite(value) && value > 0) onRate(value);
+          else event.currentTarget.value = String(rate);
+        }}
+      />
+    </label>
   );
 }
 

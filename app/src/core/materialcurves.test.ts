@@ -1,14 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Command } from "./commands";
 import {
+  CurvesCache,
   curvesDomain,
   curvesKey,
-  CurvesCache,
   curvesMaterial,
+  fittable,
   hasCurves,
   LOAD_CASES,
-  type MaterialCurves,
+  RATE,
   stretchRanges,
+  type MaterialCurves,
 } from "./materialcurves";
 import { MATERIAL_MODELS } from "./materials";
 import type { ResolvedCommand } from "./resolve";
@@ -58,6 +60,7 @@ describe("force-stretch curves of the materials (#644)", () => {
       "Ogden",
       "ArrudaBoyce",
       "ExtendedTube",
+      "FiniteStrainViscoelastic",
     ]);
     expect(LOAD_CASES).toEqual(["ux", "ps", "bx"]);
     const script = {
@@ -67,6 +70,33 @@ describe("force-stretch curves of the materials (#644)", () => {
       file: "soft.py",
     } as Command;
     expect(hasCurves(script)).toBe(false);
+    expect(fittable(script)).toBe(false);
+  });
+
+  it("of a time-dependent material at a stretch rate, not fitted (#683)", async () => {
+    const viscoelastic = {
+      command: "material.add",
+      name: "rubber",
+      model: "FiniteStrainViscoelastic",
+      parameters: { mu: 1, eta: 10 },
+    } as Command;
+    expect(hasCurves(viscoelastic)).toBe(true);
+    expect(fittable(viscoelastic)).toBe(false);
+    expect(fittable(yeoh(0.5))).toBe(true);
+    expect(RATE).toBe(0.1);
+    // a material at another stretch rate is evaluated again
+    const evaluate = vi.fn(async () => result);
+    const cache = new CurvesCache(evaluate);
+    const a = viscoelastic as unknown as ResolvedCommand;
+    await cache.get(a, undefined, 0.1);
+    await cache.get(a, undefined, 0.1);
+    await cache.get(a, undefined, 1);
+    expect(evaluate).toHaveBeenCalledTimes(2);
+    expect(evaluate).toHaveBeenLastCalledWith(a, undefined, 1);
+    expect(curvesKey(a, undefined, 1)).not.toBe(curvesKey(a, undefined, 0.1));
+    expect(curvesKey(a, { ux: [1, 2] }, 1)).not.toBe(
+      curvesKey(a, undefined, 1),
+    );
   });
 
   it("take the values of the expressions of a material", () => {
@@ -89,7 +119,7 @@ describe("force-stretch curves of the materials (#644)", () => {
     await cache.get(a);
     await cache.get(yeoh(0.5, "renamed") as ResolvedCommand);
     expect(evaluate).toHaveBeenCalledTimes(1);
-    expect(evaluate).toHaveBeenCalledWith(a, undefined);
+    expect(evaluate).toHaveBeenCalledWith(a, undefined, undefined);
     expect(curvesKey(a)).not.toContain("rubber");
     // the oldest one is dropped
     await cache.get(yeoh(0.6) as ResolvedCommand);
@@ -115,7 +145,7 @@ describe("force-stretch curves of the materials (#644)", () => {
     await cache.get(a, ranges);
     await cache.get(a, ranges);
     expect(evaluate).toHaveBeenCalledTimes(2);
-    expect(evaluate).toHaveBeenLastCalledWith(a, ranges);
+    expect(evaluate).toHaveBeenLastCalledWith(a, ranges, undefined);
     expect(curvesKey(a, ranges)).not.toBe(curvesKey(a));
   });
 

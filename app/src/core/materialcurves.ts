@@ -2,7 +2,8 @@
 // normal force per undeformed area over the stretch of the load cases uniaxial (ux),
 // planar shear (ps) and biaxial (bx), like `plot()` of FElupe. Python evaluates them
 // (felupe_studio.curves) with the values of the parameters of the material; the
-// app keeps them by the material, so a material is evaluated once.
+// app keeps them by the material, so a material is evaluated once. A time-dependent
+// material (#683) is loaded and unloaded at a stretch rate, and not fitted.
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
@@ -24,15 +25,32 @@ export const LOAD_CASE_LABELS: Record<LoadCase, string> = {
   bx: "Biaxial",
 };
 
-/** The group of the models of the registry that have curves (`x-group`). */
-const GROUP = "Hyperelasticity";
+/** The groups of the models of the registry that have curves (`x-group`). */
+const GROUPS = ["Hyperelasticity", "Viscoelasticity"];
 
-/** True if a material has force-stretch curves: a hyperelastic model of the registry. */
+/** The stretch rate of a time-dependent material per unit time, like `RATE` of Python. */
+export const RATE = 0.1;
+
+const modelOf = (command: Command) =>
+  command.command === "material.add"
+    ? MATERIAL_MODELS.find((m) => m.name === command.model)
+    : undefined;
+
+/**
+ * True if a material has force-stretch curves: a hyperelastic or viscoelastic model
+ * of the registry.
+ */
 export function hasCurves(command: Command): boolean {
-  if (command.command !== "material.add") return false;
-  return MATERIAL_MODELS.some(
-    (m) => m.name === command.model && m.group === GROUP,
-  );
+  const model = modelOf(command);
+  return model !== undefined && GROUPS.includes(model.group ?? "");
+}
+
+/**
+ * True if the parameters of a material are fitted on measurements: a material with
+ * curves that is not time-dependent, like `fittable` of Python.
+ */
+export function fittable(command: Command): boolean {
+  return hasCurves(command) && !modelOf(command)?.timeDependent;
 }
 
 /**
@@ -55,19 +73,25 @@ export function curvesMaterial(
 export type EvaluateCurves = (
   material: Record<string, unknown>,
   ranges?: StretchRanges,
+  rate?: number,
 ) => Promise<MaterialCurves>;
 
 /**
- * The key of a material: what its curves depend on, not its name, and the
- * stretches that they cover.
+ * The key of a material: what its curves depend on, not its name, the stretches
+ * that they cover and the stretch rate of a time-dependent material.
  */
 export function curvesKey(
   material: ResolvedCommand,
   ranges?: StretchRanges,
+  rate?: number,
 ): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { name, ...rest } = material as unknown as Record<string, unknown>;
-  return JSON.stringify(ranges ? [rest, ranges] : rest);
+  const key =
+    rate === undefined
+      ? ranges && [rest, ranges]
+      : [rest, ranges ?? null, rate];
+  return JSON.stringify(key ?? rest);
 }
 
 /**
@@ -104,8 +128,9 @@ export class CurvesCache {
   get(
     material: ResolvedCommand,
     ranges?: StretchRanges,
+    rate?: number,
   ): Promise<MaterialCurves> {
-    const key = curvesKey(material, ranges);
+    const key = curvesKey(material, ranges, rate);
     const existing = this.kept.get(key);
     if (existing) {
       // the most recent last
@@ -116,7 +141,11 @@ export class CurvesCache {
     // an error of the evaluation, also a thrown one, is a rejected promise
     const curves = new Promise<MaterialCurves>((resolve) =>
       resolve(
-        this.evaluate(material as unknown as Record<string, unknown>, ranges),
+        this.evaluate(
+          material as unknown as Record<string, unknown>,
+          ranges,
+          rate,
+        ),
       ),
     );
     this.kept.set(key, curves);
