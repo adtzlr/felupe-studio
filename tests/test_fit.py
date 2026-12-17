@@ -165,6 +165,11 @@ def test_errors_of_a_fit():
     linear = {**TRUE, "model": "LinearElastic", "parameters": {"E": 1, "nu": 0.3}}
     with pytest.raises(ValueError, match="cannot be fitted"):
         fit(linear, [ux])
+    # a time-dependent material, the measurements have no times (#683)
+    viscoelastic = {**TRUE, "model": "FiniteStrainViscoelastic"}
+    viscoelastic["parameters"] = {"mu": 1.0, "eta": 1.0}
+    with pytest.raises(ValueError, match="that is not time-dependent can"):
+        fit(viscoelastic, [ux], fitted=["mu"])
     wrong = {**ux, "y_column": 3}
     with pytest.raises(ValueError, match="The measurement ux: The file has 2"):
         fit(TRUE, [wrong])

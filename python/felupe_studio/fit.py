@@ -2,7 +2,7 @@
 0029).
 
 The parameters of a ``material.add`` command of a hyperelastic model of the registry
-(:func:`felupe_studio.curves.has_curves`) are fitted by ``optimize()`` of FElupe on
+(:func:`felupe_studio.curves.fittable`) are fitted by ``optimize()`` of FElupe on
 the measurements of the load cases ``ux``, ``ps`` and ``bx``
 (:mod:`felupe_studio.measurements`): a least-squares fit of the normal forces per
 undeformed area at the measured stretches, with absolute or relative residuals.
@@ -29,7 +29,7 @@ import functools
 import felupe as fem
 import numpy as np
 
-from .curves import LOAD_CASES, has_curves, umat
+from .curves import LOAD_CASES, fittable, umat
 from .materials import MULLINS, needs_bulk
 from .measurements import inspect, reversals
 
@@ -160,10 +160,10 @@ def _rounded(value):
 
 def _check(material, fitted):
     """Raise a ValueError for a material that cannot be fitted with these keys."""
-    if not has_curves(material):
+    if not fittable(material):
         raise ValueError(
             f"The material {material.get('name', '')} cannot be fitted: only a "
-            "hyperelastic model of the registry can."
+            "hyperelastic model of the registry that is not time-dependent can."
         )
     unknown = [k for k in fitted if k not in keys(material)]
     if unknown:

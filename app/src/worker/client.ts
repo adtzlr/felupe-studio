@@ -23,6 +23,7 @@ import type {
   LiveSettings,
   FitResult,
   LoadTimings,
+  Loading,
   MaterialCurves,
   MaterialInfo,
   MeasurementInfo,
@@ -461,9 +462,15 @@ export class RuntimeClient {
   async materialCurves(
     material: Record<string, unknown>,
     ranges?: StretchRanges,
+    loading?: Partial<Loading>,
   ): Promise<MaterialCurves> {
     const message = await this.request(
-      { type: "material-curves", material, ...(ranges ? { ranges } : {}) },
+      {
+        type: "material-curves",
+        material,
+        ...(ranges ? { ranges } : {}),
+        ...(loading ? { loading } : {}),
+      },
       "text",
     );
     return JSON.parse(

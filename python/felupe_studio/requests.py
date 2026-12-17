@@ -97,7 +97,12 @@ def _material_curves(request, send):
     load_tensortrax()
     # the force-stretch curves of a material with the values of its parameters (#644)
     # extended to the stretches of the measurements of the project (ADR 0029)
-    result = curves(request["material"], ranges=request.get("ranges"))
+    # a time-dependent material in the cycles of its loading (#683)
+    result = curves(
+        request["material"],
+        ranges=request.get("ranges"),
+        loading=request.get("loading"),
+    )
     send({"type": "text", "id": request["id"], "text": json.dumps(result)})
 
 

@@ -2,7 +2,8 @@
 // 0028): the normal force per undeformed area over the stretch of the load cases
 // uniaxial, planar shear and biaxial, like `plot()` of FElupe, evaluated by Python,
 // with the measurements of the project as points (ADR 0029), over their stretches
-// too, and the fit of its parameters on them (#646).
+// too, and the fit of its parameters on them (#646). A time-dependent material (#683)
+// is loaded and unloaded in cycles at a stretch rate, chosen here, and is not fitted.
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Command, MaterialAdd } from "../core/commands";
 import {
@@ -10,6 +11,10 @@ import {
   curvesDomain,
   curvesKey,
   curvesMaterial,
+  fittable,
+  type Loading,
+  LOADING,
+  loadingProblem,
   type MaterialCurves,
   stretchRanges,
 } from "../core/materialcurves";
@@ -62,11 +67,16 @@ export function MaterialCurvesCard({
   fit,
   onApply,
 }: Props) {
-  // only a hyperelastic material of the registry has curves
+  // only a hyperelastic or viscoelastic material of the registry has curves
   const material = curves && curvesMaterial(name, commands);
+  const command = commands.find((c) => c.name === name) as MaterialAdd;
+  // a time-dependent material in the cycles of its loading (#683), not fitted
+  const timed = command !== undefined && !fittable(command);
+  const [chosen, setLoading] = useState<Loading>(LOADING);
+  const loading = timed ? chosen : undefined;
   // the curves cover the stretches of the measurements too (ADR 0029)
   const ranges = stretchRanges(measured);
-  const key = material ? curvesKey(material, ranges) : undefined;
+  const key = material ? curvesKey(material, ranges, loading) : undefined;
   const [state, setState] = useState<State>({ state: "evaluating" });
   const fitting = useFit(name, commands, measured, fit);
 
@@ -74,7 +84,7 @@ export function MaterialCurvesCard({
     if (!material || !curves) return;
     let current = true;
     setState({ state: "evaluating" });
-    curves.get(material, ranges).then(
+    curves.get(material, ranges, loading).then(
       (result) => current && setState({ state: "ready", result }),
       (error: Error) =>
         current &&
@@ -91,8 +101,8 @@ export function MaterialCurvesCard({
   const preview = usePreview(fitting.state, material, ranges, curves);
 
   if (!material) return null;
-  const stress = unitOf("stress", unitsOf(commands));
-  const command = commands.find((c) => c.name === name) as MaterialAdd;
+  const units = unitsOf(commands);
+  const stress = unitOf("stress", units);
   return (
     <section class="material-curves" aria-label="Force-stretch curves">
       <div class="material-curves-head">
@@ -103,6 +113,13 @@ export function MaterialCurvesCard({
           </span>
         )}
       </div>
+      {timed && (
+        <LoadingFields
+          loading={chosen}
+          onLoading={setLoading}
+          time={unitOf("time", units)}
+        />
+      )}
       {state.state === "evaluating" && <p class="muted">Evaluating…</p>}
       {state.state === "error" && (
         <p class="warning">Curves not evaluated: {state.message}</p>
@@ -115,7 +132,7 @@ export function MaterialCurvesCard({
           unit={stress}
         />
       )}
-      {fit && measured.some((m) => m.measurement) && (
+      {fit && !timed && measured.some((m) => m.measurement) && (
         <MaterialFit
           parameters={fitParameters(command)}
           measured={measured.filter((m) => m.measurement)}
@@ -133,6 +150,89 @@ export function MaterialCurvesCard({
         />
       )}
     </section>
+  );
+}
+
+/** The numbers of a loading with their labels and hints. */
+const LOADING_NUMBERS: {
+  key: "minimum" | "maximum" | "rate";
+  label: string;
+  title: string;
+}[] = [
+  {
+    key: "minimum",
+    label: "Min. stretch",
+    title: "The least stretch of the cycles, greater than 0 and at most 1",
+  },
+  {
+    key: "maximum",
+    label: "Max. stretch",
+    title: "The largest stretch of the cycles, at least 1",
+  },
+  {
+    key: "rate",
+    label: "Stretch rate",
+    title: "Loaded and unloaded at this constant stretch rate",
+  },
+];
+
+/**
+ * The loading of the curves of a time-dependent material (#683): three cycles from
+ * the undeformed state of the same or of increasing amplitudes, the least and the
+ * largest stretch (biaxial half of them) and the stretch rate per unit time. A
+ * value that makes no loading is not taken.
+ */
+function LoadingFields({
+  loading,
+  onLoading,
+  time,
+}: {
+  loading: Loading;
+  onLoading: (loading: Loading) => void;
+  time: string | undefined;
+}) {
+  return (
+    <div class="material-curves-loading" role="group" aria-label="Loading">
+      <label class="field">
+        <span>Amplitude</span>
+        <select
+          value={loading.amplitude}
+          title="The amplitude of three cycles from the undeformed state; biaxial with half of the stretches"
+          onChange={(event) =>
+            onLoading({
+              ...loading,
+              amplitude: event.currentTarget.value as Loading["amplitude"],
+            })
+          }
+        >
+          <option value="constant">Constant</option>
+          <option value="increasing">Increasing</option>
+        </select>
+      </label>
+      {LOADING_NUMBERS.map(({ key, label, title }) => (
+        <label class="field" key={key}>
+          <span>
+            {label}
+            {key === "rate" && time ? ` [1/${time}]` : ""}
+          </span>
+          <input
+            type="number"
+            min={0}
+            step="any"
+            value={loading[key]}
+            title={title}
+            onChange={(event) => {
+              const changed = {
+                ...loading,
+                [key]: Number(event.currentTarget.value),
+              };
+              if (loadingProblem(changed) === undefined) onLoading(changed);
+              else event.currentTarget.value = String(loading[key]);
+            }}
+          />
+        </label>
+      ))}
+    </div>
   );
 }
 

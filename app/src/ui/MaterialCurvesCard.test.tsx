@@ -5,10 +5,15 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Command } from "../core/commands";
-import { CurvesCache, type MaterialCurves } from "../core/materialcurves";
+import {
+  CurvesCache,
+  LOADING,
+  type MaterialCurves,
+} from "../core/materialcurves";
 import type { FitResult } from "../core/materialfit";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
 
@@ -73,7 +78,7 @@ describe("the force-stretch curves of a material (#644)", () => {
     expect(legend.textContent).toContain(
       "Biaxial: Biaxial deformation failed.",
     );
-    expect(evaluate).toHaveBeenCalledWith(commands[1], undefined);
+    expect(evaluate).toHaveBeenCalledWith(commands[1], undefined, undefined);
   });
 
   it("show the measurements of the project as points (ADR 0029)", async () => {
@@ -105,7 +110,11 @@ describe("the force-stretch curves of a material (#644)", () => {
     const legend = screen.getByRole("list", { name: "Load cases" });
     expect(legend.textContent).toContain("tension");
     // the curves cover the stretches of the measurements
-    expect(evaluate).toHaveBeenCalledWith(commands[1], { ux: [1, 3.5] });
+    expect(evaluate).toHaveBeenCalledWith(
+      commands[1],
+      { ux: [1, 3.5] },
+      undefined,
+    );
     // a measurement without its command is not fitted on
     expect(screen.queryByRole("group", { name: "Fit to measurements" })).toBe(
       null,
@@ -146,6 +155,91 @@ describe("the force-stretch curves of a material (#644)", () => {
     );
     expect(container.innerHTML).toBe("");
     expect(evaluate).not.toHaveBeenCalled();
+  });
+});
+
+describe("the curves of a time-dependent material (#683)", () => {
+  it("are evaluated in the cycles of the chosen loading, without a fit", async () => {
+    const viscoelastic = [
+      commands[0],
+      {
+        command: "material.add",
+        name: "rubber",
+        model: "FiniteStrainViscoelastic",
+        parameters: { mu: 1, eta: 10 },
+      } as Command,
+    ];
+    const evaluate = vi.fn(async () => ({ ...result, loading: LOADING }));
+    const measured = [
+      {
+        name: "tension",
+        load_case: "ux" as const,
+        stretch: [1, 2],
+        stress: [0, 1.5],
+        measurement: { command: "measurement.import", name: "tension" },
+      },
+    ];
+    render(
+      <MaterialCurvesCard
+        name="rubber"
+        commands={viscoelastic}
+        curves={new CurvesCache(evaluate)}
+        measured={measured}
+        fit={vi.fn()}
+      />,
+    );
+    await screen.findByRole("img");
+    const ranges = { ux: [1, 2] };
+    expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], ranges, LOADING);
+    const group = screen.getByRole("group", { name: "Loading" });
+    const field = (label: string) =>
+      within(group).getByLabelText(label) as HTMLInputElement;
+    expect(field("Amplitude").value).toBe("constant");
+    expect(field("Min. stretch").value).toBe("0.7");
+    expect(field("Max. stretch").value).toBe("2.5");
+    expect(field("Stretch rate [1/s]").value).toBe("0.1");
+    // a time-dependent material is not fitted
+    expect(screen.queryByRole("group", { name: "Fitted parameters" })).toBe(
+      null,
+    );
+    // cycles of increasing amplitudes up to 3 at the stretch rate 2
+    fireEvent.change(field("Amplitude"), { target: { value: "increasing" } });
+    fireEvent.change(field("Max. stretch"), { target: { value: "3" } });
+    fireEvent.change(field("Stretch rate [1/s]"), { target: { value: "2" } });
+    const loading = {
+      rate: 2,
+      amplitude: "increasing",
+      minimum: 0.7,
+      maximum: 3,
+    };
+    await waitFor(() =>
+      expect(evaluate).toHaveBeenLastCalledWith(
+        viscoelastic[1],
+        ranges,
+        loading,
+      ),
+    );
+    // a value that makes no loading is not taken
+    const calls = evaluate.mock.calls.length;
+    fireEvent.change(field("Stretch rate [1/s]"), { target: { value: "0" } });
+    fireEvent.change(field("Min. stretch"), { target: { value: "1.2" } });
+    fireEvent.change(field("Max. stretch"), { target: { value: "0.5" } });
+    expect(field("Stretch rate [1/s]").value).toBe("2");
+    expect(field("Min. stretch").value).toBe("0.7");
+    expect(field("Max. stretch").value).toBe("3");
+    expect(evaluate).toHaveBeenCalledTimes(calls);
+  });
+
+  it("of a material that is not time-dependent have no loading", async () => {
+    render(
+      <MaterialCurvesCard
+        name="rubber"
+        commands={commands}
+        curves={new CurvesCache(vi.fn(async () => result))}
+      />,
+    );
+    await screen.findByRole("img");
+    expect(screen.queryByRole("group", { name: "Loading" })).toBe(null);
   });
 });
 
@@ -238,6 +332,7 @@ describe("the fit of a material on measurements (#646)", () => {
         parameters: { C10: 0.5, C01: 0.1, bulk: 5000 },
       }),
       { ux: [1, 2], ps: [1, 1.5] },
+      undefined,
     );
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     // the command keeps its expressions

@@ -22,6 +22,7 @@ A material is chosen by its behaviour in the elementary homogeneous deformations
 - The curves need the runtime: without one, e.g. before Pyodide has loaded, the properties wait for it.
 - An evaluation in Pyodide takes milliseconds for an incompressible material; a compressible one solves its lateral stretches by `scipy.optimize.root` and takes longer, still well below a second.
 - The colors of the load cases are tokens of the themes (`--color-series-ux`, `-ps`, `-bx`), with a contrast of at least 3 on the surfaces.
+- A time-dependent model of the group *Viscoelasticity* has curves too, loaded and unloaded in three consecutive cycles of a chosen loading at a stretch rate with the times of the stretches, and no fit (#683, ADR 0030).
 
 ### A calibration with `optimize()`
 

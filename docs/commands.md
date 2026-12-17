@@ -166,7 +166,7 @@ relax = fem.Step(
 )
 ```
 
-A time-dependent model has no force-stretch curves and no fit yet.
+The force-stretch curves of a time-dependent model are loaded and unloaded from the undeformed state in three consecutive cycles, so they show its hysteresis and its rate dependence. Its *Loading* in the chart chooses the *Amplitude* of the cycles: constant (each one up to the *Max. stretch* and down to the *Min. stretch*) or increasing (a third, two thirds and all of them), the *Min. stretch* (default 0.7), the *Max. stretch* (default 2.5) and the constant *Stretch rate* (0.1 per s by default). Biaxial takes half of the stretches, 1 + (λ - 1) / 2. It is not fitted: the measurements have no times.
 
 ## Validation
 

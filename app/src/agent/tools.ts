@@ -7,6 +7,7 @@ import type { Command, MaterialAdd, MeasurementImport } from "../core/commands";
 import {
   curvesMaterial,
   hasCurves,
+  type Loading,
   stretchRanges,
 } from "../core/materialcurves";
 import { defaultFitted, fitParameters, withValues } from "../core/materialfit";
@@ -173,8 +174,8 @@ export function agentTools(host: AgentHost): Handler {
       throw new Error(`'${name}' is not a material.add.`);
     if (!hasCurves(command))
       throw new Error(
-        `'${name}' has no force-stretch curves: only a hyperelastic model of the ` +
-          "registry has them.",
+        `'${name}' has no force-stretch curves: only a hyperelastic or ` +
+          "viscoelastic model of the registry has them.",
       );
     return command;
   };
@@ -440,7 +441,17 @@ export function agentTools(host: AgentHost): Handler {
       material(name);
       const resolved = resolvedMaterial(name);
       const ranges = stretchRanges(measuredPoints(store.commands, files));
-      return needClient().materialCurves(resolved, ranges);
+      // a time-dependent material in the cycles of its loading (#683)
+      const keys = ["rate", "amplitude", "minimum", "maximum"] as const;
+      const given = keys.filter((k) => optional(args, k) !== undefined);
+      const loading = given.length
+        ? Object.fromEntries(given.map((k) => [k, args[k]]))
+        : undefined;
+      return needClient()
+        .materialCurves(resolved, ranges, loading as Partial<Loading>)
+        .catch((error: Error) => {
+          throw new Error(valueError(error.message));
+        });
     },
 
     // the CSV file of a measurement read with its command (ADR 0029, #650)

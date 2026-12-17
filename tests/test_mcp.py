@@ -270,6 +270,21 @@ def test_a_material_fitted_on_a_measurement(tmp_path):
     )
     with pytest.raises(ToolError, match="has no force-stretch curves"):
         session.fit_material("steel")
+    # a time-dependent material at a stretch rate, not fitted (#683)
+    session.add_command(
+        {
+            "command": "material.add",
+            "name": "damper",
+            "model": "FiniteStrainViscoelastic",
+            "parameters": {"mu": 1.0, "eta": 1.0},
+        }
+    )
+    curves = session.material_curves("damper", {"rate": 1.0, "maximum": 2.0})
+    assert curves["loading"]["rate"] == 1.0 and curves["loading"]["maximum"] == 2.0
+    with pytest.raises(ToolError, match="greater than zero"):
+        session.material_curves("damper", {"rate": 0.0})
+    with pytest.raises(ToolError, match="not time-dependent"):
+        session.fit_material("damper", ["tension"])
     session.add_command({**tension, "name": "missing", "file": "missing.csv"})
     with pytest.raises(ToolError, match="No file 'missing.csv'"):
         session.fit_material("rubber")
@@ -289,6 +304,13 @@ def test_the_protocol(tmp_path):
             tools = {t.name for t in (await client.list_tools()).tools}
             assert {"schema", "add_command", "solve", "results", "export"} <= tools
             assert {"material_curves", "inspect_measurement", "fit_material"} <= tools
+            # the loading of a time-dependent material as arguments (#683)
+            schemas = {
+                t.name: t.input_schema for t in (await client.list_tools()).tools
+            }
+            arguments = schemas["material_curves"]["properties"]
+            assert {"rate", "amplitude", "minimum", "maximum"} <= set(arguments)
+            assert "increasing" in json.dumps(arguments["amplitude"])
 
             samples = (await call(client, "samples")).structured_content["result"]
             assert "plastic-plate" in [s["id"] for s in samples]
