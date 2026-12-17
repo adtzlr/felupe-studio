@@ -33,5 +33,6 @@ Short records of decisions that shape felupe-studio. A record is changed by a ne
 | [0027](0027-start-from-a-job.md)            | Start from a job               | Accepted |
 | [0028](0028-force-stretch-curves-of-materials.md) | Force-stretch curves of the materials | Accepted |
 | [0029](0029-measurements-and-calibration.md) | Measurements and the calibration of materials | Accepted |
+| [0030](0030-the-time-of-the-steps.md) | The time of the steps | Accepted |
 
 Template: Context, Decision, Consequences, Alternatives.

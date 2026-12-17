@@ -60,6 +60,7 @@ def test_models():
         "Ogden",
         "ArrudaBoyce",
         "ExtendedTube",
+        "FiniteStrainViscoelastic",
         "LinearElastic",
         "LinearElasticPlasticIsotropicHardening",
     ]
@@ -93,8 +94,11 @@ def state(umat):
 @pytest.mark.parametrize("name", MODELS)
 def test_defaults_are_stress_free_and_stable(name):
     umat = create(name)
+    # a time-dependent model at a time increment (#683)
+    time = {"dtime": 1.0} if models()[name].time_dependent else {}
+    assert umat.time_dependent == models()[name].time_dependent
     identity = np.eye(3).reshape(3, 3, 1, 1)
-    (stress,) = umat.gradient([identity, state(umat)])[:1]
+    (stress,) = umat.gradient([identity, state(umat)], **time)[:1]
     # the models of the principal stretches perturb equal stretches (tensortrax)
     np.testing.assert_allclose(stress, 0, atol=1e-7)
 
@@ -102,7 +106,7 @@ def test_defaults_are_stress_free_and_stable(name):
     gamma = 1e-6
     sheared = identity.copy()
     sheared[0, 1] = gamma
-    (stress,) = umat.gradient([sheared, state(umat)])[:1]
+    (stress,) = umat.gradient([sheared, state(umat)], **time)[:1]
     assert stress[0, 1, 0, 0] / gamma > 0
 
 

@@ -11,7 +11,7 @@ A project file is a JSON document `{"schema_version": 5, "commands": [...]}`. Ev
 
 Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
 
-A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CELL_POINTS`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `convert_cells`, `corner_cells`, `embed`, `felupe_faer`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `oriented`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `recomputed_results`, `restored`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `state_of`, `states`, `surface_points`, `tags_of`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
+A name matches `^[A-Za-z_][A-Za-z0-9_]*$` and has at most 24 characters. Reserved, because the script uses them: `BOUNDARY_REGIONS`, `BoundarySwitch`, `CELL_POINTS`, `CONDENSED`, `CORNERS`, `CylindricalCurve`, `CylindricalCurvePlugin`, `DIMENSIONS`, `EDGES`, `Held`, `REGIONS`, `SCRIPT_RUNS`, `SimpleNamespace`, `SolidBodyContact`, `StepTimes`, `base_vectors`, `boundaries`, `boundary_faces`, `boundary_switch`, `cell_volumes`, `condensed_region`, `control_points`, `convert_cells`, `corner_cells`, `embed`, `felupe_faer`, `fem`, `field`, `fields_without_volume`, `has_volume`, `hold_dual_fields`, `iterative_solver`, `material_function`, `meshio`, `mixed_field`, `mixed_region`, `nearly_incompressible`, `np`, `oriented`, `pick`, `points`, `points_at`, `present`, `pypardiso`, `recomputed_results`, `restored`, `run_material_script`, `run_mesh_script`, `run_script`, `script_mesh`, `single_point`, `single_precision`, `solid_points`, `solid_types`, `spsolve`, `state_of`, `states`, `surface_points`, `tags_of`, `time_step`, `vertex_region`, `volume_cells`, `with_volume`; names starting with `field_`, `solid_`, `region_`, `ramp_`; and the keywords of Python.
 
 ## Expressions
 
@@ -69,7 +69,7 @@ A parameter of the model: a number, e.g. a dimension or the number of cells of a
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
 | `value` | number (or an expression) | yes | The value of the parameter: a number, or an expression of other parameters (a derived parameter, ADR 0021), e.g. layers * height + (layers - 1) * sheet. A derived parameter is computed: it has no min, max and step. |
-| `quantity` | `length`, `force` or `stress` |  | The physical quantity of the value, for its unit of the model settings (e.g. mm for a length). Without it, the value has no unit. |
+| `quantity` | `length`, `force`, `stress` or `time` |  | The physical quantity of the value, for its unit of the model settings (e.g. mm for a length). Without it, the value has no unit. |
 | `min` | number |  | The smallest value. |
 | `max` | number |  | The largest value. |
 | `step` | number > 0 |  | The step of the value, e.g. of a slider. |
@@ -482,6 +482,18 @@ FElupe: `fem.extended_tube`
 | `delta` (δ) | number ≥ 0 | yes | Finite extensibility of the chains. Default `0.09693`. |
 | `Ge` (Ge) | number ≥ 0 | yes | Constraint (tube) modulus. Default `0.2169`. |
 | `beta` (β) | number > 0, ≤ 1 | yes | Exponent of the tube constraint. Default `0.2`. |
+| `bulk` (K) | number > 0 |  | Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation. |
+
+#### Finite strain viscoelastic (`model: "FiniteStrainViscoelastic"`)
+
+Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps (#683). Without a bulk modulus it needs the u-p-J formulation.
+
+FElupe: `fem.finite_strain_viscoelastic`
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `mu` (μ) | number > 0 | yes | Shear modulus of the spring. Default `1.0`. |
+| `eta` (η) | number > 0 | yes | Viscosity of the dashpot; η/μ is the relaxation time. Default `1.0`. |
 | `bulk` (K) | number > 0 |  | Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation. |
 
 #### Linear elastic (`model: "LinearElastic"`)
@@ -1017,9 +1029,10 @@ A step with its items and boundaries (all by default), optionally ramping items,
 | `loads` | names of point loads or pressures (unique) |  | Point loads and pressures that are items of the step (default: all); an empty list: none (#563). |
 | `boundaries` | names of boundaries, load cases or symmetry planes (unique) |  | Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
 | `switched_on` | `step` or `job` |  | The values of the boundaries that the step switches on, those that the step evaluated before it does not have: the displacements of their points at the start of the step (default), or at the start of the job (of a boundary that was on then, its values then). A ramp of such a boundary is relative to these values. |
-| `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items. |
+| `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, and the time of the step over its duration (#683). |
 | `ramp.num` | integer ≥ 1 (or an expression) | yes | Increments of the step. |
-| `ramp.items` | list of objects (at least 1) | yes | The ramped items, each with its own values. |
+| `ramp.duration` | number ≥ 0 (or an expression) |  | The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep. |
+| `ramp.items` | list of objects | yes | The ramped items, each with its own values; none only with a duration (#683). |
 | `ramp.items[].target` | name of a boundary, load case, point load, pressure, Cartesian constraint or cylindrical constraint | yes | The ramped boundary, load case, Cartesian or cylindrical constraint, point load or pressure. |
 | `ramp.items[].start` | number or list of 1 to 3 numbers (or an expression) |  | Value at the start of the step (default 0); of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
 | `ramp.items[].end` | number or list of 1 to 3 numbers (or an expression) | yes | Value at the end of the step; of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |

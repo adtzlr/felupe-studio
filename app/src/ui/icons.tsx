@@ -104,6 +104,8 @@ const PATHS = {
   linear: "M4 20 V4 M4 20 H20 M4 20 L18 6",
   hyperelastic: "M4 20 V4 M4 20 H20 M4 20 C 6 11, 14 17, 18 4",
   plastic: "M4 20 V4 M4 20 H20 M4 20 L9 9 C 12 7.5, 15 7, 19 6.5",
+  // a stress that rises with a strain and relaxes at a held strain (#683)
+  viscoelastic: "M4 20 V4 M4 20 H20 M4 20 L8 6 C 10 12, 14 14.5, 19 15",
   // the formulations of the sections: a displaced cell, a cell squeezed at a
   // constant volume, and a medium between two bodies
   displacement: "M3 6 H11 V18 H3 Z M14 12 H21 M18 9 L21 12 L18 15",

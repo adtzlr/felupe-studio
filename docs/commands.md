@@ -53,7 +53,7 @@ The [command reference](reference.md) lists all properties of the commands; it i
 | `contact.add`       | constraint (contact)        | points (point set, face set), surface (rigid surface)        | `fem.ContactRigidPlane` or `fem.ContactRigidCylinder` with friction, multiplier and elastic slip, an item of the steps like the constraints                          |
 | `bodycontact.add`   | constraint (contact)        | section, primary (sections), points, points_primary (point sets) | `SolidBodyContact(solid_<section>, solid_<primary>, mask, mask_primary, penalty, penalty_scale, ..., friction, ...)` of felupe-contact, an item of the steps without the steps that leave out its sections (#462, #463, ADR 0026) |
 | `load.add`          | load                        | points                                                       | `fem.PointLoad(field, points, values=force)`, an item of the steps, ramped as `np.outer(ramp, force)`                                                                |
-| `step.add`          | step                        | sections, constraints, loads and boundaries (default: all; an empty list but of the sections: none, #563), ramped items | `fem.Step`, `fem.math.linsteps([start, end], num)` per item, `boundaries=pick(boundaries, [...])` of chosen boundaries with the plugin `BoundarySwitch` of the jobs, `hold_dual_fields(field, field_<section>)` of the sections with mixed fields that it leaves out (`u-p-J`, `u-p-J-mixed`, `u-p-J-three-field`); of a model with mesh scripts `with_volume(solid_<section>, ...)` and `*fields_without_volume(...)` of its sections without volume (#429) |
+| `step.add`          | step                        | sections, constraints, loads and boundaries (default: all; an empty list but of the sections: none, #563), ramped items | `fem.Step`, `fem.math.linsteps([start, end], num)` per item, the time step item over its `duration` (#683, ADR 0030), `boundaries=pick(boundaries, [...])` of chosen boundaries with the plugin `BoundarySwitch` of the jobs, `hold_dual_fields(field, field_<section>)` of the sections with mixed fields that it leaves out (`u-p-J`, `u-p-J-mixed`, `u-p-J-three-field`); of a model with mesh scripts `with_volume(solid_<section>, ...)` and `*fields_without_volume(...)` of its sections without volume (#429) |
 | `job.add`           | job                         | start (job), steps, curve (boundary, load case, Cartesian or cylindrical constraint, point load) | `fem.Job` or `fem.CharacteristicCurve`, with `cutback`: `plugins=[fem.CutbackPlugin(...)]`, with `tol`, `maxiter` and `solver`: `evaluate(x0=field, tol=..., maxiter=..., solver=...)`; the jobs are evaluated in the order of their creation, each from its `start` or from the undeformed model: `states[...] = state_of(globals())` and `globals().update(restored(states[...], exclude=[...]))` (#572) |
 
 ## Load cases
@@ -102,6 +102,7 @@ The material models are the definitions `Material<Model>` of `material.add` in t
 | `Ogden`                                  | Ogden                                | `fem.Hyperelastic(fem.ogden, mu, alpha)`                                  | μᵢ `mu`, αᵢ `alpha` (one to three terms), optional K `bulk`              |
 | `ArrudaBoyce`                            | Arruda-Boyce                         | `fem.Hyperelastic(fem.arruda_boyce, C1, limit)`                           | C₁ `C1`, λₘ `limit`, optional K `bulk`                                   |
 | `ExtendedTube`                           | Extended tube                        | `fem.Hyperelastic(fem.extended_tube, Gc, delta, Ge, beta)`                | Gc `Gc`, δ `delta`, Ge `Ge`, β `beta`, optional K `bulk`                 |
+| `FiniteStrainViscoelastic`               | Finite strain viscoelastic           | `fem.Hyperelastic(fem.finite_strain_viscoelastic, nstatevars=6, mu, eta)` | μ `mu`, η `eta`, optional K `bulk`                                       |
 | `LinearElastic`                          | Linear elastic                       | `fem.MaterialStrain(fem.linear_elastic, framework, λ, μ)`                 | E `E`, ν `nu`, `framework`                                               |
 | `LinearElasticPlasticIsotropicHardening` | Elastic-plastic, isotropic hardening | `fem.MaterialStrain(fem.linear_elastic_plastic_isotropic_hardening, ...)` | E `E`, ν `nu`, σy `sigma_y`, K `K`, `framework`                          |
 
@@ -143,6 +144,29 @@ rubber &= fem.Volumetric(bulk=5000.0)
 `fem.OgdenRoxburgh` needs the strain energy function `function` of its material, which `fem.NeoHooke` has and `fem.Hyperelastic` has not, so a model of tensortrax takes the function `fem.ogden_roxburgh` with its own function as `material`. `functools.partial` passes it: `fem.Hyperelastic(fem.ogden_roxburgh, material=...)` would pass the defaults of `fem.ogden_roxburgh`, `mu` of `fem.neo_hooke`, to every function (adtzlr/felupe#1302); the script imports `functools` only then. Both are the same model (the curves of Neo-Hooke agree to 5e-13), with `&` and `fem.Volumetric`, in `fem.SolidBodyNearlyIncompressible` and in `fem.NearlyIncompressible` of mixed fields, also with the model in single precision. The golden cases `cube_mullins_neo_hooke` (u-p-J) and `cube_mullins_mooney_rivlin` (a bulk modulus, `u`) stretch a cube to 1.5, release it, stretch it to 1.5 again, release it, stretch it to 2 and release it, with the steps `[stretch, release, stretch, release, stretch_more, release_more]` (#331); their curves are the homogeneous uniaxial tension of FElupe along the same path (`fem.ViewMaterialIncompressible`).
 
 The ribbon groups the models by `x-group` of their definitions into menus, by the kind of material (#259): *Linear elasticity ▾* (small strain and large strain), *Hyperelasticity ▾* (all hyperelastic models, FElupe classes and functions of tensortrax alike) and *Strain-based elasticity ▾*. The ribbon merges consecutive models of a group, so the definitions of `material.add` are in the order of the menus; a model without a group would be a button of its own. The choice of the model in the properties shows the same groups. The linear elastic model of small strains `LinearElasticSmallStrain` (#259) is `fem.LinearElastic`: the stress of the symmetric part of the displacement gradient, only for small displacements, rotations and strains. Its id differs from `LinearElastic`, the strain-based model, which gives the same curve in the framework `small-strain` (golden test).
+
+**Time-dependent materials** (#683, ADR 0030): a model of the registry with `"x-felupe": {"time_dependent": true}`, e.g. `FiniteStrainViscoelastic` (the menu *Viscoelasticity*, a Maxwell element of a Neo-Hookean spring and a dashpot with the relaxation time η/μ), or a function of a file with an argument `dtime` without a value, takes the time increments of the steps. A step has a duration (`ramp.duration`, in s): its time from its start over its increments; a step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep, and a step without one takes no time (the material responds instantaneously). A model with a time-dependent material of the registry, a material of a file or a duration of a step has one time step item of all solid bodies, and every step updates it with the times of its substeps from its start (`StepTimes`), so a step continues at the time of the steps before it, also in a job that starts from another one:
+
+```python
+time_step = fem.TimeStep(items=[solid_rubber])
+
+ramp_pull = fem.math.linsteps([0, 0.5], num=5)
+pull = fem.Step(
+    items=[solid_rubber],
+    ramp={
+        boundaries["move"]: ramp_pull,
+        time_step: StepTimes(time_step, duration=1.0, num=5),
+    },
+    boundaries=boundaries,
+)
+relax = fem.Step(
+    items=[solid_rubber],
+    ramp={time_step: StepTimes(time_step, duration=10.0, num=10)},
+    boundaries=boundaries,
+)
+```
+
+A time-dependent model has no force-stretch curves and no fit yet.
 
 ## Validation
 

@@ -208,6 +208,9 @@ const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
     const from = valueText(i.start ?? 0);
     return `${i.target}: ${from} to ${valueWithUnit(valueText(i.end), unit)}`;
   });
+  // the duration of the step (#683)
+  if (ramp?.duration !== undefined)
+    items.push(valueWithUnit(valueText(ramp.duration), unitOf("time", units)));
   return joined(
     ramp ? `${items.join(", ")} (${ramp.num})` : "no ramp",
     off.length && `off: ${off.join(", ")}`,

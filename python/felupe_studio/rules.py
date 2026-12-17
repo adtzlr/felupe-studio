@@ -264,6 +264,15 @@ PER_COMPONENT = {
 }
 
 
+def ramp_empty(model, cmd):
+    """A ramp ramps items, or it has a duration: a step that holds its boundaries
+    over a time (#683)."""
+    ramp = cmd.get("ramp")
+    if ramp is None or ramp["items"] or "duration" in ramp:
+        return []
+    return [f"step '{cmd['name']}' ramps no items: add one, or give it a duration."]
+
+
 def ramp_values(model, cmd):
     """The ramp of a boundary with one value per constrained component (#225), or of
     a Cartesian or cylindrical constraint with one value per constrained direction
@@ -859,7 +868,14 @@ LAST = (single, reserved_name, duplicate_name)
 
 # the rules of a command type, in this order
 RULES = {
-    "step.add": (ramp_targets, ramp_twice, ramp_values, ramp_off, step_contacts),
+    "step.add": (
+        ramp_targets,
+        ramp_twice,
+        ramp_empty,
+        ramp_values,
+        ramp_off,
+        step_contacts,
+    ),
     "job.add": (curve_kind, solver_symmetry),
     "boundary.add": (boundary_values,),
     "cartesian.add": (cartesian_vectors, direction_values),

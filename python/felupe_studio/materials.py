@@ -75,6 +75,11 @@ class Model:
     mullins: bool = False
     # the menu of the ribbon (``x-group``), e.g. "Hyperelasticity" (#644)
     group: str | None = None
+    # the number of state variables of a function of tensortrax, e.g. the six of
+    # the inelastic right Cauchy-Green tensor of fem.finite_strain_viscoelastic
+    nstatevars: int | None = None
+    # time-dependent (#683): the solid bodies take the time increments of the steps
+    time_dependent: bool = False
 
     @property
     def optional_bulk(self):
@@ -103,6 +108,8 @@ def models():
             statevars=felupe.get("statevars"),
             mullins="mullins" in properties,
             group=definition.get("x-group"),
+            nstatevars=felupe.get("nstatevars"),
+            time_dependent=felupe.get("time_dependent", False),
             parameters=tuple(
                 Parameter(
                     key=key,
@@ -152,6 +159,14 @@ def material_call(material):
     ...     {"model": "MooneyRivlin", "parameters": {"C10": 0.4, "C01": 0.1, "bulk": 5}}
     ... )
     ('fem.Hyperelastic', ['fem.mooney_rivlin', 'C10=0.4', 'C01=0.1'], ['bulk=5'])
+
+    A time-dependent model with state variables (#683):
+
+    >>> material_call(
+    ...     {"model": "FiniteStrainViscoelastic", "parameters": {"mu": 1.0, "eta": 2.0}}
+    ... )
+    ('fem.Hyperelastic', ['fem.finite_strain_viscoelastic', 'nstatevars=6', 'mu=1.0', \
+'eta=2.0'], [])
     >>> func, args, _ = material_call(
     ...     {"model": "LinearElastic", "parameters": {"E": 210000.0, "nu": 0.3}}
     ... )
@@ -190,7 +205,8 @@ def material_call(material):
         options = [*statevars, f'framework="{framework}"', *exponent, "λ=λ", "μ=μ"]
         return "fem.MaterialStrain", [model.call, *options, *args], []
     if model.hyperelastic:
-        return "fem.Hyperelastic", [model.call, *args], volumetric
+        statevars = [f"nstatevars={model.nstatevars}"] if model.nstatevars else []
+        return "fem.Hyperelastic", [model.call, *statevars, *args], volumetric
     return model.call, args, volumetric
 
 
@@ -344,6 +360,25 @@ def lame_call(material):
         return None
     values = material["parameters"]
     return [f"{p.key}={values[p.key]!r}" for p in model.parameters if p.lame]
+
+
+def time_dependent(material):
+    """True if a material of the registry is time-dependent (#683), e.g. the finite
+    strain viscoelastic model: the steps give it their time increments. The time
+    dependence of a material of a file is only known when the script runs.
+
+    Examples
+    --------
+    >>> time_dependent({"command": "material.add", "model": "FiniteStrainViscoelastic",
+    ...                 "parameters": {"mu": 1.0, "eta": 1.0}})
+    True
+    >>> time_dependent({"command": "material.add", "model": "NeoHooke",
+    ...                 "parameters": {"mu": 1.0}})
+    False
+    """
+    if is_script(material):
+        return False
+    return models()[material["model"]].time_dependent
 
 
 def is_script(material):

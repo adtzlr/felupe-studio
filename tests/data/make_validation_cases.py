@@ -162,6 +162,15 @@ CHANGES = {
     "ramp of an item twice": lambda d: find(d, "step_1")["ramp"]["items"].append(
         {"target": "move", "end": 1}
     ),
+    # a step without ramped items and without a duration (#683)
+    "ramp of no items": lambda d: find(d, "step_1")["ramp"].update(items=[]),
+    "ramp of no items with a duration": lambda d: find(d, "step_1")["ramp"].update(
+        items=[], duration=10.0
+    ),
+    "ramp with a duration": lambda d: find(d, "step_1")["ramp"].update(duration=1.5),
+    "time-dependent material": lambda d: find(d, "umat_hard").update(
+        model="FiniteStrainViscoelastic", parameters={"mu": 1.0, "eta": 2.0, "bulk": 5}
+    ),
     "control point pinned": lambda d: (
         d["commands"].insert(
             9, {"command": "point.add", "name": "pin", "coordinates": [4, 0, 0]}

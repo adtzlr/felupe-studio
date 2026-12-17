@@ -25,6 +25,10 @@ export type Quantity =
   /** An angle in degrees, e.g. of an operation of the mesh tools (ADR 0019). */
   | "angle"
   | "strain"
+  /** A time, in s (#683), e.g. the duration of a step. */
+  | "time"
+  /** A viscosity, a stress times a time, e.g. MPa s (#683). */
+  | "viscosity"
   | "ramped"
   | "parameter";
 
@@ -61,6 +65,10 @@ export function unitOf(
       return STRESS[`${units.length} ${units.force}`];
     case "moment":
       return `${units.force} ${units.length}`;
+    case "time":
+      return "s";
+    case "viscosity":
+      return `${STRESS[`${units.length} ${units.force}`]} s`;
     default:
       return undefined;
   }

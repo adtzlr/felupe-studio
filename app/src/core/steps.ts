@@ -2,6 +2,7 @@
 // symmetry planes by default, or those that it names. A boundary that a step does
 // not have is off in it: its points are free. Like felupe_studio.commands.off_curves()
 // in Python, a job whose curve is off in some of its steps gets a note.
+import { MATERIAL_MODELS } from "./materials";
 import type { Command as ResolvedCommand } from "./resolved";
 import type { Issue } from "./rules";
 
@@ -132,6 +133,50 @@ export function curveNotes(commands: readonly ResolvedCommand[]): Issue[] {
         `commands/${index}: job '${cmd.name}' records the curve of '${curve}', ` +
         `which is off in ${namesOf("step", off)}: its force is zero there.`,
       field: "curve",
+    });
+  });
+  return notes;
+}
+
+/**
+ * Notes about the steps without a duration that have a section of a time-dependent
+ * material of the registry (#683, ADR 0030): the step takes no time, so the
+ * material responds instantaneously in it (messages like in Python).
+ */
+export function timeNotes(commands: readonly ResolvedCommand[]): Issue[] {
+  const timed = new Set(
+    commands
+      .filter(
+        (c) =>
+          c.command === "material.add" &&
+          MATERIAL_MODELS.some((m) => m.name === c.model && m.timeDependent),
+      )
+      .map((c) => c.name),
+  );
+  const sections = new Map<string, string>();
+  for (const c of commands)
+    if (c.command === "section.add") sections.set(c.name, c.material);
+  const notes: Issue[] = [];
+  commands.forEach((cmd, index) => {
+    if (cmd.command !== "step.add" || cmd.ramp?.duration !== undefined) return;
+    const names = cmd.sections ?? [...sections.keys()];
+    const materials = [
+      ...new Set(
+        names
+          .map((name) => sections.get(name))
+          .filter((m): m is string => m !== undefined && timed.has(m)),
+      ),
+    ];
+    if (!materials.length) return;
+    const verb = materials.length === 1 ? "responds" : "respond";
+    notes.push({
+      index,
+      name: cmd.name,
+      message:
+        `commands/${index}: step '${cmd.name}' takes no time, so the ` +
+        `time-dependent ${namesOf("material", materials)} ${verb} ` +
+        "instantaneously in it.",
+      field: "ramp.duration",
     });
   });
   return notes;

@@ -104,6 +104,8 @@ describe("ribbon commands", () => {
     expect(names()).toEqual([
       "Linear elasticity",
       "Hyperelasticity",
+      // a time-dependent material (#683), a group of one model
+      "Viscoelasticity",
       "Strain-based elasticity",
       // a material of a Python file (ADR 0025): of its kinds (#424)
       "User-defined",
@@ -568,6 +570,7 @@ describe("the icons of the ribbon (#537)", () => {
     expect(icons("materials")).toEqual({
       "Linear elasticity": "linear",
       Hyperelasticity: "hyperelastic",
+      "Finite strain viscoelastic": "viscoelastic",
       "Strain-based elasticity": "plastic",
       "User-defined": "script",
       Measurement: "measurement",

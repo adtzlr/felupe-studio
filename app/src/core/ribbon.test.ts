@@ -224,6 +224,11 @@ describe("ribbonGroups", () => {
       ["Ogden", { model: "Ogden" }, "Hyperelasticity"],
       ["Arruda-Boyce", { model: "ArrudaBoyce" }, "Hyperelasticity"],
       ["Extended tube", { model: "ExtendedTube" }, "Hyperelasticity"],
+      [
+        "Finite strain viscoelastic",
+        { model: "FiniteStrainViscoelastic" },
+        "Viscoelasticity",
+      ],
       ["Linear elastic", { model: "LinearElastic" }, "Strain-based elasticity"],
       [
         "Elastic-plastic, isotropic hardening",
@@ -249,6 +254,8 @@ describe("ribbonGroups", () => {
       "Linear elasticity: Linear elastic (small strain), Linear elastic (large strain)",
       "Hyperelasticity: Neo-Hooke, Neo-Hooke (compressible), Mooney-Rivlin, Yeoh, " +
         "Third-order deformation, Ogden, Arruda-Boyce, Extended tube",
+      // a group of one model is a button with the name of the group (#683)
+      "Finite strain viscoelastic",
       "Strain-based elasticity: Linear elastic, Elastic-plastic, isotropic hardening",
     ]);
     // a group of one item is a button with the name of the group (#578)
@@ -269,7 +276,7 @@ describe("ribbonGroups", () => {
         ),
       ),
     );
-    expect(buttons).toHaveLength(29);
+    expect(buttons).toHaveLength(30);
     const long = buttons.filter((label) => label.length > 23);
     expect(long).toEqual([]);
   });
