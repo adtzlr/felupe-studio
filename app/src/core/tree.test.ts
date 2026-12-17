@@ -261,6 +261,20 @@ describe("deriveTree", () => {
       "of body",
     ]);
     expect(find(tree, "step_1")!.detail).toBe("move: 0 to 0.5 mm (5)");
+    // the duration of a step (#683), also of one without ramped items
+    const timed = (ramp: object) =>
+      deriveTree([
+        settings,
+        ...commands.map((c) =>
+          c.command === "step.add" ? { ...c, ramp: { ...c.ramp, ...ramp } } : c,
+        ),
+      ] as Command[]);
+    expect(find(timed({ duration: 2 }), "step_1")!.detail).toBe(
+      "move: 0 to 0.5 mm, 2 s (5)",
+    );
+    expect(
+      find(timed({ duration: 100, num: 10, items: [] }), "step_1")!.detail,
+    ).toBe("100 s (10)");
     expect(find(tree, "fixed")!.detail).toBe("left · x, y, z");
     const load = {
       command: "load.add",

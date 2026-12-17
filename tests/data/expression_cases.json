@@ -2259,6 +2259,154 @@
     },
     {
       "command": {
+        "command": "material.add",
+        "name": "rubber",
+        "model": "FiniteStrainViscoelastic",
+        "parameters": {
+          "mu": "1.0",
+          "eta": "2.0",
+          "bulk": "50.0"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "eta"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "pull",
+        "ramp": {
+          "num": "5",
+          "items": [
+            {
+              "target": "move",
+              "start": "0",
+              "end": "0.5"
+            }
+          ],
+          "duration": "1.0"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "duration"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "start"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "relax",
+        "ramp": {
+          "num": "10",
+          "duration": "10.0",
+          "items": []
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "duration"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "job_1",
+        "steps": [
+          "pull",
+          "relax"
+        ],
+        "curve": "move"
+      },
+      "fields": []
+    },
+    {
+      "command": {
         "command": "section.add",
         "name": "body",
         "cellset": "all_cells",

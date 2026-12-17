@@ -137,6 +137,8 @@ export interface MaterialInfo {
   type?: string;
   /** The number of the state variables of `umat` per quadrature point. */
   statevars?: number;
+  /** The material takes the time increments of the steps (#683). */
+  time_dependent?: boolean;
   /** Why the script cannot be used. */
   error?: string;
   /** The traceback of the error, with the frames of the script. */

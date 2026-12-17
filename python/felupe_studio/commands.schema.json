@@ -78,6 +78,7 @@
           "SCRIPT_RUNS",
           "SimpleNamespace",
           "SolidBodyContact",
+          "StepTimes",
           "base_vectors",
           "boundaries",
           "boundary_faces",
@@ -122,6 +123,7 @@
           "states",
           "surface_points",
           "tags_of",
+          "time_step",
           "vertex_region",
           "volume_cells",
           "with_volume"
@@ -1721,7 +1723,7 @@
         },
         "quantity": {
           "description": "The physical quantity of the value, for its unit of the model settings (e.g. mm for a length). Without it, the value has no unit.",
-          "enum": ["length", "force", "stress"]
+          "enum": ["length", "force", "stress", "time"]
         },
         "min": {
           "x-quantity": "parameter",
@@ -1869,6 +1871,9 @@
         },
         {
           "$ref": "#/$defs/MaterialExtendedTube"
+        },
+        {
+          "$ref": "#/$defs/MaterialFiniteStrainViscoelastic"
         },
         {
           "$ref": "#/$defs/MaterialLinearElastic"
@@ -2340,6 +2345,61 @@
               "exclusiveMinimum": 0,
               "maximum": 1,
               "default": 0.2
+            },
+            "bulk": {
+              "x-label": "K",
+              "x-quantity": "stress",
+              "description": "Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.",
+              "type": ["number", "string"],
+              "exclusiveMinimum": 0,
+              "x-felupe": "volumetric"
+            }
+          }
+        }
+      }
+    },
+    "MaterialFiniteStrainViscoelastic": {
+      "description": "Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps (#683). Without a bulk modulus it needs the u-p-J formulation.",
+      "x-label": "Finite strain viscoelastic",
+      "x-group": "Viscoelasticity",
+      "x-felupe": {
+        "function": "fem.finite_strain_viscoelastic",
+        "nstatevars": 6,
+        "time_dependent": true
+      },
+      "type": "object",
+      "required": ["command", "name", "model", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "material.add"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "model": {
+          "const": "FiniteStrainViscoelastic"
+        },
+        "parameters": {
+          "type": "object",
+          "required": ["mu", "eta"],
+          "additionalProperties": false,
+          "properties": {
+            "mu": {
+              "x-label": "μ",
+              "x-quantity": "stress",
+              "description": "Shear modulus of the spring",
+              "type": ["number", "string"],
+              "exclusiveMinimum": 0,
+              "default": 1.0
+            },
+            "eta": {
+              "x-label": "η",
+              "x-quantity": "viscosity",
+              "description": "Viscosity of the dashpot; η/μ is the relaxation time",
+              "type": ["number", "string"],
+              "exclusiveMinimum": 0,
+              "default": 1.0
             },
             "bulk": {
               "x-label": "K",
@@ -4189,7 +4249,7 @@
           "enum": ["step", "job"]
         },
         "ramp": {
-          "description": "Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items.",
+          "description": "Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, and the time of the step over its duration (#683).",
           "type": "object",
           "required": ["num", "items"],
           "additionalProperties": false,
@@ -4199,10 +4259,16 @@
               "type": ["integer", "string"],
               "minimum": 1
             },
+            "duration": {
+              "x-quantity": "time",
+              "description": "The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep.",
+              "type": ["number", "string"],
+              "minimum": 0
+            },
             "items": {
-              "description": "The ramped items, each with its own values.",
+              "description": "The ramped items, each with its own values; none only with a duration (#683).",
               "type": "array",
-              "minItems": 1,
+              "minItems": 0,
               "items": {
                 "$ref": "#/$defs/RampItem"
               }

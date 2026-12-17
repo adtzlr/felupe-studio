@@ -1240,6 +1240,12 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       ramp: { label: "Ramp" },
       "ramp.num": { label: "Increments", default: 5 },
+      // the time of the step (#683)
+      "ramp.duration": {
+        label: "Duration",
+        hint: "Time of the step from its start, for time-dependent materials. Without it, the step takes no time",
+        placeholder: "none",
+      },
       "ramp.items": {
         label: "Ramped",
         hint: "Boundaries, load cases or loads (as a force factor), each from start to end value. A boundary accepts one value per constrained component (x, y, z), e.g. 0.5, -0.1",

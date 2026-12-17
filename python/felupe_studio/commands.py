@@ -353,11 +353,61 @@ def off_curves(commands):
     return messages
 
 
+def instantaneous_steps(commands):
+    """Return notes about the steps without a duration that have a section of a
+    time-dependent material of the registry (#683, ADR 0030): the step takes no time,
+    so the material responds instantaneously in it.
+
+    Examples
+    --------
+    >>> [note] = instantaneous_steps([
+    ...     {"command": "material.add", "name": "rubber",
+    ...      "model": "FiniteStrainViscoelastic", "parameters": {}},
+    ...     {"command": "section.add", "name": "body", "material": "rubber"},
+    ...     {"command": "step.add", "name": "pull", "ramp": {"num": 5, "items": []}},
+    ...     {"command": "step.add", "name": "relax",
+    ...      "ramp": {"num": 5, "duration": 10, "items": []}},
+    ... ])
+    >>> note
+    "commands/2: step 'pull' takes no time, so the time-dependent material \
+'rubber' responds instantaneously in it."
+    """
+    from .materials import models
+
+    timed = set()
+    for cmd in commands:
+        model = (
+            models().get(cmd.get("model")) if cmd["command"] == "material.add" else None
+        )
+        if model is not None and model.time_dependent:
+            timed.add(cmd["name"])
+    sections = {
+        c["name"]: c.get("material") for c in commands if c["command"] == "section.add"
+    }
+    messages = []
+    for i, cmd in enumerate(commands):
+        if cmd["command"] != "step.add" or "duration" in cmd.get("ramp", {}):
+            continue
+        names = cmd.get("sections", list(sections))
+        materials = [sections.get(name) for name in names]
+        materials = list(dict.fromkeys(m for m in materials if m in timed))
+        if materials:
+            verb = "responds" if len(materials) == 1 else "respond"
+            messages.append(
+                f"commands/{i}: step '{cmd['name']}' takes no time, so the "
+                f"time-dependent {_names('material', materials)} {verb} "
+                "instantaneously in it."
+            )
+    return messages
+
+
 def notes(commands):
     """Return notes about a command list that are not errors: the planes of symmetry
     objects that a load case or another symmetry object already has (#186), and the
-    curves of jobs that are off in some of their steps (:func:`off_curves`). The same
-    plane twice prescribes the same degrees of freedom twice, which does no harm.
+    curves of jobs that are off in some of their steps (:func:`off_curves`), and the
+    steps without a duration of a time-dependent material
+    (:func:`instantaneous_steps`, #683). The same plane twice prescribes the same
+    degrees of freedom twice, which does no harm.
 
     Examples
     --------
@@ -397,7 +447,7 @@ def notes(commands):
                 )
             else:
                 owners[plane] = f"symmetry '{cmd['name']}'"
-    return messages + off_curves(commands)
+    return messages + off_curves(commands) + instantaneous_steps(commands)
 
 
 def errors(document, check_schema=True):

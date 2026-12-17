@@ -329,6 +329,20 @@ const rampTwice: Rule<CommandOf<"step.add">> = (_, cmd) => {
 };
 
 /**
+ * A ramp ramps items, or it has a duration: a step that holds its boundaries over a
+ * time (#683).
+ */
+const rampEmpty: Rule<CommandOf<"step.add">> = (_, cmd) =>
+  cmd.ramp && cmd.ramp.items.length === 0 && cmd.ramp.duration === undefined
+    ? [
+        {
+          message: `step '${cmd.name}' ramps no items: add one, or give it a duration.`,
+          field: "ramp.items",
+        },
+      ]
+    : [];
+
+/**
  * The commands that ramp one value per constrained component or direction, with
  * their names in the messages (#225, #421, #422).
  */
@@ -1056,7 +1070,14 @@ export const LAST: readonly Rule[] = [single, reservedName, duplicateName];
 
 /** The rules of a command type, in this order. */
 export const RULES: Rules = {
-  "step.add": [rampTargets, rampTwice, rampValues, rampOff, stepContacts],
+  "step.add": [
+    rampTargets,
+    rampTwice,
+    rampEmpty,
+    rampValues,
+    rampOff,
+    stepContacts,
+  ],
   "job.add": [curveKind, solverSymmetry],
   "boundary.add": [boundaryValues],
   "cartesian.add": [cartesianVectors, directionValues],

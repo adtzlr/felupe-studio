@@ -69,6 +69,17 @@ describe("the script of a material in its properties (#423)", () => {
     ).toBe(
       "umat: MaterialStrain(linear_elastic_plastic_isotropic_hardening) · 28 state variables",
     );
+    // a time-dependent material (#683)
+    expect(
+      madeMaterial({
+        file: "visco.py",
+        type: "Hyperelastic(finite_strain_viscoelastic)",
+        statevars: 6,
+        time_dependent: true,
+      }),
+    ).toBe(
+      "umat: Hyperelastic(finite_strain_viscoelastic) · 6 state variables · time-dependent",
+    );
   });
 
   it("shows what its run with the parameters made", async () => {

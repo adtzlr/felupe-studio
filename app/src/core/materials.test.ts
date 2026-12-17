@@ -24,6 +24,7 @@ describe("material registry", () => {
       ["Ogden", "Ogden", true],
       ["ArrudaBoyce", "Arruda-Boyce", true],
       ["ExtendedTube", "Extended tube", true],
+      ["FiniteStrainViscoelastic", "Finite strain viscoelastic", true],
       ["LinearElastic", "Linear elastic", false],
       [
         "LinearElasticPlasticIsotropicHardening",
@@ -35,6 +36,7 @@ describe("material registry", () => {
     expect(MATERIAL_MODELS.map((m) => m.group)).toEqual([
       ...Array(2).fill("Linear elasticity"),
       ...Array(8).fill("Hyperelasticity"),
+      "Viscoelasticity",
       ...Array(2).fill("Strain-based elasticity"),
     ]);
     // strain-based models (#191), the elastic-plastic one with state variables

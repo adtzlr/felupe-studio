@@ -288,15 +288,13 @@ def test_a_strain_based_function_that_does_not_fit_its_material(steel):
         "ValueError: not enough values to unpack (expected 2, got 1). It gets the "
         "state variables ζn of the shapes of statevars (0,)."
     )
-    # the keyword argument tangent, and the time increment of a step
+    # the keyword argument tangent; the time increment comes from the steps (#683)
     (steel / "steel.py").write_text(
         "def material(dε, εn, σn, ζn, dtime):\n    return None, σn, ζn\n"
     )
     assert error() == (
         "The function material takes no keyword argument tangent, which "
-        "fem.MaterialStrain gives: end its arguments with **kwargs. It is "
-        "time-dependent: a step gives no time increment yet, so give its argument "
-        "dtime a value."
+        "fem.MaterialStrain gives: end its arguments with **kwargs."
     )
 
 

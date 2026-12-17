@@ -23,13 +23,21 @@ import type { MaterialInfo } from "../worker/protocol";
 import { useMeshFiles } from "./hooks";
 import { Icon } from "./icons";
 
-/** What the script of a material made, e.g. `umat: NeoHooke · no state variables`. */
-export function madeMaterial({ type, statevars = 0 }: MaterialInfo): string {
+/**
+ * What the script of a material made, e.g. `umat: NeoHooke · no state variables`,
+ * and whether it is time-dependent (#683).
+ */
+export function madeMaterial({
+  type,
+  statevars = 0,
+  time_dependent,
+}: MaterialInfo): string {
   const variables =
     statevars === 0
       ? "no state variables"
       : `${statevars.toLocaleString("en")} state variable${statevars === 1 ? "" : "s"}`;
-  return `umat: ${type} · ${variables}`;
+  const time = time_dependent ? " · time-dependent" : "";
+  return `umat: ${type} · ${variables}${time}`;
 }
 
 /** The accepted files of a command: scripts, CSV files, or any mesh file. */

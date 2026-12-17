@@ -124,6 +124,7 @@ describe("fieldSpecs", () => {
       "switched_on:choice",
       "ramp:toggle",
       "ramp.num:number*",
+      "ramp.duration:number",
       "ramp.items:rows*",
     ]);
     expect(
@@ -371,6 +372,11 @@ describe("fieldSpecs", () => {
           group: "Hyperelasticity",
         },
         {
+          value: "FiniteStrainViscoelastic",
+          label: "Finite strain viscoelastic",
+          group: "Viscoelasticity",
+        },
+        {
           value: "LinearElastic",
           label: "Linear elastic",
           group: "Strain-based elasticity",
@@ -420,7 +426,8 @@ describe("fieldSpecs", () => {
     const ramp = fieldSpecs("step.add", find("step_1")).find(
       (s) => s.key === "ramp.items",
     )!;
-    expect(ramp.input).toMatchObject({ type: "rows", minItems: 1 });
+    // no ramped items in a step with a duration (#683)
+    expect(ramp.input).toMatchObject({ type: "rows", minItems: 0 });
     const columns = ramp.input.type === "rows" ? ramp.input.columns : [];
     expect(
       columns.map((c) => [c.path.join("."), c.key, c.input.type, c.required]),

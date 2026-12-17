@@ -121,10 +121,19 @@ def inspect_material(file, parameters, material=None):
     result = {"file": Path(file).name}
     try:
         umat = run_material_script(file, parameters)
-        statevars = statevars_of(umat)
+        info = summary(umat)
     except (Exception, SystemExit) as error:
         return {**result, **error_of(error, file)}
-    return {**result, "type": describe(umat), "statevars": statevars}
+    return {**result, **info}
+
+
+def summary(umat):
+    """What a material of a file is (ADR 0025): its ``type``, the number of its state
+    variables and whether it is time-dependent (#683)."""
+    info = {"type": describe(umat), "statevars": statevars_of(umat)}
+    if time_dependent(umat):
+        info["time_dependent"] = True
+    return info
 
 
 # the number of the arguments that the material of a function of a file gives it
@@ -201,8 +210,9 @@ def function_problems(material, signature):
     """What does not fit the signature of the function of a material (#424, #425), as
     one message: the arguments without a default value and without a value, the
     values of arguments that the function does not have, and its state variables. A
-    strain-based function takes the keyword argument ``tangent``, and the time
-    increment ``dtime`` of a time-dependent one needs a value: a step gives none yet.
+    strain-based function takes the keyword argument ``tangent``. An argument
+    ``dtime`` without a value is the time increment of a time-dependent function,
+    which the steps give (#683).
 
     Examples
     --------
@@ -212,8 +222,8 @@ def function_problems(material, signature):
 argument 'k'."
     >>> function_problems({"kind": "strain"}, {"arguments": [{"name": "dtime"}]})
     'The function material takes no keyword argument tangent, which \
-fem.MaterialStrain gives: end its arguments with **kwargs. It is time-dependent: a \
-step gives no time increment yet, so give its argument dtime a value.'
+fem.MaterialStrain gives: end its arguments with **kwargs.'
+    >>> function_problems({"kind": "hyperelastic"}, {"arguments": [{"name": "dtime"}]})
     """
     given = material.get("arguments", {})
     names = [a["name"] for a in signature["arguments"]]
@@ -224,19 +234,13 @@ step gives no time increment yet, so give its argument dtime a value.'
             "takes no keyword argument tangent, which fem.MaterialStrain gives: end "
             "its arguments with **kwargs."
         )
+    # a time-dependent function (FElupe 12.1): FElupe gives the time increment
+    # dtime to a function without its value, of the time of the steps (#683)
     missing = [
         a["name"]
         for a in signature["arguments"]
-        if "default" not in a and a["name"] not in given
+        if "default" not in a and a["name"] not in given and a["name"] != "dtime"
     ]
-    # a time-dependent strain-based function (FElupe 12.1): FElupe gives dtime to a
-    # function without its value, which a step of FElupe Studio does not have
-    if strain and "dtime" in missing:
-        missing.remove("dtime")
-        problems.append(
-            "is time-dependent: a step gives no time increment yet, so give its "
-            "argument dtime a value."
-        )
     if missing:
         s = "s" if len(missing) > 1 else ""
         problems.append(f"needs a value of its argument{s} {_listed(missing)}.")
@@ -365,6 +369,9 @@ not those of statevars (0,). Set statevars to (1, (3, 3)).'
     return message
 
 
+# the time increment of the inspection of a time-dependent material (#683)
+TIME_INCREMENT = 1.0
+
 # a deformation gradient of a small deformation without symmetry, at which an
 # inspection evaluates the material of a function of a file (#424, #425)
 DEFORMATION = ((1.1, 0.05, 0.0), (0.0, 0.95, 0.02), (0.01, 0.0, 1.0))
@@ -377,8 +384,16 @@ def evaluate(umat):
 
     F = np.array(DEFORMATION)[..., None, None]
     x = [F, np.zeros((*np.shape(umat.x[-1]), 1, 1))]
-    umat.gradient(x)
-    umat.hessian(x)
+    # a time-dependent material at a time increment (#683)
+    kwargs = {"dtime": TIME_INCREMENT} if time_dependent(umat) else {}
+    umat.gradient(x, **kwargs)
+    umat.hessian(x, **kwargs)
+
+
+def time_dependent(umat):
+    """True if a material is time-dependent (#683): it takes the time increments of
+    the steps."""
+    return bool(getattr(umat, "time_dependent", False))
 
 
 def inspect_function(file, material):
@@ -422,4 +437,4 @@ def inspect_function(file, material):
     problem = kind == "strain" and statevars_problem(material, returned)
     if problem:
         return {**result, "error": problem}
-    return {**result, "type": describe(umat), "statevars": statevars_of(umat)}
+    return {**result, **summary(umat)}

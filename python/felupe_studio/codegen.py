@@ -103,7 +103,8 @@ def _blocks(markers):
 # boundaries on and off (#393), of Cartesian constraints (#421), of the curves of
 # cylindrical constraints (#422), of the conversions of cells (#661), of the cell
 # tags of made meshes (#438), of the contacts between bodies of a script with meshes
-# of scripts (#462), and of the jobs that start from the end of another job (#572)
+# of scripts (#462), of the time of the steps (#683), and of the jobs that start
+# from the end of another job (#572)
 BLOCKS = _blocks(
     {
         "mixed": "\n\n# --- embedded in generated scripts with mixed fields ---\n",
@@ -152,6 +153,9 @@ BLOCKS = _blocks(
             "\n\n# --- embedded in generated scripts with the curve of a cylindrical "
             "constraint ---\n"
         ),
+        "times": (
+            "\n\n# --- embedded in generated scripts with the time of the steps ---\n"
+        ),
         "present": (
             "\n\n# --- embedded in generated scripts with contacts and meshes of "
             "scripts ---\n"
@@ -182,6 +186,7 @@ HELPERS = (
     ("switch", lambda context: jobs.switches(context.get("step.add"))),
     ("cartesian", lambda context: bool(context.get("cartesian.add"))),
     ("cylindrical", lambda context: jobs.cylindrical_curves(context)),
+    ("times", lambda context: jobs.has_time(context)),
     ("present", lambda context: context.volumes and bool(context.bodycontacts)),
     (
         "starts",
@@ -228,6 +233,9 @@ def unit(quantity, units):
         return None
     if quantity == "stress":
         return STRESS[units["length"], units["force"]]
+    # the time is in seconds (#683)
+    if quantity == "time":
+        return "s"
     return units[quantity]
 
 
@@ -562,6 +570,7 @@ PARTS = (
     items.bodycontacts,
     items.loads,
     items.pressures,
+    jobs.time_step,
     jobs.steps,
     jobs.jobs,
 )

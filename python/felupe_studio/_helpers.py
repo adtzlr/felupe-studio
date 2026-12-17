@@ -796,6 +796,30 @@ class CylindricalCurve(fem.CharacteristicCurve):
     y = property(lambda self: self.cylindrical.y)
 
 
+# --- embedded in generated scripts with the time of the steps ---
+class StepTimes:
+    """The times of the substeps of a step (#683), the values of the time step item
+    ``fem.TimeStep`` in the ramp of the step: ``num`` increments over the
+    ``duration`` of the step from its start, after the time at its start, which is
+    the time of the time step item at its first substep. So a step continues from
+    the time of the steps before it, also in another job or in a job that starts
+    from the end of another job (#572). Without a duration, the step takes no time:
+    its time increments are zero."""
+
+    def __init__(self, time_step, duration=0.0, num=0):
+        self.time_step = time_step
+        self.times = np.linspace(0.0, duration, num + 1)
+        self.start = time_step.time_old
+
+    def __len__(self):
+        return len(self.times)
+
+    def __getitem__(self, substep):
+        if substep == 0:
+            self.start = self.time_step.time_old
+        return self.start + self.times[substep]
+
+
 # --- embedded in generated scripts with contacts and meshes of scripts ---
 def present(*items):
     """Return the items of a step that the script made: a contact between bodies of

@@ -93,6 +93,7 @@ export type MaterialAdd =
   | MaterialOgden
   | MaterialArrudaBoyce
   | MaterialExtendedTube
+  | MaterialFiniteStrainViscoelastic
   | MaterialLinearElastic
   | MaterialLinearElasticPlasticIsotropicHardening;
 /**
@@ -341,7 +342,7 @@ export interface ParameterAdd {
   /**
    * The physical quantity of the value, for its unit of the model settings (e.g. mm for a length). Without it, the value has no unit.
    */
-  quantity?: "length" | "force" | "stress";
+  quantity?: "length" | "force" | "stress" | "time";
   /**
    * The smallest value.
    */
@@ -1364,6 +1365,31 @@ export interface MaterialExtendedTube {
   };
 }
 /**
+ * Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps (#683). Without a bulk modulus it needs the u-p-J formulation.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MaterialFiniteStrainViscoelastic".
+ */
+export interface MaterialFiniteStrainViscoelastic {
+  command: "material.add";
+  name: Name;
+  model: "FiniteStrainViscoelastic";
+  parameters: {
+    /**
+     * Shear modulus of the spring
+     */
+    mu: number;
+    /**
+     * Viscosity of the dashpot; η/μ is the relaxation time
+     */
+    eta: number;
+    /**
+     * Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.
+     */
+    bulk?: number;
+  };
+}
+/**
  * Linear-elastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic) in a framework: small strain or Total Lagrange. It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
@@ -2218,7 +2244,7 @@ export interface StepAdd {
    */
   switched_on?: "step" | "job";
   /**
-   * Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items.
+   * Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, and the time of the step over its duration (#683).
    */
   ramp?: {
     /**
@@ -2226,11 +2252,15 @@ export interface StepAdd {
      */
     num: number;
     /**
-     * The ramped items, each with its own values.
-     *
-     * @minItems 1
+     * The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep.
      */
-    items: [RampItem, ...RampItem[]];
+    duration?: number;
+    /**
+     * The ramped items, each with its own values; none only with a duration (#683).
+     *
+     * @minItems 0
+     */
+    items: RampItem[];
   };
 }
 /**

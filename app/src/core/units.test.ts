@@ -37,6 +37,10 @@ describe("units of the model (#132)", () => {
     expect(unitOf("force", units)).toBe("N");
     expect(unitOf("stress", units)).toBe("MPa");
     expect(unitOf("moment", units)).toBe("N mm");
+    // the time and the viscosity of time-dependent materials (#683)
+    expect(unitOf("time", units)).toBe("s");
+    expect(unitOf("viscosity", units)).toBe("MPa s");
+    expect(unitOf("time", undefined)).toBeUndefined();
     expect(unitOf("strain", units)).toBeUndefined();
     expect(unitOf("ramped", units)).toBeUndefined();
     expect(unitOf(undefined, units)).toBeUndefined();

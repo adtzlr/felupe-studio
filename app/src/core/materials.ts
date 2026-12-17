@@ -14,7 +14,7 @@ interface DefinitionNode {
   "x-label": string;
   "x-group"?: string;
   /** How FElupe creates it: a strain-based model has a `strain` function (#191). */
-  "x-felupe": { strain?: string; statevars?: string };
+  "x-felupe": { strain?: string; statevars?: string; time_dependent?: boolean };
   properties: {
     model: { const: string };
     parameters: {
@@ -49,6 +49,8 @@ export interface MaterialModel {
   strain: boolean;
   /** With state variables, e.g. the equivalent plastic strain (#191). */
   statevars: boolean;
+  /** Time-dependent (#683): it takes the time increments of the steps. */
+  timeDependent: boolean;
 }
 
 const defs = schema.$defs as unknown as Record<string, DefinitionNode> & {
@@ -77,6 +79,7 @@ export const MATERIAL_MODELS: readonly MaterialModel[] =
       sameLength: node.properties.parameters["x-same-length"] ?? [],
       strain: node["x-felupe"].strain !== undefined,
       statevars: node["x-felupe"].statevars !== undefined,
+      timeDependent: node["x-felupe"].time_dependent === true,
     };
   });
 

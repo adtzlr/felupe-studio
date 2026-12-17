@@ -272,6 +272,7 @@ describe("complete", () => {
       "Ogden",
       "Arruda-Boyce",
       "Extended tube",
+      "Finite strain viscoelastic",
       "Linear elastic",
       "Elastic-plastic, isotropic hardening",
     ]);

@@ -22,6 +22,7 @@ from .formatting import (
 )
 from .formulations import formulation_of
 from .loadcases import moving
+from .materials import time_dependent
 
 # the default tolerance of the Newton-Raphson method: the norm of the residual forces
 # relative to a reference force (the reaction forces, or the forces between the items
@@ -395,12 +396,64 @@ def step_boundaries(step, held=(), empty=()):
     return Dict([chosen, hold], prefix="boundaries=")
 
 
+def has_time(context):
+    """Whether the steps have a time (#683): a step has a duration, a material of the
+    registry is time-dependent, or a material is of a file (ADR 0025), whose time
+    dependence is only known when the script runs."""
+    durations = any("duration" in s.get("ramp", {}) for s in context.get("step.add"))
+    materials = any(time_dependent(m) for m in context.get("material.add"))
+    return durations or materials or bool(context.get("material.script"))
+
+
+# the comment of the time step item (#683)
+TIME_STEP = (
+    "# the time of the steps (#683): the time step item gives the solid bodies the"
+    "\n# time increments of the substeps, for their time-dependent materials"
+)
+
+
+def time_step(context):
+    """The part of the time step item of the steps (#683), before the steps: one of
+    the script, with all solid bodies. A solid body takes the time increment only if
+    its material is time-dependent, also a material of a file (ADR 0025). The item is
+    an object of the model, so it is a part of the state that a job starts from
+    (#572)."""
+    if not has_time(context) or not context.sections:
+        return []
+    items = List(context.solids, prefix="items=")
+    return [f"\n{TIME_STEP}", call("time_step", "fem.TimeStep", [items])]
+
+
+def step_times(step):
+    """The times of the substeps of a step (#683), in the ramp of the time step item:
+    over its duration, else zero.
+
+    Examples
+    --------
+    >>> str(step_times({"name": "relax", "ramp": {"num": 20, "duration": 100.0}}))
+    'StepTimes(time_step, duration=100.0, num=20)'
+    >>> str(step_times({"name": "pull", "ramp": {"num": 5, "items": []}}))
+    'StepTimes(time_step, num=5)'
+    >>> str(step_times({"name": "hold"}))
+    'StepTimes(time_step)'
+    """
+    ramp = step.get("ramp")
+    if ramp is None:
+        return Call("StepTimes", ["time_step"])
+    duration = [f"duration={ramp['duration']!r}"] if "duration" in ramp else []
+    return Call("StepTimes", ["time_step", *duration, f"num={ramp['num']!r}"])
+
+
 def step_add(context, step):
-    """A step, after its ramp."""
-    lines, args = [], [step_items(context, step)]
-    if "ramp" in step:
+    """A step, after its ramp; of a model with a time, the time step item is a ramped
+    item of every step (#683)."""
+    lines, args, entries = [], [step_items(context, step)], []
+    if step.get("ramp", {}).get("items"):
         lines, arrays = ramp_arrays(context, step)
         entries = [e for t, v in arrays.items() for e in ramped(context, t, v)]
+    if has_time(context) and context.sections:
+        entries.append(f"time_step: {step_times(step)}")
+    if entries:
         args.append(Dict(entries, prefix="ramp="))
     held = held_sections(context, step)
     args.append(step_boundaries(step, held, empty_sections(context, step)))
