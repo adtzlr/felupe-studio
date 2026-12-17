@@ -46,6 +46,28 @@
       }
     },
     {
+      "command": "measurement.import",
+      "name": "tension_test",
+      "file": "tension.csv",
+      "load_case": "ux",
+      "x_column": 2,
+      "x_quantity": "displacement",
+      "gauge_length": 20,
+      "y_column": 3,
+      "y_quantity": "force",
+      "area": 8
+    },
+    {
+      "command": "measurement.import",
+      "name": "compression_test",
+      "file": "compression.csv",
+      "load_case": "ux",
+      "x_column": 1,
+      "x_quantity": "strain_percent",
+      "y_column": 2,
+      "y_quantity": "stress"
+    },
+    {
       "command": "section.add",
       "name": "specimen",
       "cellset": "all_cells",

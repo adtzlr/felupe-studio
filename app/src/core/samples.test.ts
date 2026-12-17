@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { projectFileNames } from "./kinds";
 import { parse } from "./project";
 import { join } from "node:path";
 import { readSamples } from "../vite/samples";
@@ -27,13 +28,9 @@ describe("samples", () => {
         "utf8",
       );
       const document = parse(text);
-      // the files of imported meshes and of scripts that make meshes (#182)
-      const files = document.commands
-        .filter(
-          (c) => c.command === "mesh.import" || c.command === "mesh.script",
-        )
-        .map((c) => (c as { file: string }).file);
-      expect([...new Set(files)].sort()).toEqual(sample.files);
+      // the files of imported meshes, of scripts that make meshes (#182) and of
+      // measurements (#679)
+      expect(projectFileNames(document.commands).sort()).toEqual(sample.files);
       for (const file of sample.files) {
         expect(existsSync(new URL(file, folder(sample)))).toBe(true);
       }
