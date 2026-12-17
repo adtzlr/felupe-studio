@@ -134,14 +134,17 @@ SAMPLES = [
     {
         "id": "hyperelastic-spring",
         "title": "Hyperelastic spring with end stops",
-        "description": "A half of a hyperelastic spring bonded to two plates, "
-        "compressed and then sheared by the lower plate. The plates are end stops, "
-        "rigid planes in contact with the points on the outer surface with friction: "
-        "the bulging spring touches the upper one and gets stiffer.",
+        "description": "A half of a nearly incompressible hyperelastic spring bonded "
+        "to two plates, compressed and then sheared by the lower plate. The plates "
+        "are end stops, rigid planes in contact with the points on the outer surface "
+        "with friction: the bulging spring touches the upper one and gets stiffer. "
+        "In the shear, its inner cavity touches itself.",
         "topics": [
             "contacts",
             "rigid surfaces",
             "friction",
+            "self contact",
+            "three-field variation",
             "point set on the surface",
         ],
     },
@@ -1412,12 +1415,35 @@ def bushing_tools():
     write("bushing-tools", [*commands[:first], *meshes, *cells, *rest], {})
 
 
+def cavity_points(mesh):
+    """The points of the inner cavity of the hyperelastic spring (#698), as a list of
+    coordinates rounded to 12 digits like the points picked in the app: the points
+    on the surface of the cells at a distance of 35 mm from the axis up to z = 40 and
+    from the center [0, 0, 40] of its spherical cap above."""
+    points = mesh.points
+    radius = np.hypot(points[:, 0], points[:, 1])
+    distance = np.hypot(radius, points[:, 2] - np.minimum(points[:, 2], 40))
+    cells = mesh.cells_dict["hexahedron"]
+    faces = np.sort(cells[:, FACES["hexahedron"]].reshape(-1, 4), axis=1)
+    unique, counts = np.unique(faces, axis=0, return_counts=True)
+    surface = np.unique(unique[counts == 1])
+    cavity = surface[np.abs(distance[surface] - 35) < 1e-3]
+    return [[float(f"{v:.12g}") for v in points[i]] for i in cavity]
+
+
 def hyperelastic_spring():
     """A hyperelastic spring with end stops like the example ex06 of FElupe (#222):
     a half of the spring (a symmetry plane y = 0) bonded to two steel plates, the top
-    one fixed, the bottom one moved by 40 mm in z and then by 40 mm in x. The plates
+    one fixed, the bottom one moved by 40 mm in z and then by 60 mm in x. The plates
     are end stops: rigid planes with friction, whose contacts take the points on the
     outer surface. The bulging spring touches the upper plate.
+
+    The spring is nearly incompressible (#698): compressible Neo-Hooke with
+    lmbda = 50 in the three-field variation, which takes the volumetric part of the
+    material as it is (u-p-J would add another one). In the shear, its inner cavity
+    touches itself: a contact of the section with itself (felupe-contact) on the
+    points of the cavity, with friction. The job has the loose tolerance 0.1 with at
+    most 6 iterations per substep.
 
     The reference point of the lower plane is on the plane z = 0 of the point set
     *bottom*, so the boundaries of the bottom face move the plane too, and the curve
@@ -1441,14 +1467,14 @@ def hyperelastic_spring():
             "command": "material.add",
             "name": "hyperelastic",
             "model": "NeoHookeCompressible",
-            "parameters": {"mu": 1, "lmbda": 5},
+            "parameters": {"mu": 1, "lmbda": 50},
         },
         {
             "command": "section.add",
             "name": "soft_spring",
             "cellset": "all_cells",
             "material": "hyperelastic",
-            "formulation": "u",
+            "formulation": "u-p-J-three-field",
         },
         {"command": "symmetry.add", "name": "symmetry", "axes": ["y"]},
         {
@@ -1462,6 +1488,11 @@ def hyperelastic_spring():
             "select": {"axis": "z", "value": 0},
         },
         {"command": "pointset.add", "name": "outer", "select": {"surface": True}},
+        {
+            "command": "pointset.add",
+            "name": "surface",
+            "select": {"points": cavity_points(mesh)},
+        },
         {
             "command": "rigid.add",
             "name": "upper_plate",
@@ -1519,6 +1550,15 @@ def hyperelastic_spring():
             "friction": 0.5,
         },
         {
+            "command": "bodycontact.add",
+            "name": "self_contact",
+            "section": "soft_spring",
+            "points": "surface",
+            "points_primary": "surface",
+            "self_contact": True,
+            "friction": 0.5,
+        },
+        {
             "command": "step.add",
             "name": "compression",
             "ramp": {"num": 4, "items": [{"target": "axial", "end": 40}]},
@@ -1526,13 +1566,15 @@ def hyperelastic_spring():
         {
             "command": "step.add",
             "name": "shear",
-            "ramp": {"num": 4, "items": [{"target": "lateral", "end": 40}]},
+            "ramp": {"num": 6, "items": [{"target": "lateral", "end": 60}]},
         },
         {
             "command": "job.add",
             "name": "job",
             "steps": ["compression", "shear"],
             "curve": "axial",
+            "tol": 0.1,
+            "maxiter": 6,
         },
     ]
     write("hyperelastic-spring", commands, {"spring.vtu": mesh})
