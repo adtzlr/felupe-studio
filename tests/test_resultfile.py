@@ -168,6 +168,8 @@ def test_the_export_has_the_sections_and_the_units(monkeypatch, tmp_path):
         "sections": ["body"],
         "units": {"length": "mm", "force": "N"},
         "nodes": list(range(len(results._state["namespace"]["field"][0].values))),
+        # the substeps as time, of a model without a time (#683)
+        "time": "substep",
     }
     # meshio reads the file as before
     path = tmp_path / "result.xdmf"
