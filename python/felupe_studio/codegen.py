@@ -103,8 +103,8 @@ def _blocks(markers):
 # boundaries on and off (#393), of Cartesian constraints (#421), of the curves of
 # cylindrical constraints (#422), of the conversions of cells (#661), of the cell
 # tags of made meshes (#438), of the contacts between bodies of a script with meshes
-# of scripts (#462), of the time of the steps (#683), and of the jobs that start
-# from the end of another job (#572)
+# of scripts (#462), of the time of the steps (#683), of the jobs that start
+# from the end of another job (#572), and of the tables of the steps (#684)
 BLOCKS = _blocks(
     {
         "mixed": "\n\n# --- embedded in generated scripts with mixed fields ---\n",
@@ -164,6 +164,7 @@ BLOCKS = _blocks(
             "\n\n# --- embedded in generated scripts with jobs that start from "
             "another one ---\n"
         ),
+        "tables": "\n\n# --- embedded in generated scripts with tables of steps ---\n",
     }
 )
 
@@ -187,6 +188,7 @@ HELPERS = (
     ("cartesian", lambda context: bool(context.get("cartesian.add"))),
     ("cylindrical", lambda context: jobs.cylindrical_curves(context)),
     ("times", lambda context: jobs.has_time(context)),
+    ("tables", lambda context: jobs.has_tables(context)),
     ("present", lambda context: context.volumes and bool(context.bodycontacts)),
     (
         "starts",

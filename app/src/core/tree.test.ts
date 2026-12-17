@@ -144,6 +144,21 @@ describe("deriveTree", () => {
     expect(find(deriveTree(values), "step_1")!.detail).toBe(
       "move: 0 to (0.1, -0.2) (5)",
     );
+    // the columns of a table (#684), with the time column and the file
+    const table = commands.map((c) =>
+      c.command === "step.add"
+        ? {
+            ...c,
+            ramp: {
+              table: { file: "history.csv", time_column: 1 },
+              items: [{ target: "move", column: 2, factor: 0.001 }],
+            },
+          }
+        : c,
+    ) as Command[];
+    expect(find(deriveTree(table), "step_1")!.detail).toBe(
+      "move: column 2 × 0.001, time: column 1 (history.csv)",
+    );
     const jobs = commands.map((c) =>
       c.command === "job.add"
         ? {

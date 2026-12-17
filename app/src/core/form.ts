@@ -239,7 +239,7 @@ interface Node {
   not?: Node;
   if?: Node;
   then?: Node;
-  else?: { not?: Node };
+  else?: { not?: Node; required?: string[] };
   /** Several conditions of an object (if / then / else), e.g. of a measurement. */
   allOf?: Node[];
   anyOf?: Node[];
@@ -337,6 +337,30 @@ function definition(type: CommandType, draft: Draft) {
 }
 
 /**
+ * Whether a value matches the condition of an `if`: its required properties exist
+ * (e.g. the table of a ramp, #684), and its properties are a constant, of a type
+ * (e.g. the expression of a derived parameter, ADR 0021, which has no range) or an
+ * object with the required properties of their own (the time column of a table).
+ */
+function matches(condition: Node, value: Draft): boolean {
+  if (!(condition.required ?? []).every((key) => value[key] !== undefined))
+    return false;
+  return Object.entries(condition.properties ?? {}).every(([key, property]) => {
+    if (property.required) {
+      const object = value[key];
+      return (
+        typeof object === "object" &&
+        object !== null &&
+        property.required.every((k) => (object as Draft)[k] !== undefined)
+      );
+    }
+    return typeof property.type === "string"
+      ? typeof value[key] === property.type
+      : value[key] === property.const;
+  });
+}
+
+/**
  * Required and hidden properties of an object for a value (if / then / else), also
  * of several conditions (`allOf`), e.g. the gauge length and the area of a
  * measurement (ADR 0029).
@@ -352,18 +376,14 @@ function conditions(node: Node, value: Draft) {
   };
   for (const part of [node, ...(node.allOf ?? [])]) {
     if (!part.if) continue;
-    // a constant, or a type, e.g. the expression of a derived parameter (ADR 0021),
-    // which has no range
-    const matches = Object.entries(part.if.properties ?? {}).every(
-      ([key, property]) =>
-        typeof property.type === "string"
-          ? typeof value[key] === property.type
-          : value[key] === property.const,
-    );
-    if (matches) {
+    if (matches(part.if, value)) {
       for (const key of part.then?.required ?? []) required.add(key);
       forbid(part.then?.not);
-    } else forbid(part.else?.not);
+    } else {
+      // e.g. the increments of a ramp without a table (#684)
+      for (const key of part.else?.required ?? []) required.add(key);
+      forbid(part.else?.not);
+    }
   }
   // coordinates of axes that are not chosen (#186)
   for (const [name, property] of Object.entries(node.properties ?? {})) {
@@ -1019,8 +1039,11 @@ function seedRow(
   context: Context,
 ): Draft {
   const row: Draft = {};
+  // also those required by a condition, e.g. the end of a ramped item without a
+  // column of a table (#684)
+  const { required } = conditions(item, row);
   for (const [name, raw] of Object.entries(item.properties ?? {})) {
-    if (!(item.required ?? []).includes(name)) continue;
+    if (!required.has(name)) continue;
     const column = `${key}.${name}`;
     const fallback = info(type, column)?.default ?? raw.default;
     if (fallback !== undefined) row[name] = structuredClone(fallback);

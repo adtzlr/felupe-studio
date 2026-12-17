@@ -1253,12 +1253,42 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "ramp.items.target": { label: "Item", unique: true },
       "ramp.items.start": { label: "Start", placeholder: "0" },
       "ramp.items.end": { label: "End", default: 1 },
+      // the columns of a table (#684)
+      "ramp.items.column": { label: "Column", placeholder: "none" },
+      "ramp.items.factor": { label: "Factor", placeholder: "1" },
+      "ramp.table": {
+        label: "Table",
+        hint: "A CSV file next to the project: each row is a substep, the items take its columns",
+      },
+      "ramp.table.file": { label: "File", placeholder: "e.g. history.csv" },
+      "ramp.table.time_column": {
+        label: "Time column",
+        hint: "Column of the time of the step, from its first row, instead of a duration",
+        placeholder: "none",
+      },
+      "ramp.table.delimiter": { label: "Delimiter", placeholder: "detected" },
+      "ramp.table.decimal": {
+        label: "Decimal separator",
+        placeholder: "detected",
+      },
+      "ramp.table.skip_rows": {
+        label: "Header rows",
+        hint: "Rows before the data",
+        placeholder: "detected",
+      },
     },
     options: {
       switched_on: {
         step: "At the start of the step",
         job: "At the start of the job",
       },
+      "ramp.table.delimiter": {
+        comma: "Comma",
+        semicolon: "Semicolon",
+        tab: "Tab",
+        space: "Spaces",
+      },
+      "ramp.table.decimal": { point: "Point", comma: "Comma" },
     },
   },
   "job.add": {

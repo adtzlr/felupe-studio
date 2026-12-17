@@ -171,11 +171,15 @@ class StepTimes:
     the time of the time step item at its first substep. So a step continues from
     the time of the steps before it, also in another job or in a job that starts
     from the end of another job (#572). Without a duration, the step takes no time:
-    its time increments are zero."""
+    its time increments are zero. The ``times`` of a column of a table (#684) are
+    relative to its first row."""
 
-    def __init__(self, time_step, duration=0.0, num=0):
+    def __init__(self, time_step, duration=0.0, num=0, times=None):
         self.time_step = time_step
-        self.times = np.linspace(0.0, duration, num + 1)
+        if times is None:
+            self.times = np.linspace(0.0, duration, num + 1)
+        else:
+            self.times = np.asarray(times, dtype=float) - times[0]
         self.start = time_step.time_old
 
     def __len__(self):

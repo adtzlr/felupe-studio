@@ -137,17 +137,31 @@ REFERENCES = {
 
 # the commands of the files next to a project (ADR 0007): of the mesh files, of the
 # Python scripts of meshes (#182) and of user-defined materials (ADR 0025), and of
-# the CSV files of measurements (ADR 0029)
+# the CSV files of measurements (ADR 0029); the tables of the ramps of the steps are
+# files too (#684, ``files_of()``)
 FILES = ("mesh.import", "mesh.script", "material.script", "measurement.import")
 
 # the commands of the scripts, which run Python code of their own
 SCRIPTS = ("mesh.script", "material.script")
 
 
+def files_of(command):
+    """Return the names of the files next to a project that a command uses: its
+    ``file``, or of a step the file of the table of its ramp (#684)."""
+    if command["command"] in FILES:
+        return [command["file"]]
+    table = (
+        command.get("ramp", {}).get("table")
+        if command["command"] == "step.add"
+        else None
+    )
+    return [table["file"]] if table else []
+
+
 def file_names(commands):
     """Return the names of the files next to a project that its commands use, once
-    each and sorted: the mesh files, the scripts of meshes and materials and the CSV
-    files of measurements (ADR 0029).
+    each and sorted: the mesh files, the scripts of meshes and materials, the CSV
+    files of measurements (ADR 0029) and of the tables of steps (#684).
 
     Examples
     --------
@@ -156,10 +170,12 @@ def file_names(commands):
     ...     {"command": "material.script", "name": "soft", "file": "soft.py"},
     ...     {"command": "mesh.import", "name": "other", "file": "bar.vtu"},
     ...     {"command": "measurement.import", "name": "ux", "file": "tension.csv"},
+    ...     {"command": "step.add", "name": "cycles",
+    ...      "ramp": {"table": {"file": "history.csv"}, "items": []}},
     ... ])
-    ['bar.vtu', 'soft.py', 'tension.csv']
+    ['bar.vtu', 'history.csv', 'soft.py', 'tension.csv']
     """
-    return sorted({c["file"] for c in commands if c["command"] in FILES})
+    return sorted({file for c in commands for file in files_of(c)})
 
 
 def script_names(commands):

@@ -164,3 +164,38 @@ describe("measurements (ADR 0029)", () => {
     ]);
   });
 });
+
+describe("tables of the ramps of steps (#684)", () => {
+  const step = {
+    command: "step.add",
+    name: "cycles",
+    ramp: {
+      table: { file: "history.csv" },
+      items: [{ target: "move", column: 2 }],
+    },
+  } as Command;
+
+  it("are files of the project, written into the worker as they are", async () => {
+    const { files, written } = measured(() => info);
+    expect(projectFileNames([...commands, step])).toEqual([
+      "tension.csv",
+      "history.csv",
+    ]);
+    // a table that is not loaded blocks Solve, like a mesh file
+    expect(fileNotes([step], files).get("cycles")).toEqual([
+      "The table 'history.csv' is not loaded. Open it with the project.",
+    ]);
+    await files.add("history.csv", new TextEncoder().encode("0;0\n1;1\n"));
+    expect(written).toEqual(["history.csv"]);
+    expect(fileNotes([step], files).size).toBe(0);
+    // a file of another kind is not a table
+    const other = {
+      ...step,
+      ramp: { table: { file: "bar.py" }, items: [] },
+    } as Command;
+    await files.add("bar.py", new TextEncoder().encode("mesh = None\n"));
+    expect(fileNotes([other], files).get("cycles")).toEqual([
+      "'bar.py' is not a table: a table is a CSV file.",
+    ]);
+  });
+});

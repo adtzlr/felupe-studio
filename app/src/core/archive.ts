@@ -48,9 +48,9 @@ function checked(path: string): string {
 }
 
 /**
- * The files next to the project of a project file: of its meshes and of its
- * materials of scripts (`file` of `mesh.import`, `mesh.script` and
- * `material.script`).
+ * The files next to the project of a project file: of its meshes, of its
+ * materials of scripts, of its measurements (`file` of `FILE_COMMANDS`) and of the
+ * tables of its steps (#684).
  */
 function filesOf(text: string): Set<string> | undefined {
   try {
@@ -60,11 +60,13 @@ function filesOf(text: string): Set<string> | undefined {
       document.commands.flatMap((command: unknown) => {
         const c = command as Record<string, unknown> | null;
         // the files of imported meshes, and of the scripts that make meshes
-        // (#182) or materials (ADR 0025)
-        return FILE_COMMANDS.includes(String(c?.command)) &&
-          typeof c?.file === "string"
-          ? [c.file]
-          : [];
+        // (#182) or materials (ADR 0025), and of the tables of steps (#684)
+        if (FILE_COMMANDS.includes(String(c?.command)))
+          return typeof c?.file === "string" ? [c.file] : [];
+        const ramp = c?.command === "step.add" ? c.ramp : undefined;
+        const table = (ramp as { table?: { file?: unknown } } | undefined)
+          ?.table;
+        return typeof table?.file === "string" ? [table.file] : [];
       }),
     );
   } catch {

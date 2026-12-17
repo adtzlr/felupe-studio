@@ -85,7 +85,12 @@ def first_moved(commands, command, dim=3):
         if step["command"] != "step.add":
             continue
         for item in step.get("ramp", {}).get("items", []):
-            if item["target"] == command["name"]:
+            if item["target"] != command["name"]:
+                continue
+            if "column" in item:
+                # the directions of the columns of a table move (#684)
+                values.append(components(command, item["column"], dim))
+            else:
                 values += [
                     components(command, item.get("start", 0), dim),
                     components(command, item["end"], dim),

@@ -79,6 +79,12 @@
           "SimpleNamespace",
           "SolidBodyContact",
           "StepTimes",
+          "TABLE_DELIMITERS",
+          "TABLE_SAMPLE",
+          "_table_decimal",
+          "_table_names",
+          "_table_numbers",
+          "_table_score",
           "base_vectors",
           "boundaries",
           "boundary_faces",
@@ -108,6 +114,7 @@
           "points_at",
           "present",
           "pypardiso",
+          "read_table",
           "recomputed_results",
           "restored",
           "run_material_script",
@@ -122,13 +129,18 @@
           "state_of",
           "states",
           "surface_points",
+          "table_columns",
+          "table_format",
+          "table_number",
+          "table_split",
+          "table_text",
           "tags_of",
           "time_step",
           "vertex_region",
           "volume_cells",
           "with_volume"
         ],
-        "prefixes": ["field_", "solid_", "region_", "ramp_"]
+        "prefixes": ["field_", "solid_", "region_", "ramp_", "table_"]
       }
     },
     "Color": {
@@ -4361,13 +4373,43 @@
           "enum": ["step", "job"]
         },
         "ramp": {
-          "description": "Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, and the time of the step over its duration (#683).",
+          "description": "Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, or with the columns of a table, one substep per row (#684), and the time of the step over its duration (#683) or of a column of the table.",
           "type": "object",
-          "required": ["num", "items"],
+          "required": ["items"],
           "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "required": ["table"]
+              },
+              "then": {
+                "not": {
+                  "required": ["num"]
+                }
+              },
+              "else": {
+                "required": ["num"]
+              }
+            },
+            {
+              "if": {
+                "required": ["table"],
+                "properties": {
+                  "table": {
+                    "required": ["time_column"]
+                  }
+                }
+              },
+              "then": {
+                "not": {
+                  "required": ["duration"]
+                }
+              }
+            }
+          ],
           "properties": {
             "num": {
-              "description": "Increments of the step.",
+              "description": "Increments of the step (not with a table, whose rows are the substeps).",
               "type": ["integer", "string"],
               "minimum": 1
             },
@@ -4376,6 +4418,9 @@
               "description": "The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep.",
               "type": ["number", "string"],
               "minimum": 0
+            },
+            "table": {
+              "$ref": "#/$defs/RampTable"
             },
             "items": {
               "description": "The ramped items, each with its own values; none only with a duration (#683).",
@@ -4389,11 +4434,63 @@
         }
       }
     },
-    "RampItem": {
-      "description": "A ramped item: a boundary (its value, e.g. a displacement, or one value per constrained component), a load case (the displacement of its moving faces), a Cartesian or cylindrical constraint (its displacement, or one per constrained direction), a point load (a factor of its force) or a pressure (a factor of its pressure).",
+    "RampTable": {
+      "description": "A table of the ramp of a step (#684): a CSV file next to the project, like a mesh file or a measurement, read with the rules of the measurements (ADR 0029). Each row with numbers in the used columns is a substep, the rows are not reduced.",
       "type": "object",
-      "required": ["target", "end"],
+      "required": ["file"],
       "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "File name of the table, a CSV file, e.g. history.csv.",
+          "type": "string",
+          "minLength": 1
+        },
+        "time_column": {
+          "description": "The column of the time of the step, the first column is 1: its values relative to its first row are the times of the substeps, instead of a duration (#683).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "delimiter": {
+          "description": "The delimiter of the columns: comma, semicolon, tab or spaces (detected by default).",
+          "enum": ["comma", "semicolon", "tab", "space"]
+        },
+        "decimal": {
+          "description": "The decimal separator: point or comma (detected by default).",
+          "enum": ["point", "comma"]
+        },
+        "skip_rows": {
+          "description": "The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers).",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "RampItem": {
+      "description": "A ramped item: a boundary (its value, e.g. a displacement, or one value per constrained component), a load case (the displacement of its moving faces), a Cartesian or cylindrical constraint (its displacement, or one per constrained direction), a point load (a factor of its force) or a pressure (a factor of its pressure). Its values go from start to end, or are those of a column of the table of the ramp (#684).",
+      "type": "object",
+      "required": ["target"],
+      "additionalProperties": false,
+      "if": {
+        "required": ["column"]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["start"]
+            },
+            {
+              "required": ["end"]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": ["end"],
+        "not": {
+          "required": ["factor"]
+        }
+      },
       "properties": {
         "target": {
           "description": "The ramped boundary, load case, Cartesian or cylindrical constraint, point load or pressure.",
@@ -4418,6 +4515,22 @@
           "items": {
             "type": ["number", "string"]
           }
+        },
+        "column": {
+          "description": "The column of the table of the ramp of its values, the first column is 1 (#684); of a boundary with several constrained components one column for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z).",
+          "type": ["integer", "array"],
+          "minimum": 1,
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "factor": {
+          "description": "Factor of the values of the column, e.g. 0.001 for a displacement in mm of a model in m (default 1).",
+          "type": ["number", "string"],
+          "default": 1
         }
       }
     },

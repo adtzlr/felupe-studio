@@ -20,6 +20,7 @@ import type {
   MeshGenerate,
   MeshImport,
   MeshScript,
+  StepAdd,
 } from "./commands";
 import { parameterValues, resolveCommands } from "./resolve";
 import { solidOf } from "./meshinfo";
@@ -1317,10 +1318,27 @@ export function fileNotes(
           ? fileNote(command, commands, files)
           : command.command === "material.script"
             ? scriptNote(command, commands, files)
-            : undefined;
+            : command.command === "step.add"
+              ? tableNote(command, files)
+              : undefined;
     if (note) notes.set(command.name, [note]);
   }
   return notes;
+}
+
+/**
+ * Why the table of the ramp of a step (#684) is not usable: it is not loaded, or it
+ * is not a CSV file. A note that blocks Solve, like a mesh file.
+ */
+function tableNote(command: StepAdd, files: MeshFiles): string | undefined {
+  const table = command.ramp?.table;
+  if (!table) return undefined;
+  const file = files.get(table.file);
+  if (!file)
+    return `The table '${table.file}' is not loaded. Open it with the project.`;
+  if (file.status.state !== "data" && file.status.state !== "reading")
+    return `'${table.file}' is not a table: a table is a CSV file.`;
+  return undefined;
 }
 
 /**

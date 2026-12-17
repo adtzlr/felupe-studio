@@ -30,171 +30,34 @@ the stretch stay, so cycles keep their order and their peaks.
 """
 
 import math
-import re
-from collections import Counter
 
 import numpy as np
+
+from ._helpers import (
+    TABLE_DELIMITERS,
+    TABLE_SAMPLE,
+    table_format,
+    table_number,
+    table_split,
+    table_text,
+)
 
 POINTS = 200
 """The most points of a measurement after :func:`reduce`."""
 
-DELIMITERS = {"semicolon": ";", "tab": "\t", "comma": ",", "space": None}
+DELIMITERS = TABLE_DELIMITERS
 """The delimiters of the command by the character that splits a row (``None``:
 whitespace), in the order in which a tie of :func:`detect` is decided."""
 
-SAMPLE = 100
+SAMPLE = TABLE_SAMPLE
 """The first rows of a file of which its format is detected."""
 
-_NUMBER = re.compile(r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$")
-_COMMA = re.compile(r"^[+-]?\d*,\d+([eE][+-]?\d+)?$|^[+-]?\d+,$")
-
-
-def read_text(data):
-    """The text of the bytes of a file: UTF-8, with or without a byte order mark, or
-    Latin-1 (e.g. an export of Excel with a degree or a micro sign).
-
-    Examples
-    --------
-    >>> read_text("Weg;Kraft\\n".encode("utf-8-sig"))
-    'Weg;Kraft\\n'
-    >>> read_text("Dehnung in µm/m\\n".encode("latin-1"))
-    'Dehnung in µm/m\\n'
-    """
-    try:
-        return data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        return data.decode("latin-1")
-
-
-def split(line, delimiter):
-    """The fields of a row of a delimiter of :data:`DELIMITERS`, without whitespace
-    and quotes.
-
-    Examples
-    --------
-    >>> split('"Weg"; "Kraft" ', "semicolon")
-    ['Weg', 'Kraft']
-    >>> split("  0.5   1.2", "space")
-    ['0.5', '1.2']
-    """
-    fields = line.split(DELIMITERS[delimiter])
-    return [f.strip().strip('"').strip("'").strip() for f in fields]
-
-
-def number(field, decimal="point"):
-    """The number of a field, or ``None`` if it is not a number.
-
-    Examples
-    --------
-    >>> number("1.5e-3"), number("-2,5", "comma"), number("2,5"), number("")
-    (0.0015, -2.5, None, None)
-    """
-    if decimal == "comma":
-        if "." in field:
-            return None
-        field = field.replace(",", ".")
-    return float(field) if _NUMBER.match(field) else None
-
-
-def _numbers(fields, decimal):
-    """The numbers of the fields of a row of numbers (``None`` of a field that is
-    not a number), or ``None``: a row of at least two numbers, and of more numbers
-    than other fields that are not empty, e.g. a column of notes."""
-    values = [number(f, decimal) for f in fields]
-    numbers = sum(v is not None for v in values)
-    texts = sum(v is None and f != "" for f, v in zip(fields, values, strict=True))
-    return values if numbers >= 2 and numbers > texts else None
-
-
-def _names(header):
-    """The names of the columns of the rows of the header: its last row, with the
-    row before it of as many fields, e.g. names and units (``Kraft (kN)``)."""
-    if not header:
-        return []
-    names = header[-1]
-    if len(header) > 1 and len(header[-2]) == len(names):
-        names = [
-            f"{a} ({b})" if a and b else a or b
-            for a, b in zip(header[-2], names, strict=True)
-        ]
-    return names
-
-
-def _decimal(lines, delimiter):
-    """The decimal separator of the rows split by a delimiter: a comma, if a number
-    has a comma and none has a point, and the file is not delimited by commas."""
-    if delimiter == "comma":
-        return "point"
-    commas = points = 0
-    for line in lines:
-        for field in split(line, delimiter):
-            commas += bool(_COMMA.match(field))
-            points += bool(_NUMBER.match(field)) and "." in field
-    return "comma" if commas and not points else "point"
-
-
-def _score(lines, delimiter, decimal):
-    """The number of rows of numbers with the most common number of fields."""
-    counts = Counter()
-    for line in lines:
-        values = _numbers(split(line, delimiter), decimal)
-        if values is not None:
-            counts[len(values)] += 1
-    return counts.most_common(1)[0][1] if counts else 0
-
-
-def detect(text, delimiter=None, decimal=None, skip_rows=None):
-    """The format of the text of a CSV file, detected unless it is given.
-
-    Returns a dict with the ``delimiter`` and the ``decimal`` separator (the names of
-    the command), the number of ``header`` rows, the names of the ``columns`` (of
-    the last row of the header, or empty) and the ``rows`` of fields after the
-    header, without empty lines.
-
-    Examples
-    --------
-    >>> text = "Prüfung 1\\nWeg;Kraft\\n0,0;0,0\\n0,5;12,5\\n1,0;20,0\\n"
-    >>> fmt = detect(text)
-    >>> fmt["delimiter"], fmt["decimal"], fmt["header"], fmt["columns"]
-    ('semicolon', 'comma', 2, ['Weg', 'Kraft'])
-    >>> fmt["rows"][-1]
-    ['1,0', '20,0']
-    >>> detect("x,y\\n1.0,2.0\\n2.0,3.0\\n")["delimiter"]
-    'comma'
-    >>> detect("1.0\\t2.0\\n2.0\\t3.0\\n")["delimiter"]
-    'tab'
-    >>> detect("  1.0  2.0\\n  2.0  3.0\\n")["delimiter"]
-    'space'
-    """
-    lines = [line for line in text.splitlines() if line.strip()]
-    # the format of the first rows, the header and some rows of numbers
-    sample = lines[:SAMPLE]
-    if delimiter is None:
-        scores = []
-        for name in DELIMITERS:
-            dec = decimal or _decimal(sample, name)
-            scores.append((_score(sample, name, dec), name))
-        # the highest score, in the order of DELIMITERS on a tie
-        delimiter = max(scores, key=lambda s: s[0])[1]
-    if decimal is None:
-        decimal = _decimal(sample, delimiter)
-    if skip_rows is None:
-        skip_rows = next(
-            (
-                i
-                for i, line in enumerate(lines)
-                if _numbers(split(line, delimiter), decimal) is not None
-            ),
-            len(lines),
-        )
-    header = [split(line, delimiter) for line in lines[:skip_rows]]
-    return {
-        "delimiter": delimiter,
-        "decimal": decimal,
-        "header": len(header),
-        "columns": _names(header),
-        "rows": [split(line, delimiter) for line in lines[skip_rows:]],
-    }
+# the rules of reading a CSV file, shared with the tables of the steps (#684), whose
+# generated scripts embed them
+read_text = table_text
+split = table_split
+number = table_number
+detect = table_format
 
 
 def _value(command, key, default=None):
