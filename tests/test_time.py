@@ -4,14 +4,20 @@ item of the script with all solid bodies, the times of the steps from their star
 
 import contextlib
 import io
+import json
+import xml.etree.ElementTree as ET
+import zipfile
 
 import felupe as fem
+import meshio
 import numpy as np
 import pytest
 
+from felupe_studio import results
 from felupe_studio._helpers import StepTimes
 from felupe_studio.codegen import codegen
 from felupe_studio.commands import errors
+from felupe_studio.runner import run as run_app
 from felupe_studio.scripts import function_problems, inspect_material
 
 # a tight tolerance, to compare the script with FElupe called directly
@@ -284,3 +290,38 @@ def test_a_time_dependent_function_of_a_file_is_that_of_the_registry(visco):
     commands = document["commands"]
     commands[2] = script_material()
     assert np.allclose(forces(run(document)), forces(run(bar(*steps))))
+
+
+def xdmf_times(document, name, tmp_path):
+    """The times of the XDMF time series of a job of a command list, run like in
+    the app, and the time of its information."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        run_app(document)
+    with zipfile.ZipFile(io.BytesIO(results.export(name, "xdmf"))) as archive:
+        archive.extractall(tmp_path)
+    path = str(tmp_path / "result.xdmf")
+    with meshio.xdmf.TimeSeriesReader(path) as reader:
+        reader.read_points_cells()
+        values = [reader.read_data(k)[0] for k in range(reader.num_steps)]
+    information = ET.parse(path).getroot().find(".//Information")
+    return values, json.loads(information.get("Value"))["time"]
+
+
+def test_the_xdmf_results_have_the_times_of_the_time_step(tmp_path):
+    # the (absolute) times of the time step item (#683), a step starts at the time
+    # of the step before it, like the XDMFWriterPlugin of FElupe
+    document = bar(step("pull", 0.5, duration=1.0), step("relax", num=4, duration=8.0))
+    values, time = xdmf_times(document, "job_1", tmp_path)
+    np.testing.assert_allclose(values, [0, 0.5, 1, 1, 3, 5, 7, 9])
+    assert time == "time"
+    # a job that starts from another one continues at its time
+    jobs = [job("loading", ["pull"]), job("creep", ["relax"], start="loading")]
+    steps = [step("pull", 0.5, duration=1.0), step("relax", num=4, duration=8.0)]
+    values, _ = xdmf_times(bar(*steps, jobs=jobs), "creep", tmp_path)
+    np.testing.assert_allclose(values, [1, 3, 5, 7, 9])
+
+
+def test_the_xdmf_results_of_steps_without_a_duration_have_the_substeps(tmp_path):
+    # no time passes: the numbers of the substeps from 0 (#656)
+    values, time = xdmf_times(bar(step("pull", 0.5)), "job_1", tmp_path)
+    assert values == [0.0, 1.0, 2.0] and time == "substep"

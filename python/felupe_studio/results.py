@@ -130,6 +130,7 @@ def reset(namespace, sections, points=(), units=None, mullins=(), contacts=()):
         controls={},
         bodyvalues={},
         contactstatus={},
+        times={},
         contact=None,
         ranges={},
         regions={},
@@ -156,7 +157,8 @@ class Recorder(fem.Plugin):
     """A plugin that records the values of all fields after every substep, the state
     variables of the materials with a load history, e.g. the plastic strains (#191)
     or the maximum strain energy density of the Mullins effect (#346), and the
-    displacements and forces of the control points (#101)."""
+    displacements and forces of the control points (#101), and the (absolute) time
+    of the time step item of a model with a time (#683, ADR 0030)."""
 
     def __init__(self, job, field):
         self.job = job
@@ -166,6 +168,7 @@ class Recorder(fem.Plugin):
         _state.setdefault("controls", {})[job] = []
         _state.setdefault("bodyvalues", {})[job] = []
         _state.setdefault("contactstatus", {})[job] = []
+        _state.setdefault("times", {})[job] = []
 
     def after_substep(self, context, state):
         values = [f.values.copy() for f in self.field.fields]
@@ -181,6 +184,23 @@ class Recorder(fem.Plugin):
         status = _contact_status(self.field)
         _state["contactstatus"][self.job].append(status)
         _state["contact"] = status
+        # the time of the substep: the old time of the time step item after it
+        time_step = namespace.get("time_step")
+        time = time_step.time_old if isinstance(time_step, fem.TimeStep) else None
+        _state["times"][self.job].append(time)
+
+
+def times(job):
+    """Return the (absolute) times of the substeps of a job (#683, ADR 0030), those
+    of the time step item of its model, or None: of a model without a time, or of a
+    job in which no time passes (its steps have no duration). Like the
+    ``XDMFWriterPlugin`` of FElupe, a substep in which no time passes repeats the
+    time of the substep before it, e.g. the first substep of a step."""
+    values = _state.get("times", {}).get(job)
+    if not values or any(t is None for t in values):
+        return None
+    values = [float(t) for t in values]
+    return values if values[-1] > values[0] else None
 
 
 # the materials of the mixed fields of a solid body, which wrap the material of a
@@ -1141,8 +1161,9 @@ def export(job, file_format, substep=None, method="cells", name="result"):
         The name of the job.
     file_format : str
         ``"vtu"`` for a substep (the last one by default), ``"xdmf"`` for all
-        substeps of the job (a time series with the substeps as time, its data in an
-        HDF5 file next to it, both in a ZIP archive, #659, see
+        substeps of the job (a time series with the substeps as time, or the times
+        of the time step item of a model with a time, see :func:`times`, its data
+        in an HDF5 file next to it, both in a ZIP archive, #659, see
         :func:`export_files`) or ``"csv"`` for the displacements and forces of the
         control points of all substeps.
     substep : int or None, optional
@@ -1225,16 +1246,21 @@ def _write_xdmf(filename, job, points, cells, nodes, parts, method):
     try:
         with meshio.xdmf.TimeSeriesWriter(os.path.basename(filename)) as writer:
             writer.write_points_cells(points, cells)
-            for substep in range(substeps(job)):
+            # the times of the time step item (#683), else the numbers of the
+            # substeps from 0 (#656)
+            values = times(job) or [float(k) for k in range(substeps(job))]
+            for substep, time in enumerate(values):
                 _restore(job, substep)
                 point_data, cell_data = _export_data(nodes, parts, method)
-                writer.write_data(float(substep), point_data, cell_data)
+                writer.write_data(time, point_data, cell_data)
             # the names of the sections, the units and the nodes, for an import
             information = {
                 "sections": _state["sections"],
                 "units": _state["units"],
                 # the node of the model of every point of the file
                 "nodes": nodes.tolist(),
+                # the time of the time series: of the time step item, or the substep
+                "time": "time" if times(job) else "substep",
             }
             ET.SubElement(
                 writer.domain,
