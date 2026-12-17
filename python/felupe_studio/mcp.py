@@ -30,7 +30,7 @@ import threading
 import traceback
 import zipfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import anyio
 from mcp.server.mcpserver import Context, MCPServer
@@ -133,8 +133,13 @@ DESCRIPTIONS = {
         "planar shear, bx biaxial) the stretches l/L and the normal forces per "
         "undeformed area N/A, or its error. They cover the stretches of the "
         "measurements of the model. A time-dependent material is loaded and unloaded "
-        "in three consecutive cycles at a stretch `rate` per unit time (default "
-        "0.1), with the times of the stretches; it is not fitted."
+        "from the undeformed state in three consecutive cycles at a constant stretch "
+        "`rate` per unit time (default 0.1), of the `amplitude` constant (default, "
+        "each cycle up to `maximum` and down to `minimum`) or increasing (the cycle k "
+        "up to 1 + k (maximum - 1) / 3 and down to 1 + k (minimum - 1) / 3), with "
+        "the least stretch `minimum` (0 < minimum <= 1, default 0.7) and the largest "
+        "`maximum` (>= 1, default 2.5), for all load cases; it answers the `loading` "
+        "and the times of the stretches, and it is not fitted."
     ),
     "inspect_measurement": (
         "Read the CSV file of a measurement of the model (measurement.import): the "
@@ -594,7 +599,7 @@ class Session:
         ranges = {key: [min(v), max(v)] for key, v in stretches.items() if v}
         return ranges or None
 
-    def material_curves(self, material, rate=None):
+    def material_curves(self, material, loading=None):
         command = self._material(material)
         runner.load_tensortrax()
         try:
@@ -602,7 +607,7 @@ class Session:
         except ToolError:
             ranges = None
         try:
-            return curves_.curves(command, ranges=ranges, rate=rate)
+            return curves_.curves(command, ranges=ranges, loading=loading)
         except ValueError as error:  # e.g. a stretch rate of zero
             raise ToolError(str(error)) from None
 
@@ -888,8 +893,20 @@ def server(session=None):  # noqa: C901
         return session.inspect_material(material, parameters)
 
     @mcp.tool(description=DESCRIPTIONS["material_curves"])
-    def material_curves(material: str, rate: float | None = None) -> dict[str, Any]:
-        return session.material_curves(material, rate)
+    def material_curves(
+        material: str,
+        rate: float | None = None,
+        amplitude: Literal["constant", "increasing"] | None = None,
+        minimum: float | None = None,
+        maximum: float | None = None,
+    ) -> dict[str, Any]:
+        loading = {
+            "rate": rate,
+            "amplitude": amplitude,
+            "minimum": minimum,
+            "maximum": maximum,
+        }
+        return session.material_curves(material, loading)
 
     @mcp.tool(description=DESCRIPTIONS["inspect_measurement"])
     def inspect_measurement(measurement: str) -> dict[str, Any]:

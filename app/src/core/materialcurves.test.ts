@@ -8,7 +8,8 @@ import {
   fittable,
   hasCurves,
   LOAD_CASES,
-  RATE,
+  LOADING,
+  loadingProblem,
   stretchRanges,
   type MaterialCurves,
 } from "./materialcurves";
@@ -73,7 +74,7 @@ describe("force-stretch curves of the materials (#644)", () => {
     expect(fittable(script)).toBe(false);
   });
 
-  it("of a time-dependent material at a stretch rate, not fitted (#683)", async () => {
+  it("of a time-dependent material in cycles of a loading, not fitted (#683)", async () => {
     const viscoelastic = {
       command: "material.add",
       name: "rubber",
@@ -83,19 +84,49 @@ describe("force-stretch curves of the materials (#644)", () => {
     expect(hasCurves(viscoelastic)).toBe(true);
     expect(fittable(viscoelastic)).toBe(false);
     expect(fittable(yeoh(0.5))).toBe(true);
-    expect(RATE).toBe(0.1);
-    // a material at another stretch rate is evaluated again
+    expect(LOADING).toEqual({
+      rate: 0.1,
+      amplitude: "constant",
+      minimum: 0.7,
+      maximum: 2.5,
+    });
+    // a material of another loading is evaluated again
     const evaluate = vi.fn(async () => result);
     const cache = new CurvesCache(evaluate);
     const a = viscoelastic as unknown as ResolvedCommand;
-    await cache.get(a, undefined, 0.1);
-    await cache.get(a, undefined, 0.1);
-    await cache.get(a, undefined, 1);
+    const increasing = { ...LOADING, amplitude: "increasing" as const };
+    await cache.get(a, undefined, LOADING);
+    await cache.get(a, undefined, { ...LOADING });
+    await cache.get(a, undefined, increasing);
     expect(evaluate).toHaveBeenCalledTimes(2);
-    expect(evaluate).toHaveBeenLastCalledWith(a, undefined, 1);
-    expect(curvesKey(a, undefined, 1)).not.toBe(curvesKey(a, undefined, 0.1));
-    expect(curvesKey(a, { ux: [1, 2] }, 1)).not.toBe(
-      curvesKey(a, undefined, 1),
+    expect(evaluate).toHaveBeenLastCalledWith(a, undefined, increasing);
+    expect(curvesKey(a, undefined, increasing)).not.toBe(
+      curvesKey(a, undefined, LOADING),
+    );
+    expect(curvesKey(a, { ux: [1, 2] }, LOADING)).not.toBe(
+      curvesKey(a, undefined, LOADING),
+    );
+  });
+
+  it("check a loading like Python (#683)", () => {
+    expect(loadingProblem(LOADING)).toBeUndefined();
+    expect(loadingProblem({ ...LOADING, minimum: 1, maximum: 3 })).toBe(
+      undefined,
+    );
+    expect(loadingProblem({ ...LOADING, rate: 0 })).toBe(
+      "The stretch rate must be greater than zero.",
+    );
+    expect(loadingProblem({ ...LOADING, minimum: 0 })).toBe(
+      "The least stretch must be greater than 0 and at most 1.",
+    );
+    expect(loadingProblem({ ...LOADING, minimum: 1.1 })).toBe(
+      "The least stretch must be greater than 0 and at most 1.",
+    );
+    expect(loadingProblem({ ...LOADING, maximum: 0.9 })).toBe(
+      "The largest stretch must be at least 1.",
+    );
+    expect(loadingProblem({ ...LOADING, minimum: 1, maximum: 1 })).toBe(
+      "The least or the largest stretch must differ from 1.",
     );
   });
 

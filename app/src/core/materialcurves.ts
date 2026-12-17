@@ -3,17 +3,18 @@
 // planar shear (ps) and biaxial (bx), like `plot()` of FElupe. Python evaluates them
 // (felupe_studio.curves) with the values of the parameters of the material; the
 // app keeps them by the material, so a material is evaluated once. A time-dependent
-// material (#683) is loaded and unloaded at a stretch rate, and not fitted.
+// material (#683) is loaded and unloaded in cycles at a stretch rate, and not fitted.
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
 import type {
   LoadCase,
+  Loading,
   MaterialCurves,
   StretchRanges,
 } from "../worker/protocol";
 
-export type { LoadCase, MaterialCurves, StretchRanges };
+export type { LoadCase, Loading, MaterialCurves, StretchRanges };
 
 /** The load cases in the order of FElupe, by their argument of `plot()` and `optimize()`. */
 export const LOAD_CASES: readonly LoadCase[] = ["ux", "ps", "bx"];
@@ -28,8 +29,31 @@ export const LOAD_CASE_LABELS: Record<LoadCase, string> = {
 /** The groups of the models of the registry that have curves (`x-group`). */
 const GROUPS = ["Hyperelasticity", "Viscoelasticity"];
 
-/** The stretch rate of a time-dependent material per unit time, like `RATE` of Python. */
-export const RATE = 0.1;
+/** The default loading of a time-dependent material, like `LOADING` of Python. */
+export const LOADING: Loading = {
+  rate: 0.1,
+  amplitude: "constant",
+  minimum: 0.7,
+  maximum: 2.5,
+};
+
+/**
+ * The problem of a loading, like `loading_of` of Python, or undefined: a stretch
+ * rate greater than zero, a least stretch in (0, 1] and a largest one of at least
+ * 1, not both of them 1.
+ */
+export function loadingProblem(loading: Loading): string | undefined {
+  const { rate, minimum, maximum } = loading;
+  if (!(Number.isFinite(rate) && rate > 0))
+    return "The stretch rate must be greater than zero.";
+  if (!(minimum > 0 && minimum <= 1))
+    return "The least stretch must be greater than 0 and at most 1.";
+  if (!(Number.isFinite(maximum) && maximum >= 1))
+    return "The largest stretch must be at least 1.";
+  if (minimum === 1 && maximum === 1)
+    return "The least or the largest stretch must differ from 1.";
+  return undefined;
+}
 
 const modelOf = (command: Command) =>
   command.command === "material.add"
@@ -73,24 +97,24 @@ export function curvesMaterial(
 export type EvaluateCurves = (
   material: Record<string, unknown>,
   ranges?: StretchRanges,
-  rate?: number,
+  loading?: Partial<Loading>,
 ) => Promise<MaterialCurves>;
 
 /**
  * The key of a material: what its curves depend on, not its name, the stretches
- * that they cover and the stretch rate of a time-dependent material.
+ * that they cover and the loading of a time-dependent material.
  */
 export function curvesKey(
   material: ResolvedCommand,
   ranges?: StretchRanges,
-  rate?: number,
+  loading?: Partial<Loading>,
 ): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { name, ...rest } = material as unknown as Record<string, unknown>;
   const key =
-    rate === undefined
+    loading === undefined
       ? ranges && [rest, ranges]
-      : [rest, ranges ?? null, rate];
+      : [rest, ranges ?? null, loading];
   return JSON.stringify(key ?? rest);
 }
 
@@ -128,9 +152,9 @@ export class CurvesCache {
   get(
     material: ResolvedCommand,
     ranges?: StretchRanges,
-    rate?: number,
+    loading?: Partial<Loading>,
   ): Promise<MaterialCurves> {
-    const key = curvesKey(material, ranges, rate);
+    const key = curvesKey(material, ranges, loading);
     const existing = this.kept.get(key);
     if (existing) {
       // the most recent last
@@ -144,7 +168,7 @@ export class CurvesCache {
         this.evaluate(
           material as unknown as Record<string, unknown>,
           ranges,
-          rate,
+          loading,
         ),
       ),
     );

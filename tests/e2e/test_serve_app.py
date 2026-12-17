@@ -2484,12 +2484,18 @@ def test_the_force_stretch_curves_of_a_material(url, page):
         curves.screenshot(path=path)
     rate.fill("1")
     rate.press("Enter")
-    page.wait_for_function(
-        "d => document.querySelector('.material-curves path.load-case-ux')"
-        "?.getAttribute('d') !== d",
-        arg=slow,
-        timeout=60_000,
+    changed = (
+        "d => { const e = document.querySelector("
+        "'.material-curves path.load-case-ux'); return e && e.getAttribute('d') !== d }"
     )
+    page.wait_for_function(changed, arg=slow, timeout=60_000)
+    # cycles of increasing amplitudes
+    fast = chart.locator("path.load-case-ux").get_attribute("d")
+    curves.get_by_label("Amplitude").select_option("increasing")
+    page.wait_for_function(changed, arg=fast, timeout=60_000)
+    if os.environ.get("SCREENSHOT_DIR"):
+        path = Path(os.environ["SCREENSHOT_DIR"]) / "curves_increasing.png"
+        curves.screenshot(path=path)
     # a section has none
     browser.get_by_text("soft_block", exact=True).click()
     page.get_by_role("region", name="Properties").get_by_text(

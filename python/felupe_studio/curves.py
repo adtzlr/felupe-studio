@@ -23,10 +23,11 @@ unloaded in uniaxial cycles, like the docstring of ``fem.ogden_roxburgh``.
 
 A time-dependent material (#683, ADR 0030), e.g. ``fem.finite_strain_viscoelastic``,
 is loaded and unloaded from the undeformed state in :data:`CYCLES` consecutive
-cycles at a constant stretch rate, by default :data:`RATE` like its docstring in
-FElupe: its load cases are the stretches
-and the (absolute) times, ``[stretches, times]``. The curves show its hysteresis and
-its rate dependence. It is not fitted (:func:`fittable`).
+cycles at a constant stretch rate (:data:`LOADING`, :func:`cycles`): of the same
+amplitude, up to the largest and down to the least stretch, or of increasing
+amplitudes. Its load cases are the stretches and the (absolute) times,
+``[stretches, times]``. The curves show its hysteresis and its rate dependence. It
+is not fitted (:func:`fittable`).
 """
 
 import functools
@@ -56,9 +57,24 @@ CYCLES = 3
 """The number of the consecutive cycles of the curves of a time-dependent material:
 the hysteresis of a cycle depends on the state of the cycles before it."""
 
-RATE = 0.1
-"""The stretch rate of the curves of a time-dependent material, per unit time, like
-the docstring of ``fem.finite_strain_viscoelastic``."""
+AMPLITUDES = ("constant", "increasing")
+"""The amplitudes of the cycles of a time-dependent material: all of them up to the
+largest and down to the least stretch, or increasing up to them."""
+
+LOADING = {"rate": 0.1, "amplitude": "constant", "minimum": 0.7, "maximum": 2.5}
+"""The default loading of the curves of a time-dependent material: the stretch rate
+per unit time, like the docstring of ``fem.finite_strain_viscoelastic``, the
+amplitude of the cycles and the least and the largest stretch, those of the uniaxial
+load case of ``fem.ViewMaterial``."""
+
+HALF = {"ux": 1.0, "ps": 1.0, "bx": 0.5}
+"""The factors of the cycles of a time-dependent material by load case: biaxial with
+half of the stretches, ``1 + (stretch - 1) / 2``, e.g. up to 1.75 for the largest
+stretch 2.5, like the biaxial load case of ``fem.ViewMaterial``."""
+
+DENSITY = 20
+"""The stretches per unit stretch of the cycles of a time-dependent material, like
+the load cases of ``fem.ViewMaterial``."""
 
 
 def has_curves(material):
@@ -104,7 +120,66 @@ def _path(points, density):
     return fem.math.linsteps(points, nums)
 
 
-def times(stretches, rate=RATE):
+def loading_of(loading=None):
+    """Return the loading of a time-dependent material with its defaults
+    (:data:`LOADING`), or raise a ValueError for a loading that is not one.
+
+    Examples
+    --------
+    >>> loading_of({"rate": 1, "amplitude": "increasing"})
+    {'rate': 1.0, 'amplitude': 'increasing', 'minimum': 0.7, 'maximum': 2.5}
+    """
+    given = {k: v for k, v in (loading or {}).items() if v is not None}
+    unknown = sorted(set(given) - set(LOADING))
+    if unknown:
+        raise ValueError(f"The loading has no {', '.join(unknown)}.")
+    result = {**LOADING, **given}
+    if result["amplitude"] not in AMPLITUDES:
+        raise ValueError(
+            f"The amplitude of the cycles is constant or increasing, not "
+            f"{result['amplitude']!r}."
+        )
+    rate, minimum, maximum = (float(result[k]) for k in ("rate", "minimum", "maximum"))
+    if not (np.isfinite(rate) and rate > 0):
+        raise ValueError(f"The stretch rate must be greater than zero, not {rate:g}.")
+    if not (0 < minimum <= 1):
+        raise ValueError(
+            f"The least stretch must be greater than 0 and at most 1, not {minimum:g}."
+        )
+    if not (np.isfinite(maximum) and maximum >= 1):
+        raise ValueError(f"The largest stretch must be at least 1, not {maximum:g}.")
+    if minimum == maximum == 1:
+        raise ValueError("The least or the largest stretch must differ from 1.")
+    return {**result, "rate": rate, "minimum": minimum, "maximum": maximum}
+
+
+def cycles(minimum, maximum, amplitude="constant", num=CYCLES):
+    """Return the points of the path of the stretches of consecutive cycles from the
+    undeformed state: each one up to its largest stretch, back to 1, down to its
+    least stretch and back to 1. Of the same amplitude, all of them up to
+    ``maximum`` and down to ``minimum``, or of increasing amplitudes, the cycle
+    ``k`` up to ``1 + k (maximum - 1) / num`` and down to ``1 + k (minimum - 1) /
+    num``. A part of the amplitude zero is left out.
+
+    Examples
+    --------
+    >>> cycles(0.7, 2.5, num=2)
+    [1.0, 2.5, 1.0, 0.7, 1.0, 2.5, 1.0, 0.7, 1.0]
+    >>> [round(p, 4) for p in cycles(0.7, 2.5, "increasing")]
+    [1.0, 1.5, 1.0, 0.9, 1.0, 2.0, 1.0, 0.8, 1.0, 2.5, 1.0, 0.7, 1.0]
+    >>> cycles(1.0, 2.0, num=2)
+    [1.0, 2.0, 1.0, 2.0, 1.0]
+    """
+    points = [1.0]
+    for k in range(1, num + 1):
+        factor = k / num if amplitude == "increasing" else 1.0
+        for extreme in (maximum, minimum):
+            if extreme != 1.0:
+                points += [1.0 + factor * (extreme - 1.0), 1.0]
+    return points
+
+
+def times(stretches, rate=LOADING["rate"]):
     """Return the (absolute) times of stretches at a constant stretch rate, from the
     time zero.
 
@@ -118,10 +193,13 @@ def times(stretches, rate=RATE):
     return np.cumsum(lengths) / rate
 
 
-def stretches(material, ranges=None):
+def stretches(material, ranges=None, loading=None):
     """Return the stretches of the load cases of a material, by load case, like the
     docstring of its model in FElupe, extended to the ranges of the stretches of
-    the measurements of a load case (ADR 0029), with the same density.
+    the measurements of a load case (ADR 0029), with the same density. The load
+    cases of a time-dependent material are the cycles of its loading
+    (:func:`cycles`, :func:`loading_of`), biaxial with half of the stretches
+    (:data:`HALF`).
 
     Examples
     --------
@@ -137,15 +215,22 @@ def stretches(material, ranges=None):
     (['ux'], 3.5)
 
     A time-dependent material is loaded and unloaded from the undeformed state in
-    three consecutive cycles, uniaxial in tension and in compression:
+    three consecutive cycles, in tension and in compression:
 
     >>> s = stretches({"model": "FiniteStrainViscoelastic", "parameters": {}})
     >>> [float(s["ux"][i]) for i in (0, 30, 60, 66, 72)]
     [1.0, 2.5, 1.0, 0.7, 1.0]
     >>> len(s["ux"]), float(s["ux"][102]), float(s["ux"][-1])
     (217, 2.5, 1.0)
-    >>> int((s["bx"] == 1.75).sum()), float(s["bx"][-1])
-    (3, 1.0)
+    >>> bool((s["ps"] == s["ux"]).all()), float(s["bx"].max()), float(s["bx"].min())
+    (True, 1.75, 0.85)
+
+    Or in cycles of increasing amplitudes up to the stretch 2:
+
+    >>> s = stretches({"model": "FiniteStrainViscoelastic", "parameters": {}},
+    ...               loading={"amplitude": "increasing", "maximum": 2.0})
+    >>> len(s["ux"]), float(s["ux"][7]), float(s["ux"].max())
+    (105, 1.3333333333333333, 2.0)
 
     The uniaxial curve of a measurement up to the stretch 4:
 
@@ -157,15 +242,18 @@ def stretches(material, ranges=None):
     if "mullins" in material:
         # the cycles of a material with the Mullins effect are a path
         return {key: fem.math.linsteps(*args) for key, args in MULLINS.items()}
+    if time_dependent(material):
+        # loaded and unloaded from the undeformed state in cycles, a path in time
+        loading = loading_of(loading)
+        points = cycles(loading["minimum"], loading["maximum"], loading["amplitude"])
+        return {
+            key: _path([1.0 + half * (p - 1.0) for p in points], DENSITY / half)
+            for key, half in HALF.items()
+        }
     result = {}
     for key, ([start, end], num) in DEFAULT.items():
         low, high = (ranges or {}).get(key, (start, end))
         lower, upper = min(start, low), max(end, high)
-        if time_dependent(material):
-            # loaded and unloaded from the undeformed state, a path in time
-            cycle = [upper, 1.0] + ([lower, 1.0] if lower < 1.0 else [])
-            result[key] = _path([1.0] + cycle * CYCLES, num / (end - start))
-            continue
         num = int(np.ceil(num * (upper - lower) / (end - start)))
         result[key] = fem.math.linsteps([lower, upper], num)
     return result
@@ -190,11 +278,11 @@ def _values(array):
     return [float(v) if np.isfinite(v) else None for v in np.ravel(array)]
 
 
-def curves(material, load_cases=None, ranges=None, rate=None):
+def curves(material, load_cases=None, ranges=None, loading=None):
     """Return the force-stretch curves of a material (``material.add`` with the
     values of its parameters): whether it is incompressible, and per load case its
     stretches and the normal force per undeformed area, or the error of the load
-    case. A time-dependent material has the stretch rate of its curves too, and the
+    case. A time-dependent material has the loading of its curves too, and the
     times of the stretches per load case.
 
     Parameters
@@ -206,10 +294,13 @@ def curves(material, load_cases=None, ranges=None, rate=None):
         not given is left out. The default is :func:`stretches`.
     ranges : dict or None, optional
         The smallest and the largest stretch of the measurements by load case, to
-        which the default stretches are extended (ADR 0029).
-    rate : float or None, optional
-        The stretch rate of a time-dependent material per unit time, the default is
-        :data:`RATE`.
+        which the default stretches are extended (ADR 0029), not those of a
+        time-dependent material.
+    loading : dict or None, optional
+        The loading of a time-dependent material: the stretch ``rate`` per unit
+        time, the ``amplitude`` of the cycles (``constant`` or ``increasing``) and
+        the least and the largest stretch, ``minimum`` and ``maximum``. A key that
+        is not given has its default of :data:`LOADING`.
 
     Examples
     --------
@@ -223,10 +314,12 @@ def curves(material, load_cases=None, ranges=None, rate=None):
     A time-dependent material at a stretch rate:
 
     >>> result = curves({"model": "FiniteStrainViscoelastic",
-    ...                  "parameters": {"mu": 1.0, "eta": 1.0}}, rate=1.0)
+    ...                  "parameters": {"mu": 1.0, "eta": 1.0}}, loading={"rate": 1})
     >>> ux = result["curves"][0]
-    >>> result["rate"], [round(t, 4) for t in ux["time"][:3]], round(ux["time"][-1], 4)
-    (1.0, [0.0, 0.05, 0.1], 10.8)
+    >>> result["loading"]["rate"], [round(t, 4) for t in ux["time"][:3]]
+    (1.0, [0.0, 0.05, 0.1])
+    >>> round(ux["time"][-1], 4)
+    10.8
     """
     if not has_curves(material):
         raise ValueError(
@@ -234,12 +327,12 @@ def curves(material, load_cases=None, ranges=None, rate=None):
             "only a hyperelastic or viscoelastic model of the registry has them."
         )
     dependent = time_dependent(material)
-    rate = float(RATE if rate is None else rate)
-    if dependent and not (np.isfinite(rate) and rate > 0):
-        raise ValueError(f"The stretch rate must be greater than zero, not {rate}.")
+    if dependent:
+        loading = loading_of(loading)
+        rate = loading["rate"]
     incompressible = needs_bulk(material)
     if load_cases is None:
-        load_cases = stretches(material, ranges)
+        load_cases = stretches(material, ranges, loading)
     View = fem.ViewMaterialIncompressible if incompressible else fem.ViewMaterial
     view = View(umat(material), ux=None, ps=None, bx=None)
     evaluate = {"ux": view.uniaxial, "ps": view.planar, "bx": view.biaxial}
@@ -266,5 +359,5 @@ def curves(material, load_cases=None, ranges=None, rate=None):
         result.append(curve)
     answer = {"incompressible": incompressible, "curves": result}
     if dependent:
-        answer["rate"] = rate
+        answer["loading"] = loading
     return answer

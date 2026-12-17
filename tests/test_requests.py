@@ -388,12 +388,15 @@ def test_force_stretch_curves_of_a_material(answers):
     linear = {**material, "model": "LinearElastic", "parameters": {"E": 1, "nu": 0.3}}
     [error] = answers({"type": "material-curves", "id": 4, "material": linear})
     assert error["type"] == "error" and "no force-stretch curves" in error["message"]
-    # a time-dependent material at the stretch rate of the request (#683)
+    # a time-dependent material in the cycles of the loading of the request (#683)
     viscoelastic = {**material, "model": "FiniteStrainViscoelastic"}
     viscoelastic["parameters"] = {"mu": 1.0, "eta": 1.0}
     request = {"type": "material-curves", "id": 5, "material": viscoelastic}
-    [answer] = answers({**request, "rate": 2.0})
-    assert json.loads(answer["text"])["rate"] == 2.0
+    loading = {"rate": 2.0, "amplitude": "increasing", "maximum": 2.0}
+    [answer] = answers({**request, "loading": loading})
+    result = json.loads(answer["text"])
+    assert result["loading"] == {**loading, "minimum": 0.7}
+    assert max(result["curves"][0]["stretch"]) == 2.0
 
 
 def test_a_measurement_of_a_csv_file(answers, tmp_path, monkeypatch):

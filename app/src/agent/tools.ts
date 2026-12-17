@@ -7,6 +7,7 @@ import type { Command, MaterialAdd, MeasurementImport } from "../core/commands";
 import {
   curvesMaterial,
   hasCurves,
+  type Loading,
   stretchRanges,
 } from "../core/materialcurves";
 import { defaultFitted, fitParameters, withValues } from "../core/materialfit";
@@ -440,10 +441,14 @@ export function agentTools(host: AgentHost): Handler {
       material(name);
       const resolved = resolvedMaterial(name);
       const ranges = stretchRanges(measuredPoints(store.commands, files));
-      // a time-dependent material at its stretch rate (#683)
-      const rate = optional<number>(args, "rate");
+      // a time-dependent material in the cycles of its loading (#683)
+      const keys = ["rate", "amplitude", "minimum", "maximum"] as const;
+      const given = keys.filter((k) => optional(args, k) !== undefined);
+      const loading = given.length
+        ? Object.fromEntries(given.map((k) => [k, args[k]]))
+        : undefined;
       return needClient()
-        .materialCurves(resolved, ranges, rate)
+        .materialCurves(resolved, ranges, loading as Partial<Loading>)
         .catch((error: Error) => {
           throw new Error(valueError(error.message));
         });

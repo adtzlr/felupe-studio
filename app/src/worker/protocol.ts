@@ -174,11 +174,23 @@ export interface LoadCaseCurve {
 export interface MaterialCurves {
   incompressible: boolean;
   curves: LoadCaseCurve[];
-  /**
-   * The stretch rate of a time-dependent material per unit time (#683): loaded and
-   * unloaded from the undeformed state.
-   */
-  rate?: number;
+  /** The loading of a time-dependent material (#683), with its defaults. */
+  loading?: Loading;
+}
+
+/**
+ * The loading of the curves of a time-dependent material (#683), `LOADING` of
+ * felupe_studio.curves: three consecutive cycles from the undeformed state at a
+ * constant stretch rate per unit time, of the same amplitude (up to `maximum` and
+ * down to `minimum`) or of increasing amplitudes, biaxial with half of the stretches.
+ */
+export interface Loading {
+  rate: number;
+  amplitude: "constant" | "increasing";
+  /** The least stretch, 0 < minimum <= 1. */
+  minimum: number;
+  /** The largest stretch, at least 1. */
+  maximum: number;
 }
 
 /** The stretches of the curves of a load case: from its least to its largest. */
@@ -704,8 +716,8 @@ export type ToWorker =
       material: Record<string, unknown>;
       /** The stretches of the measurements, to extend the curves to (ADR 0029). */
       ranges?: StretchRanges;
-      /** The stretch rate of a time-dependent material per unit time (#683). */
-      rate?: number;
+      /** The loading of a time-dependent material (#683), the defaults without it. */
+      loading?: Partial<Loading>;
     }
   /**
    * Fit the parameters of a material on measurements (#646): the commands with

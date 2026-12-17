@@ -5,10 +5,15 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Command } from "../core/commands";
-import { CurvesCache, type MaterialCurves } from "../core/materialcurves";
+import {
+  CurvesCache,
+  LOADING,
+  type MaterialCurves,
+} from "../core/materialcurves";
 import type { FitResult } from "../core/materialfit";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
 
@@ -154,7 +159,7 @@ describe("the force-stretch curves of a material (#644)", () => {
 });
 
 describe("the curves of a time-dependent material (#683)", () => {
-  it("are evaluated at the chosen stretch rate, without a fit", async () => {
+  it("are evaluated in the cycles of the chosen loading, without a fit", async () => {
     const viscoelastic = [
       commands[0],
       {
@@ -164,7 +169,7 @@ describe("the curves of a time-dependent material (#683)", () => {
         parameters: { mu: 1, eta: 10 },
       } as Command,
     ];
-    const evaluate = vi.fn(async () => ({ ...result, rate: 0.1 }));
+    const evaluate = vi.fn(async () => ({ ...result, loading: LOADING }));
     const measured = [
       {
         name: "tension",
@@ -184,30 +189,48 @@ describe("the curves of a time-dependent material (#683)", () => {
       />,
     );
     await screen.findByRole("img");
-    expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], { ux: [1, 2] }, 0.1);
-    const rate = screen.getByLabelText(
-      "Stretch rate [1/s]",
-    ) as HTMLInputElement;
-    expect(rate.value).toBe("0.1");
+    const ranges = { ux: [1, 2] };
+    expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], ranges, LOADING);
+    const group = screen.getByRole("group", { name: "Loading" });
+    const field = (label: string) =>
+      within(group).getByLabelText(label) as HTMLInputElement;
+    expect(field("Amplitude").value).toBe("constant");
+    expect(field("Min. stretch").value).toBe("0.7");
+    expect(field("Max. stretch").value).toBe("2.5");
+    expect(field("Stretch rate [1/s]").value).toBe("0.1");
     // a time-dependent material is not fitted
     expect(screen.queryByRole("group", { name: "Fitted parameters" })).toBe(
       null,
     );
-    fireEvent.change(rate, { target: { value: "2" } });
+    // cycles of increasing amplitudes up to 3 at the stretch rate 2
+    fireEvent.change(field("Amplitude"), { target: { value: "increasing" } });
+    fireEvent.change(field("Max. stretch"), { target: { value: "3" } });
+    fireEvent.change(field("Stretch rate [1/s]"), { target: { value: "2" } });
+    const loading = {
+      rate: 2,
+      amplitude: "increasing",
+      minimum: 0.7,
+      maximum: 3,
+    };
     await waitFor(() =>
       expect(evaluate).toHaveBeenLastCalledWith(
         viscoelastic[1],
-        { ux: [1, 2] },
-        2,
+        ranges,
+        loading,
       ),
     );
-    // a stretch rate of zero is not taken
-    fireEvent.change(rate, { target: { value: "0" } });
-    expect(rate.value).toBe("2");
-    expect(evaluate).toHaveBeenCalledTimes(2);
+    // a value that makes no loading is not taken
+    const calls = evaluate.mock.calls.length;
+    fireEvent.change(field("Stretch rate [1/s]"), { target: { value: "0" } });
+    fireEvent.change(field("Min. stretch"), { target: { value: "1.2" } });
+    fireEvent.change(field("Max. stretch"), { target: { value: "0.5" } });
+    expect(field("Stretch rate [1/s]").value).toBe("2");
+    expect(field("Min. stretch").value).toBe("0.7");
+    expect(field("Max. stretch").value).toBe("3");
+    expect(evaluate).toHaveBeenCalledTimes(calls);
   });
 
-  it("of a material that is not time-dependent have no stretch rate", async () => {
+  it("of a material that is not time-dependent have no loading", async () => {
     render(
       <MaterialCurvesCard
         name="rubber"
@@ -216,7 +239,7 @@ describe("the curves of a time-dependent material (#683)", () => {
       />,
     );
     await screen.findByRole("img");
-    expect(screen.queryByLabelText(/Stretch rate/)).toBe(null);
+    expect(screen.queryByRole("group", { name: "Loading" })).toBe(null);
   });
 });
 

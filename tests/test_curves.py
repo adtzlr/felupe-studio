@@ -10,10 +10,12 @@ import pytest
 from felupe_studio.curves import (
     CYCLES,
     LOAD_CASES,
-    RATE,
+    LOADING,
     curves,
+    cycles,
     fittable,
     has_curves,
+    loading_of,
     stretches,
     times,
 )
@@ -147,7 +149,7 @@ VISCOELASTIC = {
 def test_curves_of_a_time_dependent_material():
     # loaded and unloaded at a stretch rate, like the docstring of the model (#683)
     result = curves(VISCOELASTIC)
-    assert result["incompressible"] is True and result["rate"] == RATE
+    assert result["incompressible"] is True and result["loading"] == LOADING
     assert [c["load_case"] for c in result["curves"]] == list(LOAD_CASES)
     load_cases = stretches(VISCOELASTIC)
     umat = fem.Hyperelastic(
@@ -172,25 +174,59 @@ def test_curves_of_a_time_dependent_material():
     assert len(peaks) == CYCLES == 3
     assert not np.isclose(force[peaks[0]], force[peaks[1]])
     # a faster stretch rate is stiffer
-    fast = curves(VISCOELASTIC, rate=10.0)
-    assert fast["rate"] == 10.0
+    fast = curves(VISCOELASTIC, loading={"rate": 10.0})
+    assert fast["loading"]["rate"] == 10.0
     assert max(fast["curves"][0]["force"]) > force.max()
     json.dumps(result, allow_nan=False)
 
 
+def test_cycles_of_increasing_amplitudes():
+    loading = {"amplitude": "increasing", "minimum": 0.4, "maximum": 4.0}
+    result = curves(VISCOELASTIC, loading=loading)
+    assert result["loading"] == {**LOADING, **loading}
+    ux, ps, bx = (np.array(c["stretch"]) for c in result["curves"])
+    # 1 + (0 -> (max-1)/3 -> 0 -> (min-1)/3 -> 0 -> 2(max-1)/3 -> ... -> (min-1) -> 0)
+    extremes = [2.0, 0.8, 3.0, 0.6, 4.0, 0.4]
+    turns = ux[1:-1][np.diff(np.sign(np.diff(ux))) != 0]
+    np.testing.assert_allclose(turns[turns != 1.0], extremes)
+    np.testing.assert_allclose(ps, ux)
+    # biaxial with half of the stretches
+    np.testing.assert_allclose(bx, 1 + (ux - 1) / 2)
+    assert all("error" not in c for c in result["curves"])
+
+
 def test_stretches_of_a_time_dependent_material():
-    s = stretches(VISCOELASTIC, ranges={"ux": [0.5, 3.0], "bx": [1.0, 1.5]})
+    # the stretches of the loading, not those of the measurements
+    s = stretches(VISCOELASTIC, ranges={"ux": [0.5, 3.0]}, loading={"minimum": 1.0})
     assert s["ux"][0] == 1.0 and s["ux"][-1] == 1.0
-    assert s["ux"].max() == 3.0 and s["ux"].min() == 0.5
-    # biaxial only in tension, at least to its default stretch
-    assert s["bx"].min() == 1.0 and s["bx"].max() == 1.75
+    assert s["ux"].max() == 2.5 and s["ux"].min() == 1.0
+    assert s["bx"].max() == 1.75 and len(s["bx"]) == len(s["ux"])
     np.testing.assert_allclose(times([1.0, 2.0, 1.5], rate=0.5), [0.0, 2.0, 3.0])
+    assert cycles(0.5, 1.0, num=2) == [1.0, 0.5, 1.0, 0.5, 1.0]
 
 
-def test_the_stretch_rate_is_positive():
-    with pytest.raises(ValueError, match="greater than zero"):
-        curves(VISCOELASTIC, rate=0.0)
-    # a material that is not time-dependent has no rate
-    assert "rate" not in curves(material("NeoHooke"), rate=0.0)
+@pytest.mark.parametrize(
+    "loading, message",
+    [
+        ({"rate": 0.0}, "stretch rate must be greater than zero, not 0"),
+        ({"rate": -1}, "stretch rate must be greater than zero"),
+        ({"amplitude": "random"}, "constant or increasing, not 'random'"),
+        ({"minimum": 1.2}, "least stretch must be greater than 0 and at most 1"),
+        ({"minimum": 0.0}, "least stretch must be greater than 0"),
+        ({"maximum": 0.9}, "largest stretch must be at least 1, not 0.9"),
+        ({"minimum": 1, "maximum": 1}, "must differ from 1"),
+        ({"cycles": 5}, "The loading has no cycles"),
+    ],
+)
+def test_errors_of_a_loading(loading, message):
+    with pytest.raises(ValueError, match=message):
+        curves(VISCOELASTIC, loading=loading)
+    with pytest.raises(ValueError, match=message):
+        loading_of(loading)
+
+
+def test_the_loading_of_a_material_that_is_not_time_dependent():
+    # a material that is not time-dependent has no loading
+    assert "loading" not in curves(material("NeoHooke"), loading={"rate": 0.0})
     assert has_curves(VISCOELASTIC) and not fittable(VISCOELASTIC)
     assert fittable(material("Yeoh"))
