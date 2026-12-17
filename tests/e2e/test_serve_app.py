@@ -13,8 +13,10 @@ import os
 import re
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+from failed_pages import FAILURES, keep_failure, save_failure, watch
 
 pytestmark = pytest.mark.e2e
 
@@ -61,19 +63,20 @@ def command_line(page):
 
 
 def new_page(context):
-    """A page of a context, without the tip of picking, which records its errors."""
+    """A page of a context, without the tip of picking, which records its errors
+    and its console messages."""
     context.add_init_script("localStorage.setItem('felupe-studio.tip.pick', 'seen')")
-    page = context.new_page()
-    page.errors = []
-    page.on("pageerror", lambda error: page.errors.append(str(error)))
-    return page
+    return watch(context.new_page())
 
 
 @pytest.fixture
-def page(url):
+def page(url, request):
     with sync_api.sync_playwright() as playwright:
         browser = playwright.chromium.launch(**options())
-        yield new_page(browser.new_context(viewport=VIEWPORT))
+        page = new_page(browser.new_context(viewport=VIEWPORT))
+        yield page
+        # the page of a failed test, for CI (#690)
+        keep_failure(request, page)
         browser.close()
 
 
@@ -2181,6 +2184,37 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     assert "6 substeps" in summary
     assert "Last substep: ux = 0.5, Fx = 0.4725" in summary
     assert page.errors == []
+
+
+def test_the_page_of_a_failed_test(page, tmp_path, monkeypatch):
+    # a screenshot and the text of the page of a failed test, for CI (#690): the
+    # properties, the open dialogs, the errors and the console messages
+    page.set_content(
+        '<section role="region" aria-label="Properties">not loaded</section>'
+        '<div role="dialog">Create</div><div role="dialog" hidden>Gone</div>'
+        "<script>console.warn('a warning')</script>"
+    )
+    name = "tests/e2e/test_serve_app.py::test[a b]"
+    png, txt = save_failure(page, tmp_path, name)
+    assert png.name == "tests_e2e_test_serve_app.py_test_a_b.png"
+    assert png.read_bytes().startswith(b"\x89PNG")
+    text = txt.read_text(encoding="utf-8")
+    assert "## Properties\n\nnot loaded\n" in text
+    assert "## Dialogs\n\nCreate\n" in text and "Gone" not in text
+    assert "warning: a warning" in text and "## Page errors\n\n(none)" in text
+    # only of a failed call, into the folder of E2E_FAILURES
+    folder = tmp_path / "failures"
+    monkeypatch.setenv(FAILURES, str(folder))
+
+    def request(outcome):
+        report = SimpleNamespace(failed=outcome == "failed")
+        return SimpleNamespace(node=SimpleNamespace(nodeid=name, rep_call=report))
+
+    keep_failure(request("passed"), page)
+    assert not folder.exists()
+    keep_failure(request("failed"), page)
+    assert sorted(p.suffix for p in folder.iterdir()) == [".png", ".txt"]
+    monkeypatch.delenv(FAILURES)
 
 
 def test_a_strain_energy_function_of_a_script_solved(url, page):

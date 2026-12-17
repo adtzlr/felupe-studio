@@ -11,6 +11,15 @@ import pytest
 DIST = Path(__file__).parents[2] / "app" / "dist"
 
 
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    """Keep the report of each phase of a test, e.g. ``item.rep_call``, for the
+    fixtures that save the page of a failed test."""
+    report = yield
+    setattr(item, f"rep_{report.when}", report)
+    return report
+
+
 def drain(stream):
     """Read the output of a server until it exits, and drop it."""
     for _ in stream:
