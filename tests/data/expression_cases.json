@@ -6652,33 +6652,23 @@
       "command": {
         "command": "material.add",
         "name": "rubber",
-        "model": "MooneyRivlin",
+        "model": "Morph",
         "parameters": {
-          "C10": "0.4",
-          "C01": "0.1",
-          "bulk": "5000.0"
-        },
-        "mullins": {
-          "r": "3",
-          "m": "0.2",
-          "beta": "0.1"
+          "p1": "0.039",
+          "p2": "0.371",
+          "p3": "0.174",
+          "p4": "2.41",
+          "p5": "0.0094",
+          "p6": "6.84",
+          "p7": "5.65",
+          "p8": "0.244"
         }
       },
       "fields": [
         {
           "path": [
             "parameters",
-            "C10"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "C01"
+            "p1"
           ],
           "integer": false,
           "bounds": {}
@@ -6686,42 +6676,58 @@
         {
           "path": [
             "parameters",
-            "bulk"
+            "p2"
           ],
           "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
+          "bounds": {}
         },
         {
           "path": [
-            "mullins",
-            "r"
+            "parameters",
+            "p3"
           ],
           "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 1
-          }
+          "bounds": {}
         },
         {
           "path": [
-            "mullins",
-            "m"
+            "parameters",
+            "p4"
           ],
           "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
+          "bounds": {}
         },
         {
           "path": [
-            "mullins",
-            "beta"
+            "parameters",
+            "p5"
           ],
           "integer": false,
-          "bounds": {
-            "minimum": 0
-          }
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "p6"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "p7"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "p8"
+          ],
+          "integer": false,
+          "bounds": {}
         }
       ]
     },
@@ -6951,6 +6957,83 @@
           "integer": true,
           "bounds": {
             "minimum": 1
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "material.add",
+        "name": "rubber",
+        "model": "MooneyRivlin",
+        "parameters": {
+          "C10": "0.4",
+          "C01": "0.1",
+          "bulk": "5000.0"
+        },
+        "mullins": {
+          "r": "3",
+          "m": "0.2",
+          "beta": "0.1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "C10"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "C01"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "mullins",
+            "r"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 1
+          }
+        },
+        {
+          "path": [
+            "mullins",
+            "m"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "mullins",
+            "beta"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
           }
         }
       ]

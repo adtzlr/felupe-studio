@@ -234,6 +234,7 @@ describe("ribbonGroups", () => {
         { model: "LinearElasticViscoelastic" },
         "Viscoelasticity",
       ],
+      ["MORPH", { model: "Morph" }, "Inelasticity"],
       ["Linear elastic", { model: "LinearElastic" }, "Strain-based elasticity"],
       [
         "Elastic-plastic, isotropic hardening",
@@ -261,6 +262,8 @@ describe("ribbonGroups", () => {
         "Third-order deformation, Ogden, Arruda-Boyce, Extended tube",
       "Viscoelasticity: Finite strain viscoelastic, " +
         "Linear elastic viscoelastic (Prony series)",
+      // a group of one model (#688): a button of the model, labeled by the group
+      "MORPH",
       "Strain-based elasticity: Linear elastic, Elastic-plastic, isotropic hardening",
     ]);
     // a group of one item is a button with the name of the group (#578)
@@ -281,7 +284,7 @@ describe("ribbonGroups", () => {
         ),
       ),
     );
-    expect(buttons).toHaveLength(30);
+    expect(buttons).toHaveLength(31);
     const long = buttons.filter((label) => label.length > 23);
     expect(long).toEqual([]);
   });

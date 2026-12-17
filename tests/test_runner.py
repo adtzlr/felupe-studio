@@ -242,6 +242,8 @@ def test_invalid_models_are_not_run():
 def test_uses_tensortrax():
     assert not uses_tensortrax(load("bar_single_body"))
     assert uses_tensortrax(load("bar_mooney_rivlin"))
+    # a stress-based material of tensortrax (#688)
+    assert uses_tensortrax(load("cube_morph"))
 
 
 def with_contact(document):

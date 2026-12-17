@@ -30,6 +30,7 @@ describe("material registry", () => {
         "Linear elastic viscoelastic (Prony series)",
         false,
       ],
+      ["Morph", "MORPH", true],
       ["LinearElastic", "Linear elastic", false],
       [
         "LinearElasticPlasticIsotropicHardening",
@@ -42,6 +43,7 @@ describe("material registry", () => {
       ...Array(2).fill("Linear elasticity"),
       ...Array(8).fill("Hyperelasticity"),
       ...Array(2).fill("Viscoelasticity"),
+      "Inelasticity",
       ...Array(2).fill("Strain-based elasticity"),
     ]);
     // strain-based models (#191), the elastic-plastic one with the equivalent

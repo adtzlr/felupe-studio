@@ -174,8 +174,11 @@ export interface LoadCaseCurve {
 export interface MaterialCurves {
   incompressible: boolean;
   curves: LoadCaseCurve[];
-  /** The loading of a time-dependent material (#683), with its defaults. */
-  loading?: Loading;
+  /**
+   * The loading of a material that depends on its load history, with its defaults:
+   * time-dependent (#683), or inelastic like MORPH (#688) without a stretch rate.
+   */
+  loading?: Omit<Loading, "rate"> & { rate?: number };
 }
 
 /**

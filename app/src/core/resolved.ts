@@ -95,6 +95,7 @@ export type MaterialAdd =
   | MaterialExtendedTube
   | MaterialFiniteStrainViscoelastic
   | MaterialLinearElasticViscoelastic
+  | MaterialMorph
   | MaterialLinearElastic
   | MaterialLinearElasticPlasticIsotropicHardening;
 /**
@@ -1473,6 +1474,55 @@ export interface MaterialLinearElasticViscoelastic {
           number,
           number,
         ];
+  };
+}
+/**
+ * MORPH model of Besdo and Ihlemann (2003) for the Mullins effect and the quasi-static hysteresis of filled rubber (fem.constitution.tensortrax.Material of fem.morph): a material of the second Piola-Kirchhoff stress, whose tangent tensortrax differentiates. Its 13 state variables are the largest Tresca invariant of the load history, the right Cauchy-Green tensor and the additional stress of the last substep. The tangent becomes unsymmetric while they evolve, and FElupe has observed it to be unstable for medium to highly distorted states of deformation. Without a bulk modulus it needs the u-p-J formulation.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MaterialMorph".
+ */
+export interface MaterialMorph {
+  command: "material.add";
+  name: Name;
+  model: "Morph";
+  parameters: {
+    /**
+     * α at large strains: α = p₁ + p₂ f(p₃ Ĉ_T^S) with f(x) = 1/√(1 + x²) and the largest Tresca invariant Ĉ_T^S of the isochoric right Cauchy-Green tensor of the load history
+     */
+    p1: number;
+    /**
+     * Part of α that softens with Ĉ_T^S (the Mullins effect)
+     */
+    p2: number;
+    /**
+     * Factor of Ĉ_T^S in the softening of α and β
+     */
+    p3: number;
+    /**
+     * β = p₄ f(p₃ Ĉ_T^S): how fast the additional stress follows the limiting stress
+     */
+    p4: number;
+    /**
+     * γ = p₅ Ĉ_T^S (1 - f(Ĉ_T^S / p₆)): the magnitude of the limiting stress, of the hysteresis
+     */
+    p5: number;
+    /**
+     * Ĉ_T^S at which γ grows linearly, not zero
+     */
+    p6: number;
+    /**
+     * Exponent of the limiting stress in the direction of the rate of deformation
+     */
+    p7: number;
+    /**
+     * Linear part of the limiting stress in the direction of the rate of deformation
+     */
+    p8: number;
+    /**
+     * Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.
+     */
+    bulk?: number;
   };
 }
 /**

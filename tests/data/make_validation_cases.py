@@ -2219,6 +2219,28 @@ CHANGES |= {
     for kind, fields in SCRIPT_KINDS.items()
 }
 
+# MORPH (#688): its tangent is not symmetric, so minres and cg do not solve a job of
+# a step with a section of it, but a step without the section and gmres do
+MORPH = {"p1": 0.039, "p2": 0.371, "p3": 0.174, "p4": 2.41, "p5": 0.0094, "p6": 6.84}
+MORPH |= {"p7": 5.65, "p8": 0.244}
+
+
+def morph(document, method, **step):
+    find(document, "umat_soft").update(model="Morph", parameters=dict(MORPH))
+    find(document, "job_1").update(solver={"type": "iterative", "method": method})
+    find(document, "step_1").update(step)
+
+
+CHANGES |= {
+    "MORPH with an iterative method of symmetric matrices": lambda d: morph(
+        d, "minres"
+    ),
+    "MORPH with cg in a step without its section": lambda d: morph(
+        d, "cg", sections=["section_hard"]
+    ),
+    "MORPH with gmres": lambda d: morph(d, "gmres"),
+}
+
 
 def cases():
     base = json.loads((HERE / "two_sections.json").read_text(encoding="utf-8"))

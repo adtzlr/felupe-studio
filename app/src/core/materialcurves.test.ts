@@ -63,6 +63,8 @@ describe("force-stretch curves of the materials (#644)", () => {
       "ExtendedTube",
       "FiniteStrainViscoelastic",
       "LinearElasticViscoelastic",
+      // an inelastic model (#688)
+      "Morph",
     ]);
     expect(LOAD_CASES).toEqual(["ux", "ps", "bx"]);
     const script = {

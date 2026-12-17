@@ -174,8 +174,8 @@ export function agentTools(host: AgentHost): Handler {
       throw new Error(`'${name}' is not a material.add.`);
     if (!hasCurves(command))
       throw new Error(
-        `'${name}' has no force-stretch curves: only a hyperelastic or ` +
-          "viscoelastic model of the registry has them.",
+        `'${name}' has no force-stretch curves: only a hyperelastic, ` +
+          "viscoelastic or inelastic model of the registry has them.",
       );
     return command;
   };

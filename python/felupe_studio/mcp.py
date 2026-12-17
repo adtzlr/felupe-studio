@@ -139,7 +139,9 @@ DESCRIPTIONS = {
         "up to 1 + k (maximum - 1) / 3 and down to 1 + k (minimum - 1) / 3), with "
         "the least stretch `minimum` (0 < minimum <= 1, default 0.7) and the largest "
         "`maximum` (>= 1, default 2.5), for all load cases; it answers the `loading` "
-        "and the times of the stretches, and it is not fitted."
+        "and the times of the stretches, and it is not fitted. An inelastic material "
+        "(MORPH) is loaded in the same cycles without a rate and without times, and "
+        "it is not fitted either."
     ),
     "inspect_measurement": (
         "Read the CSV file of a measurement of the model (measurement.import): the "
@@ -561,8 +563,8 @@ class Session:
         material = self._resolved(name, "material.add")
         if not curves_.has_curves(material):
             raise ToolError(
-                f"'{name}' has no force-stretch curves: only a hyperelastic or "
-                "viscoelastic model of the registry has them."
+                f"'{name}' has no force-stretch curves: only a hyperelastic, "
+                "viscoelastic or inelastic model of the registry has them."
             )
         return material
 

@@ -52,6 +52,7 @@ const GROUP_ICONS: Record<string, IconName> = {
   "Linear elasticity": "linear",
   Hyperelasticity: "hyperelastic",
   Viscoelasticity: "viscoelastic",
+  Inelasticity: "inelastic",
   "Strain-based elasticity": "plastic",
   "User-defined": "script",
   Displacement: "displacement",

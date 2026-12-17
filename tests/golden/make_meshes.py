@@ -162,11 +162,12 @@ def main():
     )
 
 
-# the material tests of the models of tensortrax (#136), and of the Mullins effect
-# (#346)
+# the material tests of the models of tensortrax (#136), of the Mullins effect (#346)
+# and of MORPH (#688)
 MATERIAL_CASES = [
     "cube_arruda_boyce",
     "cube_extended_tube",
+    "cube_morph",
     "cube_mullins_mooney_rivlin",
     "cube_mullins_neo_hooke",
     "cube_ogden",

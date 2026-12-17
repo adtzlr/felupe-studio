@@ -51,7 +51,8 @@ SAME_BODY = [
 
 # uniaxial tension of a cube (1 x 1 x 1, symmetric load case) per material model of
 # tensortrax, nearly incompressible with a bulk modulus of 5000 (#136); the jobs of
-# these references have FElupe's tight tolerance, 1.49e-8 (#176)
+# these references have FElupe's tight tolerance, 1.49e-8 (#176); also MORPH (#688),
+# a stress-based material of tensortrax
 MATERIALS = [case for case in CASES if case.startswith("cube_")]
 
 RTOL, ATOL = 1e-8, 1e-12
@@ -995,6 +996,20 @@ def test_mullins_effect_of_a_load_cycle(case):
     np.testing.assert_allclose(force[primary], stress, rtol=1e-3, atol=1e-6)
     # the release from 2 is softer than the stretch to 2 (the same stretches)
     np.testing.assert_array_less(force[31:35], force[25:29][::-1])
+
+
+def test_morph_along_a_load_cycle():
+    # MORPH (#688) along the path of the Mullins cubes: the release is softer than
+    # the stretch (hysteresis), the second stretch to 1.5 is softer than the first
+    # one, and a remaining deformation needs a compressive force at the end of
+    # every cycle; the curve of FElupe along the same path is
+    # test_material_matches_felupe
+    text = (HERE / "cube_morph" / "results.json").read_text(encoding="utf-8")
+    force = np.array(json.loads(text)["jobs"]["job_1"]["force"])
+    first, release, second = force[0:6], force[6:12], force[12:18]
+    np.testing.assert_array_less(release[1:5], first[1:5][::-1])
+    np.testing.assert_array_less(second[1:5], first[1:5])
+    assert np.all(force[[11, 23, 35]] < 0)
 
 
 @pytest.mark.parametrize("case", MATERIALS)

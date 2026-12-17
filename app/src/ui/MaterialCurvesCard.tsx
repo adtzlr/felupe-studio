@@ -12,6 +12,7 @@ import {
   curvesKey,
   curvesMaterial,
   fittable,
+  hasRate,
   type Loading,
   LOADING,
   loadingProblem,
@@ -67,10 +68,12 @@ export function MaterialCurvesCard({
   fit,
   onApply,
 }: Props) {
-  // only a hyperelastic or viscoelastic material of the registry has curves
+  // only a hyperelastic, viscoelastic or inelastic material of the registry has
+  // curves
   const material = curves && curvesMaterial(name, commands);
   const command = commands.find((c) => c.name === name) as MaterialAdd;
-  // a time-dependent material in the cycles of its loading (#683), not fitted
+  // a time-dependent (#683) or inelastic material (#688) in the cycles of its
+  // loading, not fitted
   const timed = command !== undefined && !fittable(command);
   const [chosen, setLoading] = useState<Loading>(LOADING);
   const loading = timed ? chosen : undefined;
@@ -117,7 +120,8 @@ export function MaterialCurvesCard({
         <LoadingFields
           loading={chosen}
           onLoading={setLoading}
-          time={unitOf("time", units)}
+          // the stretch rate of a time-dependent material, not of MORPH (#688)
+          time={hasRate(command) ? (unitOf("time", units) ?? "") : undefined}
         />
       )}
       {state.state === "evaluating" && <p class="muted">Evaluating…</p>}
@@ -177,10 +181,11 @@ const LOADING_NUMBERS: {
 ];
 
 /**
- * The loading of the curves of a time-dependent material (#683): three cycles from
- * the undeformed state of the same or of increasing amplitudes, the least and the
- * largest stretch (biaxial half of them) and the stretch rate per unit time. A
- * value that makes no loading is not taken.
+ * The loading of the curves of a time-dependent material (#683) or of an inelastic
+ * one (#688): three cycles from the undeformed state of the same or of increasing
+ * amplitudes, the least and the largest stretch (biaxial half of them) and, with a
+ * `time` (its unit, or "" without units), the stretch rate per unit time. A value
+ * that makes no loading is not taken.
  */
 function LoadingFields({
   loading,
@@ -209,7 +214,9 @@ function LoadingFields({
           <option value="increasing">Increasing</option>
         </select>
       </label>
-      {LOADING_NUMBERS.map(({ key, label, title }) => (
+      {LOADING_NUMBERS.filter(
+        ({ key }) => key !== "rate" || time !== undefined,
+      ).map(({ key, label, title }) => (
         <label class="field" key={key}>
           <span>
             {label}

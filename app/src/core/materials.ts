@@ -14,7 +14,15 @@ interface DefinitionNode {
   "x-label": string;
   "x-group"?: string;
   /** How FElupe creates it: a strain-based model has a `strain` function (#191). */
-  "x-felupe": { strain?: string; statevars?: string; time_dependent?: boolean };
+  "x-felupe": {
+    strain?: string;
+    statevars?: string;
+    time_dependent?: boolean;
+    /** A stress-based material of tensortrax (#688), e.g. MORPH. */
+    material?: string;
+    history?: boolean;
+    unsymmetric?: boolean;
+  };
   properties: {
     model: { const: string };
     parameters: {
@@ -54,6 +62,15 @@ export interface MaterialModel {
   plastic: boolean;
   /** Time-dependent (#683): it takes the time increments of the steps. */
   timeDependent: boolean;
+  /**
+   * Its response depends on the load history (#683, #688): time-dependent, or
+   * inelastic like MORPH. Its curves are cycles, and it is not fitted.
+   */
+  history: boolean;
+  /** Its tangent may be unsymmetric (#688), e.g. of MORPH. */
+  unsymmetric: boolean;
+  /** A stress-based material of tensortrax (#688): its curves are isochoric. */
+  stressBased: boolean;
 }
 
 /** The strain function of the elastic-plastic model, like `_plastic` of Python. */
@@ -86,6 +103,11 @@ export const MATERIAL_MODELS: readonly MaterialModel[] =
       strain: node["x-felupe"].strain !== undefined,
       plastic: node["x-felupe"].strain === PLASTIC,
       timeDependent: node["x-felupe"].time_dependent === true,
+      history:
+        node["x-felupe"].history === true ||
+        node["x-felupe"].time_dependent === true,
+      unsymmetric: node["x-felupe"].unsymmetric === true,
+      stressBased: node["x-felupe"].material !== undefined,
     };
   });
 

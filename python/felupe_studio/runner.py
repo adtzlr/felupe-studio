@@ -55,9 +55,10 @@ def uses_tensortrax(document):
     ``fem.Hyperelastic``."""
     if isinstance(document, str):
         document = json.loads(document)
-    hyperelastic = {name for name, m in models().items() if m.hyperelastic}
+    # also a stress-based material of tensortrax, e.g. MORPH (#688)
+    tensortrax = {name for name, m in models().items() if m.tensortrax}
     return any(
-        (c["command"] == "material.add" and c["model"] in hyperelastic)
+        (c["command"] == "material.add" and c["model"] in tensortrax)
         or c["command"] == "material.script"
         for c in document["commands"]
     )

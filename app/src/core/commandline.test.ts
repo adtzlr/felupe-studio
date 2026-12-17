@@ -274,6 +274,7 @@ describe("complete", () => {
       "Extended tube",
       "Finite strain viscoelastic",
       "Linear elastic viscoelastic (Prony series)",
+      "MORPH",
       "Linear elastic",
       "Elastic-plastic, isotropic hardening",
     ]);
