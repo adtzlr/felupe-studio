@@ -29,7 +29,9 @@ A strain-based model (#191, ``x-felupe``: a ``strain`` function like
 ``"x-felupe": "lame"`` (Young's modulus and Poisson's ratio) are converted into the
 Lamé constants λ and μ of the function; ``x-argument`` is the name of a parameter of
 the function, e.g. ``σy``. A strain-based material needs the displacement
-formulation ``u``.
+formulation ``u``. The shapes of the state variables may depend on the number of
+values of a list parameter (``terms``), e.g. ``((n, 3, 3),)`` of the ``n`` terms of
+the Prony series of the linear-elastic viscoelastic model (#683).
 
 A user-defined material of a Python file (``material.script``, ADR 0025) is not a
 model of the registry: a constitutive model that the file makes, or a function of the
@@ -71,6 +73,8 @@ class Model:
     # its state variables (Python), e.g. "(1, (3, 3))"
     strain: bool = False
     statevars: str | None = None
+    # the list parameter whose number of values is ``{terms}`` of ``statevars``
+    terms: str | None = None
     # the Mullins effect of Ogden and Roxburgh is an option of the model (#346)
     mullins: bool = False
     # the menu of the ribbon (``x-group``), e.g. "Hyperelasticity" (#644)
@@ -106,6 +110,7 @@ def models():
             hyperelastic="function" in felupe,
             strain="strain" in felupe,
             statevars=felupe.get("statevars"),
+            terms=felupe.get("terms"),
             mullins="mullins" in properties,
             group=definition.get("x-group"),
             nstatevars=felupe.get("nstatevars"),
@@ -173,6 +178,16 @@ def material_call(material):
     >>> func, args[1:]
     ('fem.MaterialStrain', ['framework="small-strain"', 'λ=λ', 'μ=μ'])
 
+    The state variables of the terms of a Prony series (#683):
+
+    >>> func, args, _ = material_call(
+    ...     {"model": "LinearElasticViscoelastic", "parameters": {
+    ...         "E": 2.5, "nu": 0.25, "G": [3.0, 2.0], "tau": [10.0, 100.0]}}
+    ... )
+    >>> args
+    ['fem.linear_elastic_viscoelastic', 'statevars=((2, 3, 3),)', \
+'framework="small-strain"', 'λ=λ', 'μ=μ', 'G=[3.0, 2.0]', 'τ=[10.0, 100.0]']
+
     With the Mullins effect (#346), the bulk modulus of Neo-Hooke is not softened:
 
     >>> func, args, volumetric = material_call(
@@ -198,7 +213,10 @@ def material_call(material):
         return (*_mullins_call(model, mullins, args), volumetric)
     if model.strain:
         framework = material.get("framework", "small-strain")
-        statevars = [f"statevars={model.statevars}"] if model.statevars else []
+        shapes = model.statevars
+        if shapes and model.terms:
+            shapes = shapes.format(terms=len(values[model.terms]))
+        statevars = [f"statevars={shapes}"] if shapes else []
         # the strain exponent of a Seth-Hill strain (FElupe 12.1)
         exponent = material.get("strain_exponent")
         exponent = [] if exponent is None else [f"strain_exponent={exponent!r}"]

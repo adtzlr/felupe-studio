@@ -25,6 +25,11 @@ describe("material registry", () => {
       ["ArrudaBoyce", "Arruda-Boyce", true],
       ["ExtendedTube", "Extended tube", true],
       ["FiniteStrainViscoelastic", "Finite strain viscoelastic", true],
+      [
+        "LinearElasticViscoelastic",
+        "Linear elastic viscoelastic (Prony series)",
+        false,
+      ],
       ["LinearElastic", "Linear elastic", false],
       [
         "LinearElasticPlasticIsotropicHardening",
@@ -36,15 +41,21 @@ describe("material registry", () => {
     expect(MATERIAL_MODELS.map((m) => m.group)).toEqual([
       ...Array(2).fill("Linear elasticity"),
       ...Array(8).fill("Hyperelasticity"),
-      "Viscoelasticity",
+      ...Array(2).fill("Viscoelasticity"),
       ...Array(2).fill("Strain-based elasticity"),
     ]);
-    // strain-based models (#191), the elastic-plastic one with state variables
+    // strain-based models (#191), the elastic-plastic one with the equivalent
+    // plastic strain, and time-dependent ones (#683)
     expect(
-      MATERIAL_MODELS.filter((m) => m.strain).map((m) => [m.name, m.statevars]),
+      MATERIAL_MODELS.filter((m) => m.strain).map((m) => [
+        m.name,
+        m.plastic,
+        m.timeDependent,
+      ]),
     ).toEqual([
-      ["LinearElastic", false],
-      ["LinearElasticPlasticIsotropicHardening", true],
+      ["LinearElasticViscoelastic", false, true],
+      ["LinearElastic", false, false],
+      ["LinearElasticPlasticIsotropicHardening", true, false],
     ]);
     const mooney = MATERIAL_MODELS.find((m) => m.name === "MooneyRivlin")!;
     expect(mooney.parameters).toMatchObject([

@@ -94,6 +94,7 @@ export type MaterialAdd =
   | MaterialArrudaBoyce
   | MaterialExtendedTube
   | MaterialFiniteStrainViscoelastic
+  | MaterialLinearElasticViscoelastic
   | MaterialLinearElastic
   | MaterialLinearElasticPlasticIsotropicHardening;
 /**
@@ -1397,6 +1398,171 @@ export interface MaterialFiniteStrainViscoelastic {
      * Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.
      */
     bulk?: number | string;
+  };
+}
+/**
+ * Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps (#683). It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "MaterialLinearElasticViscoelastic".
+ */
+export interface MaterialLinearElasticViscoelastic {
+  command: "material.add";
+  name: Name;
+  model: "LinearElasticViscoelastic";
+  /**
+   * The framework of the strain and the stress of the material (fem.MaterialStrain): small-strain (the symmetric part of the displacement gradient and the Cauchy stress), total-lagrange (the Green-Lagrange strain and the second Piola-Kirchhoff stress, for large rotations with small strains), co-rotational (the Biot strain of the right stretch tensor and the Biot stress) or seth-hill (a Seth-Hill strain with the strain_exponent m, e.g. 0 for the logarithmic Hencky strain). The frameworks of large deformations have exact tangents.
+   */
+  framework?: "small-strain" | "total-lagrange" | "co-rotational" | "seth-hill";
+  /**
+   * The strain exponent m of the Seth-Hill strain (only, and required, with the framework seth-hill): 0 for the logarithmic (Hencky) strain, 1 for the Biot strain (like co-rotational), 2 for the Green-Lagrange strain (like total-lagrange), -2 for the Euler-Almansi strain.
+   */
+  strain_exponent?: number | string;
+  parameters: {
+    /**
+     * Long-term Young's modulus (converted with ν into the Lamé constants λ and μ)
+     */
+    E: number | string;
+    /**
+     * Long-term Poisson's ratio
+     */
+    nu: number | string;
+    /**
+     * Shear moduli of the viscoelastic terms (Prony series), as many as time constants
+     *
+     * @minItems 1
+     * @maxItems 10
+     */
+    G:
+      | [number | string]
+      | [number | string, number | string]
+      | [number | string, number | string, number | string]
+      | [number | string, number | string, number | string, number | string]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ];
+    /**
+     * Time constants of the viscoelastic terms (relaxation times), one per shear modulus
+     *
+     * @minItems 1
+     * @maxItems 10
+     */
+    tau:
+      | [number | string]
+      | [number | string, number | string]
+      | [number | string, number | string, number | string]
+      | [number | string, number | string, number | string, number | string]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ]
+      | [
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+          number | string,
+        ];
   };
 }
 /**

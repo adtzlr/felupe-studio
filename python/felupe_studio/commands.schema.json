@@ -1876,6 +1876,9 @@
           "$ref": "#/$defs/MaterialFiniteStrainViscoelastic"
         },
         {
+          "$ref": "#/$defs/MaterialLinearElasticViscoelastic"
+        },
+        {
           "$ref": "#/$defs/MaterialLinearElastic"
         },
         {
@@ -2410,6 +2413,115 @@
               "x-felupe": "volumetric"
             }
           }
+        }
+      }
+    },
+    "MaterialLinearElasticViscoelastic": {
+      "description": "Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps (#683). It needs the displacement formulation u, or the three-field variation u-p-J-three-field.",
+      "x-label": "Linear elastic viscoelastic (Prony series)",
+      "x-group": "Viscoelasticity",
+      "x-felupe": {
+        "strain": "fem.linear_elastic_viscoelastic",
+        "statevars": "(({terms}, 3, 3),)",
+        "terms": "G",
+        "time_dependent": true
+      },
+      "type": "object",
+      "required": ["command", "name", "model", "parameters"],
+      "additionalProperties": false,
+      "if": {
+        "required": ["framework"],
+        "properties": {
+          "framework": {
+            "const": "seth-hill"
+          }
+        }
+      },
+      "then": {
+        "required": ["strain_exponent"]
+      },
+      "else": {
+        "not": {
+          "required": ["strain_exponent"]
+        }
+      },
+      "properties": {
+        "command": {
+          "const": "material.add"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "model": {
+          "const": "LinearElasticViscoelastic"
+        },
+        "framework": {
+          "description": "The framework of the strain and the stress of the material (fem.MaterialStrain): small-strain (the symmetric part of the displacement gradient and the Cauchy stress), total-lagrange (the Green-Lagrange strain and the second Piola-Kirchhoff stress, for large rotations with small strains), co-rotational (the Biot strain of the right stretch tensor and the Biot stress) or seth-hill (a Seth-Hill strain with the strain_exponent m, e.g. 0 for the logarithmic Hencky strain). The frameworks of large deformations have exact tangents.",
+          "enum": [
+            "small-strain",
+            "total-lagrange",
+            "co-rotational",
+            "seth-hill"
+          ],
+          "default": "small-strain"
+        },
+        "strain_exponent": {
+          "description": "The strain exponent m of the Seth-Hill strain (only, and required, with the framework seth-hill): 0 for the logarithmic (Hencky) strain, 1 for the Biot strain (like co-rotational), 2 for the Green-Lagrange strain (like total-lagrange), -2 for the Euler-Almansi strain.",
+          "type": ["number", "string"],
+          "default": 0
+        },
+        "parameters": {
+          "type": "object",
+          "required": ["E", "nu", "G", "tau"],
+          "additionalProperties": false,
+          "properties": {
+            "E": {
+              "x-label": "E",
+              "x-quantity": "stress",
+              "x-felupe": "lame",
+              "description": "Long-term Young's modulus (converted with ν into the Lamé constants λ and μ)",
+              "type": ["number", "string"],
+              "exclusiveMinimum": 0,
+              "default": 2.5
+            },
+            "nu": {
+              "x-label": "ν",
+              "x-felupe": "lame",
+              "description": "Long-term Poisson's ratio",
+              "type": ["number", "string"],
+              "minimum": -1,
+              "exclusiveMaximum": 0.5,
+              "default": 0.25
+            },
+            "G": {
+              "x-label": "Gᵢ",
+              "x-quantity": "stress",
+              "description": "Shear moduli of the viscoelastic terms (Prony series), as many as time constants",
+              "type": "array",
+              "items": {
+                "type": ["number", "string"],
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "default": [3.0, 2.0]
+            },
+            "tau": {
+              "x-label": "τᵢ",
+              "x-quantity": "time",
+              "x-argument": "τ",
+              "description": "Time constants of the viscoelastic terms (relaxation times), one per shear modulus",
+              "type": "array",
+              "items": {
+                "type": ["number", "string"],
+                "exclusiveMinimum": 0
+              },
+              "minItems": 1,
+              "maxItems": 10,
+              "default": [10.0, 100.0]
+            }
+          },
+          "x-same-length": ["G", "tau"]
         }
       }
     },

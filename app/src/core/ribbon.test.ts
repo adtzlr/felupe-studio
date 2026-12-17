@@ -229,6 +229,11 @@ describe("ribbonGroups", () => {
         { model: "FiniteStrainViscoelastic" },
         "Viscoelasticity",
       ],
+      [
+        "Linear elastic viscoelastic (Prony series)",
+        { model: "LinearElasticViscoelastic" },
+        "Viscoelasticity",
+      ],
       ["Linear elastic", { model: "LinearElastic" }, "Strain-based elasticity"],
       [
         "Elastic-plastic, isotropic hardening",
@@ -254,8 +259,8 @@ describe("ribbonGroups", () => {
       "Linear elasticity: Linear elastic (small strain), Linear elastic (large strain)",
       "Hyperelasticity: Neo-Hooke, Neo-Hooke (compressible), Mooney-Rivlin, Yeoh, " +
         "Third-order deformation, Ogden, Arruda-Boyce, Extended tube",
-      // a group of one model is a button with the name of the group (#683)
-      "Finite strain viscoelastic",
+      "Viscoelasticity: Finite strain viscoelastic, " +
+        "Linear elastic viscoelastic (Prony series)",
       "Strain-based elasticity: Linear elastic, Elastic-plastic, isotropic hardening",
     ]);
     // a group of one item is a button with the name of the group (#578)

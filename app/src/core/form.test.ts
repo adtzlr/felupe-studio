@@ -377,6 +377,11 @@ describe("fieldSpecs", () => {
           group: "Viscoelasticity",
         },
         {
+          value: "LinearElasticViscoelastic",
+          label: "Linear elastic viscoelastic (Prony series)",
+          group: "Viscoelasticity",
+        },
+        {
           value: "LinearElastic",
           label: "Linear elastic",
           group: "Strain-based elasticity",

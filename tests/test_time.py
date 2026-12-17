@@ -325,3 +325,51 @@ def test_the_xdmf_results_of_steps_without_a_duration_have_the_substeps(tmp_path
     # no time passes: the numbers of the substeps from 0 (#656)
     values, time = xdmf_times(bar(step("pull", 0.5)), "job_1", tmp_path)
     assert values == [0.0, 1.0, 2.0] and time == "substep"
+
+
+PRONY = {"E": 2.5, "nu": 0.25, "G": [3.0, 2.0], "tau": [10.0, 100.0]}
+
+
+def test_the_relaxation_of_a_prony_series_is_that_of_felupe():
+    # the strain-based viscoelastic model of the registry (#683), its state
+    # variables by the number of its terms
+    document = bar(
+        step("pull", 0.5, duration=1.0),
+        step("relax", num=4, duration=40.0),
+        model="LinearElasticViscoelastic",
+        parameters=PRONY,
+    )
+    assert "statevars=((2, 3, 3),)" in codegen(document)
+    namespace = run(document)
+    mesh = fem.Cube(a=(0, 0, 0), b=(3, 1, 1), n=(4, 2, 2))
+    field = fem.FieldContainer([fem.Field(fem.RegionHexahedron(mesh), dim=3)])
+    umat = fem.MaterialStrain(
+        fem.linear_elastic_viscoelastic,
+        λ=1.0,
+        μ=1.0,
+        G=[3.0, 2.0],
+        τ=[10.0, 100.0],
+        statevars=((2, 3, 3),),
+    )
+    solid = fem.SolidBody(umat, field)
+    time = fem.TimeStep(items=[solid])
+    boundaries = {
+        "fixed": fem.Boundary(field[0], fx=0),
+        "move": fem.Boundary(field[0], fx=3, skip=(0, 1, 1)),
+    }
+    ramps = [
+        (fem.math.linsteps([0, 0.5], num=2), fem.math.linsteps([0, 1], num=2)),
+        (np.full(5, 0.5), fem.math.linsteps([1, 41], num=4)),
+    ]
+    steps = [
+        fem.Step(
+            items=[solid], ramp={boundaries["move"]: m, time: t}, boundaries=boundaries
+        )
+        for m, t in ramps
+    ]
+    curve = fem.CharacteristicCurve(steps=steps, boundary=boundaries["move"])
+    with contextlib.redirect_stdout(io.StringIO()):
+        curve.evaluate(x0=field, tol=TOL)
+    assert np.allclose(forces(namespace), np.array(curve.y)[:, 0])
+    # the force relaxes towards the long-term elastic one
+    assert np.all(np.diff(forces(namespace)[3:]) < 0)

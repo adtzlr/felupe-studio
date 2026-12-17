@@ -338,6 +338,10 @@ describe("quantities of the contour", () => {
       ] as unknown as Command[];
     expect(ids([])).not.toContain("plastic_strain");
     expect(ids(material("LinearElastic"))).not.toContain("plastic_strain");
+    // the state variables of a Prony series are no plastic strain (#683)
+    expect(ids(material("LinearElasticViscoelastic"))).not.toContain(
+      "plastic_strain",
+    );
     expect(ids(material("LinearElasticPlasticIsotropicHardening")).at(-1)).toBe(
       "plastic_strain",
     );

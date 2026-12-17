@@ -570,7 +570,7 @@ describe("the icons of the ribbon (#537)", () => {
     expect(icons("materials")).toEqual({
       "Linear elasticity": "linear",
       Hyperelasticity: "hyperelastic",
-      "Finite strain viscoelastic": "viscoelastic",
+      Viscoelasticity: "viscoelastic",
       "Strain-based elasticity": "plastic",
       "User-defined": "script",
       Measurement: "measurement",

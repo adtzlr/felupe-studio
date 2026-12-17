@@ -270,7 +270,7 @@ describe("editing in the properties panel", () => {
     expect(groups).toEqual([
       "Linear elasticity: 2",
       "Hyperelasticity: 8",
-      "Viscoelasticity: 1",
+      "Viscoelasticity: 2",
       "Strain-based elasticity: 2",
     ]);
     expect(field("K").value).toBe("");
