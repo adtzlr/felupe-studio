@@ -5,7 +5,7 @@ import type { JobResult, Quantity } from "../worker/protocol";
 import { analysisOf, is2d } from "./analysis";
 import type { Command } from "./resolved";
 import type { JobRun } from "./jobs";
-import { hasMullins, hasStatevars } from "./materials";
+import { hasMullins, hasPlasticity } from "./materials";
 import type { Series } from "./curve";
 import { type Units, unitsOf } from "./units";
 
@@ -109,7 +109,7 @@ export function quantityGroups(
 ): typeof QUANTITY_GROUPS {
   const planar = is2d(analysisOf(commands));
   const offered: Record<string, boolean> = {
-    Plasticity: hasStatevars(commands),
+    Plasticity: hasPlasticity(commands),
     "Mullins effect": hasMullins(commands),
     Contact: hasContacts(commands),
   };

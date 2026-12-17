@@ -36,8 +36,8 @@ import warnings
 import felupe as fem
 import numpy as np
 
-from .materials import material_call, models, needs_bulk, time_dependent
-from .sections import made
+from .materials import models, needs_bulk, time_dependent
+from .sections import material as made_material
 
 LOAD_CASES = {"ux": "Uniaxial", "ps": "Planar shear", "bx": "Biaxial"}
 """The load cases by their argument of ``plot()`` and ``optimize()``, with labels."""
@@ -269,7 +269,8 @@ def umat(material):
     <class 'felupe.constitution.tensortrax._hyperelastic.Hyperelastic'>
     """
     namespace = {"fem": fem, "functools": functools}
-    exec("\n".join(made("umat", *material_call(material))), namespace)
+    # with the Lamé constants of a strain-based material, e.g. of a Prony series
+    exec("\n".join(made_material(None, {**material, "name": "umat"})), namespace)
     return namespace["umat"]
 
 

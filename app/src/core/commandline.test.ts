@@ -273,6 +273,7 @@ describe("complete", () => {
       "Arruda-Boyce",
       "Extended tube",
       "Finite strain viscoelastic",
+      "Linear elastic viscoelastic (Prony series)",
       "Linear elastic",
       "Elastic-plastic, isotropic hardening",
     ]);

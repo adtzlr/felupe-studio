@@ -171,6 +171,14 @@ CHANGES = {
     "time-dependent material": lambda d: find(d, "umat_hard").update(
         model="FiniteStrainViscoelastic", parameters={"mu": 1.0, "eta": 2.0, "bulk": 5}
     ),
+    "prony series": lambda d: find(d, "umat_hard").update(
+        model="LinearElasticViscoelastic",
+        parameters={"E": 2.5, "nu": 0.25, "G": [3.0, 2.0], "tau": [10.0, 100.0]},
+    ),
+    "prony series with fewer times than moduli": lambda d: find(d, "umat_hard").update(
+        model="LinearElasticViscoelastic",
+        parameters={"E": 2.5, "nu": 0.25, "G": [3.0, 2.0], "tau": [10.0]},
+    ),
     "control point pinned": lambda d: (
         d["commands"].insert(
             9, {"command": "point.add", "name": "pin", "coordinates": [4, 0, 0]}

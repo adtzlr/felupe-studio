@@ -61,6 +61,7 @@ def test_models():
         "ArrudaBoyce",
         "ExtendedTube",
         "FiniteStrainViscoelastic",
+        "LinearElasticViscoelastic",
         "LinearElastic",
         "LinearElasticPlasticIsotropicHardening",
     ]
@@ -219,6 +220,37 @@ def test_ogden_needs_as_many_exponents_as_moduli():
         ["fem.ogden", "mu=[1.0, 0.2]", "alpha=[2.0, -1.5]"],
         [],
     )
+
+
+def test_the_state_variables_of_a_prony_series():
+    # one viscoelastic stress per term, as many time constants as moduli (#683)
+    prony = {
+        "model": "LinearElasticViscoelastic",
+        "parameters": {"E": 2.5, "nu": 0.25, "G": [3.0], "tau": [10.0, 100.0]},
+    }
+    assert problems(prony) == ["G and tau need the same number of values."]
+    for n in (1, 3):
+        prony["parameters"].update(G=[3.0] * n, tau=[10.0] * n)
+        assert problems(prony) == []
+        assert f"statevars=(({n}, 3, 3),)" in material_call(prony)[1]
+        umat = create("LinearElasticViscoelastic", G=[3.0] * n, tau=[10.0] * n)
+        assert umat.nstatevars == 9 * n
+    # like the docstring of FElupe, with the Lamé constants 1 and 1
+    umat = create("LinearElasticViscoelastic")
+    expected = fem.MaterialStrain(
+        fem.linear_elastic_viscoelastic,
+        λ=1.0,
+        μ=1.0,
+        G=[3.0, 2.0],
+        τ=[10.0, 100.0],
+        statevars=((2, 3, 3),),
+    )
+    F = np.diag([1.01, 1.0, 1.0]).reshape(3, 3, 1, 1)
+    for dtime in (0.0, 5.0):
+        np.testing.assert_allclose(
+            umat.gradient([F, state(umat)], dtime=dtime)[0],
+            expected.gradient([F, state(expected)], dtime=dtime)[0],
+        )
 
 
 def test_needs_bulk():

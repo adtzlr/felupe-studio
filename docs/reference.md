@@ -496,6 +496,23 @@ FElupe: `fem.finite_strain_viscoelastic`
 | `eta` (η) | number > 0 | yes | Viscosity of the dashpot; η/μ is the relaxation time. Default `1.0`. |
 | `bulk` (K) | number > 0 |  | Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation. |
 
+#### Linear elastic viscoelastic (Prony series) (`model: "LinearElasticViscoelastic"`)
+
+Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps (#683). It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
+
+FElupe: `fem.MaterialStrain` of `fem.linear_elastic_viscoelastic`, state variables `(({terms}, 3, 3),)`
+
+Framework (`framework`): `small-strain`, `total-lagrange`, `co-rotational`, `seth-hill`, default `small-strain`.
+
+Strain exponent (`strain_exponent`): The strain exponent m of the Seth-Hill strain (only, and required, with the framework seth-hill): 0 for the logarithmic (Hencky) strain, 1 for the Biot strain (like co-rotational), 2 for the Green-Lagrange strain (like total-lagrange), -2 for the Euler-Almansi strain.
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `E` (E) | number > 0 | yes | Long-term Young's modulus (converted with ν into the Lamé constants λ and μ). Default `2.5`. |
+| `nu` (ν) | number ≥ -1, < 0.5 | yes | Long-term Poisson's ratio. Default `0.25`. |
+| `G` (Gᵢ) | list of 1 to 10 numbers | yes | Shear moduli of the viscoelastic terms (Prony series), as many as time constants. Default `[3.0, 2.0]`. |
+| `tau` (τᵢ) | list of 1 to 10 numbers | yes | Time constants of the viscoelastic terms (relaxation times), one per shear modulus. Default `[10.0, 100.0]`. |
+
 #### Linear elastic (`model: "LinearElastic"`)
 
 Linear-elastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic) in a framework: small strain or Total Lagrange. It needs the displacement formulation u, or the three-field variation u-p-J-three-field.

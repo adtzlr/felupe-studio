@@ -47,11 +47,17 @@ export interface MaterialModel {
   sameLength: string[];
   /** Strain-based (`fem.MaterialStrain`, #191): needs the formulation u. */
   strain: boolean;
-  /** With state variables, e.g. the equivalent plastic strain (#191). */
-  statevars: boolean;
+  /**
+   * Elastic-plastic (#191): its first state variable is the equivalent plastic
+   * strain, a quantity of the results. Not the state variables of a Prony series.
+   */
+  plastic: boolean;
   /** Time-dependent (#683): it takes the time increments of the steps. */
   timeDependent: boolean;
 }
+
+/** The strain function of the elastic-plastic model, like `_plastic` of Python. */
+const PLASTIC = "fem.linear_elastic_plastic_isotropic_hardening";
 
 const defs = schema.$defs as unknown as Record<string, DefinitionNode> & {
   MaterialAdd: { oneOf: { $ref: string }[] };
@@ -78,7 +84,7 @@ export const MATERIAL_MODELS: readonly MaterialModel[] =
       optionalBulk: parameters.some((p) => p.key === "bulk" && !p.required),
       sameLength: node.properties.parameters["x-same-length"] ?? [],
       strain: node["x-felupe"].strain !== undefined,
-      statevars: node["x-felupe"].statevars !== undefined,
+      plastic: node["x-felupe"].strain === PLASTIC,
       timeDependent: node["x-felupe"].time_dependent === true,
     };
   });
@@ -156,14 +162,15 @@ export const strainBased = (material: MaterialCommand): boolean =>
     : material.kind === "strain";
 
 /**
- * True if a command list has a material with state variables, e.g. the equivalent
- * plastic strain of an elastic-plastic material (#191).
+ * True if a command list has an elastic-plastic material (#191), with the
+ * equivalent plastic strain; not a material with other state variables, e.g. of a
+ * Prony series (#683).
  */
-export const hasStatevars = (commands: readonly Command[]): boolean =>
+export const hasPlasticity = (commands: readonly Command[]): boolean =>
   commands.some(
     (c) =>
       c.command === "material.add" &&
-      !!MATERIAL_MODELS.find((m) => m.name === c.model)?.statevars,
+      !!MATERIAL_MODELS.find((m) => m.name === c.model)?.plastic,
   );
 
 /**

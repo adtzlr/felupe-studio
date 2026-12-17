@@ -230,3 +230,29 @@ def test_the_loading_of_a_material_that_is_not_time_dependent():
     assert "loading" not in curves(material("NeoHooke"), loading={"rate": 0.0})
     assert has_curves(VISCOELASTIC) and not fittable(VISCOELASTIC)
     assert fittable(material("Yeoh"))
+
+
+def test_curves_of_a_prony_series():
+    # a strain-based time-dependent material (#683), compressible, made with its
+    # Lamé constants like in the script
+    prony = {
+        "command": "material.add",
+        "name": "pvc",
+        "model": "LinearElasticViscoelastic",
+        "parameters": {"E": 2.5, "nu": 0.25, "G": [3.0, 2.0], "tau": [10.0, 100.0]},
+    }
+    result = curves(prony, loading={"maximum": 1.2, "minimum": 0.9})
+    assert result["incompressible"] is False and result["loading"]["maximum"] == 1.2
+    assert all("error" not in c for c in result["curves"])
+    umat = fem.MaterialStrain(
+        fem.linear_elastic_viscoelastic,
+        λ=1.0,
+        μ=1.0,
+        G=[3.0, 2.0],
+        τ=[10.0, 100.0],
+        statevars=((2, 3, 3),),
+    )
+    s = stretches(prony, loading={"maximum": 1.2, "minimum": 0.9})["ux"]
+    view = fem.ViewMaterial(umat, ux=[s, times(s)], ps=None, bx=None)
+    (_, force, _), *_ = view.evaluate()
+    np.testing.assert_allclose(result["curves"][0]["force"], force, rtol=1e-6)
