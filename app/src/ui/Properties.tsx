@@ -17,6 +17,7 @@ import { Icon, type IconName } from "./icons";
 import { FileStatus, hasFile } from "./FileStatus";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
 import { MeasurementCard } from "./MeasurementCard";
+import { TableCard } from "./TableCard";
 import type { CurvesCache } from "../core/materialcurves";
 import type { FitMaterial } from "../core/materialfit";
 import { measuredPoints } from "../core/measurements";
@@ -186,6 +187,8 @@ export function Properties({
         commands={store.commands}
         files={files}
       />
+      {/* the table of the ramp of a step (#684) */}
+      <TableCard command={command} commands={store.commands} files={files} />
       {rotation && (
         <p class="muted note">
           {command.command === "boundary.add"

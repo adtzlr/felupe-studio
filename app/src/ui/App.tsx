@@ -5,6 +5,7 @@ import { JobRunner, runsOf, solveBlocker } from "../core/jobs";
 import { CurvesCache } from "../core/materialcurves";
 import type { FitMaterial } from "../core/materialfit";
 import { inspectMeasurements, measurementNotes } from "../core/measurements";
+import { inspectTables, tableNotes } from "../core/tables";
 import {
   contactNotes,
   faceSetNotes,
@@ -224,6 +225,8 @@ export function App({
     inspectMaterials(store.commands, files);
     // the CSV files of the measurements, read with their commands (ADR 0029)
     inspectMeasurements(store.commands, files);
+    // the CSV files of the tables of the ramps of steps (#684)
+    inspectTables(store.commands, files);
   }, [store.commands, files, files.revision, dialogs.parameters]);
   // notes about the mesh files, about face sets on cells without faces (#142), about
   // sections of cells that their formulation does not take (#420), about contacts
@@ -232,6 +235,9 @@ export function App({
   // the reversed and distorted cells of sections (#594); the symmetry planes, the
   // curves and the reversed cells do not block Solve
   const meshNotes = fileNotes(store.commands, files);
+  // the reads of the tables of the steps (#684) block Solve, like the mesh files
+  for (const [name, messages] of tableNotes(store.commands, files))
+    meshNotes.set(name, [...(meshNotes.get(name) ?? []), ...messages]);
   const faceNotes = faceSetNotes(store.commands, files);
   const cellNotes = formulationNotes(store.commands, files);
   const surfaceNotes = contactNotes(store.commands, files);

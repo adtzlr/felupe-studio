@@ -256,10 +256,11 @@ export function useOverlays({
   ]);
 
   // the boundaries and load cases: strokes of fixed components, arrows of moved
-  // boundaries (#82)
+  // boundaries (#82), ramped to the last rows of the columns of tables (#684)
+  const { tables } = content;
   const symbols = useMemo(
-    () => boundarySymbols(commands, nodes),
-    [commands, nodes],
+    () => boundarySymbols(commands, nodes, tables),
+    [commands, nodes, tables],
   );
   const size = useMemo(() => modelSize(nodes), [nodes]);
   // the multi-point constraints: lines from the center to the connected points (#99)

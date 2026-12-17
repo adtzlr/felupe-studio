@@ -238,3 +238,37 @@ def test_a_wrong_column_fails_when_the_script_runs(folder, change, message):
     change(step)
     with pytest.raises(ValueError, match=message):
         run(bar(step))
+
+
+def test_the_app_reads_a_table_with_its_step():
+    "The request inspect-table: the format, the used columns and their values."
+    from felupe_studio.tables import measure
+
+    step = {
+        "command": "step.add",
+        "name": "cycles",
+        "ramp": {
+            "table": {"file": "history.csv", "time_column": 1},
+            "items": [{"target": "move", "column": 2, "factor": 0.001}],
+        },
+    }
+    info = measure(HISTORY, step)
+    assert info["used_columns"] == [2, 1]
+    assert (info["rows"], info["used"], info["header"]) == (6, 5, 3)
+    assert info["values"] == [[0, 0.5, 1, 1, 0], [0, 1, 2, 12, 13]]
+    assert info["last"] == [0, 13]
+    assert info["sampled"] is None
+    step["ramp"]["items"][0]["column"] = 4
+    info = measure(HISTORY, step)
+    assert info["error"] == "The table has 3 columns, not the column 4."
+    assert info["used"] == 0
+
+
+def test_a_long_table_is_sampled_with_its_first_and_last_row():
+    from felupe_studio.tables import sampled
+
+    assert sampled(3, points=5) == [0, 1, 2]
+    rows = sampled(10_001, points=2000)
+    assert len(rows) == 2000
+    assert (rows[0], rows[-1]) == (0, 10_000)
+    assert rows == sorted(set(rows))

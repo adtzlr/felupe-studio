@@ -443,9 +443,7 @@ describe("fieldSpecs", () => {
       // a number or one per constrained component of a boundary (#225)
       ["start", "ramp.items.start", "numbers", false],
       ["end", "ramp.items.end", "numbers", true],
-      // a column of a table (#684), or one per constrained component; its factor
-      // only with a column
-      ["column", "ramp.items.column", "numbers", false],
+      // the column of a table only with a table (#684)
     ]);
     expect(columns[0]).toMatchObject({ unique: true, label: "Item" });
     expect(columns[0].input).toMatchObject({
@@ -1180,6 +1178,66 @@ describe("editing a draft", () => {
     const on = setValue("step.add", off, ["ramp"], {}, context);
     expect(on.ramp).toEqual({ num: 5, items: [{ target: "move", end: 1 }] });
     expect(draftErrors("step.add", on, editing("step_1"))).toEqual({});
+  });
+
+  it("switches the ramp of a step between linear and a table (#684)", () => {
+    const step = find("step_1");
+    const columnsOf = (draft: Draft) => {
+      const spec = fieldSpecs("step.add", draft, context).find(
+        (s) => s.key === "ramp.items",
+      )!;
+      return spec.input.type === "rows"
+        ? spec.input.columns.map((c) => `${c.key}${c.required ? "*" : ""}`)
+        : [];
+    };
+    expect(columnsOf(step)).toEqual([
+      "ramp.items.target*",
+      "ramp.items.start",
+      "ramp.items.end*",
+    ]);
+    // a table: a column of it and its factor instead of the start and the end,
+    // without the increments
+    const table = setValue("step.add", step, ["ramp", "table"], {}, context);
+    expect(table.ramp).toEqual({
+      table: {},
+      items: [{ target: "move", column: 1 }],
+    });
+    expect(columnsOf(table)).toEqual([
+      "ramp.items.target*",
+      "ramp.items.column*",
+      "ramp.items.factor",
+    ]);
+    expect(summary("step.add", table)).toContain("ramp.table.file:text*");
+    expect(summary("step.add", table)).not.toContain("ramp.num:number*");
+    // a new row starts with the first column
+    const spec = fieldSpecs("step.add", table, context).find(
+      (s) => s.key === "ramp.items",
+    )!;
+    expect(addRow("step.add", spec, table, editing("step_1")).at(-1)).toEqual({
+      column: 1,
+      target: "fixed",
+    });
+    const filled = setValue(
+      "step.add",
+      setValue("step.add", table, ["ramp", "table", "file"], "a.csv", context),
+      ["ramp", "items", "0", "factor"],
+      0.001,
+      context,
+    );
+    expect(draftErrors("step.add", filled, editing("step_1"))).toEqual({});
+    // linear again: the end value instead of the column and its factor
+    const linear = setValue(
+      "step.add",
+      filled,
+      ["ramp", "table"],
+      undefined,
+      context,
+    );
+    expect(linear.ramp).toEqual({
+      num: 5,
+      items: [{ target: "move", end: 1 }],
+    });
+    expect(draftErrors("step.add", linear, editing("step_1"))).toEqual({});
   });
 
   it("edits the ramped items of a step as rows", () => {

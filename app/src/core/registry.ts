@@ -35,6 +35,14 @@ export interface FieldInfo {
    * value without one.
    */
   only?: { key: string; value: string; fallback?: string; label: string };
+  /**
+   * Rows whose columns go by another field, e.g. the ramped items of a step by its
+   * table (#684): with a value of `key`, the rows are like `row` (a column of the
+   * table instead of a start and an end value) and new rows start from it; without
+   * one, the columns `without` are not shown. The rows are converted when the
+   * field is set or removed.
+   */
+  rowsBy?: { key: string; row: Record<string, unknown>; without: string[] };
 }
 
 export type Tab = "mesh" | "materials" | "sections" | "loads" | "steps";
@@ -1248,7 +1256,9 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       "ramp.items": {
         label: "Ramped",
-        hint: "Boundaries, load cases or loads (as a force factor), each from start to end value. A boundary accepts one value per constrained component (x, y, z), e.g. 0.5, -0.1",
+        hint: "Boundaries, load cases or loads (as a force factor), each from start to end value, or by a column of the table times a factor. A boundary accepts one value or column per constrained component (x, y, z), e.g. 0.5, -0.1",
+        // Linear or Table (#684): the columns of a table instead of start and end
+        rowsBy: { key: "ramp.table", row: { column: 1 }, without: ["column"] },
       },
       "ramp.items.target": { label: "Item", unique: true },
       "ramp.items.start": { label: "Start", placeholder: "0" },

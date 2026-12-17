@@ -27,6 +27,7 @@ import type {
   MaterialCurves,
   MaterialInfo,
   MeasurementInfo,
+  TableInfo,
   MeshFormat,
   MeshInfo,
   MeshSource,
@@ -495,6 +496,17 @@ export class RuntimeClient {
     return JSON.parse(
       (message as Extract<FromWorker, { type: "text" }>).text,
     ) as FitResult;
+  }
+
+  /**
+   * Read the table of the ramp of a step (#684): the `step.add` command with the
+   * values of its expressions.
+   */
+  async inspectTable(step: Record<string, unknown>): Promise<TableInfo> {
+    const message = await this.request({ type: "inspect-table", step }, "text");
+    return JSON.parse(
+      (message as Extract<FromWorker, { type: "text" }>).text,
+    ) as TableInfo;
   }
 
   /**

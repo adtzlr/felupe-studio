@@ -40,6 +40,7 @@ import type {
   Orientations,
   Signature,
   SourceMesh,
+  TableInfo,
 } from "../worker/protocol";
 import { safeName } from "../worker/files";
 import { projectFileNames } from "./kinds";
@@ -88,6 +89,21 @@ export type MeasurementState =
       info?: MeasurementInfo;
     };
 
+/**
+ * The state of the table of the ramp of a step (#684), its CSV file read with the
+ * step: its format and the values of its used columns, or its error, with the
+ * format of the file if it was read.
+ */
+export type TableState =
+  | { state: "reading" }
+  | { state: "ready"; info: TableInfo }
+  | {
+      state: "error";
+      message: string;
+      traceback?: string;
+      info?: TableInfo;
+    };
+
 export interface MeshFile {
   name: string;
   size: number;
@@ -134,6 +150,14 @@ export type MaterialInspector = (
 export type MeasurementInspector = (
   measurement: Record<string, unknown>,
 ) => Promise<MeasurementInfo>;
+
+/**
+ * Reads the table of the ramp of a step of the project directory (#684): the step
+ * with the values of its expressions.
+ */
+export type TableInspector = (
+  step: Record<string, unknown>,
+) => Promise<TableInfo>;
 
 /**
  * Makes a mesh with the tools of FElupe (ADR 0019): the commands of the tools that
@@ -241,6 +265,10 @@ const materialState = (info: MaterialInfo): MaterialState =>
 const measurementState = (info: MeasurementInfo): MeasurementState =>
   info.error ? { ...failed(info.error), info } : { state: "ready", info };
 
+/** The final state of a table: its values, or its error with the format. */
+const tableState = (info: TableInfo): TableState =>
+  info.error ? { ...failed(info.error), info } : { state: "ready", info };
+
 export class MeshFiles {
   private files = new Map<string, { data: Uint8Array; file: MeshFile }>();
   // the meshes made by scripts (scriptKey) and by tools (generateKey), by their key,
@@ -250,6 +278,8 @@ export class MeshFiles {
   private materials: Kept<MaterialState> = new Map();
   // the measurements read with their commands (measurementRun, ADR 0029)
   private measurements: Kept<MeasurementState> = new Map();
+  // the tables of the ramps of steps read with their steps (tableRun, #684)
+  private tables: Kept<TableState> = new Map();
   // the cut surfaces of the drawn meshes (#395), by their mesh (meshCutKey)
   private cuts = new Map<string, CutEntry>();
   private listeners = new Set<() => void>();
@@ -268,6 +298,8 @@ export class MeshFiles {
       inspect?: MaterialInspector;
       /** Reads the CSV file of a measurement (ADR 0029). */
       measure?: MeasurementInspector;
+      /** Reads the table of the ramp of a step (#684). */
+      table?: TableInspector;
     } = {},
   ) {}
 
@@ -490,8 +522,34 @@ export class MeshFiles {
     );
   }
 
+  /** The state of the table of a step read with the step, by its key (#684). */
+  tableStatus(key: string): TableState | undefined {
+    return this.tables.get(key)?.status;
+  }
+
+  /**
+   * Read the table of the ramp of a step with the step once per key (`tableRun`,
+   * #684): resolves with its final state. A new version of the file reads it
+   * again.
+   */
+  async inspectTable(
+    key: string,
+    file: string,
+    step: Record<string, unknown>,
+  ): Promise<TableState> {
+    const { table } = this.scripts;
+    return this.produce(
+      this.tables,
+      key,
+      [file],
+      table && (async () => tableState(await table(step))),
+    );
+  }
+
   /** Run Python once per key, and keep the final state of what it made. */
-  private async produce<S extends FileState | MaterialState | MeasurementState>(
+  private async produce<
+    S extends FileState | MaterialState | MeasurementState | TableState,
+  >(
     kept: Kept<S>,
     key: string,
     files: readonly string[],
@@ -536,8 +594,13 @@ export class MeshFiles {
     this.keep(this.measurements, keys);
   }
 
+  /** Forget the tables of other keys, e.g. of an old step (#684). */
+  keepTables(keys: ReadonlySet<string>): void {
+    this.keep(this.tables, keys);
+  }
+
   private keep(
-    kept: Kept<FileState | MaterialState | MeasurementState>,
+    kept: Kept<FileState | MaterialState | MeasurementState | TableState>,
     keys: ReadonlySet<string>,
   ) {
     let changed = false;
@@ -571,11 +634,12 @@ export class MeshFiles {
     this.cuts.clear();
     // the meshes of a replaced script are made again, the meshes of tools that take
     // a mesh of the file (#438), a replaced script of a material is run again, and
-    // a replaced file of a measurement is read again (ADR 0029)
+    // a replaced file of a measurement or of a table is read again (ADR 0029, #684)
     for (const kept of [
       this.made,
       this.materials,
       this.measurements,
+      this.tables,
     ] as const) {
       for (const [k, entry] of [...kept]) {
         if (entry.files.includes(key)) kept.delete(k);
@@ -1335,7 +1399,7 @@ function tableNote(command: StepAdd, files: MeshFiles): string | undefined {
   if (!table) return undefined;
   const file = files.get(table.file);
   if (!file)
-    return `The table '${table.file}' is not loaded. Open it with the project.`;
+    return `The table '${table.file}' is not loaded. Choose it in the properties.`;
   if (file.status.state !== "data" && file.status.state !== "reading")
     return `'${table.file}' is not a table: a table is a CSV file.`;
   return undefined;

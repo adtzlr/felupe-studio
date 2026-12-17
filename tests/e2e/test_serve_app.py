@@ -2566,6 +2566,71 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     assert page.errors == []
 
 
+def test_a_step_ramped_by_a_table(url, page, tmp_path):
+    """A step takes the values of its ramp from the columns of a CSV file: its
+    properties choose the file and chart its columns, a wrong column blocks Solve,
+    and its job reads the file when it runs (#684, ADR 0031)."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name="File", exact=True).click()
+    page.get_by_role("menuitem", name="Samples…").click()
+    title = page.get_by_role(
+        "heading", name="Hyperelastic block with a rigid plate", exact=True
+    )
+    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
+        "button", name="Open"
+    ).click()
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    # a load history: the time and the shift of the plate in a cycle
+    csv = tmp_path / "history.csv"
+    csv.write_text("Zeit;Weg\ns;mm\n0;0\n1;2\n2;4\n3;2\n4;0\n")
+    line = command_line(page)
+    line.fill(
+        'step.add {"name": "history", "ramp": {"table": {"file": "history.csv", '
+        '"time_column": 1}, "items": [{"target": "shift", "column": 2, '
+        '"factor": 0.5}]}}'
+    )
+    line.press("Enter")
+    line.fill('job.add {"name": "history_job", "steps": ["history"], "curve": "shift"}')
+    line.press("Enter")
+    browser = page.get_by_role("navigation", name="Model browser")
+    browser.get_by_text("history", exact=True).click()
+    properties = page.get_by_role("region", name="Properties")
+    # the rows of the items of a table: a column and its factor
+    properties.locator(".rows-head").first.wait_for()
+    headers = properties.locator(".rows-head").all_inner_texts()
+    assert "Column" in headers and "Factor" in headers and "End" not in headers
+    page.get_by_test_id("mesh-file").set_input_files(str(csv))
+    card = page.get_by_role("region", name="Table")
+    chart = card.get_by_role("img")
+    chart.wait_for(timeout=60_000)
+    assert "Semicolon · decimal point · 2 header rows" in card.inner_text()
+    columns = card.get_by_role("list", name="Columns")
+    assert columns.locator("li.used").all_inner_texts() == ["1 Zeit (s)", "2 Weg (mm)"]
+    assert chart.locator("path.curve").count() == 1
+    assert "shift · column 2 (Weg (mm)) × 0.5" in card.inner_text()
+    if os.environ.get("SCREENSHOT_DIR"):
+        card.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "table.png")
+    # a column that is not in the file blocks Solve
+    line.fill(
+        'step.add {"name": "wrong", "ramp": {"table": {"file": "history.csv"}, '
+        '"items": [{"target": "shift", "column": 3}]}}'
+    )
+    line.press("Enter")
+    page.get_by_text("The table has 2 columns, not the column 3.").first.wait_for(
+        timeout=60_000
+    )
+    line.fill("delete wrong")
+    line.press("Enter")
+    # the job reads the file when it runs: a substep per row
+    browser.get_by_text("history_job", exact=True).click()
+    page.get_by_role("button", name="Solve this job", exact=True).click()
+    panel = page.get_by_role("region", name="Job")
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+    assert "history_job:" in panel.inner_text(), panel.inner_text()
+    assert page.errors == []
+
+
 def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     """The parameters of a material are fitted on the measurements of the project,
     shown as dashed curves, and applied as one undo step (#646)."""

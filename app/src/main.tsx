@@ -34,6 +34,8 @@ const files = new MeshFiles(
       client.inspectMaterial(file, parameters, material),
     // the CSV files of measurements, read with their commands (ADR 0029)
     measure: (measurement) => client.inspectMeasurement(measurement),
+    // the CSV files of the tables of the ramps of steps (#684)
+    table: (step) => client.inspectTable(step),
   },
 );
 

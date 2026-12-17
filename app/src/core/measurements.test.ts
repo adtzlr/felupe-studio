@@ -183,7 +183,7 @@ describe("tables of the ramps of steps (#684)", () => {
     ]);
     // a table that is not loaded blocks Solve, like a mesh file
     expect(fileNotes([step], files).get("cycles")).toEqual([
-      "The table 'history.csv' is not loaded. Open it with the project.",
+      "The table 'history.csv' is not loaded. Choose it in the properties.",
     ]);
     await files.add("history.csv", new TextEncoder().encode("0;0\n1;1\n"));
     expect(written).toEqual(["history.csv"]);

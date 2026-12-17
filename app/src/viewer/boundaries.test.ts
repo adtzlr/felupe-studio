@@ -199,6 +199,25 @@ describe("boundary symbols", () => {
       owner: "tension",
       values: [0.5],
     });
+    // a column of a table (#684): its last row, once the table is read
+    const table = [
+      ...commands,
+      {
+        command: "step.add",
+        name: "history",
+        ramp: {
+          table: { file: "history.csv" },
+          items: [{ target: "move", column: 2 }],
+        },
+      },
+    ] as unknown as Command[];
+    const value = (tables?: Map<string, Map<string, number>>) =>
+      boundarySymbols(table, nodes, tables).find((s) => s.name === "move")!
+        .values;
+    expect(value()).toEqual([-0.25]);
+    expect(value(new Map([["history", new Map([["move", 0.75]])]]))).toEqual([
+      0.75,
+    ]);
     // point sets of point ids are not drawn
     expect(symbols.find((s) => s.name === "by_ids")).toBeUndefined();
     expect(boundarySymbols(commands, [])).toEqual([]);

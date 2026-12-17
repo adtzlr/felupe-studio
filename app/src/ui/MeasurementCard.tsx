@@ -21,7 +21,12 @@ const count = (n: number, noun: string) =>
   `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
 
 /** The format of a read file, e.g. `Semicolon · decimal comma · 2 header rows`. */
-export function formatText(info: MeasurementInfo): string {
+export function formatText(
+  info: Pick<
+    MeasurementInfo,
+    "delimiter" | "decimal" | "header" | "rows" | "used"
+  >,
+): string {
   return [
     DELIMITERS[info.delimiter],
     `decimal ${info.decimal}`,

@@ -3497,21 +3497,27 @@ button {
 
 .curve-plot .curve.load-case-ux,
 .curve-plot .measured.load-case-ux,
-.material-curves-legend .swatch.load-case-ux {
+.material-curves-legend .swatch.load-case-ux,
+.curve-plot .curve.table-series-0,
+.material-curves-legend .swatch.table-series-0 {
   stroke: var(--color-series-ux);
   color: var(--color-series-ux);
 }
 
 .curve-plot .curve.load-case-ps,
 .curve-plot .measured.load-case-ps,
-.material-curves-legend .swatch.load-case-ps {
+.material-curves-legend .swatch.load-case-ps,
+.curve-plot .curve.table-series-1,
+.material-curves-legend .swatch.table-series-1 {
   stroke: var(--color-series-ps);
   color: var(--color-series-ps);
 }
 
 .curve-plot .curve.load-case-bx,
 .curve-plot .measured.load-case-bx,
-.material-curves-legend .swatch.load-case-bx {
+.material-curves-legend .swatch.load-case-bx,
+.curve-plot .curve.table-series-2,
+.material-curves-legend .swatch.table-series-2 {
   stroke: var(--color-series-bx);
   color: var(--color-series-bx);
 }

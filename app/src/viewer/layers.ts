@@ -19,6 +19,7 @@ import {
   meshStatus,
 } from "../core/meshfiles";
 import { solidOf } from "../core/meshinfo";
+import { tableEnds } from "../core/tables";
 import {
   dimensions,
   type MeshDimension,
@@ -32,6 +33,7 @@ import {
   VIEW_COLORS,
   type ViewColors,
 } from "./palette";
+import type { TableEnds } from "./boundaries";
 import type { CellGroup, LegendEntry, Markers, MeshLayer } from "./scene";
 
 /**
@@ -109,6 +111,11 @@ export interface ViewportContent {
    * one, or choose the files of a mesh in its properties.
    */
   next?: { action: "import" } | { action: "files"; mesh: string };
+  /**
+   * The final values of the items of columns of the tables of the steps (#684),
+   * for the arrows of the ramped boundaries.
+   */
+  tables?: TableEnds;
 }
 
 type CellSet = CellSetFromTag | CellSetFromFile;
@@ -409,6 +416,9 @@ export function viewportContent(
       .sort((a, b) => a.order - b.order)
       .map(({ label, color }) => ({ label, color }));
   }
+  // the ends of the columns of the tables of the steps that are read (#684)
+  const tables = tableEnds(commands, files);
+  if (tables.size) content.tables = tables;
   if (meshes.length + construction.length + vertices.length > 0) return content;
   if (imports.length === 0) {
     content.message = "Import a mesh to display it here.";
