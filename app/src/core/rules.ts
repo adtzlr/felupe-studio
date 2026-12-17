@@ -932,8 +932,37 @@ const unsymmetric = (contact: Contact) =>
 const SYMMETRIC_METHODS: readonly string[] = ["minres", "cg"];
 
 /**
+ * The materials of the sections of steps whose tangent is not symmetric (#688), e.g.
+ * of MORPH, in the order of the sections (like `unsymmetric_materials` of Python).
+ */
+function unsymmetricMaterials(
+  model: Model,
+  steps: readonly string[],
+): CommandOf<"material.add">[] {
+  const sections = model.commands.filter((c) => c.command === "section.add");
+  const names = new Set<string>();
+  for (const name of steps) {
+    const step = model.before(name);
+    if (step?.command === "step.add")
+      for (const s of step.sections ?? sections.map((c) => c.name))
+        names.add(s);
+  }
+  const result = new Map<string, CommandOf<"material.add">>();
+  for (const section of sections) {
+    const material = model.before(section.material);
+    if (
+      names.has(section.name) &&
+      material?.command === "material.add" &&
+      MATERIAL_MODELS.find((m) => m.name === material.model)?.unsymmetric
+    )
+      result.set(material.name, material);
+  }
+  return [...result.values()];
+}
+
+/**
  * The iterative methods minres and cg need a symmetric matrix, which the friction of
- * a contact does not have (#463).
+ * a contact does not have (#463), nor a material like MORPH (#688).
  */
 const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
   const method = cmd.solver?.method;
@@ -944,8 +973,12 @@ const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
     if (step?.command === "step.add")
       for (const c of contactsOf(model, step)) contacts.set(c.name, c);
   }
-  return [...contacts.values()].filter(unsymmetric).map((contact) => {
-    const solvers = "gmres, bicgstab or a direct solver";
+  const solvers = "gmres, bicgstab or a direct solver";
+  const materials = unsymmetricMaterials(model, cmd.steps).map((material) => ({
+    message: `job '${cmd.name}' solves with ${method}, which needs a symmetric matrix, but the stiffness of the material '${material.name}' (${MATERIAL_MODELS.find((m) => m.name === material.model)?.label}) is not symmetric: take ${solvers}.`,
+    field: "solver.method",
+  }));
+  const friction = [...contacts.values()].filter(unsymmetric).map((contact) => {
     // the stiffness of the stresses of a stress-based contact (#670)
     if (stressBased(contact))
       return {
@@ -961,6 +994,7 @@ const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
       field: "solver.method",
     };
   });
+  return [...friction, ...materials];
 };
 
 /**

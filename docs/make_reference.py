@@ -251,6 +251,30 @@ def _table(rows, header=("Property", "Type", "Required", "Description")):
     return "\n".join(lines)
 
 
+def _felupe_line(felupe, resolved):
+    """The line of the FElupe call of a variant, or None."""
+    if not isinstance(felupe, dict) or not felupe:
+        return None
+    if "strain" in felupe:
+        # a strain-based material (#191): fem.MaterialStrain of a function
+        statevars = felupe.get("statevars")
+        return f"FElupe: `fem.MaterialStrain` of `{felupe['strain']}`" + (
+            f", state variables `{statevars}`" if statevars else ""
+        )
+    if "list" in felupe:
+        # a stress-based material of tensortrax (#688): its parameters as a list
+        return (
+            f"FElupe: `{felupe['material']}` of `{felupe['function']}` with "
+            f"`{felupe['list']}=[{', '.join(_list_keys(resolved))}]`, "
+            f"`nstatevars={felupe['nstatevars']}`"
+        )
+    if "body" in felupe:
+        # a formulation of a section (ADR 0024), and when to use it (#420)
+        return _formulation(felupe, resolved.get("x-hint"))
+    functions = [f"`{v}`" for v in felupe.values() if isinstance(v, str)]
+    return "FElupe: " + ", ".join(functions)
+
+
 def _variants(name, node, command):
     """The variants of a property or of a command (``oneOf``)."""
     out = []
@@ -282,19 +306,9 @@ def _variants(name, node, command):
         description = resolved.get("description")
         if description:
             out.append(description)
-        if isinstance(felupe, dict) and "strain" in felupe:
-            # a strain-based material (#191): fem.MaterialStrain of a function
-            statevars = felupe.get("statevars")
-            out.append(
-                f"FElupe: `fem.MaterialStrain` of `{felupe['strain']}`"
-                + (f", state variables `{statevars}`" if statevars else "")
-            )
-        elif isinstance(felupe, dict) and "body" in felupe:
-            # a formulation of a section (ADR 0024), and when to use it (#420)
-            out.append(_formulation(felupe, resolved.get("x-hint")))
-        elif isinstance(felupe, dict) and felupe:
-            functions = [f"`{v}`" for v in felupe.values() if isinstance(v, str)]
-            out.append("FElupe: " + ", ".join(functions))
+        line = _felupe_line(felupe, resolved)
+        if line:
+            out.append(line)
         framework = resolved.get("properties", {}).get("framework")
         if framework:
             choices = ", ".join(f"`{v}`" for v in framework["enum"])
@@ -374,6 +388,13 @@ def _formulation(felupe, hint=None):
     return f"{text} When to use it: {hint[0].lower()}{hint[1:]}." if hint else text
 
 
+def _list_keys(definition):
+    """The parameters of a list of a material model (#688), without its bulk
+    modulus."""
+    parameters = definition["properties"]["parameters"]["properties"]
+    return [k for k, p in parameters.items() if p.get("x-felupe") != "volumetric"]
+
+
 def _parameter_rows(params, command):
     """The rows of the parameters of a material model, or of the Mullins effect."""
     rows = []
@@ -395,6 +416,9 @@ def _parameter_rows(params, command):
         else:
             integer = "integer" in p.get("type", [])
             kind = " ".join(["integer" if integer else "number", *_bounds(p)])
+            if p.get("not") == {"const": 0}:
+                # e.g. p6 of MORPH (#688)
+                kind += " ≠ 0"
         rows.append((f"`{key}` ({symbol})", kind, need, text))
     return rows
 

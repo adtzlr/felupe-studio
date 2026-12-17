@@ -28,6 +28,12 @@ amplitude, up to the largest and down to the least stretch, or of increasing
 amplitudes. Its load cases are the stretches and the (absolute) times,
 ``[stretches, times]``. The curves show its hysteresis and its rate dependence. It
 is not fitted (:func:`fittable`).
+
+An inelastic material that is not time-dependent, e.g. MORPH (#688), is loaded in
+the same cycles, without a stretch rate and without times: its curves show its
+Mullins effect and its hysteresis. It is not fitted either. The curves of a
+stress-based material of tensortrax are those of its isochoric part, incompressible
+also with a bulk modulus.
 """
 
 import functools
@@ -36,7 +42,7 @@ import warnings
 import felupe as fem
 import numpy as np
 
-from .materials import models, needs_bulk, time_dependent
+from .materials import history_dependent, models, needs_bulk, time_dependent
 from .sections import material as made_material
 
 LOAD_CASES = {"ux": "Uniaxial", "ps": "Planar shear", "bx": "Biaxial"}
@@ -50,7 +56,7 @@ DEFAULT = {"ux": ([0.7, 2.5], 36), "ps": ([1.0, 2.5], 30), "bx": ([1.0, 1.75], 1
 # the uniaxial cycles of the docstring of fem.ogden_roxburgh (#346)
 MULLINS = {"ux": ([1.0, 2.5, 1.0, 3.5, 1.0], [15, 15, 25, 25])}
 
-GROUPS = ("Hyperelasticity", "Viscoelasticity")
+GROUPS = ("Hyperelasticity", "Viscoelasticity", "Inelasticity")
 """The groups of the models of the registry that have curves (``x-group``)."""
 
 CYCLES = 3
@@ -78,8 +84,8 @@ the load cases of ``fem.ViewMaterial``."""
 
 
 def has_curves(material):
-    """True if a material has force-stretch curves: a hyperelastic or viscoelastic
-    model of the registry (``material.add``).
+    """True if a material has force-stretch curves: a hyperelastic, viscoelastic or
+    inelastic model of the registry (``material.add``).
 
     Examples
     --------
@@ -91,6 +97,8 @@ def has_curves(material):
     >>> has_curves({"command": "material.add", "model": "FiniteStrainViscoelastic",
     ...             "parameters": {}})
     True
+    >>> has_curves({"command": "material.add", "model": "Morph", "parameters": {}})
+    True
     """
     if material.get("command", "material.add") != "material.add":
         return False
@@ -100,7 +108,9 @@ def has_curves(material):
 
 def fittable(material):
     """True if the parameters of a material are fitted on measurements: a material
-    with curves that is not time-dependent, the measurements have no times.
+    with curves whose response does not depend on its load history, e.g. a
+    time-dependent one (the measurements have no times) or MORPH (#688): monotonic
+    measurements do not determine its parameters.
 
     Examples
     --------
@@ -109,8 +119,10 @@ def fittable(material):
     >>> fittable({"command": "material.add", "model": "FiniteStrainViscoelastic",
     ...           "parameters": {}})
     False
+    >>> fittable({"command": "material.add", "model": "Morph", "parameters": {}})
+    False
     """
-    return has_curves(material) and not time_dependent(material)
+    return has_curves(material) and not history_dependent(material)
 
 
 def _path(points, density):
@@ -242,8 +254,8 @@ def stretches(material, ranges=None, loading=None):
     if "mullins" in material:
         # the cycles of a material with the Mullins effect are a path
         return {key: fem.math.linsteps(*args) for key, args in MULLINS.items()}
-    if time_dependent(material):
-        # loaded and unloaded from the undeformed state in cycles, a path in time
+    if history_dependent(material):
+        # loaded and unloaded from the undeformed state in cycles, a path (in time)
         loading = loading_of(loading)
         points = cycles(loading["minimum"], loading["maximum"], loading["amplitude"])
         return {
@@ -274,6 +286,11 @@ def umat(material):
     return namespace["umat"]
 
 
+def _isochoric(material):
+    """The parameters of a material without its bulk modulus."""
+    return {k: v for k, v in material["parameters"].items() if k != "bulk"}
+
+
 def _values(array):
     """A list of numbers of an array for JSON: NaN and infinity are None."""
     return [float(v) if np.isfinite(v) else None for v in np.ravel(array)]
@@ -283,8 +300,9 @@ def curves(material, load_cases=None, ranges=None, loading=None):
     """Return the force-stretch curves of a material (``material.add`` with the
     values of its parameters): whether it is incompressible, and per load case its
     stretches and the normal force per undeformed area, or the error of the load
-    case. A time-dependent material has the loading of its curves too, and the
-    times of the stretches per load case.
+    case. A material that depends on its load history has the loading of its
+    curves too (#683, #688), and a time-dependent one the times of the stretches
+    per load case.
 
     Parameters
     ----------
@@ -296,12 +314,13 @@ def curves(material, load_cases=None, ranges=None, loading=None):
     ranges : dict or None, optional
         The smallest and the largest stretch of the measurements by load case, to
         which the default stretches are extended (ADR 0029), not those of a
-        time-dependent material.
+        material that depends on its load history.
     loading : dict or None, optional
-        The loading of a time-dependent material: the stretch ``rate`` per unit
-        time, the ``amplitude`` of the cycles (``constant`` or ``increasing``) and
-        the least and the largest stretch, ``minimum`` and ``maximum``. A key that
-        is not given has its default of :data:`LOADING`.
+        The loading of a material that depends on its load history: the
+        ``amplitude`` of the cycles (``constant`` or ``increasing``), the least and
+        the largest stretch, ``minimum`` and ``maximum``, and of a time-dependent
+        material the stretch ``rate`` per unit time. A key that is not given has
+        its default of :data:`LOADING`; MORPH (#688) answers it without a rate.
 
     Examples
     --------
@@ -325,13 +344,25 @@ def curves(material, load_cases=None, ranges=None, loading=None):
     if not has_curves(material):
         raise ValueError(
             f"The material {material.get('name', '')} has no force-stretch curves: "
-            "only a hyperelastic or viscoelastic model of the registry has them."
+            "only a hyperelastic, viscoelastic or inelastic model of the registry "
+            "has them."
         )
     dependent = time_dependent(material)
-    if dependent:
+    cyclic = history_dependent(material)
+    if cyclic:
         loading = loading_of(loading)
         rate = loading["rate"]
+        if not dependent:
+            # no time, no stretch rate (#688)
+            del loading["rate"]
     incompressible = needs_bulk(material)
+    if models()[material["model"]].material:
+        # the curves of the isochoric part of a stress-based material of tensortrax
+        # (#688): fem.ViewMaterial solves the lateral stretches point by point, which
+        # takes about a minute for the cycles of MORPH, and a bulk modulus K >> μ
+        # changes the curves of rubber little
+        material = {**material, "parameters": _isochoric(material)}
+        incompressible = True
     if load_cases is None:
         load_cases = stretches(material, ranges, loading)
     View = fem.ViewMaterialIncompressible if incompressible else fem.ViewMaterial
@@ -359,6 +390,6 @@ def curves(material, load_cases=None, ranges=None, loading=None):
             curve["error"] = str(error)
         result.append(curve)
     answer = {"incompressible": incompressible, "curves": result}
-    if dependent:
+    if cyclic:
         answer["loading"] = loading
     return answer

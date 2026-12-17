@@ -271,6 +271,7 @@ describe("editing in the properties panel", () => {
       "Linear elasticity: 2",
       "Hyperelasticity: 8",
       "Viscoelasticity: 2",
+      "Inelasticity: 1",
       "Strain-based elasticity: 2",
     ]);
     expect(field("K").value).toBe("");

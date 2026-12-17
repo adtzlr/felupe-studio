@@ -163,7 +163,8 @@ def _check(material, fitted):
     if not fittable(material):
         raise ValueError(
             f"The material {material.get('name', '')} cannot be fitted: only a "
-            "hyperelastic model of the registry that is not time-dependent can."
+            "hyperelastic model of the registry that is not time-dependent can, not "
+            "a material that depends on its load history."
         )
     unknown = [k for k in fitted if k not in keys(material)]
     if unknown:

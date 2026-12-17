@@ -513,6 +513,24 @@ Strain exponent (`strain_exponent`): The strain exponent m of the Seth-Hill stra
 | `G` (Gᵢ) | list of 1 to 10 numbers | yes | Shear moduli of the viscoelastic terms (Prony series), as many as time constants. Default `[3.0, 2.0]`. |
 | `tau` (τᵢ) | list of 1 to 10 numbers | yes | Time constants of the viscoelastic terms (relaxation times), one per shear modulus. Default `[10.0, 100.0]`. |
 
+#### MORPH (`model: "Morph"`)
+
+MORPH model of Besdo and Ihlemann (2003) for the Mullins effect and the quasi-static hysteresis of filled rubber (fem.constitution.tensortrax.Material of fem.morph): a material of the second Piola-Kirchhoff stress, whose tangent tensortrax differentiates. Its 13 state variables are the largest Tresca invariant of the load history, the right Cauchy-Green tensor and the additional stress of the last substep. The tangent becomes unsymmetric while they evolve, and FElupe has observed it to be unstable for medium to highly distorted states of deformation. Without a bulk modulus it needs the u-p-J formulation.
+
+FElupe: `fem.constitution.tensortrax.Material` of `fem.morph` with `p=[p1, p2, p3, p4, p5, p6, p7, p8]`, `nstatevars=13`
+
+| Parameter | Type | Required | Description |
+| --- | --- | --- | --- |
+| `p1` (p₁) | number | yes | α at large strains: α = p₁ + p₂ f(p₃ Ĉ_T^S) with f(x) = 1/√(1 + x²) and the largest Tresca invariant Ĉ_T^S of the isochoric right Cauchy-Green tensor of the load history. Default `0.039`. |
+| `p2` (p₂) | number | yes | Part of α that softens with Ĉ_T^S (the Mullins effect). Default `0.371`. |
+| `p3` (p₃) | number | yes | Factor of Ĉ_T^S in the softening of α and β. Default `0.174`. |
+| `p4` (p₄) | number | yes | β = p₄ f(p₃ Ĉ_T^S): how fast the additional stress follows the limiting stress. Default `2.41`. |
+| `p5` (p₅) | number | yes | γ = p₅ Ĉ_T^S (1 - f(Ĉ_T^S / p₆)): the magnitude of the limiting stress, of the hysteresis. Default `0.0094`. |
+| `p6` (p₆) | number ≠ 0 | yes | Ĉ_T^S at which γ grows linearly, not zero. Default `6.84`. |
+| `p7` (p₇) | number | yes | Exponent of the limiting stress in the direction of the rate of deformation. Default `5.65`. |
+| `p8` (p₈) | number | yes | Linear part of the limiting stress in the direction of the rate of deformation. Default `0.244`. |
+| `bulk` (K) | number > 0 |  | Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation. |
+
 #### Linear elastic (`model: "LinearElastic"`)
 
 Linear-elastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic) in a framework: small strain or Total Lagrange. It needs the displacement formulation u, or the three-field variation u-p-J-three-field.

@@ -1891,6 +1891,9 @@
           "$ref": "#/$defs/MaterialLinearElasticViscoelastic"
         },
         {
+          "$ref": "#/$defs/MaterialMorph"
+        },
+        {
           "$ref": "#/$defs/MaterialLinearElastic"
         },
         {
@@ -2534,6 +2537,103 @@
             }
           },
           "x-same-length": ["G", "tau"]
+        }
+      }
+    },
+    "MaterialMorph": {
+      "description": "MORPH model of Besdo and Ihlemann (2003) for the Mullins effect and the quasi-static hysteresis of filled rubber (fem.constitution.tensortrax.Material of fem.morph): a material of the second Piola-Kirchhoff stress, whose tangent tensortrax differentiates. Its 13 state variables are the largest Tresca invariant of the load history, the right Cauchy-Green tensor and the additional stress of the last substep. The tangent becomes unsymmetric while they evolve, and FElupe has observed it to be unstable for medium to highly distorted states of deformation. Without a bulk modulus it needs the u-p-J formulation.",
+      "x-label": "MORPH",
+      "x-group": "Inelasticity",
+      "x-felupe": {
+        "material": "fem.constitution.tensortrax.Material",
+        "function": "fem.morph",
+        "list": "p",
+        "nstatevars": 13,
+        "history": true,
+        "unsymmetric": true
+      },
+      "type": "object",
+      "required": ["command", "name", "model", "parameters"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "material.add"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "model": {
+          "const": "Morph"
+        },
+        "parameters": {
+          "type": "object",
+          "required": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"],
+          "additionalProperties": false,
+          "properties": {
+            "p1": {
+              "x-label": "p₁",
+              "x-quantity": "stress",
+              "description": "α at large strains: α = p₁ + p₂ f(p₃ Ĉ_T^S) with f(x) = 1/√(1 + x²) and the largest Tresca invariant Ĉ_T^S of the isochoric right Cauchy-Green tensor of the load history",
+              "type": ["number", "string"],
+              "default": 0.039
+            },
+            "p2": {
+              "x-label": "p₂",
+              "x-quantity": "stress",
+              "description": "Part of α that softens with Ĉ_T^S (the Mullins effect)",
+              "type": ["number", "string"],
+              "default": 0.371
+            },
+            "p3": {
+              "x-label": "p₃",
+              "description": "Factor of Ĉ_T^S in the softening of α and β",
+              "type": ["number", "string"],
+              "default": 0.174
+            },
+            "p4": {
+              "x-label": "p₄",
+              "description": "β = p₄ f(p₃ Ĉ_T^S): how fast the additional stress follows the limiting stress",
+              "type": ["number", "string"],
+              "default": 2.41
+            },
+            "p5": {
+              "x-label": "p₅",
+              "x-quantity": "stress",
+              "description": "γ = p₅ Ĉ_T^S (1 - f(Ĉ_T^S / p₆)): the magnitude of the limiting stress, of the hysteresis",
+              "type": ["number", "string"],
+              "default": 0.0094
+            },
+            "p6": {
+              "x-label": "p₆",
+              "description": "Ĉ_T^S at which γ grows linearly, not zero",
+              "type": ["number", "string"],
+              "not": {
+                "const": 0
+              },
+              "default": 6.84
+            },
+            "p7": {
+              "x-label": "p₇",
+              "description": "Exponent of the limiting stress in the direction of the rate of deformation",
+              "type": ["number", "string"],
+              "default": 5.65
+            },
+            "p8": {
+              "x-label": "p₈",
+              "x-quantity": "stress",
+              "description": "Linear part of the limiting stress in the direction of the rate of deformation",
+              "type": ["number", "string"],
+              "default": 0.244
+            },
+            "bulk": {
+              "x-label": "K",
+              "x-quantity": "stress",
+              "description": "Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.",
+              "type": ["number", "string"],
+              "exclusiveMinimum": 0,
+              "x-felupe": "volumetric"
+            }
+          }
         }
       }
     },

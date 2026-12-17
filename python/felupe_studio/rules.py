@@ -757,7 +757,7 @@ SYMMETRIC_METHODS = ("minres", "cg")
 
 def solver_symmetry(model, cmd):
     """The iterative methods minres and cg need a symmetric matrix, which the
-    friction of a contact does not have (#463)."""
+    friction of a contact does not have (#463), nor a material like MORPH (#688)."""
     method = cmd.get("solver", {}).get("method")
     if method not in SYMMETRIC_METHODS:
         return []
@@ -786,7 +786,36 @@ def solver_symmetry(model, cmd):
             f"matrix, but the stiffness of the friction of the contact '{name}' is "
             f"not symmetric: take {remedy}."
         )
+    for material in unsymmetric_materials(model, cmd["steps"]):
+        label = models()[material["model"]].label
+        problems.append(
+            f"job '{cmd['name']}' solves with {method}, which needs a symmetric "
+            f"matrix, but the stiffness of the material '{material['name']}' "
+            f"({label}) is not symmetric: take gmres, bicgstab or a direct solver."
+        )
     return problems
+
+
+def unsymmetric_materials(model, steps):
+    """The materials of the sections of steps whose tangent is not symmetric (#688),
+    e.g. of MORPH, in the order of the sections."""
+    sections = [c for c in model.commands if c["command"] == "section.add"]
+    names = set()
+    for name in steps:
+        step = model.before(name)
+        if step is not None and step["command"] == "step.add":
+            names.update(step.get("sections", [s["name"] for s in sections]))
+    result = {}
+    for section in sections:
+        material = model.before(section.get("material"))
+        if (
+            section["name"] in names
+            and material is not None
+            and material["command"] == "material.add"
+            and models()[material["model"]].unsymmetric
+        ):
+            result[material["name"]] = material
+    return list(result.values())
 
 
 def step_contacts(model, cmd):

@@ -383,6 +383,7 @@ describe("fieldSpecs", () => {
           label: "Linear elastic viscoelastic (Prony series)",
           group: "Viscoelasticity",
         },
+        { value: "Morph", label: "MORPH", group: "Inelasticity" },
         {
           value: "LinearElastic",
           label: "Linear elastic",

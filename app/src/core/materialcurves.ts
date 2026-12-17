@@ -3,7 +3,8 @@
 // planar shear (ps) and biaxial (bx), like `plot()` of FElupe. Python evaluates them
 // (felupe_studio.curves) with the values of the parameters of the material; the
 // app keeps them by the material, so a material is evaluated once. A time-dependent
-// material (#683) is loaded and unloaded in cycles at a stretch rate, and not fitted.
+// material (#683) is loaded and unloaded in cycles at a stretch rate, and not fitted;
+// an inelastic one like MORPH (#688) in the same cycles without a stretch rate.
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
@@ -27,7 +28,7 @@ export const LOAD_CASE_LABELS: Record<LoadCase, string> = {
 };
 
 /** The groups of the models of the registry that have curves (`x-group`). */
-const GROUPS = ["Hyperelasticity", "Viscoelasticity"];
+const GROUPS = ["Hyperelasticity", "Viscoelasticity", "Inelasticity"];
 
 /** The default loading of a time-dependent material, like `LOADING` of Python. */
 export const LOADING: Loading = {
@@ -61,8 +62,8 @@ const modelOf = (command: Command) =>
     : undefined;
 
 /**
- * True if a material has force-stretch curves: a hyperelastic or viscoelastic model
- * of the registry.
+ * True if a material has force-stretch curves: a hyperelastic, viscoelastic or
+ * inelastic model of the registry.
  */
 export function hasCurves(command: Command): boolean {
   const model = modelOf(command);
@@ -71,11 +72,16 @@ export function hasCurves(command: Command): boolean {
 
 /**
  * True if the parameters of a material are fitted on measurements: a material with
- * curves that is not time-dependent, like `fittable` of Python.
+ * curves whose response does not depend on its load history (not a time-dependent
+ * one, #683, nor MORPH, #688), like `fittable` of Python.
  */
 export function fittable(command: Command): boolean {
-  return hasCurves(command) && !modelOf(command)?.timeDependent;
+  return hasCurves(command) && !modelOf(command)?.history;
 }
+
+/** True if the curves of a material have a stretch rate: it is time-dependent (#683). */
+export const hasRate = (command: Command): boolean =>
+  modelOf(command)?.timeDependent === true;
 
 /**
  * The material of its curves: the command with the values of its expressions, or

@@ -232,6 +232,27 @@ def test_the_loading_of_a_material_that_is_not_time_dependent():
     assert fittable(material("Yeoh"))
 
 
+def test_curves_of_an_inelastic_material():
+    # MORPH (#688) in cycles of the loading, without a stretch rate (it depends on
+    # the load history, not on the time), isochoric and not fitted
+    morph = material("Morph", bulk=50.0)
+    loading = {"maximum": 1.5, "minimum": 0.8}
+    result = curves(morph, loading=loading)
+    assert result["incompressible"] is True
+    assert result["loading"] == {k: v for k, v in LOADING.items() if k != "rate"} | (
+        loading
+    )
+    assert all("error" not in c and "time" not in c for c in result["curves"])
+    assert has_curves(morph) and not fittable(morph)
+    s = stretches(morph, loading=loading)
+    assert s["ux"].max() == 1.5 and s["ux"].min() == 0.8 and s["ux"][-1] == 1.0
+    p = [morph["parameters"][f"p{i}"] for i in range(1, 9)]
+    umat = fem.constitution.tensortrax.Material(fem.morph, p=p, nstatevars=13)
+    _, force, _ = fem.ViewMaterialIncompressible(umat, ux=s["ux"]).uniaxial()
+    np.testing.assert_allclose(result["curves"][0]["force"], force, rtol=1e-10)
+    json.dumps(result, allow_nan=False)
+
+
 def test_curves_of_a_prony_series():
     # a strain-based time-dependent material (#683), compressible, made with its
     # Lamé constants like in the script

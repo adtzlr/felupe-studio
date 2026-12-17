@@ -33,6 +33,14 @@ formulation ``u``. The shapes of the state variables may depend on the number of
 values of a list parameter (``terms``), e.g. ``((n, 3, 3),)`` of the ``n`` terms of
 the Prony series of the linear-elastic viscoelastic model (#683).
 
+A stress-based model of tensortrax (#688, ``x-felupe``: a ``material`` class like
+``fem.constitution.tensortrax.Material`` of a ``function`` of the stress like
+``fem.morph``) takes its parameters as one ``list``, e.g. ``p=[p1, ..., p8]`` of
+MORPH, and its ``nstatevars``. Its response depends on the load history
+(``history``): its curves are cycles, and it is not fitted. Its tangent may be
+unsymmetric (``unsymmetric``): the iterative methods of symmetric matrices do not
+solve it.
+
 A user-defined material of a Python file (``material.script``, ADR 0025) is not a
 model of the registry: a constitutive model that the file makes, or a function of the
 file (:func:`script_call`): a strain energy function (#424), which is a
@@ -84,6 +92,21 @@ class Model:
     nstatevars: int | None = None
     # time-dependent (#683): the solid bodies take the time increments of the steps
     time_dependent: bool = False
+    # a stress-based material of tensortrax (#688): the class of the material of the
+    # function `call`, e.g. fem.constitution.tensortrax.Material, and the name of the
+    # argument of the list of its parameters, e.g. "p"
+    material: str | None = None
+    list: str | None = None
+    # the response depends on the load history, not on the time (#688), e.g. MORPH
+    history: bool = False
+    # the tangent is not symmetric (#688)
+    unsymmetric: bool = False
+
+    @property
+    def tensortrax(self):
+        """True if FElupe makes the model with tensortrax: a strain energy function
+        of ``fem.Hyperelastic`` or a stress-based material (#688)."""
+        return self.hyperelastic or self.material is not None
 
     @property
     def optional_bulk(self):
@@ -107,7 +130,7 @@ def models():
             label=definition["x-label"],
             description=definition["description"],
             call=felupe.get("class") or felupe.get("function") or felupe["strain"],
-            hyperelastic="function" in felupe,
+            hyperelastic="function" in felupe and "material" not in felupe,
             strain="strain" in felupe,
             statevars=felupe.get("statevars"),
             terms=felupe.get("terms"),
@@ -115,6 +138,10 @@ def models():
             group=definition.get("x-group"),
             nstatevars=felupe.get("nstatevars"),
             time_dependent=felupe.get("time_dependent", False),
+            material=felupe.get("material"),
+            list=felupe.get("list"),
+            history=felupe.get("history", False),
+            unsymmetric=felupe.get("unsymmetric", False),
             parameters=tuple(
                 Parameter(
                     key=key,
@@ -198,6 +225,19 @@ def material_call(material):
     ('fem.OgdenRoxburgh', ['fem.NeoHooke(mu=1.0)', 'r=3', 'm=1', 'beta=0.1'])
     >>> volumetric
     ['bulk=50']
+
+    A stress-based material of tensortrax with its parameters as one list (#688):
+
+    >>> func, args, volumetric = material_call(
+    ...     {"model": "Morph", "parameters": {
+    ...         "p1": 0.039, "p2": 0.371, "p3": 0.174, "p4": 2.41, "p5": 0.0094,
+    ...         "p6": 6.84, "p7": 5.65, "p8": 0.244, "bulk": 5000.0}}
+    ... )
+    >>> func, volumetric
+    ('fem.constitution.tensortrax.Material', ['bulk=5000.0'])
+    >>> args
+    ['fem.morph', 'p=[0.039, 0.371, 0.174, 2.41, 0.0094, 6.84, 5.65, 0.244]', \
+'nstatevars=13']
     """
     model = models()[material["model"]]
     values = material["parameters"]
@@ -211,6 +251,12 @@ def material_call(material):
             (volumetric if outside else args).append(f"{name}={values[p.key]!r}")
     if mullins is not None:
         return (*_mullins_call(model, mullins, args), volumetric)
+    if model.material:
+        # the parameters as one list (#688), in the order of the schema
+        values = [values[p.key] for p in model.parameters if not p.volumetric]
+        args = [model.call, f"{model.list}={values!r}"]
+        args.append(f"nstatevars={model.nstatevars}")
+        return model.material, args, volumetric
     if model.strain:
         framework = material.get("framework", "small-strain")
         shapes = model.statevars
@@ -378,6 +424,34 @@ def lame_call(material):
         return None
     values = material["parameters"]
     return [f"{p.key}={values[p.key]!r}" for p in model.parameters if p.lame]
+
+
+def history_dependent(material):
+    """True if the response of a material of the registry depends on its load history
+    in a way that its curves show in cycles and that measurements of monotonic load
+    cases do not determine: a time-dependent model (#683) or an inelastic one like
+    MORPH (#688). Not the Mullins effect of Ogden and Roxburgh (#346), whose curves
+    have their own cycles.
+
+    Examples
+    --------
+    >>> history_dependent({"command": "material.add", "model": "Morph",
+    ...                    "parameters": {}})
+    True
+    >>> history_dependent({"command": "material.add", "model": "NeoHooke",
+    ...                    "parameters": {"mu": 1.0}})
+    False
+    """
+    if is_script(material):
+        return False
+    model = models()[material["model"]]
+    return model.history or model.time_dependent
+
+
+def unsymmetric(material):
+    """True if the tangent of a material of the registry may be unsymmetric (#688),
+    e.g. of MORPH, whose state variables make it unsymmetric while they evolve."""
+    return not is_script(material) and models()[material["model"]].unsymmetric
 
 
 def time_dependent(material):

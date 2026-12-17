@@ -9,12 +9,14 @@ import pytest
 from felupe_studio.commands import schema_errors
 from felupe_studio.materials import (
     has_volumetric,
+    history_dependent,
     lame_call,
     material_call,
     models,
     needs_bulk,
     problems,
     strain_based,
+    unsymmetric,
 )
 
 DOCS = Path(__file__).parents[1] / "docs" / "commands.md"
@@ -62,6 +64,7 @@ def test_models():
         "ExtendedTube",
         "FiniteStrainViscoelastic",
         "LinearElasticViscoelastic",
+        "Morph",
         "LinearElastic",
         "LinearElasticPlasticIsotropicHardening",
     ]
@@ -74,7 +77,8 @@ def test_parameters_of_felupe(name):
     keys = set(inspect.signature(call).parameters)
     for p in model.parameters:
         assert p.label and p.description
-        key = p.argument or p.key
+        # the parameters of a list, e.g. p of MORPH (#688)
+        key = model.list or p.argument or p.key
         assert p.volumetric or p.lame or key in keys, f"{name}: {key} not in {keys}"
         assert p.required == (p.default is not None)
     # the Young's modulus and the Poisson's ratio of a strain-based model are its
@@ -251,6 +255,52 @@ def test_the_state_variables_of_a_prony_series():
             umat.gradient([F, state(umat)], dtime=dtime)[0],
             expected.gradient([F, state(expected)], dtime=dtime)[0],
         )
+
+
+MORPH = {"p1": 0.039, "p2": 0.371, "p3": 0.174, "p4": 2.41}
+MORPH |= {"p5": 0.0094, "p6": 6.84, "p7": 5.65, "p8": 0.244}
+
+
+def test_morph_like_felupe():
+    # a stress-based material of tensortrax (#688): its parameters as the list p,
+    # in their order, and its state variables
+    material = {"model": "Morph", "parameters": {**MORPH, "bulk": 50.0}}
+    assert material_call(material) == (
+        "fem.constitution.tensortrax.Material",
+        ["fem.morph", f"p={list(MORPH.values())!r}", "nstatevars=13"],
+        ["bulk=50.0"],
+    )
+    model = models()["Morph"]
+    assert model.material and model.tensortrax and not model.hyperelastic
+    assert history_dependent(material) and unsymmetric(material)
+    assert not model.time_dependent and not strain_based(material)
+    assert not history_dependent({"model": "NeoHooke", "parameters": {"mu": 1}})
+    assert not unsymmetric({"model": "NeoHooke", "parameters": {"mu": 1}})
+    umat = create("Morph")
+    expected = fem.constitution.tensortrax.Material(
+        fem.morph, p=list(MORPH.values()), nstatevars=13
+    ) & fem.Volumetric(bulk=5000.0)
+    F = np.diag([1.2, 0.95, 0.9]).reshape(3, 3, 1, 1)
+    np.testing.assert_allclose(
+        umat.gradient([F, state(umat)])[0], expected.gradient([F, state(expected)])[0]
+    )
+    # its tangent is not symmetric, e.g. at a shear
+    F[0, 1] = 0.1
+    isochoric = umat.materials[0]
+    dA = isochoric.hessian([F, state(isochoric)])[0][..., 0, 0].reshape(9, 9)
+    assert np.abs(dA - dA.T).max() > 1e-3 * np.abs(dA).max()
+
+
+def test_morph_needs_a_parameter_p6_other_than_zero():
+    # p6 divides in the MORPH model
+    def document(**changes):
+        material = {"command": "material.add", "name": "rubber", "model": "Morph"}
+        material["parameters"] = {**MORPH, **changes}
+        return {"schema_version": 5, "commands": [material]}
+
+    assert schema_errors(document()) == []
+    assert schema_errors(document(p6=0))
+    assert schema_errors(document(p6="k")) == []  # an expression
 
 
 def test_needs_bulk():
