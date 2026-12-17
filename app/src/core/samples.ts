@@ -3,7 +3,9 @@
 // and the prefix of its folder gives the order. The app loads their list at runtime,
 // `samples/index.json`, which the build writes (src/vite/samples.ts) and
 // `felupe-studio serve` makes from the folder it serves; no list is compiled in.
+import type { Command } from "./commands";
 import { SUFFIX } from "./files";
+import { projectFileNames } from "./kinds";
 
 export interface Sample {
   id: string;
@@ -13,7 +15,7 @@ export interface Sample {
   description: string;
   /** Short labels of what the sample shows. */
   topics: string[];
-  /** The mesh files of the project. */
+  /** The files next to the project: mesh files, scripts and measurements. */
   files: string[];
   /** The sample has a picture of its own (else a placeholder). */
   thumbnail: boolean;
@@ -62,8 +64,29 @@ export const thumbnailUrl = (sample: Sample, base: string) =>
     : `data:image/svg+xml,${encodeURIComponent(PLACEHOLDER)}`;
 
 /**
+ * The files next to the project of a sample: those that its commands name
+ * (`projectFileNames()`), or undefined if its text is no list of commands.
+ */
+function filesOfProject(text: string): string[] | undefined {
+  try {
+    const commands: unknown = (JSON.parse(text) as { commands?: unknown })
+      ?.commands;
+    if (!Array.isArray(commands)) return undefined;
+    return projectFileNames(commands as Command[]).filter(
+      (file) => typeof file === "string",
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * The files of a sample, like files opened by the user: the project file (named
- * after the sample) and its mesh files.
+ * after the sample) and the files that it names: its mesh files, its scripts and
+ * the CSV files of its measurements. They are those of the loaded project, not of
+ * the list of the samples (#681): the app loads the list when it starts, and after
+ * a deployment, or with a cached list, it may be older than the project. A project
+ * that cannot be read takes the files of the list, and opening it shows the error.
  */
 export async function sampleFiles(
   sample: Sample,
@@ -79,8 +102,7 @@ export async function sampleFiles(
     }
     return new File([await response.blob()], name);
   };
-  return Promise.all([
-    load("model.felupe.json", `${sample.id}${SUFFIX}`),
-    ...sample.files.map((file) => load(file)),
-  ]);
+  const project = await load("model.felupe.json", `${sample.id}${SUFFIX}`);
+  const files = filesOfProject(await project.text()) ?? sample.files;
+  return [project, ...(await Promise.all(files.map((file) => load(file))))];
 }
