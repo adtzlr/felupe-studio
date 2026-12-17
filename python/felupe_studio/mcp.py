@@ -133,8 +133,8 @@ DESCRIPTIONS = {
         "planar shear, bx biaxial) the stretches l/L and the normal forces per "
         "undeformed area N/A, or its error. They cover the stretches of the "
         "measurements of the model. A time-dependent material is loaded and unloaded "
-        "at a stretch `rate` per unit time (default 0.1), with the times of the "
-        "stretches; it is not fitted."
+        "in three consecutive cycles at a stretch `rate` per unit time (default "
+        "0.1), with the times of the stretches; it is not fitted."
     ),
     "inspect_measurement": (
         "Read the CSV file of a measurement of the model (measurement.import): the "

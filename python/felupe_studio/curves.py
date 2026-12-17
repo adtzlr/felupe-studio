@@ -22,8 +22,9 @@ The stretches of the load cases are those of the docstrings of the models in FEl
 unloaded in uniaxial cycles, like the docstring of ``fem.ogden_roxburgh``.
 
 A time-dependent material (#683, ADR 0030), e.g. ``fem.finite_strain_viscoelastic``,
-is loaded and unloaded from the undeformed state at a constant stretch rate, by
-default :data:`RATE` like its docstring in FElupe: its load cases are the stretches
+is loaded and unloaded from the undeformed state in :data:`CYCLES` consecutive
+cycles at a constant stretch rate, by default :data:`RATE` like its docstring in
+FElupe: its load cases are the stretches
 and the (absolute) times, ``[stretches, times]``. The curves show its hysteresis and
 its rate dependence. It is not fitted (:func:`fittable`).
 """
@@ -50,6 +51,10 @@ MULLINS = {"ux": ([1.0, 2.5, 1.0, 3.5, 1.0], [15, 15, 25, 25])}
 
 GROUPS = ("Hyperelasticity", "Viscoelasticity")
 """The groups of the models of the registry that have curves (``x-group``)."""
+
+CYCLES = 3
+"""The number of the consecutive cycles of the curves of a time-dependent material:
+the hysteresis of a cycle depends on the state of the cycles before it."""
 
 RATE = 0.1
 """The stretch rate of the curves of a time-dependent material, per unit time, like
@@ -131,14 +136,16 @@ def stretches(material, ranges=None):
     >>> list(s), float(s["ux"].max())
     (['ux'], 3.5)
 
-    A time-dependent material is loaded and unloaded from the undeformed state,
-    uniaxial in tension and in compression:
+    A time-dependent material is loaded and unloaded from the undeformed state in
+    three consecutive cycles, uniaxial in tension and in compression:
 
     >>> s = stretches({"model": "FiniteStrainViscoelastic", "parameters": {}})
     >>> [float(s["ux"][i]) for i in (0, 30, 60, 66, 72)]
     [1.0, 2.5, 1.0, 0.7, 1.0]
-    >>> float(s["bx"].max()), float(s["bx"][-1])
-    (1.75, 1.0)
+    >>> len(s["ux"]), float(s["ux"][102]), float(s["ux"][-1])
+    (217, 2.5, 1.0)
+    >>> int((s["bx"] == 1.75).sum()), float(s["bx"][-1])
+    (3, 1.0)
 
     The uniaxial curve of a measurement up to the stretch 4:
 
@@ -156,8 +163,8 @@ def stretches(material, ranges=None):
         lower, upper = min(start, low), max(end, high)
         if time_dependent(material):
             # loaded and unloaded from the undeformed state, a path in time
-            points = [1.0, upper, 1.0] + ([lower, 1.0] if lower < 1.0 else [])
-            result[key] = _path(points, num / (end - start))
+            cycle = [upper, 1.0] + ([lower, 1.0] if lower < 1.0 else [])
+            result[key] = _path([1.0] + cycle * CYCLES, num / (end - start))
             continue
         num = int(np.ceil(num * (upper - lower) / (end - start)))
         result[key] = fem.math.linsteps([lower, upper], num)
@@ -219,7 +226,7 @@ def curves(material, load_cases=None, ranges=None, rate=None):
     ...                  "parameters": {"mu": 1.0, "eta": 1.0}}, rate=1.0)
     >>> ux = result["curves"][0]
     >>> result["rate"], [round(t, 4) for t in ux["time"][:3]], round(ux["time"][-1], 4)
-    (1.0, [0.0, 0.05, 0.1], 3.6)
+    (1.0, [0.0, 0.05, 0.1], 10.8)
     """
     if not has_curves(material):
         raise ValueError(

@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from felupe_studio.curves import (
+    CYCLES,
     LOAD_CASES,
     RATE,
     curves,
@@ -165,6 +166,11 @@ def test_curves_of_a_time_dependent_material():
     # the hysteresis: unloaded through 2 at a smaller force than loaded
     loaded, unloaded = np.flatnonzero(np.isclose(stretch, 2.0))[:2]
     assert force[unloaded] < force[loaded]
+    # three consecutive cycles: the material is unloaded through 2.5 three times,
+    # the later cycles start from the state of the cycles before them
+    peaks = np.flatnonzero(np.isclose(stretch, 2.5))
+    assert len(peaks) == CYCLES == 3
+    assert not np.isclose(force[peaks[0]], force[peaks[1]])
     # a faster stretch rate is stiffer
     fast = curves(VISCOELASTIC, rate=10.0)
     assert fast["rate"] == 10.0
