@@ -804,11 +804,15 @@ class StepTimes:
     the time of the time step item at its first substep. So a step continues from
     the time of the steps before it, also in another job or in a job that starts
     from the end of another job (#572). Without a duration, the step takes no time:
-    its time increments are zero."""
+    its time increments are zero. The ``times`` of a column of a table (#684) are
+    relative to its first row."""
 
-    def __init__(self, time_step, duration=0.0, num=0):
+    def __init__(self, time_step, duration=0.0, num=0, times=None):
         self.time_step = time_step
-        self.times = np.linspace(0.0, duration, num + 1)
+        if times is None:
+            self.times = np.linspace(0.0, duration, num + 1)
+        else:
+            self.times = np.asarray(times, dtype=float) - times[0]
         self.start = time_step.time_old
 
     def __len__(self):
@@ -894,3 +898,160 @@ def restored(state, exclude=()):
     objects, shared = state
     objects = {name: value for name, value in objects.items() if name not in exclude}
     return copy.deepcopy(objects, dict(shared))
+
+
+# --- embedded in generated scripts with tables of steps ---
+# the delimiters of a table by the character that splits a row (None: whitespace), in
+# the order in which a tie of table_format() is decided, and the first rows of a file
+# of which its format is detected (#684, the rules of the measurements, ADR 0029)
+TABLE_DELIMITERS = {"semicolon": ";", "tab": "\t", "comma": ",", "space": None}
+TABLE_SAMPLE = 100
+
+
+def table_text(data):
+    """The text of the bytes of a file: UTF-8, with or without a byte order mark, or
+    Latin-1 (e.g. an export of Excel with a degree or a micro sign)."""
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
+def table_split(line, delimiter):
+    """The fields of a row of a delimiter of ``TABLE_DELIMITERS``, without
+    whitespace and quotes."""
+    fields = line.split(TABLE_DELIMITERS[delimiter])
+    return [f.strip().strip('"').strip("'").strip() for f in fields]
+
+
+def table_number(field, decimal="point"):
+    """The number of a field, or None if it is not a number."""
+    import re
+
+    if decimal == "comma":
+        if "." in field:
+            return None
+        field = field.replace(",", ".")
+    number = r"^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$"
+    return float(field) if re.match(number, field) else None
+
+
+def _table_numbers(fields, decimal):
+    """The numbers of the fields of a row of numbers (None of a field that is not a
+    number), or None: a row of at least two numbers, and of more numbers than other
+    fields that are not empty, e.g. a column of notes."""
+    values = [table_number(f, decimal) for f in fields]
+    numbers = sum(v is not None for v in values)
+    texts = sum(v is None and f != "" for f, v in zip(fields, values, strict=True))
+    return values if numbers >= 2 and numbers > texts else None
+
+
+def _table_names(header):
+    """The names of the columns of the rows of the header: its last row, with the row
+    before it of as many fields, e.g. names and units (``Kraft (kN)``)."""
+    if not header:
+        return []
+    names = header[-1]
+    if len(header) > 1 and len(header[-2]) == len(names):
+        names = [
+            f"{a} ({b})" if a and b else a or b
+            for a, b in zip(header[-2], names, strict=True)
+        ]
+    return names
+
+
+def _table_decimal(lines, delimiter):
+    """The decimal separator of the rows split by a delimiter: a comma, if a number
+    has a comma and none has a point, and the file is not delimited by commas."""
+    import re
+
+    if delimiter == "comma":
+        return "point"
+    commas = points = 0
+    comma = r"^[+-]?\d*,\d+([eE][+-]?\d+)?$|^[+-]?\d+,$"
+    for line in lines:
+        for field in table_split(line, delimiter):
+            commas += bool(re.match(comma, field))
+            points += table_number(field) is not None and "." in field
+    return "comma" if commas and not points else "point"
+
+
+def _table_score(lines, delimiter, decimal):
+    """The number of rows of numbers with the most common number of fields."""
+    counts = {}
+    for line in lines:
+        values = _table_numbers(table_split(line, delimiter), decimal)
+        if values is not None:
+            counts[len(values)] = counts.get(len(values), 0) + 1
+    return max(counts.values(), default=0)
+
+
+def table_format(text, delimiter=None, decimal=None, skip_rows=None):
+    """The format of the text of a CSV file, detected unless it is given: a dict with
+    the ``delimiter`` and the ``decimal`` separator (their names), the number of
+    ``header`` rows, the names of the ``columns`` (of the last row of the header) and
+    the ``rows`` of fields after the header, without empty lines.
+
+    The delimiter is the one of ``TABLE_DELIMITERS`` that splits the most of the
+    first rows into the same number of numbers, a decimal comma is detected in a file
+    that is not delimited by commas (a number has a comma and no point), and the rows
+    before the first row of numbers are the header."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    sample = lines[:TABLE_SAMPLE]
+    if delimiter is None:
+        scores = []
+        for name in TABLE_DELIMITERS:
+            dec = decimal or _table_decimal(sample, name)
+            scores.append((_table_score(sample, name, dec), name))
+        # the highest score, in the order of TABLE_DELIMITERS on a tie
+        delimiter = max(scores, key=lambda s: s[0])[1]
+    if decimal is None:
+        decimal = _table_decimal(sample, delimiter)
+    if skip_rows is None:
+        skip_rows = next(
+            (
+                i
+                for i, line in enumerate(lines)
+                if _table_numbers(table_split(line, delimiter), decimal) is not None
+            ),
+            len(lines),
+        )
+    header = [table_split(line, delimiter) for line in lines[:skip_rows]]
+    return {
+        "delimiter": delimiter,
+        "decimal": decimal,
+        "header": len(header),
+        "columns": _table_names(header),
+        "rows": [table_split(line, delimiter) for line in lines[skip_rows:]],
+    }
+
+
+def table_columns(fmt, columns):
+    """The values of the columns of a table (counted from 1) of its format
+    (``table_format()``), one row per row of the file: the rows with a missing or
+    non-numeric value in one of the columns are dropped."""
+    count = max([len(fmt["columns"])] + [len(row) for row in fmt["rows"]])
+    for column in columns:
+        if not 1 <= column <= count:
+            raise ValueError(f"The table has {count} columns, not the column {column}.")
+    values = []
+    for row in fmt["rows"]:
+        numbers = [
+            table_number(row[c - 1], fmt["decimal"]) if c <= len(row) else None
+            for c in columns
+        ]
+        if all(n is not None and np.isfinite(n) for n in numbers):
+            values.append(numbers)
+    if not values:
+        raise ValueError("The columns of the table have no numbers.")
+    return np.array(values, dtype=float).reshape(-1, len(columns))
+
+
+def read_table(file, columns, delimiter=None, decimal=None, skip_rows=None):
+    """The columns of a table of a CSV file (#684), counted from 1, as an array of
+    one row per substep and one column per given column. The format of the file is
+    detected, unless it is given (``table_format()``)."""
+    with open(file, "rb") as f:
+        text = table_text(f.read())
+    fmt = table_format(text, delimiter, decimal, skip_rows)
+    return table_columns(fmt, columns)

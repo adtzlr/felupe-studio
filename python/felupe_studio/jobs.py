@@ -184,6 +184,115 @@ def cutback_options(job):
     return {key: kind(cutback[key]) for key, kind in CUTBACK.items() if key in cutback}
 
 
+class Rows:
+    """The increments of a ramp of a table (#684) in the script: one less than the
+    rows of the table, ``len(table_pull) - 1``; plus one, the number of its rows.
+
+    Examples
+    --------
+    >>> repr(Rows("table_pull")), repr(Rows("table_pull") + 1)
+    ('len(table_pull) - 1', 'len(table_pull)')
+    """
+
+    def __init__(self, table, offset=-1):
+        self.table = table
+        self.offset = offset
+
+    def __repr__(self):
+        rows = f"len({self.table})"
+        if self.offset == 0:
+            return rows
+        return f"{rows} {'+' if self.offset > 0 else '-'} {abs(self.offset)}"
+
+    def __add__(self, other):
+        return Rows(self.table, self.offset + other)
+
+
+def has_tables(context):
+    """Whether a step reads a table (#684), with the helper ``read_table``."""
+    return any(table_columns(step) for step in context.get("step.add"))
+
+
+def table_name(step):
+    """The variable of the table of the ramp of a step (#684)."""
+    return f"table_{step['name']}"
+
+
+def table_columns(step):
+    """The columns of the table of the ramp of a step that it uses (#684), once each
+    and in the order of their first use: of its items, then its time column.
+
+    Examples
+    --------
+    >>> table_columns({"ramp": {"table": {"file": "a.csv", "time_column": 1},
+    ...     "items": [{"target": "move", "column": 3},
+    ...               {"target": "twist", "column": [4, 3]}]}})
+    [3, 4, 1]
+    """
+    ramp = step.get("ramp", {})
+    table = ramp.get("table")
+    if table is None:
+        return []
+    columns = []
+    for item in ramp["items"]:
+        column = item.get("column", [])
+        columns += column if isinstance(column, list) else [column]
+    if "time_column" in table:
+        columns.append(table["time_column"])
+    return list(dict.fromkeys(columns))
+
+
+# the format of a table, the keyword arguments of read_table() (#684)
+TABLE_FORMAT = ("delimiter", "decimal", "skip_rows")
+
+
+def table_read(step):
+    """The line of the script that reads the table of the ramp of a step (#684): the
+    columns that it uses, with its format, which is detected unless it is given.
+
+    Examples
+    --------
+    >>> table_read({"name": "cycles", "ramp": {
+    ...     "table": {"file": "history.csv", "decimal": "comma"},
+    ...     "items": [{"target": "move", "column": 2}]}})
+    'table_cycles = read_table("history.csv", columns=[2], decimal="comma")'
+    """
+    table = step["ramp"]["table"]
+    args = [quote(table["file"]), List(table_columns(step), prefix="columns=")]
+    args += [
+        f"{key}={quote(table[key]) if isinstance(table[key], str) else table[key]}"
+        for key in TABLE_FORMAT
+        if key in table
+    ]
+    return call(table_name(step), "read_table", args)
+
+
+def table_value(context, step, item):
+    """The values of a ramped item of a column of the table of a step (#684), times
+    its factor: a column of the array of the table, or of an item with several
+    components a column per component; of a Cartesian or cylindrical constraint
+    (#421, #422) one per direction, 0 of the free ones."""
+    table = table_name(step)
+    columns = table_columns(step)
+    column = item["column"]
+    if not isinstance(column, list) and item["target"] not in context.moved:
+        values = f"{table}[:, {columns.index(column)}]"
+    else:
+        command = context.moved.get(item["target"])
+        indices = column if isinstance(column, list) else [column]
+        if command is not None:
+            indices = components(command, column, context.dim)
+        indices = [columns.index(c) if c else None for c in indices]
+        if None in indices:
+            zeros = f"np.zeros(len({table}))"
+            parts = [zeros if i is None else f"{table}[:, {i}]" for i in indices]
+            values = str(Call("np.column_stack", [List(parts)]))
+        else:
+            values = f"{table}[:, {List(indices)}]"
+    factor = item.get("factor", 1)
+    return values if factor == 1 else f"{factor!r} * {values}"
+
+
 def ramp_value(item, num):
     """Return the values of a ramped item over the substeps of a step as an
     expression: ``fem.math.linsteps([start, end], num)``, or of a boundary with one
@@ -248,13 +357,25 @@ def directions(context, item):
     }
 
 
+def increments(step):
+    """The increments of the ramp of a step: its ``num``, or of a table one less than
+    its rows (#684)."""
+    ramp = step["ramp"]
+    return Rows(table_name(step)) if "table" in ramp else ramp["num"]
+
+
 def ramp_arrays(context, step):
     """The lines of the ramp of a step and the array of every ramped item: one array
     if the values of all items are the same, else an array per item, in the order of
-    the items."""
+    the items. The values of an item of a column of a table (#684) are a column of
+    the array of the table."""
     r, ramp = step["ramp"], f"ramp_{step['name']}"
     values = {
-        item["target"]: ramp_value(directions(context, item), r["num"])
+        item["target"]: (
+            table_value(context, step, item)
+            if "column" in item
+            else ramp_value(directions(context, item), increments(step))
+        )
         for item in r["items"]
     }
     if len({str(v) for v in values.values()}) == 1:
@@ -399,8 +520,13 @@ def step_boundaries(step, held=(), empty=()):
 def has_time(context):
     """Whether the steps have a time (#683): a step has a duration, a material of the
     registry is time-dependent, or a material is of a file (ADR 0025), whose time
-    dependence is only known when the script runs."""
-    durations = any("duration" in s.get("ramp", {}) for s in context.get("step.add"))
+    dependence is only known when the script runs. The time column of a table is a
+    duration (#684)."""
+    durations = any(
+        "duration" in s.get("ramp", {})
+        or "time_column" in s.get("ramp", {}).get("table", {})
+        for s in context.get("step.add")
+    )
     materials = any(time_dependent(m) for m in context.get("material.add"))
     return durations or materials or bool(context.get("material.script"))
 
@@ -436,21 +562,38 @@ def step_times(step):
     'StepTimes(time_step, num=5)'
     >>> str(step_times({"name": "hold"}))
     'StepTimes(time_step)'
+
+    With a table (#684), over the rows of the table, or the times of its time column:
+
+    >>> table = {"file": "history.csv"}
+    >>> str(step_times({"name": "cycles", "ramp": {"table": table, "items": []}}))
+    'StepTimes(time_step, num=len(table_cycles) - 1)'
+    >>> str(step_times({"name": "cycles", "ramp": {
+    ...     "table": {**table, "time_column": 1},
+    ...     "items": [{"target": "move", "column": 2}]}}))
+    'StepTimes(time_step, times=table_cycles[:, 1])'
     """
     ramp = step.get("ramp")
     if ramp is None:
         return Call("StepTimes", ["time_step"])
+    time_column = ramp.get("table", {}).get("time_column")
+    if time_column is not None:
+        index = table_columns(step).index(time_column)
+        return Call("StepTimes", ["time_step", f"times={table_name(step)}[:, {index}]"])
     duration = [f"duration={ramp['duration']!r}"] if "duration" in ramp else []
-    return Call("StepTimes", ["time_step", *duration, f"num={ramp['num']!r}"])
+    return Call("StepTimes", ["time_step", *duration, f"num={increments(step)!r}"])
 
 
 def step_add(context, step):
     """A step, after its ramp; of a model with a time, the time step item is a ramped
     item of every step (#683)."""
     lines, args, entries = [], [step_items(context, step)], []
+    # the table of the ramp, read once (#684)
+    tables = [table_read(step)] if table_columns(step) else []
     if step.get("ramp", {}).get("items"):
         lines, arrays = ramp_arrays(context, step)
         entries = [e for t, v in arrays.items() for e in ramped(context, t, v)]
+    lines = tables + lines
     if has_time(context) and context.sections:
         entries.append(f"time_step: {step_times(step)}")
     if entries:

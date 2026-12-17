@@ -39,16 +39,23 @@ export const FILE_COMMANDS: readonly string[] = [
 ];
 
 /**
+ * The names of the files next to the project that a command uses: its `file`, or
+ * of a step the file of the table of its ramp (#684), like `files_of` of
+ * felupe_studio.commands.
+ */
+export const filesOf = (c: Command): string[] => {
+  if (FILE_COMMANDS.includes(c.command) && "file" in c) return [c.file];
+  if (c.command === "step.add" && c.ramp?.table) return [c.ramp.table.file];
+  return [];
+};
+
+/**
  * The names of the files next to the project that a model uses, once each: of its
- * meshes and of its user-defined materials (like `file_names` of
- * felupe_studio.commands, unsorted).
+ * meshes, of its user-defined materials, of its measurements and of the tables of
+ * its steps (like `file_names` of felupe_studio.commands, unsorted).
  */
 export const projectFileNames = (commands: readonly Command[]): string[] => [
-  ...new Set(
-    commands.flatMap((c) =>
-      FILE_COMMANDS.includes(c.command) && "file" in c ? [c.file] : [],
-    ),
-  ),
+  ...new Set(commands.flatMap(filesOf)),
 ];
 
 /** Commands of which a model has at most one. */

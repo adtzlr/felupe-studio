@@ -266,28 +266,55 @@ PER_COMPONENT = {
 
 def ramp_empty(model, cmd):
     """A ramp ramps items, or it has a duration: a step that holds its boundaries
-    over a time (#683)."""
+    over a time (#683), also of the time column of a table (#684)."""
     ramp = cmd.get("ramp")
     if ramp is None or ramp["items"] or "duration" in ramp:
         return []
+    if "time_column" in ramp.get("table", {}):
+        return []
     return [f"step '{cmd['name']}' ramps no items: add one, or give it a duration."]
+
+
+def ramp_table(model, cmd):
+    """An item of a column of a table is ramped by a step with a table, and a table
+    is used by an item or by its time column (#684)."""
+    ramp = cmd.get("ramp", {})
+    columns = [item["target"] for item in ramp.get("items", []) if "column" in item]
+    table = ramp.get("table")
+    if table is None:
+        return [
+            f"step '{cmd['name']}' ramps '{target}' with a column of a table, but it "
+            "has no table."
+            for target in columns
+        ]
+    # a ramp without items: ramp_empty()
+    if not columns and "time_column" not in table and ramp["items"]:
+        return [
+            f"step '{cmd['name']}' uses no column of its table '{table['file']}': "
+            "ramp an item with a column, or give the time column."
+        ]
+    return []
 
 
 def ramp_values(model, cmd):
     """The ramp of a boundary with one value per constrained component (#225), or of
     a Cartesian or cylindrical constraint with one value per constrained direction
-    (#421, #422)."""
+    (#421, #422), also with one column of a table per component (#684)."""
     problems = []
     for item in cmd.get("ramp", {}).get("items", []):
-        values = [v for v in (item.get("start", 0), item["end"]) if isinstance(v, list)]
+        # the values of the start and the end, or the columns of a table (#684)
+        noun = "column" if "column" in item else "value"
+        given = (item.get("column"),) if "column" in item else (item.get("start", 0),)
+        given += () if "column" in item else (item["end"],)
+        values = [v for v in given if isinstance(v, list)]
         target = model.before(item["target"])
         if not values or target is None:
             continue
         if target["command"] not in PER_COMPONENT:
             problems.append(
                 f"step '{cmd['name']}' ramps '{item['target']}' with "
-                f"{count(len(values[0]), 'value')}: only a boundary, a Cartesian "
-                "constraint or a cylindrical constraint ramps one value per "
+                f"{count(len(values[0]), noun)}: only a boundary, a Cartesian "
+                f"constraint or a cylindrical constraint ramps one {noun} per "
                 "constrained component."
             )
             continue
@@ -296,7 +323,7 @@ def ramp_values(model, cmd):
         for number in sorted({len(v) for v in values if len(v) != constrained}):
             problems.append(
                 f"step '{cmd['name']}' ramps '{item['target']}' with "
-                f"{count(number, 'value')}, but the {kind} constrains "
+                f"{count(number, noun)}, but the {kind} constrains "
                 f"{count(constrained, word)}."
             )
     return problems
@@ -872,6 +899,7 @@ RULES = {
         ramp_targets,
         ramp_twice,
         ramp_empty,
+        ramp_table,
         ramp_values,
         ramp_off,
         step_contacts,

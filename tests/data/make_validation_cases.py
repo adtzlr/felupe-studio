@@ -168,6 +168,25 @@ CHANGES = {
         items=[], duration=10.0
     ),
     "ramp with a duration": lambda d: find(d, "step_1")["ramp"].update(duration=1.5),
+    # the ramp of a table (#684)
+    "ramp of a table": lambda d: find(d, "step_1").update(
+        ramp={
+            "table": {"file": "history.csv", "time_column": 1},
+            "items": [{"target": "move", "column": 2, "factor": 0.5}],
+        }
+    ),
+    "ramp of a table and an item from start to end": lambda d: find(d, "step_1").update(
+        ramp={"table": {"file": "history.csv"}, "items": [{"target": "move", "end": 1}]}
+    ),
+    "ramp of a table of no items": lambda d: find(d, "step_1").update(
+        ramp={"table": {"file": "history.csv"}, "items": []}
+    ),
+    "ramp of the time column of a table": lambda d: find(d, "step_1").update(
+        ramp={"table": {"file": "history.csv", "time_column": 1}, "items": []}
+    ),
+    "ramp of a column without a table": lambda d: find(d, "step_1").update(
+        ramp={"num": 2, "items": [{"target": "move", "column": 2}]}
+    ),
     "time-dependent material": lambda d: find(d, "umat_hard").update(
         model="FiniteStrainViscoelastic", parameters={"mu": 1.0, "eta": 2.0, "bulk": 5}
     ),
@@ -1416,6 +1435,22 @@ CHANGES = {
     ),
     "ramp with too many values": lambda d: find(d, "step_1")["ramp"]["items"][0].update(
         end=[0.5, -0.1]
+    ),
+    # a column of a table per constrained component (#684)
+    "columns per component": lambda d: (
+        find(d, "move").update(constrained=["x", "z"], value=[0.1, -0.2]),
+        find(d, "step_1").update(
+            ramp={
+                "table": {"file": "history.csv"},
+                "items": [{"target": "move", "column": [2, 3]}],
+            }
+        ),
+    ),
+    "ramp with too many columns": lambda d: find(d, "step_1").update(
+        ramp={
+            "table": {"file": "history.csv"},
+            "items": [{"target": "move", "column": [2, 3]}],
+        }
     ),
     "expressions of parameters": lambda d: parameters(
         d,

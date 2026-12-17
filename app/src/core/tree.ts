@@ -204,15 +204,23 @@ const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
   const { ramp } = step;
   const off = offIn(step, commands);
   const items = (ramp?.items ?? []).map((i) => {
+    // the column of a table (#684), times its factor
+    if (i.column !== undefined) {
+      const factor = i.factor === undefined ? "" : ` × ${valueText(i.factor)}`;
+      return `${i.target}: column ${valueText(i.column)}${factor}`;
+    }
     const unit = unitOf(rampedQuantity(commands, i.target), units);
     const from = valueText(i.start ?? 0);
     return `${i.target}: ${from} to ${valueWithUnit(valueText(i.end), unit)}`;
   });
-  // the duration of the step (#683)
+  // the duration of the step (#683), or the time column of its table (#684)
   if (ramp?.duration !== undefined)
     items.push(valueWithUnit(valueText(ramp.duration), unitOf("time", units)));
+  if (ramp?.table?.time_column !== undefined)
+    items.push(`time: column ${ramp.table.time_column}`);
+  const substeps = ramp?.table ? ramp.table.file : ramp?.num;
   return joined(
-    ramp ? `${items.join(", ")} (${ramp.num})` : "no ramp",
+    ramp ? `${items.join(", ")} (${substeps})` : "no ramp",
     off.length && `off: ${off.join(", ")}`,
   );
 };

@@ -333,7 +333,11 @@ const rampTwice: Rule<CommandOf<"step.add">> = (_, cmd) => {
  * time (#683).
  */
 const rampEmpty: Rule<CommandOf<"step.add">> = (_, cmd) =>
-  cmd.ramp && cmd.ramp.items.length === 0 && cmd.ramp.duration === undefined
+  cmd.ramp &&
+  cmd.ramp.items.length === 0 &&
+  cmd.ramp.duration === undefined &&
+  // the time column of a table is a duration (#684)
+  cmd.ramp.table?.time_column === undefined
     ? [
         {
           message: `step '${cmd.name}' ramps no items: add one, or give it a duration.`,
@@ -341,6 +345,33 @@ const rampEmpty: Rule<CommandOf<"step.add">> = (_, cmd) =>
         },
       ]
     : [];
+
+/**
+ * An item of a column of a table is ramped by a step with a table, and a table is
+ * used by an item or by its time column (#684).
+ */
+const rampTable: Rule<CommandOf<"step.add">> = (_, cmd) => {
+  const columns = (cmd.ramp?.items ?? []).filter((i) => i.column !== undefined);
+  const table = cmd.ramp?.table;
+  if (!table)
+    return columns.map((item) => ({
+      message: `step '${cmd.name}' ramps '${item.target}' with a column of a table, but it has no table.`,
+      field: "ramp.items",
+    }));
+  // a ramp without items: rampEmpty
+  if (
+    !columns.length &&
+    table.time_column === undefined &&
+    cmd.ramp?.items.length
+  )
+    return [
+      {
+        message: `step '${cmd.name}' uses no column of its table '${table.file}': ramp an item with a column, or give the time column.`,
+        field: "ramp.table",
+      },
+    ];
+  return [];
+};
 
 /**
  * The commands that ramp one value per constrained component or direction, with
@@ -355,20 +386,22 @@ const PER_COMPONENT: Partial<Record<CommandType, [string, string]>> = {
 /**
  * The ramp of a boundary with one value per constrained component (#225), or of a
  * Cartesian or cylindrical constraint with one value per constrained direction
- * (#421, #422).
+ * (#421, #422), also with one column of a table per component (#684).
  */
 const rampValues: Rule<CommandOf<"step.add">> = (model, cmd) => {
   const problems: Problem[] = [];
   for (const item of cmd.ramp?.items ?? []) {
-    const values = [item.start ?? 0, item.end].filter((v) =>
-      Array.isArray(v),
-    ) as number[][];
+    // the values of the start and the end, or the columns of a table (#684)
+    const noun = item.column !== undefined ? "column" : "value";
+    const given =
+      item.column !== undefined ? [item.column] : [item.start ?? 0, item.end];
+    const values = given.filter((v) => Array.isArray(v)) as number[][];
     const target = model.before(item.target);
     if (!values.length || !target) continue;
     const names = PER_COMPONENT[target.command];
     if (!names || !("constrained" in target)) {
       problems.push({
-        message: `step '${cmd.name}' ramps '${item.target}' with ${countOf(values[0].length, "value")}: only a boundary, a Cartesian constraint or a cylindrical constraint ramps one value per constrained component.`,
+        message: `step '${cmd.name}' ramps '${item.target}' with ${countOf(values[0].length, noun)}: only a boundary, a Cartesian constraint or a cylindrical constraint ramps one ${noun} per constrained component.`,
         field: "ramp.items",
       });
       continue;
@@ -382,7 +415,7 @@ const rampValues: Rule<CommandOf<"step.add">> = (model, cmd) => {
     ].sort((a, b) => a - b);
     for (const count of counts) {
       problems.push({
-        message: `step '${cmd.name}' ramps '${item.target}' with ${countOf(count, "value")}, but the ${kind} constrains ${countOf(constrained, word)}.`,
+        message: `step '${cmd.name}' ramps '${item.target}' with ${countOf(count, noun)}, but the ${kind} constrains ${countOf(constrained, word)}.`,
         field: "ramp.items",
       });
     }
@@ -1074,6 +1107,7 @@ export const RULES: Rules = {
     rampTargets,
     rampTwice,
     rampEmpty,
+    rampTable,
     rampValues,
     rampOff,
     stepContacts,

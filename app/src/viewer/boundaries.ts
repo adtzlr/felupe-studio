@@ -233,7 +233,10 @@ export function moving(loadcase: Loadcase): [string, number][] {
   return keys;
 }
 
-/** The final values of the ramped boundaries: of the last step that ramps them. */
+/**
+ * The final values of the ramped boundaries: of the last step that ramps them to an
+ * end; the values of a column of a table (#684) are not known here.
+ */
 function rampedValues(
   commands: readonly Command[],
 ): Map<string, number | readonly number[]> {
@@ -246,6 +249,7 @@ function rampedValues(
   for (const c of commands) {
     if (c.command !== "step.add" || !c.ramp) continue;
     for (const { target: name, end } of c.ramp.items) {
+      if (end === undefined) continue;
       const loadcase = loadcases.get(name);
       if (!loadcase) {
         values.set(name, end);

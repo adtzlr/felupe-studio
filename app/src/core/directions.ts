@@ -78,8 +78,13 @@ export function firstMoved(
     if (step.command !== "step.add") continue;
     for (const item of step.ramp?.items ?? []) {
       if (item.target !== c.name) continue;
+      // the directions of the columns of a table move (#684)
+      if (item.column !== undefined) {
+        values.push(components(c, item.column, dim));
+        continue;
+      }
       values.push(components(c, item.start ?? 0, dim));
-      values.push(components(c, item.end, dim));
+      if (item.end !== undefined) values.push(components(c, item.end, dim));
     }
   }
   const indices = directionsOf(c, dim).flatMap((d, k) =>

@@ -125,6 +125,8 @@ describe("fieldSpecs", () => {
       "ramp:toggle",
       "ramp.num:number*",
       "ramp.duration:number",
+      // a table of the ramp (#684)
+      "ramp.table:toggle",
       "ramp.items:rows*",
     ]);
     expect(
@@ -441,6 +443,9 @@ describe("fieldSpecs", () => {
       // a number or one per constrained component of a boundary (#225)
       ["start", "ramp.items.start", "numbers", false],
       ["end", "ramp.items.end", "numbers", true],
+      // a column of a table (#684), or one per constrained component; its factor
+      // only with a column
+      ["column", "ramp.items.column", "numbers", false],
     ]);
     expect(columns[0]).toMatchObject({ unique: true, label: "Item" });
     expect(columns[0].input).toMatchObject({

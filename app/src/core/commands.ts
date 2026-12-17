@@ -2435,17 +2435,18 @@ export interface StepAdd {
    */
   switched_on?: "step" | "job";
   /**
-   * Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, and the time of the step over its duration (#683).
+   * Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, or with the columns of a table, one substep per row (#684), and the time of the step over its duration (#683) or of a column of the table.
    */
   ramp?: {
     /**
-     * Increments of the step.
+     * Increments of the step (not with a table, whose rows are the substeps).
      */
-    num: number | string;
+    num?: number | string;
     /**
      * The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep.
      */
     duration?: number | string;
+    table?: RampTable;
     /**
      * The ramped items, each with its own values; none only with a duration (#683).
      *
@@ -2455,7 +2456,35 @@ export interface StepAdd {
   };
 }
 /**
- * A ramped item: a boundary (its value, e.g. a displacement, or one value per constrained component), a load case (the displacement of its moving faces), a Cartesian or cylindrical constraint (its displacement, or one per constrained direction), a point load (a factor of its force) or a pressure (a factor of its pressure).
+ * A table of the ramp of a step (#684): a CSV file next to the project, like a mesh file or a measurement, read with the rules of the measurements (ADR 0029). Each row with numbers in the used columns is a substep, the rows are not reduced.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "RampTable".
+ */
+export interface RampTable {
+  /**
+   * File name of the table, a CSV file, e.g. history.csv.
+   */
+  file: string;
+  /**
+   * The column of the time of the step, the first column is 1: its values relative to its first row are the times of the substeps, instead of a duration (#683).
+   */
+  time_column?: number;
+  /**
+   * The delimiter of the columns: comma, semicolon, tab or spaces (detected by default).
+   */
+  delimiter?: "comma" | "semicolon" | "tab" | "space";
+  /**
+   * The decimal separator: point or comma (detected by default).
+   */
+  decimal?: "point" | "comma";
+  /**
+   * The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers).
+   */
+  skip_rows?: number;
+}
+/**
+ * A ramped item: a boundary (its value, e.g. a displacement, or one value per constrained component), a load case (the displacement of its moving faces), a Cartesian or cylindrical constraint (its displacement, or one per constrained direction), a point load (a factor of its force) or a pressure (a factor of its pressure). Its values go from start to end, or are those of a column of the table of the ramp (#684).
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "RampItem".
@@ -2483,12 +2512,23 @@ export interface RampItem {
    * @minItems 1
    * @maxItems 3
    */
-  end:
+  end?:
     | number
     | string
     | [number | string]
     | [number | string, number | string]
     | [number | string, number | string, number | string];
+  /**
+   * The column of the table of the ramp of its values, the first column is 1 (#684); of a boundary with several constrained components one column for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z).
+   *
+   * @minItems 1
+   * @maxItems 3
+   */
+  column?: number | [number] | [number, number] | [number, number, number];
+  /**
+   * Factor of the values of the column, e.g. 0.001 for a displacement in mm of a model in m (default 1).
+   */
+  factor?: number | string;
 }
 /**
  * A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
