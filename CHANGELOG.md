@@ -16,6 +16,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Fixed
 
+- **The command line keeps a line typed while the previous one runs** (#695): the lines run in the order they were entered, a line entered while another one runs waits for it, and only the line that ran is cleared. Before, the second Enter was ignored and the typed line was cleared when the first one was done (the e2e test of the tables of the ramps failed in CI).
 - **A sample opens with the files of its project** (#681): opening a sample loads its project first and then the files that the project names (its mesh files, scripts and the CSV files of its measurements), not those of the list of the samples. The app loads the list when it starts, and after a deployment, or with a list from the cache of the browser, it may be older than the project: the sample *Material test: uniaxial tension* then opened without `tension.csv` and `compression.csv` (*not loaded*). A project that cannot be read takes the files of the list, and opening it shows the error.
 
 ## [0.18.0] - 2026-12-16

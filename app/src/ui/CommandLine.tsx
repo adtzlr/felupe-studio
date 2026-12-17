@@ -1,5 +1,5 @@
 // Command line with autocompletion (ARIA combobox) and a history of entered lines.
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { accept, complete, type Result, runLine } from "../core/commandline";
 import type { ModelStore } from "../core/store";
 import type { CommandType } from "../core/validate";
@@ -19,7 +19,6 @@ export function CommandLine({ store, onSelect, onOpen }: Props) {
   const [result, setResult] = useState<Result | undefined>();
   const [entered, setEntered] = useState<string[]>([]);
   const [recall, setRecall] = useState<number | undefined>();
-  const [busy, setBusy] = useState(false);
 
   const completion = complete(line, store.commands);
   const items = open ? completion.items.slice(0, MAX_SUGGESTIONS) : [];
@@ -35,19 +34,30 @@ export function CommandLine({ store, onSelect, onOpen }: Props) {
   const choose = (index: number) =>
     edit(accept(line, completion, items[index]));
 
-  const submit = async () => {
+  // the lines run one after the other, in the order they were entered: a line
+  // entered while another one runs waits for it (#695)
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const running = useRef<string[]>([]);
+
+  const submit = () => {
     const text = line.trim();
-    if (!text || busy) return;
-    setBusy(true);
-    const outcome = await runLine(text, store);
-    setBusy(false);
-    setResult(outcome);
-    setEntered((previous) => [...previous.filter((l) => l !== text), text]);
-    setRecall(undefined);
-    setOpen(false);
-    if (outcome.ok) setLine("");
-    if (outcome.select) onSelect(outcome.select);
-    if (outcome.open) onOpen(outcome.open);
+    // a second Enter on a line that has not run yet does not run it twice
+    if (!text || running.current.includes(text)) return;
+    running.current = [...running.current, text];
+    const task = async () => {
+      const outcome = await runLine(text, store);
+      running.current = running.current.filter((l) => l !== text);
+      setResult(outcome);
+      setEntered((previous) => [...previous.filter((l) => l !== text), text]);
+      setRecall(undefined);
+      setOpen(false);
+      // clears the line that ran, not a line typed in the meantime
+      if (outcome.ok)
+        setLine((current) => (current.trim() === text ? "" : current));
+      if (outcome.select) onSelect(outcome.select);
+      if (outcome.open) onOpen(outcome.open);
+    };
+    queue.current = queue.current.then(task, task);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -75,7 +85,7 @@ export function CommandLine({ store, onSelect, onOpen }: Props) {
         break;
       case "Enter":
         if (count && active >= 0) choose(active);
-        else void submit();
+        else submit();
         break;
       case "Escape":
         if (count) setOpen(false);

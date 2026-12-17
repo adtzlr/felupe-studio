@@ -58,6 +58,22 @@ describe("command line", () => {
     expect(selected()).toBe("rubber");
   });
 
+  it("runs a line typed while the previous one runs (#695)", async () => {
+    // the next line is typed and entered before the first one is done: both
+    // run in their order, and only the line that ran is cleared
+    const { store, input, type, key } = setup();
+    type('material.add {"name": "first", "model": "NeoHooke"}');
+    key("Enter");
+    type('material.add {"name": "second", "model": "NeoHooke"}');
+    key("Enter");
+    type("material.add");
+    await waitFor(() => expect(store.get("second")).toBeDefined());
+    expect(store.get("first")).toBeDefined();
+    const names = store.commands.map((c) => c.name);
+    expect(names.indexOf("first")).toBeLessThan(names.indexOf("second"));
+    expect(input.value).toBe("material.add");
+  });
+
   it("keeps a line with errors for correction", async () => {
     const { store, input, type, key, message } = setup();
     type('material.add {"parameters": {"mu": -1}}');
