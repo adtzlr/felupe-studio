@@ -718,6 +718,22 @@ function keyFields(
   ];
 }
 
+/**
+ * The sample row of rows whose columns go by another field (registry `rowsBy`,
+ * #684), and the columns that are not shown.
+ */
+function rowSample(
+  type: CommandType,
+  key: string,
+  draft: Draft,
+): { row: Draft; without: readonly string[] } {
+  const by = info(type, key)?.rowsBy;
+  if (!by) return { row: {}, without: [] };
+  return getValue(draft, by.key.split(".")) !== undefined
+    ? { row: by.row, without: [] }
+    : { row: {}, without: by.without };
+}
+
 /** Fields of the form of a command, for the current state of the draft. */
 export function fieldSpecs(
   type: CommandType,
@@ -738,10 +754,14 @@ export function fieldSpecs(
     raw: Node,
   ) => {
     const before = specs.length;
-    walk(resolve(property.items!), {}, path);
+    // the columns of a sample row, e.g. of the items of a ramp with a table (#684)
+    const { row, without } = rowSample(type, path.join("."), draft);
+    walk(resolve(property.items!), row, path);
     const columns = specs
       .splice(before)
-      .map((c) => ({ ...c, path: c.path.slice(path.length) }));
+      .map((c) => ({ ...c, path: c.path.slice(path.length) }))
+      .filter((c) => !without.includes(c.path[0]))
+      .map((c) => (c.path[0] in row ? { ...c, required: true } : c));
     const minItems = property.minItems ?? 0;
     push(path, required, { type: "rows", columns, minItems }, raw.description);
   };
@@ -1037,13 +1057,14 @@ function seedRow(
   item: Node,
   rows: readonly Draft[],
   context: Context,
+  start: Draft = {},
 ): Draft {
-  const row: Draft = {};
+  const row: Draft = structuredClone(start);
   // also those required by a condition, e.g. the end of a ramped item without a
   // column of a table (#684)
   const { required } = conditions(item, row);
   for (const [name, raw] of Object.entries(item.properties ?? {})) {
-    if (!required.has(name)) continue;
+    if (!required.has(name) || row[name] !== undefined) continue;
     const column = `${key}.${name}`;
     const fallback = info(type, column)?.default ?? raw.default;
     if (fallback !== undefined) row[name] = structuredClone(fallback);
@@ -1083,7 +1104,46 @@ export function addRow(
   const value = getValue(draft, spec.path);
   const rows = Array.isArray(value) ? (value as Draft[]) : [];
   const item = resolve(nodeAt(type, draft, spec.path).items!);
-  return [...rows, seedRow(type, spec.key, item, rows, context)];
+  const { row } = rowSample(type, spec.key, draft);
+  return [...rows, seedRow(type, spec.key, item, rows, context, row)];
+}
+
+/**
+ * Convert the rows whose columns go by a field that is set or removed (registry
+ * `rowsBy`), in place, e.g. the ramped items of a step that takes a table or no
+ * longer does (#684): a column of the table instead of the start and the end
+ * value, or the end value instead of the column and its factor.
+ */
+function convertRows(
+  type: CommandType,
+  before: Draft,
+  next: Draft,
+  path: string[],
+  context: Context,
+) {
+  const changed = path.join(".");
+  for (const [key, field] of Object.entries(REGISTRY[type].fields)) {
+    const by = field.rowsBy;
+    if (!by || !(by.key === changed || by.key.startsWith(`${changed}.`)))
+      continue;
+    const on = (draft: Draft) =>
+      getValue(draft, by.key.split(".")) !== undefined;
+    if (on(before) === on(next)) continue;
+    const rowsPath = key.split(".");
+    const rows = getValue(next, rowsPath);
+    if (!Array.isArray(rows)) continue;
+    const item = resolve(nodeAt(type, next, rowsPath).items!);
+    const converted = (rows as Draft[]).map((original) => {
+      const row: Draft = on(next)
+        ? { ...by.row, ...original }
+        : Object.fromEntries(
+            Object.entries(original).filter(([k]) => !by.without.includes(k)),
+          );
+      for (const name of conditions(item, row).hidden) delete row[name];
+      return seedRow(type, key, item, [], context, row);
+    });
+    assign(next, rowsPath, converted);
+  }
 }
 
 /** The fields of the rows of a rows field, by row, with their full paths. */
@@ -1222,6 +1282,7 @@ export function setValue(
 ): Draft {
   const next = structuredClone(draft);
   assign(next, path, value);
+  convertRows(type, draft, next, path, context);
   const known = keysOf(type, draft, context);
   // another definition, e.g. another mesh tool: lists that do not fit it get its
   // defaults, e.g. the corners of a rectangle after those of a cube (ADR 0019)

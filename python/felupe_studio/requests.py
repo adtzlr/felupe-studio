@@ -136,6 +136,16 @@ def _inspect_measurement(request, send):
     send({"type": "text", "id": request["id"], "text": json.dumps(info)})
 
 
+def _inspect_table(request, send):
+    from .tables import inspect
+
+    # the table of the ramp of a step, a CSV file next to the project (#684): the
+    # step with the values of its expressions
+    step = request["step"]
+    info = inspect(safe_name(step["ramp"]["table"]["file"]), step)
+    send({"type": "text", "id": request["id"], "text": json.dumps(info)})
+
+
 def _sources(request):
     """The meshes of files and scripts that the tools of a mesh take (#438), with
     plain file names."""
@@ -302,6 +312,7 @@ HANDLERS = {
     "inspect-material": _inspect_material,
     "material-curves": _material_curves,
     "inspect-measurement": _inspect_measurement,
+    "inspect-table": _inspect_table,
     "fit-material": _fit_material,
     "run": _run,
     "script": _script,

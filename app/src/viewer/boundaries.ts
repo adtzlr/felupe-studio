@@ -234,11 +234,21 @@ export function moving(loadcase: Loadcase): [string, number][] {
 }
 
 /**
+ * The final values of the items of columns of tables of steps (#684), by step and
+ * target: of the last row of the table, times the factor of the item.
+ */
+export type TableEnds = ReadonlyMap<
+  string,
+  ReadonlyMap<string, number | readonly number[]>
+>;
+
+/**
  * The final values of the ramped boundaries: of the last step that ramps them to an
- * end; the values of a column of a table (#684) are not known here.
+ * end, or to the last row of a column of its table (#684) that is read.
  */
 function rampedValues(
   commands: readonly Command[],
+  tables: TableEnds = new Map(),
 ): Map<string, number | readonly number[]> {
   const loadcases = new Map(
     commands.flatMap((c) =>
@@ -248,7 +258,9 @@ function rampedValues(
   const values = new Map<string, number | readonly number[]>();
   for (const c of commands) {
     if (c.command !== "step.add" || !c.ramp) continue;
-    for (const { target: name, end } of c.ramp.items) {
+    for (const item of c.ramp.items) {
+      const name = item.target;
+      const end = item.end ?? tables.get(c.name)?.get(name);
       if (end === undefined) continue;
       const loadcase = loadcases.get(name);
       if (!loadcase) {
@@ -344,10 +356,11 @@ function cylindricalSymbol(
 export function boundarySymbols(
   commands: readonly Command[],
   nodes: readonly Float64Array[],
+  tables?: TableEnds,
 ): BoundarySymbol[] {
   if (!nodes.length) return [];
   const points = pointsOfSets(commands, nodes);
-  const ramped = rampedValues(commands);
+  const ramped = rampedValues(commands, tables);
   const symbols: BoundarySymbol[] = [];
   for (const c of commands) {
     if (c.command === "boundary.add") {

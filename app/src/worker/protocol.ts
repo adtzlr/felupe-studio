@@ -235,6 +235,30 @@ export interface MeasurementInfo {
 }
 
 /**
+ * The table of the ramp of a step (#684, ADR 0031), its CSV file read with the step:
+ * the detected format, the names of the columns, the number of rows and of used
+ * rows, the used columns of the step (of its items, then its time column) with
+ * their values (of every n-th row of a long table, `sampled` gives their indices)
+ * and the values of the last row, or an error with the format.
+ */
+export interface TableInfo {
+  delimiter: MeasurementInfo["delimiter"];
+  decimal: MeasurementInfo["decimal"];
+  header: number;
+  columns: string[];
+  rows: number;
+  used: number;
+  used_columns: number[];
+  /** The values of the used columns, by column. */
+  values?: number[][];
+  /** The indices of the rows of the values of a long table, else null. */
+  sampled?: number[] | null;
+  /** The values of the used columns of the last row. */
+  last?: number[];
+  error?: string;
+}
+
+/**
  * The signature of a function of a file: of a strain energy function (#424) or of a
  * strain-based function (#425).
  */
@@ -740,6 +764,15 @@ export type ToWorker =
       type: "inspect-measurement";
       id: number;
       measurement: Record<string, unknown>;
+    }
+  /**
+   * Read the table of the ramp of a step (#684): the step with the values of its
+   * expressions, answered with its `TableInfo` as JSON text.
+   */
+  | {
+      type: "inspect-table";
+      id: number;
+      step: Record<string, unknown>;
     }
   | {
       type: "run";

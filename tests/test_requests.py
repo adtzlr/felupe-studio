@@ -437,6 +437,33 @@ def test_a_measurement_of_a_csv_file(answers, tmp_path, monkeypatch):
     assert error["type"] == "error" and "missing.csv" in error["message"]
 
 
+def test_a_table_of_a_step(answers, tmp_path, monkeypatch):
+    # the table of the ramp of a step (#684), a CSV file next to the project
+    monkeypatch.chdir(tmp_path)
+    data = "Zeit;Weg\ns;mm\n0;0\n1;0,5\n2;1\n".encode("latin-1")
+    answers({"type": "write-file", "id": 1, "name": "history.csv", "data": data})
+    step = {
+        "command": "step.add",
+        "name": "cycles",
+        "ramp": {
+            "table": {"file": "history.csv", "time_column": 1},
+            "items": [{"target": "move", "column": 2}],
+        },
+    }
+    [answer] = answers({"type": "inspect-table", "id": 2, "step": step})
+    assert answer["type"] == "text" and answer["id"] == 2
+    info = json.loads(answer["text"])
+    assert info["columns"] == ["Zeit (s)", "Weg (mm)"]
+    assert info["used_columns"] == [2, 1] and info["used"] == 3
+    assert info["values"] == [[0.0, 0.5, 1.0], [0.0, 1.0, 2.0]]
+    # a column that is not in the file is an error of the table, with its format
+    step["ramp"]["items"][0]["column"] = 4
+    info = json.loads(
+        answers({"type": "inspect-table", "id": 3, "step": step})[0]["text"]
+    )
+    assert info["decimal"] == "comma" and "not the column 4" in info["error"]
+
+
 def test_a_fit_of_a_material(answers, tmp_path, monkeypatch):
     # the parameters of a material fitted on a measurement of the project (#646)
     monkeypatch.chdir(tmp_path)

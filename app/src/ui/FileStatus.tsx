@@ -2,7 +2,8 @@
 // to choose it: a mesh file, a script that makes a mesh with the parameters of the
 // model and its error with the traceback of the script (#182), or the script of a
 // material (ADR 0025): what it made with the parameters of the model, or its error
-// (#423), and its template to download, or the CSV file of a measurement (ADR 0029).
+// (#423), and its template to download, the CSV file of a measurement (ADR 0029),
+// or the CSV file of the table of the ramp of a step (#684).
 import { useRef, useState } from "preact/hooks";
 import type {
   Command,
@@ -18,6 +19,7 @@ import {
   meshStatus,
 } from "../core/meshfiles";
 import type { Save } from "../core/save";
+import { hasTable, type TableStep, tableStatus } from "../core/tables";
 import { saveTemplate } from "../core/templates";
 import type { MaterialInfo } from "../worker/protocol";
 import { useMeshFiles } from "./hooks";
@@ -45,14 +47,22 @@ const ACCEPT: Partial<Record<Command["command"], string>> = {
   "mesh.script": ".py",
   "material.script": ".py",
   "measurement.import": ".csv,.tsv,.txt",
+  "step.add": ".csv,.tsv,.txt",
 };
 
 /** The commands of a file next to the project, shown with its status. */
-type FileCommand = MeshCommand | MaterialScript | MeasurementImport;
+type FileCommand = MeshCommand | MaterialScript | MeasurementImport | TableStep;
 
-/** True if a command has a file next to the project (FILE_COMMANDS). */
+/**
+ * True if a command has a file next to the project (FILE_COMMANDS), or is a step
+ * with a table of its ramp (#684).
+ */
 export const hasFile = (command: Command): command is FileCommand =>
-  FILE_COMMANDS.includes(command.command);
+  FILE_COMMANDS.includes(command.command) || hasTable(command);
+
+/** The name of the file of a command next to the project. */
+export const fileOf = (command: FileCommand): string =>
+  command.command === "step.add" ? command.ramp.table.file : command.file;
 
 /** The status of the mesh of a file or a script, else undefined. */
 const meshOf = (
@@ -72,7 +82,9 @@ const measured = (
 ) =>
   command.command === "measurement.import"
     ? measurementStatus(command, commands, files)
-    : undefined;
+    : command.command === "step.add"
+      ? tableStatus(command, commands, files)
+      : undefined;
 
 export function FileStatus({
   command,
@@ -94,9 +106,9 @@ export function FileStatus({
     file: string;
     name: string;
   }>();
-  const file = files.get(command.file);
-  const renamed =
-    chosenName?.file === command.file ? chosenName.name : undefined;
+  const name = fileOf(command);
+  const file = files.get(name);
+  const renamed = chosenName?.file === name ? chosenName.name : undefined;
   const material = command.command === "material.script";
   // the mesh of a file or a script, the run of the script of a material, or the
   // read of a measurement
@@ -119,7 +131,7 @@ export function FileStatus({
   return (
     <div class="file-status">
       <div class="file-line">
-        <strong>{command.file}</strong>
+        <strong>{name}</strong>
         {!file && <span class="warning">not loaded</span>}
         {status?.state === "reading" && (
           <span class="muted">
@@ -153,7 +165,7 @@ export function FileStatus({
         <button
           type="button"
           class="button"
-          title={`${file ? "Replace" : "Choose"} ${command.file}. The chosen file is stored under this name`}
+          title={`${file ? "Replace" : "Choose"} ${name}. The chosen file is stored under this name`}
           onClick={() => input.current?.click()}
         >
           <Icon name="open" size={14} />
@@ -173,7 +185,7 @@ export function FileStatus({
       </div>
       {renamed && (
         <span class="muted file-renamed" role="status">
-          {renamed} is stored as {command.file}
+          {renamed} is stored as {name}
         </span>
       )}
       {saveError && <span class="field-error">{saveError}</span>}
@@ -190,14 +202,11 @@ export function FileStatus({
           // when the chosen file has another name (#493)
           if (chosen) {
             setChosenName(
-              chosen.name === command.file
+              chosen.name === name
                 ? undefined
-                : { file: command.file, name: chosen.name },
+                : { file: name, name: chosen.name },
             );
-            await files.add(
-              command.file,
-              new Uint8Array(await chosen.arrayBuffer()),
-            );
+            await files.add(name, new Uint8Array(await chosen.arrayBuffer()));
           }
         }}
       />
