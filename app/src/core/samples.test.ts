@@ -38,6 +38,7 @@ describe("samples", () => {
   });
 
   it("are loaded like opened files", async () => {
+    // a project that cannot be read takes the files of the list
     const sample = SAMPLES[0];
     const base = "https://example.org/app/";
     expect(sampleUrl(sample, "bar.vtu", base)).toBe(
@@ -61,6 +62,43 @@ describe("samples", () => {
     ).rejects.toThrow(
       "model.felupe.json of the sample could not be loaded (404).",
     );
+  });
+
+  it("are loaded with the files of their project, not of the list (#681)", async () => {
+    // a list of the start of the app, older than the project of a new deployment
+    const sample = { ...SAMPLES[1], files: [] };
+    const base = "https://example.org/app/";
+    const project = JSON.stringify({
+      schema_version: 5,
+      commands: [
+        { command: "mesh.import", name: "bar", file: "bar.vtu" },
+        { command: "measurement.import", name: "ux", file: "tension.csv" },
+        { command: "measurement.import", name: "ux2", file: "tension.csv" },
+      ],
+    });
+    const get = vi.fn(async (url: string | URL | Request) =>
+      String(url).endsWith("model.felupe.json")
+        ? new Response(project)
+        : new Response(`content of ${url}`),
+    );
+    const files = await sampleFiles(sample, base, get as typeof fetch);
+    expect(files.map((f) => f.name)).toEqual([
+      `${sample.id}.felupe.json`,
+      "bar.vtu",
+      "tension.csv",
+    ]);
+    expect(await files[0].text()).toBe(project);
+    expect(await files[2].text()).toBe(
+      `content of https://example.org/app/samples/${sample.folder}/tension.csv`,
+    );
+    // a list that names a file which the project no longer uses: not loaded
+    get.mockClear();
+    await sampleFiles(
+      { ...sample, files: ["old.vtu"] },
+      base,
+      get as typeof fetch,
+    );
+    expect(get).toHaveBeenCalledTimes(3);
   });
 
   it("are the list of the app (#350)", async () => {
