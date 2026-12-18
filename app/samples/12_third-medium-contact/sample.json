@@ -1,10 +1,10 @@
 {
   "title": "Third medium contact",
-  "description": "A frame of a soft hyperelastic material around a third medium, like Fig. 13 of Vorwerk, Schröder and Wriggers (2027). The middle of the upper beam is pressed down until it touches the lower beam and released again. The third medium fills the cavity: a mixed field θ of the displacement gradient stabilizes it (fem.ThirdMediumContactMixed), and it transfers the contact forces without a contact search.",
+  "description": "A frame of a soft hyperelastic material around a third medium, like Fig. 13 of Vorwerk, Schröder and Wriggers (2027). The middle of the upper beam is pressed down until it touches the lower beam. The third medium fills the cavity: a mixed field θ of the displacement gradient stabilizes it (fem.ThirdMediumContactMixed), and it transfers the contact forces without a contact search.",
   "topics": [
     "third medium",
     "mixed field θ",
     "mesh tools",
-    "there and back"
+    "volumetric part"
   ]
 }

@@ -81,7 +81,7 @@ An empty model shows a welcome panel with *Import mesh*, *Open project* and the 
 | Hyperelastic spring with end stops | rigid surfaces, contacts with friction, a self contact, the three-field variation, a point set on the outer surface, a symmetry plane |
 | Hyperelastic mount on a plate | a contact between bodies with friction, a plate that bends, meshes made by the mesh tools, two symmetry planes |
 | Engine mount | plane strain, a contact between bodies of the soft body with friction, rigid metal parts by point sets of sections, two jobs |
-| Third medium contact | a frame around a third medium with the mixed field θ (`u-theta`, `fem.ThirdMediumContactMixed`), the parameters of the third medium as parameters of the model, meshes made by the mesh tools, point sets of edges by the coordinates of their points, a step there and a step back |
+| Third medium contact | a frame around a third medium with the mixed field θ (`u-theta`, `fem.ThirdMediumContactMixed`), the parameters of the third medium as parameters of the model, meshes made by the mesh tools, point sets of edges by the coordinates of their points, a Neo-Hooke material with the logarithmic volumetric part |
 
 Open a sample, press **Solve** and look at the results; then change a value in the properties and solve again. A build of the app of your own can have other samples from a folder, e.g. private ones, or run under your own name ([your own deployment](deployment.md)).
 
