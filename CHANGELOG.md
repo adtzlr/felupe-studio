@@ -4,6 +4,23 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-18
+
+Time-dependent materials, tables of the ramps, body forces and surface loads, and the third medium with the mixed field θ:
+- **Time:** the duration of a step, the model *Finite strain viscoelastic* (#683, ADR 0030) and the Prony series *Linear elastic viscoelastic*, with the times in the XDMF results; the ramp of a step from the columns of a CSV table (#684, ADR 0031), also as the tool `inspect_table` of the agents (#693).
+- **Materials:** the MORPH model of tensortrax (#688, ADR 0032), the volumetric part of the bulk modulus (#708), and force-stretch curves in cycles of a chosen loading, with checkboxes of the load cases and a resolution (#683, #704).
+- **Loads:** body forces, e.g. gravity (#700), and surface loads, a traction or a total force on a face set (#702), both also of axisymmetric models (#706).
+- **Contact:** a third medium with the mixed field θ (`u-theta`, `fem.ThirdMediumContactMixed`) and the sample *Third medium contact*.
+- **Samples and fixes:** measurements in the sample *Material test: uniaxial tension* (#679), the sample *Hyperelastic spring with end stops* nearly incompressible with self contact (#698), a sample opens with the files of its project (#681), the command line keeps a line typed while the previous one runs (#695), and the pages of the failed e2e tests in CI (#690); the sample *Hyperelastic block with a rigid plate* is removed (#714).
+
+**Schema version 5 stays:** a project of v0.18 opens in v0.19 as it is. A project of v0.19 opens in v0.18 unless it uses what is new, which v0.18 names, e.g. *This project uses the property `volumetric` of `material.add` and the formulation `u-theta` of `section.add`, which FElupe Studio 0.18.0 does not know.*
+
+**Samples:** 11, with the new *Third medium contact* and without *Hyperelastic block with a rigid plate* (#714); the folders after it move up by one, their ids stay. *Material test: uniaxial tension* has two CSV files of measurements, and *Hyperelastic spring with end stops* has a new curve.
+
+**Brands:** `brand_version` 1 stays, so a brand of v0.18 builds with `FELUPE_STUDIO_VERSION: "0.19.0"`.
+
+FElupe 12.7.1 (`felupe>=12.7.1`, was 12.7.0); felupe-contact 0.6.1, felupe-faer 0.3.0 and Pyodide 314.0.7 are unchanged.
+
 ### Added
 
 - **The volumetric part of the bulk modulus of a material** (#708): a hyperelastic material with a bulk modulus (Neo-Hooke, Mooney-Rivlin, Yeoh, third-order deformation, Ogden, Arruda-Boyce, extended tube, finite strain viscoelastic, MORPH) has a *Volumetric part* (`volumetric` of `material.add`), like a section `u-p-J`: *Volume ratio* K/2 (J − 1)² (the default), *Stretch* 9K/2 (J^⅓ − 1)² or *Logarithm* K/2 ln(J)². The script passes it to `fem.NeoHooke(..., volumetric="log")` or to the added `fem.Volumetric(bulk=..., volumetric="log")`, also with the Mullins effect, and the force-stretch curves and the fit of the material take it. The schema allows it only with a bulk modulus, and the form shows it only then. The sample *Third medium contact* takes the logarithmic volumetric part for the frame and the third medium, one material: its force at −1 mm is −0.0235 N (−0.0233 N of the script of the paper, whose frame has the volume ratio). The golden case `bar_volumetric_log_material` pulls a bar of Neo-Hooke with K = 10 and `volumetric: "log"` in the displacement formulation.
@@ -822,6 +839,7 @@ The first release: a model of hyperelastic solids, from mesh files to results, i
 - `felupe_studio.codegen()`: the command list as a readable FElupe script, checked by golden tests against reference curves.
 - JSON schema of the command list (schema version 1) as the single source of the app and of the package.
 
+[0.19.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.19.0
 [0.18.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.18.0
 [0.17.1]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.1
 [0.17.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.0
