@@ -324,6 +324,14 @@ const FRAMEWORKS = {
   "seth-hill": "Seth-Hill (strain exponent m)",
 };
 
+// the volumetric part U(J) of a bulk modulus, of a section u-p-J (#134) and of a
+// material with a bulk modulus (#708)
+const VOLUMETRIC = {
+  "volume-ratio": "Volume ratio: K/2 (J − 1)²",
+  stretch: "Stretch: 9K/2 (J^⅓ − 1)²",
+  log: "Logarithm: K/2 ln(J)²",
+};
+
 export const REGISTRY: Record<CommandType, CommandInfo> = {
   "mesh.import": {
     label: "Import mesh",
@@ -480,8 +488,14 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Mullins effect",
         hint: "Stress softening after the first loading (Ogden-Roxburgh)",
       },
+      // the kind of the volumetric part of a bulk modulus (#708)
+      volumetric: {
+        label: "Volumetric part",
+        hint: "Volumetric strain energy U(J) with the bulk modulus K",
+        placeholder: "volume-ratio",
+      },
     },
-    options: { framework: FRAMEWORKS },
+    options: { framework: FRAMEWORKS, volumetric: VOLUMETRIC },
   },
   // a user-defined material of a Python file (ADR 0025): the label of its kind is
   // in the schema (x-label), like the models of the registry
@@ -648,13 +662,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     },
     // the labels and the hints of the formulations are in the formulation registry
     // of the schema (x-label, x-hint, ADR 0024)
-    options: {
-      volumetric: {
-        "volume-ratio": "Volume ratio: K/2 (J − 1)²",
-        stretch: "Stretch: 9K/2 (J^⅓ − 1)²",
-        log: "Logarithm: K/2 ln(J)²",
-      },
-    },
+    options: { volumetric: VOLUMETRIC },
     initial: initialSection,
   },
   "pointset.add": {
