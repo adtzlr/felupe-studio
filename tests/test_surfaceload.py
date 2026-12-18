@@ -146,7 +146,7 @@ def test_a_plane_strain_model_carries_a_shear_traction(tmp_path, monkeypatch):
     )
 
 
-def test_a_surface_load_of_a_2d_model_has_no_z_and_is_not_axisymmetric():
+def test_a_surface_load_of_a_2d_model_has_no_z():
     document = load(GOLDEN / "plate_plane_strain" / "commands.json")
     document["commands"][5:5] = [
         {
@@ -169,7 +169,5 @@ def test_a_surface_load_of_a_2d_model_has_no_z_and_is_not_axisymmetric():
     axisymmetric = copy.deepcopy(document)
     axisymmetric["commands"][0]["analysis"] = "axisymmetric"
     axisymmetric["commands"][6]["load"] = [1, 0, 0]
-    assert errors(axisymmetric) == [
-        "commands/6: surface load 'pull' is in an axisymmetric model, which FElupe "
-        "does not assemble a surface load of."
-    ]
+    # also in an axisymmetric model (#706)
+    assert errors(axisymmetric) == []

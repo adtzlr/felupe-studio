@@ -226,24 +226,34 @@ def surfaceload(context, command):
     """A surface load on a face set (#702): the traction per undeformed area, scaled
     by the ramps. ``fem.SolidBodyForce`` on the field of the boundary region of the
     face set is a dead load, its total force the traction times the area. A total
-    force is scaled by one over the undeformed area of the face set, so that the
-    ramps scale the force.
+    force is scaled by one over the undeformed area of the face set (:data:`AREAS`),
+    so that the ramps scale the force.
 
     Examples
     --------
     >>> from types import SimpleNamespace
-    >>> context = SimpleNamespace(dim=3)
+    >>> context = SimpleNamespace(dim=3, analysis="3d")
     >>> pull = {"name": "pull", "faces": "end", "load": [1000, 0, 0]}
     >>> surfaceload(context, pull)
     ['pull = fem.SolidBodyForce(field_end, values=[1000, 0, 0])']
     >>> surfaceload(context, {**pull, "total": True})[0].split(", ")[-1]
     'scale=1 / region_end.dV.sum())'
     """
+    faces = command["faces"]
     load = vector(command["load"][: context.dim])
-    args = [f"field_{command['faces']}", f"values={load}"]
+    args = [f"field_{faces}", f"values={load}"]
     if command.get("total"):
-        args.append(f"scale=1 / region_{command['faces']}.dV.sum()")
+        area = AREAS.get(context.analysis, AREAS["3d"]).format(faces=faces)
+        args.append(f"scale=1 / {area}")
     return [call(command["name"], "fem.SolidBodyForce", args)]
+
+
+AREAS = {
+    "3d": "region_{faces}.dV.sum()",
+    "axisymmetric": "(2 * np.pi * field_{faces}[0].radius * region_{faces}.dV).sum()",
+}
+"""The undeformed area of a face set: of the surface of revolution of an
+axisymmetric model (#706)."""
 
 
 def bodyforce(context, command):

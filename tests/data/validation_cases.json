@@ -42326,9 +42326,7 @@
         }
       ]
     },
-    "errors": [
-      "commands/12: body force 'gravity' is in an axisymmetric model, which FElupe does not assemble a body force of."
-    ],
+    "errors": [],
     "notes": []
   },
   {
@@ -43160,9 +43158,7 @@
         }
       ]
     },
-    "errors": [
-      "commands/13: surface load 'pull' is in an axisymmetric model, which FElupe does not assemble a surface load of."
-    ],
+    "errors": [],
     "notes": []
   }
 ]

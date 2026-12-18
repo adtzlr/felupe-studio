@@ -145,7 +145,7 @@ def test_a_plane_strain_model_carries_its_weight(tmp_path, monkeypatch):
     )
 
 
-def test_a_body_force_of_a_2d_model_has_no_z_and_is_not_axisymmetric():
+def test_a_body_force_of_a_2d_model_has_no_z():
     document = load(HERE / "golden" / "plate_plane_strain" / "commands.json")
     document["commands"].insert(5, gravity("body"))
     assert errors(document) == [
@@ -155,7 +155,5 @@ def test_a_body_force_of_a_2d_model_has_no_z_and_is_not_axisymmetric():
     axisymmetric = copy.deepcopy(document)
     axisymmetric["commands"][0]["analysis"] = "axisymmetric"
     axisymmetric["commands"][5]["acceleration"] = [-9810, 0, 0]
-    assert errors(axisymmetric) == [
-        "commands/5: body force 'gravity' is in an axisymmetric model, which FElupe "
-        "does not assemble a body force of."
-    ]
+    # also in an axisymmetric model (#706)
+    assert errors(axisymmetric) == []
