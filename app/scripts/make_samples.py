@@ -183,15 +183,15 @@ SAMPLES = [
         "title": "Third medium contact",
         "description": "A frame of a soft hyperelastic material around a third "
         "medium, like Fig. 13 of Vorwerk, Schröder and Wriggers (2027). The middle of "
-        "the upper beam is pressed down until it touches the lower beam and released "
-        "again. The third medium fills the cavity: a mixed field θ of the displacement "
+        "the upper beam is pressed down until it touches the lower beam. The third "
+        "medium fills the cavity: a mixed field θ of the displacement "
         "gradient stabilizes it (fem.ThirdMediumContactMixed), and it transfers the "
         "contact forces without a contact search.",
         "topics": [
             "third medium",
             "mixed field θ",
             "mesh tools",
-            "there and back",
+            "volumetric part",
         ],
     },
 ]
@@ -2103,13 +2103,13 @@ def third_medium_contact():
     hexahedrons of an edge length of 0.1 mm made by the mesh tools. The height is z
     and the thickness y (the paper rotates its meshes about x).
 
-    The frame is a Neo-Hooke material (μ = 10 MPa, K = 20 MPa); the third medium is the
-    same material with the logarithmic volumetric part K/2 ln(J)² (#708), scaled by
-    γ = 1e-5, with the mixed field θ of the displacement gradient (``u-theta``,
+    The frame and the third medium are one Neo-Hooke material (μ = 10 MPa, K = 20 MPa)
+    with the logarithmic volumetric part K/2 ln(J)² (#708). The third medium scales it
+    by γ = 1e-5, with the mixed field θ of the displacement gradient (``u-theta``,
     fem.ThirdMediumContactMixed) and the parameters α_r = 1e-4 and p_r = 1e-2. The lower
     left edge is fixed, the lower right edge slides in x and the middle of the upper
-    beam is pressed down by 1 mm and released again, 25 substeps each: the upper beam
-    touches the lower beam through the third medium, and the force rises steeply.
+    beam is pressed down by 1 mm in 25 substeps: the upper beam touches the lower beam
+    through the third medium, and the force rises steeply.
     """
     length, height, thickness, frame, edge = 2, 0.5, 0.3, 0.1, 0.1
 
@@ -2133,14 +2133,6 @@ def third_medium_contact():
             "name": name,
             "pointset": pointset,
             "constrained": constrained,
-        }
-
-    def step(name, start, end):
-        item = {"target": "move", "start": start, "end": end}
-        return {
-            "command": "step.add",
-            "name": name,
-            "ramp": {"num": 25, "items": [item]},
         }
 
     beam = height - frame
@@ -2171,13 +2163,6 @@ def third_medium_contact():
             "name": "hyperelastic",
             "model": "NeoHooke",
             "parameters": {"mu": 10, "bulk": 20},
-        },
-        # the third medium with the logarithmic volumetric part of the paper (#708)
-        {
-            "command": "material.add",
-            "name": "medium_material",
-            "model": "NeoHooke",
-            "parameters": {"mu": 10, "bulk": 20},
             "volumetric": "log",
         },
         {
@@ -2191,7 +2176,7 @@ def third_medium_contact():
             "command": "section.add",
             "name": "medium",
             "cellset": "medium_cells",
-            "material": "medium_material",
+            "material": "hyperelastic",
             "formulation": "u-theta",
             "gamma": "gamma",
             "alpha_r": "alpha_r",
@@ -2203,14 +2188,12 @@ def third_medium_contact():
         boundary("fixed", "left_edge", ["x", "y", "z"]),
         boundary("sliding", "right_edge", ["y", "z"]),
         boundary("move", "top_middle", ["z"]),
-        step("press", 0, -1),
-        step("release", -1, 0),
         {
-            "command": "job.add",
-            "name": "job",
-            "steps": ["press", "release"],
-            "curve": "move",
+            "command": "step.add",
+            "name": "press",
+            "ramp": {"num": 25, "items": [{"target": "move", "end": -1}]},
         },
+        {"command": "job.add", "name": "job", "steps": ["press"], "curve": "move"},
     ]
     write("third-medium-contact", commands, {})
 

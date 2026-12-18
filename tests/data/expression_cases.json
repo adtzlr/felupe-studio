@@ -24736,7 +24736,7 @@
     {
       "command": {
         "command": "material.add",
-        "name": "medium_material",
+        "name": "hyperelastic",
         "model": "NeoHooke",
         "parameters": {
           "mu": "10",
@@ -24772,7 +24772,7 @@
         "command": "section.add",
         "name": "medium",
         "cellset": "medium_cells",
-        "material": "medium_material",
+        "material": "hyperelastic",
         "formulation": "u-theta",
         "gamma": "gamma",
         "alpha_r": "alpha_r",
@@ -25309,7 +25309,6 @@
           "items": [
             {
               "target": "move",
-              "start": "0",
               "end": "-1"
             }
           ]
@@ -25331,82 +25330,12 @@
             "ramp",
             "items",
             0,
-            "start"
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
             "end"
           ],
           "integer": false,
           "bounds": {}
         }
       ]
-    },
-    {
-      "command": {
-        "command": "step.add",
-        "name": "release",
-        "ramp": {
-          "num": "25",
-          "items": [
-            {
-              "target": "move",
-              "start": "-1",
-              "end": "0"
-            }
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "ramp",
-            "num"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 1
-          }
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "start"
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "job.add",
-        "name": "job",
-        "steps": [
-          "press",
-          "release"
-        ],
-        "curve": "move"
-      },
-      "fields": []
     },
     {
       "command": {
