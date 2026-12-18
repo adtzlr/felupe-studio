@@ -2429,6 +2429,40 @@
     },
     {
       "command": {
+        "command": "material.add",
+        "name": "rubber",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "1",
+          "bulk": "10"
+        },
+        "volumetric": "log"
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
         "command": "mesh.import",
         "name": "block",
         "file": "block.vtu"
@@ -24701,10 +24735,44 @@
     },
     {
       "command": {
+        "command": "material.add",
+        "name": "medium_material",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "10",
+          "bulk": "20"
+        },
+        "volumetric": "log"
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
         "command": "section.add",
         "name": "medium",
         "cellset": "medium_cells",
-        "material": "hyperelastic",
+        "material": "medium_material",
         "formulation": "u-theta",
         "gamma": "gamma",
         "alpha_r": "alpha_r",

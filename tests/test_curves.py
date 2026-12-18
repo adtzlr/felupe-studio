@@ -99,6 +99,26 @@ def test_compressible_with_a_bulk_modulus():
     assert result["curves"][0]["force"][-1] < ux
 
 
+@pytest.mark.parametrize("kind", ["stretch", "log"])
+def test_the_kind_of_the_volumetric_part(kind):
+    """The kind of the volumetric part of the bulk modulus of a material (#708): of
+    fem.NeoHooke, and of the added fem.Volumetric of Mooney-Rivlin."""
+    umats = {
+        "NeoHooke": fem.NeoHooke(mu=1.0, bulk=2.0, volumetric=kind),
+        "MooneyRivlin": fem.Hyperelastic(fem.mooney_rivlin, C10=0.4, C01=0.1)
+        & fem.Volumetric(bulk=2.0, volumetric=kind),
+    }
+    for model, umat in umats.items():
+        command = {**material(model, bulk=2.0), "volumetric": kind}
+        result = curves(command, resolution="fine")
+        expected = umat.view().evaluate()
+        for curve, (_, force, _) in zip(result["curves"], expected, strict=True):
+            np.testing.assert_allclose(curve["force"], force, rtol=1e-6, atol=1e-9)
+        # a small bulk modulus: the kind changes the curves
+        default = curves(material(model, bulk=2.0), resolution="fine")
+        assert result["curves"][0]["force"] != default["curves"][0]["force"]
+
+
 def test_mullins_effect_in_uniaxial_cycles():
     mullins = {"r": 3, "m": 1, "beta": 0.1}
     command = {**material("Yeoh"), "mullins": mullins}

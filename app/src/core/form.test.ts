@@ -178,6 +178,42 @@ describe("fieldSpecs", () => {
     ).toEqual(["cutback:toggle"]);
   });
 
+  it("shows the volumetric part of a material only with a bulk modulus (#708)", () => {
+    const context = { commands };
+    const soft = find("umat_soft");
+    const keys = (draft: Draft) =>
+      fieldSpecs("material.add", draft).map((spec) => spec.key);
+    expect(keys(soft)).not.toContain("volumetric");
+    const bulk = setValue(
+      "material.add",
+      soft,
+      ["parameters", "bulk"],
+      20,
+      context,
+    );
+    expect(keys(bulk)).toContain("volumetric");
+    const volumetric = fieldSpecs("material.add", bulk).find(
+      (spec) => spec.key === "volumetric",
+    )!;
+    // the default volume ratio is the empty choice, like of a section (#134)
+    expect(choiceOptions(volumetric, undefined)).toMatchObject({
+      empty: "Volume ratio: K/2 (J − 1)² (default)",
+      options: [
+        { value: "stretch", label: "Stretch: 9K/2 (J^⅓ − 1)²" },
+        { value: "log", label: "Logarithm: K/2 ln(J)²" },
+      ],
+    });
+    const log: Draft = { ...bulk, volumetric: "log" };
+    expect(schemaAccepts(log)).toBe(true);
+    // without the bulk modulus, the kind of its volumetric part is removed
+    const { bulk: _, ...isochoric } = log.parameters as Draft;
+    const without = { ...log, parameters: isochoric };
+    expect(schemaAccepts(without)).toBe(false);
+    expect(normalize("material.add", without, context)).not.toHaveProperty(
+      "volumetric",
+    );
+  });
+
   it("shows the options of an iterative linear solver only for it (#203)", () => {
     const context = { commands: (fixture as CommandList).commands };
     const job = find("job_1");

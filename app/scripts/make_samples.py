@@ -2104,12 +2104,13 @@ def third_medium_contact():
     and the thickness y (the paper rotates its meshes about x).
 
     The frame is a Neo-Hooke material (μ = 10 MPa, K = 20 MPa); the third medium is the
-    same material, scaled by γ = 1e-5, with the mixed field θ of the displacement
-    gradient (``u-theta``, fem.ThirdMediumContactMixed) and the parameters α_r = 1e-4
-    and p_r = 1e-2. The lower left edge is fixed, the lower right edge slides in x and
-    the middle of the upper beam is pressed down by 1 mm and released again, 25
-    substeps each: the upper beam touches the lower beam through the third medium,
-    and the force rises steeply."""
+    same material with the logarithmic volumetric part K/2 ln(J)² (#708), scaled by
+    γ = 1e-5, with the mixed field θ of the displacement gradient (``u-theta``,
+    fem.ThirdMediumContactMixed) and the parameters α_r = 1e-4 and p_r = 1e-2. The lower
+    left edge is fixed, the lower right edge slides in x and the middle of the upper
+    beam is pressed down by 1 mm and released again, 25 substeps each: the upper beam
+    touches the lower beam through the third medium, and the force rises steeply.
+    """
     length, height, thickness, frame, edge = 2, 0.5, 0.3, 0.1, 0.1
 
     def cells(size):
@@ -2171,6 +2172,14 @@ def third_medium_contact():
             "model": "NeoHooke",
             "parameters": {"mu": 10, "bulk": 20},
         },
+        # the third medium with the logarithmic volumetric part of the paper (#708)
+        {
+            "command": "material.add",
+            "name": "medium_material",
+            "model": "NeoHooke",
+            "parameters": {"mu": 10, "bulk": 20},
+            "volumetric": "log",
+        },
         {
             "command": "section.add",
             "name": "frame",
@@ -2182,7 +2191,7 @@ def third_medium_contact():
             "command": "section.add",
             "name": "medium",
             "cellset": "medium_cells",
-            "material": "hyperelastic",
+            "material": "medium_material",
             "formulation": "u-theta",
             "gamma": "gamma",
             "alpha_r": "alpha_r",

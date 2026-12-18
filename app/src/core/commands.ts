@@ -101,6 +101,13 @@ export type MaterialAdd =
   | MaterialLinearElastic
   | MaterialLinearElasticPlasticIsotropicHardening;
 /**
+ * The volumetric part U(J) of the strain energy of the bulk modulus K of the material (fem.NeoHooke, fem.Volumetric): volume-ratio K/2 (J - 1)², stretch 9K/2 (J^(1/3) - 1)² or log K/2 ln(J)². Only with a bulk modulus.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "Volumetric".
+ */
+export type Volumetric = "volume-ratio" | "stretch" | "log";
+/**
  * A user-defined material of a Python file next to the project (ADR 0025), like a mesh script. Every kind of user-defined material is a definition below, with its label and what the file makes.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
@@ -1160,6 +1167,7 @@ export interface MaterialNeoHooke {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * The Mullins effect of Ogden and Roxburgh (fem.OgdenRoxburgh): the material is softer after it was loaded, when it is unloaded and loaded again up to the largest strain energy density of its load history, and stiff again above it. The stress is scaled by a softening of the strain energy density and of its maximum, a state variable of every quadrature point; the bulk modulus is not softened.
@@ -1227,6 +1235,7 @@ export interface MaterialMooneyRivlin {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic hyperelastic Yeoh material (fem.Hyperelastic with fem.yeoh): a cubic polynomial of the first invariant. The shear modulus is 2 C10. Without a bulk modulus it needs the u-p-J formulation.
@@ -1257,6 +1266,7 @@ export interface MaterialYeoh {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic hyperelastic third-order deformation material (fem.Hyperelastic with fem.third_order_deformation): terms of the first and second invariant up to the third order. The shear modulus is 2 (C10 + C01). Without a bulk modulus it needs the u-p-J formulation.
@@ -1295,6 +1305,7 @@ export interface MaterialThirdOrderDeformation {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic hyperelastic Ogden material (fem.Hyperelastic with fem.ogden): up to three terms of the principal stretches, each with a modulus μi and an exponent αi. The shear modulus is the sum of the moduli. Without a bulk modulus it needs the u-p-J formulation.
@@ -1333,6 +1344,7 @@ export interface MaterialOgden {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic hyperelastic Arruda-Boyce material, the eight-chain model (fem.Hyperelastic with fem.arruda_boyce). The chains lock at the limiting stretch. Without a bulk modulus it needs the u-p-J formulation.
@@ -1359,6 +1371,7 @@ export interface MaterialArrudaBoyce {
     bulk?: number | string;
   };
   mullins?: Mullins;
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic hyperelastic extended tube material of Kaliske and Heinrich (fem.Hyperelastic with fem.extended_tube): a cross-link and a tube constraint contribution. The shear modulus is Gc + Ge. Without a bulk modulus it needs the u-p-J formulation.
@@ -1392,6 +1405,7 @@ export interface MaterialExtendedTube {
      */
     bulk?: number | string;
   };
+  volumetric?: Volumetric;
 }
 /**
  * Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps (#683). Without a bulk modulus it needs the u-p-J formulation.
@@ -1417,6 +1431,7 @@ export interface MaterialFiniteStrainViscoelastic {
      */
     bulk?: number | string;
   };
+  volumetric?: Volumetric;
 }
 /**
  * Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps (#683). It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
@@ -1631,6 +1646,7 @@ export interface MaterialMorph {
      */
     bulk?: number | string;
   };
+  volumetric?: Volumetric;
 }
 /**
  * Linear-elastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic) in a framework: small strain or Total Lagrange. It needs the displacement formulation u, or the three-field variation u-p-J-three-field.

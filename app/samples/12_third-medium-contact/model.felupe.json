@@ -156,6 +156,16 @@
       }
     },
     {
+      "command": "material.add",
+      "name": "medium_material",
+      "model": "NeoHooke",
+      "parameters": {
+        "mu": 10,
+        "bulk": 20
+      },
+      "volumetric": "log"
+    },
+    {
       "command": "section.add",
       "name": "frame",
       "cellset": "frame_cells",
@@ -166,7 +176,7 @@
       "command": "section.add",
       "name": "medium",
       "cellset": "medium_cells",
-      "material": "hyperelastic",
+      "material": "medium_material",
       "formulation": "u-theta",
       "gamma": "gamma",
       "alpha_r": "alpha_r",

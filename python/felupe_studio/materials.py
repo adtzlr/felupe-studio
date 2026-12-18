@@ -226,6 +226,20 @@ def material_call(material):
     >>> volumetric
     ['bulk=50']
 
+    The kind of the volumetric part of the bulk modulus, of Neo-Hooke or of an added
+    ``fem.Volumetric``:
+
+    >>> material_call(
+    ...     {"model": "NeoHooke", "parameters": {"mu": 1.0, "bulk": 20},
+    ...      "volumetric": "log"}
+    ... )
+    ('fem.NeoHooke', ['mu=1.0', 'bulk=20', 'volumetric="log"'], [])
+    >>> material_call(
+    ...     {"model": "Yeoh", "parameters": {"C10": 0.5, "C20": -0.01, "C30": 0.001,
+    ...      "bulk": 5}, "volumetric": "stretch"}
+    ... )[2]
+    ['bulk=5', 'volumetric="stretch"']
+
     A stress-based material of tensortrax with its parameters as one list (#688):
 
     >>> func, args, volumetric = material_call(
@@ -249,6 +263,10 @@ def material_call(material):
             # the bulk modulus of Neo-Hooke is a fem.Volumetric with the Mullins effect
             outside = p.volumetric or (mullins is not None and p.key == "bulk")
             (volumetric if outside else args).append(f"{name}={values[p.key]!r}")
+    # the kind of the volumetric part of the bulk modulus, if not the default
+    kind = material.get("volumetric", "volume-ratio")
+    if kind != "volume-ratio" and "bulk" in values:
+        (volumetric or args).append(f'volumetric="{kind}"')
     if mullins is not None:
         return (*_mullins_call(model, mullins, args), volumetric)
     if model.material:
