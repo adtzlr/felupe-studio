@@ -13,6 +13,7 @@ import {
 } from "./facesets";
 import { scaledSurface } from "./layers";
 import { FADED, VIEW_COLORS } from "./palette";
+import { bodyForceLines } from "./bodyforces";
 import { pressureLines } from "./pressures";
 import { connectedFaces } from "./surfaces";
 
@@ -242,6 +243,56 @@ describe("the faces of the sections (#142)", () => {
     const [faded] = pressureLines(model2(0.1), sections, {
       ...options,
       faded: new Set(["push"]),
+    });
+    expect(faded).toMatchObject({ color: colors.force, opacity: FADED });
+  });
+
+  it("hang the arrows of body forces from the faces along the acceleration (#700)", async () => {
+    const { commands, files } = await model();
+    const sections = sectionFaces(commands, files, scaledSurface);
+    const gravity = (acceleration: number[], density = 1e-9) =>
+      [
+        ...commands,
+        {
+          command: "bodyforce.add",
+          name: "gravity",
+          section: "body",
+          acceleration,
+          density,
+        },
+      ] as Command[];
+    const colors = VIEW_COLORS.dark;
+    const options = { size: 10, colors };
+    // from the centers of the two bottom faces, down (a shaft and four heads each)
+    const [down] = bodyForceLines(gravity([0, 0, -9810]), sections, options);
+    expect(down.color).toBe(colors.force);
+    expect(down.positions.length).toBe(2 * 5 * 6);
+    expect(Array.from(down.positions.slice(0, 6))).toEqual(
+      [0.5, 0.5, 0, 0.5, 0.5, -0.8].map(Math.fround),
+    );
+    // along x: from the end face only; selected
+    const [along] = bodyForceLines(gravity([5, 0, 0]), sections, {
+      ...options,
+      selected: "gravity",
+    });
+    expect(Array.from(along.positions.slice(0, 6))).toEqual(
+      [2, 0.5, 0.5, 2.8, 0.5, 0.5].map(Math.fround),
+    );
+    expect([along.color, along.width]).toEqual([colors.highlight, 3]);
+    // none without an acceleration or a density, or hidden; faded if off (#393)
+    expect(bodyForceLines(gravity([0, 0, 0]), sections, options)).toEqual([]);
+    expect(bodyForceLines(gravity([0, 0, -1], 0), sections, options)).toEqual(
+      [],
+    );
+    expect(
+      bodyForceLines(gravity([0, 0, -1]), sections, {
+        ...options,
+        hidden: new Set(["gravity"]),
+      }),
+    ).toEqual([]);
+    const [faded] = bodyForceLines(gravity([0, 0, -1]), sections, {
+      ...options,
+      faded: new Set(["gravity"]),
     });
     expect(faded).toMatchObject({ color: colors.force, opacity: FADED });
   });

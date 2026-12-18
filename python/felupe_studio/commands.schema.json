@@ -252,6 +252,9 @@
           "$ref": "#/$defs/PressureAdd"
         },
         {
+          "$ref": "#/$defs/BodyForceAdd"
+        },
+        {
           "$ref": "#/$defs/StepAdd"
         },
         {
@@ -4397,6 +4400,34 @@
         }
       }
     },
+    "BodyForceAdd": {
+      "description": "A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity. A ramp of a step scales the acceleration.",
+      "type": "object",
+      "required": ["command", "name", "section", "acceleration", "density"],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "bodyforce.add"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "section": {
+          "description": "The section of the body force.",
+          "$ref": "#/$defs/Name"
+        },
+        "acceleration": {
+          "x-quantity": "acceleration",
+          "description": "The acceleration ax, ay, az, e.g. gravity [0, 0, -9810] in mm/s².",
+          "$ref": "#/$defs/Coordinates"
+        },
+        "density": {
+          "x-quantity": "density",
+          "description": "The density of the section, e.g. 7.85e-9 t/mm³ of steel.",
+          "type": ["number", "string"]
+        }
+      }
+    },
     "LoadAdd": {
       "description": "A point load (fem.PointLoad): a force at every point of a point set or at a control point, an item of the steps. A ramp of a step scales the force.",
       "type": "object",
@@ -4451,7 +4482,7 @@
           }
         },
         "loads": {
-          "description": "Point loads and pressures that are items of the step (default: all); an empty list: none (#563).",
+          "description": "Point loads, pressures and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563).",
           "type": "array",
           "minItems": 0,
           "uniqueItems": true,
@@ -4593,7 +4624,7 @@
       },
       "properties": {
         "target": {
-          "description": "The ramped boundary, load case, Cartesian or cylindrical constraint, point load or pressure.",
+          "description": "The ramped boundary, load case, Cartesian or cylindrical constraint, point load, pressure or body force.",
           "$ref": "#/$defs/Name"
         },
         "start": {

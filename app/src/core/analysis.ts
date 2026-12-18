@@ -84,6 +84,25 @@ const planarLoad: PlanarRule<"load.add"> = (cmd, _, rotations) => {
     : [];
 };
 
+/**
+ * A body force of a 2D model has no acceleration in z (#700), and is not offered in
+ * an axisymmetric model: FElupe 12.7 does not assemble it with an axisymmetric
+ * field.
+ */
+const planarBodyforce: PlanarRule<"bodyforce.add"> = (cmd, analysis) => {
+  if (analysis === "axisymmetric")
+    return problem(
+      `body force '${cmd.name}' is in an axisymmetric model, which FElupe does not assemble a body force of.`,
+      "section",
+    );
+  return cmd.acceleration[2] !== 0
+    ? problem(
+        `body force '${cmd.name}' has an acceleration in z, which a 2D model does not have.`,
+        "acceleration",
+      )
+    : [];
+};
+
 const planarPoint: PlanarRule<"point.add"> = (cmd) =>
   cmd.coordinates[2] !== 0
     ? problem(
@@ -238,6 +257,7 @@ const planarPointset: PlanarRule<"pointset.add"> = (cmd) => {
 export const PLANAR: { [K in Command["command"]]?: PlanarRule<K> } = {
   "boundary.add": planarBoundary,
   "load.add": planarLoad,
+  "bodyforce.add": planarBodyforce,
   "point.add": planarPoint,
   "rigid.add": planarRigid,
   "mpc.add": planarConstraint,

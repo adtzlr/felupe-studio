@@ -2242,6 +2242,52 @@ CHANGES |= {
 }
 
 
+def bodyforce(document, section="section_soft", acceleration=(0, 0, -9810), index=11):
+    """A body force (#700) on a section, e.g. gravity, before the step."""
+    document["commands"].insert(
+        index,
+        {
+            "command": "bodyforce.add",
+            "name": "gravity",
+            "section": section,
+            "acceleration": list(acceleration),
+            "density": 1.2e-9,
+        },
+    )
+
+
+# the body forces (#700): on a section, an item of the steps ramped like a load, with
+# no z in a 2D model and not in an axisymmetric one
+CHANGES |= {
+    "body force ramped": lambda d: (
+        bodyforce(d),
+        find(d, "step_1")["ramp"]["items"].append({"target": "gravity", "end": 2}),
+    ),
+    "body force in the loads of a step": lambda d: (
+        bodyforce(d),
+        find(d, "step_1").update(loads=["gravity"]),
+    ),
+    "body force on a point set": lambda d: bodyforce(d, section="left"),
+    "body force as the curve of a job": lambda d: (
+        bodyforce(d),
+        find(d, "job_1").update(curve="gravity"),
+    ),
+    "body force of a 2d model": lambda d: (
+        planar(d),
+        bodyforce(d, acceleration=(0, -9810, 0), index=12),
+    ),
+    "body force of a 2d model in z": lambda d: (
+        planar(d),
+        bodyforce(d, index=12),
+    ),
+    "body force of an axisymmetric model": lambda d: (
+        planar(d),
+        find(d, "settings").update(analysis="axisymmetric"),
+        bodyforce(d, acceleration=(-9810, 0, 0), index=12),
+    ),
+}
+
+
 def cases():
     base = json.loads((HERE / "two_sections.json").read_text(encoding="utf-8"))
     result = []

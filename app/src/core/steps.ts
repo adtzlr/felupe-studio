@@ -29,7 +29,7 @@ const CHOSEN: readonly [Chosen, readonly string[]][] = [
       "bodycontact.add",
     ],
   ],
-  ["loads", ["load.add", "pressure.add"]],
+  ["loads", ["load.add", "pressure.add", "bodyforce.add"]],
 ];
 
 /** A command of a model as far as the steps need it. */
@@ -41,21 +41,27 @@ type Item = {
 };
 
 /**
- * Whether a contact between bodies is off in a step that leaves out one of its
- * sections (#462): not a default constraint of the step.
+ * Whether a contact between bodies (#462) or a body force (#700) is off in a step
+ * that leaves out one of its sections: not a default constraint or load of the
+ * step.
  */
 function withoutSections(step: Pick<Step, "sections">, c: Item): boolean {
-  if (c.command !== "bodycontact.add" || !step.sections || !c.section)
+  if (
+    (c.command !== "bodycontact.add" && c.command !== "bodyforce.add") ||
+    !step.sections ||
+    !c.section
+  )
     return false;
   const sections: readonly string[] = step.sections;
   return [c.section, c.primary ?? c.section].some((s) => !sections.includes(s));
 }
 
 /**
- * The boundaries, load cases, symmetry planes, constraints, contacts, point loads
- * and pressures that are off in a step, in the order of the model (#393), and the
- * contacts between bodies of the sections that it leaves out (#462). The sections
- * are not among them: they are cells of the meshes.
+ * The boundaries, load cases, symmetry planes, constraints, contacts, point loads,
+ * pressures and body forces that are off in a step, in the order of the model
+ * (#393), and the contacts between bodies (#462) and the body forces (#700) of the
+ * sections that it leaves out. The sections are not among them: they are cells of
+ * the meshes.
  */
 export function offIn(
   step: Pick<Step, Chosen | "sections">,

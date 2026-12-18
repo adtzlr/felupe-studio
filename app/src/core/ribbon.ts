@@ -86,7 +86,7 @@ export const RIBBON_GROUPS: Record<Tab, readonly (readonly CommandType[])[]> = {
       "bodycontact.add",
     ],
     // the loads
-    ["load.add", "pressure.add"],
+    ["load.add", "pressure.add", "bodyforce.add"],
   ],
   steps: [["step.add", "job.add"]],
 };

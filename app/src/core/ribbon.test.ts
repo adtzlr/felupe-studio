@@ -111,7 +111,7 @@ describe("ribbonGroups", () => {
         "Rigid surface contact",
         "Contact between bodies",
       ],
-      ["Point load", "Pressure"],
+      ["Point load", "Pressure", "Body force"],
     ]);
     // the menus Load case of the variants of x-group, and Constraints of the
     // commands of a menu of the registry (#454)
@@ -157,6 +157,7 @@ describe("ribbonGroups", () => {
       "Contact ▾",
       "Point load",
       "Pressure",
+      "Body force",
     ]);
     expect(labels("steps")).toEqual([["Step", "Job"]]);
     // the ways to a cell set in a menu, beside the point and face sets (#544)
@@ -284,7 +285,7 @@ describe("ribbonGroups", () => {
         ),
       ),
     );
-    expect(buttons).toHaveLength(31);
+    expect(buttons).toHaveLength(32);
     const long = buttons.filter((label) => label.length > 23);
     expect(long).toEqual([]);
   });
@@ -323,6 +324,9 @@ describe("unavailable", () => {
     expect(unavailable("pressure.add", { commands })).toBe(
       "Create a face set first.",
     );
+    // a body force on a section (#700)
+    expect(unavailable("bodyforce.add", empty)).toBe("Create a section first.");
+    expect(unavailable("bodyforce.add", { commands })).toBeUndefined();
     const faces = {
       command: "faceset.add",
       name: "end",

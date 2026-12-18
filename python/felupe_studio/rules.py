@@ -211,8 +211,8 @@ CONSTRAINTS = {
 
 # what a step ramps, and what a curve is of, in the messages (#421, #422)
 RAMPS = (
-    "a boundary, a load case, a Cartesian or cylindrical constraint, a point load or "
-    "a pressure"
+    "a boundary, a load case, a Cartesian or cylindrical constraint, a point load, "
+    "a pressure or a body force"
 )
 CURVES = (
     "a boundary, a load case, a Cartesian or cylindrical constraint or a point load"
@@ -220,8 +220,8 @@ CURVES = (
 
 
 def moved(model, name):
-    """Whether an object is a boundary, a load or a pressure, or a constraint that a
-    step ramps and that is the curve of a job (#421, #422)."""
+    """Whether an object is a boundary, a load, a pressure or a body force (#700), or
+    a constraint that a step ramps and that is the curve of a job (#421, #422)."""
     command = model.before(name)
     if command is None:
         return False

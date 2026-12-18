@@ -15,7 +15,7 @@ commands:
 3. point sets, face sets, load cases and symmetry planes (``fem.dof``) and the
    boundaries on the merged field (:mod:`.sets`)
 4. multi-point, Cartesian and cylindrical constraints, contacts with rigid surfaces
-   and between bodies, point loads and pressures (:mod:`.items`)
+   and between bodies, point loads, pressures and body forces (:mod:`.items`)
 5. steps and jobs (:mod:`.jobs`)
 
 Every part is a function of a :class:`Context` that returns its lines. Within a part,
@@ -492,6 +492,11 @@ class Context:
     def pressures(self):
         return {p["name"]: p for p in self.get("pressure.add")}
 
+    @cached_property
+    def bodyforces(self):
+        """The body forces on sections (#700)."""
+        return {f["name"]: f for f in self.get("bodyforce.add")}
+
 
 def header(context):
     """The part of the header: the imports and the comments of the model settings,
@@ -572,6 +577,7 @@ PARTS = (
     items.bodycontacts,
     items.loads,
     items.pressures,
+    items.bodyforces,
     jobs.time_step,
     jobs.steps,
     jobs.jobs,

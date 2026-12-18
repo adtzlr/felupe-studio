@@ -33,6 +33,7 @@ export type Command =
   | BodyContactAdd
   | LoadAdd
   | PressureAdd
+  | BodyForceAdd
   | StepAdd
   | JobAdd;
 /**
@@ -286,6 +287,13 @@ export type CylindricalDirection = "r" | "theta" | "z";
  * @maxItems 3
  */
 export type Coordinates10 = [number, number, number];
+/**
+ * The coordinates x, y and z of a point.
+ *
+ * @minItems 3
+ * @maxItems 3
+ */
+export type Coordinates11 = [number, number, number];
 
 /**
  * A list of FElupe Studio commands. Objects are created by commands and referenced by their names.
@@ -2343,6 +2351,25 @@ export interface PressureAdd {
   pressure: number;
 }
 /**
+ * A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity. A ramp of a step scales the acceleration.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "BodyForceAdd".
+ */
+export interface BodyForceAdd {
+  command: "bodyforce.add";
+  name: Name;
+  /**
+   * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
+   */
+  section: string;
+  acceleration: Coordinates11;
+  /**
+   * The density of the section, e.g. 7.85e-9 t/mm³ of steel.
+   */
+  density: number;
+}
+/**
  * A step with its items and boundaries (all by default), optionally ramping items, each with its own values (fem.Step).
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
@@ -2364,7 +2391,7 @@ export interface StepAdd {
    */
   constraints?: Name[];
   /**
-   * Point loads and pressures that are items of the step (default: all); an empty list: none (#563).
+   * Point loads, pressures and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563).
    *
    * @minItems 0
    */

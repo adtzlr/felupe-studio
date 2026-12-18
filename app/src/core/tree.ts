@@ -64,6 +64,7 @@ const GROUPS: { kind: Kind | "point" | "contact"; label: string }[] = [
   { kind: "contact", label: "Contacts" },
   { kind: "load", label: "Loads" },
   { kind: "pressure", label: "Pressures" },
+  { kind: "bodyforce", label: "Body Forces" },
   { kind: "step", label: "Steps" },
   { kind: "job", label: "Jobs" },
 ];
@@ -307,6 +308,16 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     `${cmd.points} · ${valueWithUnit(`(${cmd.force.join(", ")})`, unitOf("force", units))}`,
   "pressure.add": (cmd, { units }) =>
     `${cmd.faces} · ${valueWithUnit(String(cmd.pressure), unitOf("stress", units))}`,
+  // a body force (#700): its section, its acceleration and its density
+  "bodyforce.add": (cmd, { units }) =>
+    joined(
+      cmd.section,
+      valueWithUnit(
+        `(${cmd.acceleration.join(", ")})`,
+        unitOf("acceleration", units),
+      ),
+      `ρ = ${valueWithUnit(String(cmd.density), unitOf("density", units))}`,
+    ),
   "contact.add": (cmd) =>
     joined(
       `${cmd.points} with ${cmd.surface}`,
@@ -416,6 +427,7 @@ const OPTIONAL = new Set([
   "group:contact",
   "group:faceset",
   "group:pressure",
+  "group:bodyforce",
   "group:constraint",
   "group:load",
   // the measurements of the tests of the materials (ADR 0029)

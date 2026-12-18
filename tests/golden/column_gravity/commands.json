@@ -1,0 +1,129 @@
+{
+  "schema_version": 5,
+  "commands": [
+    {
+      "command": "mesh.generate",
+      "name": "column",
+      "tool": "Cube",
+      "parameters": {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          100,
+          10,
+          10
+        ],
+        "n": [
+          11,
+          3,
+          3
+        ]
+      }
+    },
+    {
+      "command": "cellset.from_file",
+      "name": "all_cells",
+      "mesh": "column"
+    },
+    {
+      "command": "material.add",
+      "name": "rubber",
+      "model": "NeoHooke",
+      "parameters": {
+        "mu": 1.0
+      }
+    },
+    {
+      "command": "section.add",
+      "name": "body",
+      "cellset": "all_cells",
+      "material": "rubber",
+      "formulation": "u-p-J",
+      "bulk": 500
+    },
+    {
+      "command": "pointset.add",
+      "name": "bottom",
+      "select": {
+        "axis": "x",
+        "value": 0
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "y_min",
+      "select": {
+        "axis": "y",
+        "value": 0
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "z_min",
+      "select": {
+        "axis": "z",
+        "value": 0
+      }
+    },
+    {
+      "command": "boundary.add",
+      "name": "support",
+      "pointset": "bottom",
+      "constrained": [
+        "x"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "symmetry_y",
+      "pointset": "y_min",
+      "constrained": [
+        "y"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "symmetry_z",
+      "pointset": "z_min",
+      "constrained": [
+        "z"
+      ]
+    },
+    {
+      "command": "bodyforce.add",
+      "name": "gravity",
+      "section": "body",
+      "acceleration": [
+        -9810,
+        0,
+        0
+      ],
+      "density": 1.2e-09
+    },
+    {
+      "command": "step.add",
+      "name": "step_1",
+      "ramp": {
+        "num": 5,
+        "items": [
+          {
+            "target": "gravity",
+            "end": 1000
+          }
+        ]
+      }
+    },
+    {
+      "command": "job.add",
+      "name": "job_1",
+      "steps": [
+        "step_1"
+      ],
+      "curve": "support",
+      "tol": 0.0001
+    }
+  ]
+}

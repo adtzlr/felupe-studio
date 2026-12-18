@@ -222,6 +222,15 @@ function initialPressure(
   return sets.length ? { ...draft, faces: sets.at(-1)!.name } : draft;
 }
 
+/** A new body force (#700) takes the last section. */
+function initialBodyForce(
+  draft: Record<string, unknown>,
+  commands: readonly Command[],
+): Record<string, unknown> {
+  const sections = commands.filter((c) => c.command === "section.add");
+  return sections.length ? { ...draft, section: sections.at(-1)!.name } : draft;
+}
+
 /** A new face set takes the last section. */
 function initialFaceSet(
   draft: Record<string, unknown>,
@@ -286,6 +295,7 @@ export const KIND_LABELS: Record<Kind, string> = {
   constraint: "Constraint",
   load: "Load",
   pressure: "Pressure",
+  bodyforce: "Body force",
   step: "Step",
   job: "Job",
 };
@@ -1226,6 +1236,26 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
     },
     initial: initialPressure,
+  },
+  "bodyforce.add": {
+    label: "Body force",
+    tab: "loads",
+    prefix: "bodyforce",
+    noun: "body force",
+    fields: {
+      section: { label: "Section", hint: "Section whose cells carry the load" },
+      acceleration: {
+        label: "Acceleration",
+        hint: "ax, ay, az, e.g. gravity (0, 0, -9810) in mm/s², scaled by step ramps",
+        default: [0, 0, -9810],
+      },
+      density: {
+        label: "Density",
+        hint: "Mass per undeformed volume, e.g. 7.85e-9 t/mm³ (steel) or 1.2e-9 t/mm³ (rubber)",
+        default: 1e-9,
+      },
+    },
+    initial: initialBodyForce,
   },
   "step.add": {
     label: "Step",

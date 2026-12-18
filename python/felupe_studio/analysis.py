@@ -61,6 +61,24 @@ def planar_load(cmd, analysis, rotations):
     return []
 
 
+def planar_bodyforce(cmd, analysis, rotations):
+    """A body force of a 2D model has no acceleration in z (#700), and is not offered
+    in an axisymmetric model: FElupe 12.7 does not assemble it with an axisymmetric
+    field."""
+    name = cmd["name"]
+    if analysis == "axisymmetric":
+        return [
+            f"body force '{name}' is in an axisymmetric model, which FElupe does not "
+            "assemble a body force of."
+        ]
+    if cmd["acceleration"][2] != 0:
+        return [
+            f"body force '{name}' has an acceleration in z, which a 2D model does not "
+            "have."
+        ]
+    return []
+
+
 def planar_point(cmd, analysis, rotations):
     if cmd["coordinates"][2] == 0:
         return []
@@ -207,6 +225,7 @@ def planar_pointset(cmd, analysis, rotations):
 PLANAR = {
     "boundary.add": planar_boundary,
     "load.add": planar_load,
+    "bodyforce.add": planar_bodyforce,
     "point.add": planar_point,
     "rigid.add": planar_rigid,
     "mpc.add": planar_constraint,

@@ -30,6 +30,7 @@ describe("what is off in a step (#393)", () => {
     { command: "contact.add", name: "roll_back", surface: "roller" },
     { command: "load.add", name: "pull" },
     { command: "pressure.add", name: "inflate" },
+    { command: "bodyforce.add", name: "gravity", section: "rubber" },
   ] as Command[];
 
   it("is nothing by default", () => {
@@ -51,6 +52,7 @@ describe("what is off in a step (#393)", () => {
       "press",
       "roll_back",
       "pull",
+      "gravity",
     ]);
     // a rigid surface is faded with all of its contacts off, a surface without a
     // contact is not
@@ -60,5 +62,10 @@ describe("what is off in a step (#393)", () => {
     expect(fadedIn({ constraints: ["glue"] }, commands).has("roller")).toBe(
       true,
     );
+  });
+
+  it("has the body forces of the sections that it leaves out off (#700)", () => {
+    expect(offIn({ sections: ["plate"] }, commands)).toEqual(["gravity"]);
+    expect(offIn({ sections: ["rubber"] }, commands)).toEqual([]);
   });
 });

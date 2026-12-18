@@ -29,8 +29,23 @@ export type Quantity =
   | "time"
   /** A viscosity, a stress times a time, e.g. MPa s (#683). */
   | "viscosity"
+  /** An acceleration, a length per s², e.g. of gravity (#700). */
+  | "acceleration"
+  /** A density, the mass of the units per volume, e.g. t/mm³ (#700). */
+  | "density"
   | "ramped"
   | "parameter";
+
+/**
+ * The units of mass of the lengths and forces (#700): a force times s² per length,
+ * e.g. t of mm and N.
+ */
+const MASS: Record<string, string> = {
+  "mm N": "t",
+  "mm kN": "kt",
+  "m N": "kg",
+  "m kN": "t",
+};
 
 const STRESS: Record<string, string> = {
   "mm N": "MPa",
@@ -69,6 +84,10 @@ export function unitOf(
       return "s";
     case "viscosity":
       return `${STRESS[`${units.length} ${units.force}`]} s`;
+    case "acceleration":
+      return `${units.length}/s²`;
+    case "density":
+      return `${MASS[`${units.length} ${units.force}`]}/${units.length}³`;
     default:
       return undefined;
   }

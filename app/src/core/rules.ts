@@ -283,7 +283,7 @@ const CONSTRAINTS: Partial<Record<CommandType, string>> = {
 
 /** What a step ramps, and what a curve is of, in the messages (#421, #422). */
 const RAMPS =
-  "a boundary, a load case, a Cartesian or cylindrical constraint, a point load or a pressure";
+  "a boundary, a load case, a Cartesian or cylindrical constraint, a point load, a pressure or a body force";
 const CURVES =
   "a boundary, a load case, a Cartesian or cylindrical constraint or a point load";
 

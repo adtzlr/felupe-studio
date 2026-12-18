@@ -1369,7 +1369,9 @@ def test_pressure(tmp_path, monkeypatch):
 
     # the step lists its pressures as loads, and a pressure is not a curve
     document["commands"][-2]["loads"] = ["end"]
-    with pytest.raises(ValidationError, match="is a faceset, not a load or pressure"):
+    with pytest.raises(
+        ValidationError, match="is a faceset, not a load, pressure or body force"
+    ):
         codegen(document)
     del document["commands"][-2]["loads"]
     document["commands"][-1]["curve"] = "pull"
@@ -1669,6 +1671,7 @@ def test_every_command_type_has_its_emitter():
         items.BODYCONTACTS,
         items.LOADS,
         items.PRESSURES,
+        items.BODYFORCES,
         jobs.STEPS,
         jobs.JOBS,
     ]
