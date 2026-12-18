@@ -28,7 +28,8 @@ def test_reference_types_and_kinds():
     text = markdown()
     target = (
         "| `ramp.items[].target` | name of a boundary, load case, point load, "
-        "pressure, body force, Cartesian constraint or cylindrical constraint |"
+        "pressure, surface load, body force, Cartesian constraint or cylindrical "
+        "constraint |"
     )
     assert target in text
     # of the constraints, a curve takes those in local coordinates only (#421, #422)

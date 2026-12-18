@@ -18,6 +18,7 @@ export const VISIBLE_KINDS = new Set([
   "constraint",
   "load",
   "pressure",
+  "surfaceload",
   "bodyforce",
 ]);
 

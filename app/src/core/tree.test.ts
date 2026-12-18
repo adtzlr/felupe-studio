@@ -313,6 +313,21 @@ describe("deriveTree", () => {
       "rubber · (0, 0, -9810) mm/s² · ρ = 1.2e-9 t/mm³",
     );
     expect(withGravity.map((n) => n.label)).toContain("Body Forces");
+    // a surface load (#702): its face set and its traction
+    const surface = {
+      command: "surfaceload.add",
+      name: "pull",
+      faces: "end",
+      load: [0.5, 0, 0],
+    } as Command;
+    const withSurface = deriveTree([settings, surface]);
+    expect(find(withSurface, "pull")!.detail).toBe("end · (0.5, 0, 0) MPa");
+    // a total force (#702)
+    const total = { ...surface, load: [1000, 0, 0], total: true } as Command;
+    expect(find(deriveTree([settings, total]), "pull")!.detail).toBe(
+      "end · (1000, 0, 0) N · total",
+    );
+    expect(withSurface.map((n) => n.label)).toContain("Surface Loads");
     // without units
     const plain = deriveTree([{ command: "model.settings", name: "s" }]);
     expect(find(plain, "s")!.detail).toBe("no units");

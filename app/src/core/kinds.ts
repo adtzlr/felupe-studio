@@ -23,6 +23,7 @@ export type Kind =
   | "constraint"
   | "load"
   | "pressure"
+  | "surfaceload"
   | "bodyforce"
   | "step"
   | "job";
@@ -108,6 +109,8 @@ export const KINDS: Record<CommandType, Kind> = {
   "pressure.add": "pressure",
   // a body force on a section (#700), an item of the steps like a pressure
   "bodyforce.add": "bodyforce",
+  // a surface load on a face set (#702), an item of the steps like a pressure
+  "surfaceload.add": "surfaceload",
   "step.add": "step",
   "job.add": "job",
 };
@@ -127,6 +130,7 @@ export const RAMPED: readonly Kind[] = [
   "boundary",
   "load",
   "pressure",
+  "surfaceload",
   "bodyforce",
 ];
 
@@ -161,8 +165,9 @@ export function takes(kinds: readonly Kind[], command: CommandType): boolean {
  */
 export const REFERENCE_NAMES: Record<string, string> = {
   "job.add curve": "boundary, load, Cartesian or cylindrical constraint",
-  // the loads of a step: point loads, pressures and body forces (#700)
-  "step.add loads": "load, pressure or body force",
+  // the loads of a step: point loads, pressures, surface loads (#702) and body
+  // forces (#700)
+  "step.add loads": "load, pressure, surface load or body force",
 };
 
 /** The name of a kind in the messages (#219). */
@@ -171,7 +176,9 @@ export const kindName = (kind: Kind) =>
     ? "rigid surface"
     : kind === "bodyforce"
       ? "body force"
-      : kind;
+      : kind === "surfaceload"
+        ? "surface load"
+        : kind;
 
 /** The kind or kinds of objects that a reference may point to. */
 export type RefKind = Kind | readonly Kind[];
@@ -220,11 +227,12 @@ export const REFERENCES: Partial<
     points_primary: ["pointset", false],
   },
   "pressure.add": { faces: ["faceset", false] },
+  "surfaceload.add": { faces: ["faceset", false] },
   "bodyforce.add": { section: ["section", false] },
   "step.add": {
     sections: ["section", true],
     constraints: ["constraint", true],
-    loads: [["load", "pressure", "bodyforce"], true],
+    loads: [["load", "pressure", "surfaceload", "bodyforce"], true],
     // the boundaries, load cases and symmetry planes of a step (#393)
     boundaries: [["boundary", "symmetry"], true],
   },

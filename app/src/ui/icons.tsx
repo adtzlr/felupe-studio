@@ -43,6 +43,9 @@ const PATHS = {
   // a pressure (#105): arrows onto a surface
   pressure:
     "M6 3 V13 M3.5 10.5 L6 13 L8.5 10.5 M12 3 V13 M9.5 10.5 L12 13 L14.5 10.5 M18 3 V13 M15.5 10.5 L18 13 L20.5 10.5 M3 17 H21 M3 21 H21",
+  // a surface load (#702): parallel arrows along a surface, at an angle
+  surfaceload:
+    "M4 4 L9 11 M9 11 V7.5 M9 11 H5.5 M10 4 L15 11 M15 11 V7.5 M15 11 H11.5 M16 4 L21 11 M21 11 V7.5 M21 11 H17.5 M3 15 H21 M3 19 H21",
   // a body force (#700): a block with its weight, an arrow down from its center
   bodyforce:
     "M5 3 H19 V12 H5 Z M12 7.5 V21 M8.5 17.5 L12 21 L15.5 17.5 M11 7.5 a1 1 0 1 0 2 0 a1 1 0 1 0 -2 0",

@@ -174,6 +174,7 @@ describe("ribbon commands", () => {
       "Contact",
       "Point load",
       "Pressure",
+      "Surface load",
       "Body force",
     ]);
     // the variants of one command, and three commands in one menu

@@ -33,6 +33,7 @@ export type Command =
   | BodyContactAdd
   | LoadAdd
   | PressureAdd
+  | SurfaceLoadAdd
   | BodyForceAdd
   | StepAdd
   | JobAdd;
@@ -294,6 +295,13 @@ export type Coordinates10 = [number | string, number | string, number | string];
  * @maxItems 3
  */
 export type Coordinates11 = [number | string, number | string, number | string];
+/**
+ * The coordinates x, y and z of a point.
+ *
+ * @minItems 3
+ * @maxItems 3
+ */
+export type Coordinates12 = [number | string, number | string, number | string];
 
 /**
  * A list of FElupe Studio commands. Objects are created by commands and referenced by their names.
@@ -2456,6 +2464,25 @@ export interface PressureAdd {
   pressure: number | string;
 }
 /**
+ * A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction (a traction), or a total force spread over the undeformed area of the faces. It is a dead load, whose total force does not change with the deformation. A ramp of a step scales the load.
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "SurfaceLoadAdd".
+ */
+export interface SurfaceLoadAdd {
+  command: "surfaceload.add";
+  name: Name;
+  /**
+   * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
+   */
+  faces: string;
+  load: Coordinates11;
+  /**
+   * The load is the total force of the faces, spread over their undeformed area (default false: a traction per undeformed area).
+   */
+  total?: boolean;
+}
+/**
  * A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity. A ramp of a step scales the acceleration.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
@@ -2468,7 +2495,7 @@ export interface BodyForceAdd {
    * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
    */
   section: string;
-  acceleration: Coordinates11;
+  acceleration: Coordinates12;
   /**
    * The density of the section, e.g. 7.85e-9 t/mm³ of steel.
    */
@@ -2496,7 +2523,7 @@ export interface StepAdd {
    */
   constraints?: Name[];
   /**
-   * Point loads, pressures and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563).
+   * Point loads, pressures, surface loads and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563).
    *
    * @minItems 0
    */

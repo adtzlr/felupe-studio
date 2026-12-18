@@ -63,12 +63,18 @@ KINDS = {
     "pressure.add": "pressure",
     # a body force on a section (#700), an item of the steps like a pressure
     "bodyforce.add": "bodyforce",
+    # a surface load on a face set (#702), an item of the steps like a pressure
+    "surfaceload.add": "surfaceload",
     "step.add": "step",
     "job.add": "job",
 }
 
 # the names of the kinds in the messages, if not the kind itself
-KIND_NAMES = {"rigid": "rigid surface", "bodyforce": "body force"}
+KIND_NAMES = {
+    "rigid": "rigid surface",
+    "bodyforce": "body force",
+    "surfaceload": "surface load",
+}
 
 AXES = ("x", "y", "z")
 
@@ -77,7 +83,7 @@ AXES = ("x", "y", "z")
 VERTICES = {"point.add": "control point", "rigid.add": "rigid surface"}
 
 # kinds of objects that a step can ramp (a load case is a boundary)
-RAMPED = ("boundary", "load", "pressure", "bodyforce")
+RAMPED = ("boundary", "load", "pressure", "surfaceload", "bodyforce")
 
 # the constraints that a step can ramp and that can be the curve of a job: those in
 # local coordinates (#421, #422)
@@ -119,11 +125,12 @@ REFERENCES = {
         "points_primary": ("pointset", False),
     },
     "pressure.add": {"faces": ("faceset", False)},
+    "surfaceload.add": {"faces": ("faceset", False)},
     "bodyforce.add": {"section": ("section", False)},
     "step.add": {
         "sections": ("section", True),
         "constraints": ("constraint", True),
-        "loads": (("load", "pressure", "bodyforce"), True),
+        "loads": (("load", "pressure", "surfaceload", "bodyforce"), True),
         # the boundaries, load cases and symmetry planes of a step (#393)
         "boundaries": (("boundary", "symmetry"), True),
     },
@@ -192,8 +199,9 @@ def script_names(commands):
 # (#421, #422)
 REFERENCE_NAMES = {
     ("job.add", "curve"): "boundary, load, Cartesian or cylindrical constraint",
-    # the loads of a step: point loads, pressures and body forces (#700)
-    ("step.add", "loads"): "load, pressure or body force",
+    # the loads of a step: point loads, pressures, surface loads (#702) and body
+    # forces (#700)
+    ("step.add", "loads"): "load, pressure, surface load or body force",
 }
 
 
