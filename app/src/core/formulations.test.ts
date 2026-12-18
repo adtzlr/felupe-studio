@@ -26,17 +26,17 @@ const KINDS: [string, Material, string[]][] = [
   [
     "with a bulk modulus",
     material("NeoHooke", { mu: 1, bulk: 5000 }),
-    ["u", "u-p-J-three-field"],
+    ["u", "u-p-J-three-field", "u-theta"],
   ],
   [
     "compressible",
     material("NeoHookeCompressible", { mu: 1, lmbda: 5000 }),
-    ["u", "u-p-J-three-field"],
+    ["u", "u-p-J-three-field", "u-theta"],
   ],
   [
     "strain-based",
     material("LinearElastic", { E: 210000, nu: 0.3 }),
-    ["u", "u-p-J-three-field"],
+    ["u", "u-p-J-three-field", "u-theta"],
   ],
 ];
 
@@ -116,6 +116,15 @@ describe("formulation registry (ADR 0024)", () => {
         undefined,
         "none",
       ],
+      [
+        "u-theta",
+        "Mixed field θ (third medium)",
+        "Third medium",
+        "fem.ThirdMediumContactMixed",
+        "theta",
+        undefined,
+        "volumetric",
+      ],
     ]);
     expect(formulationOf("u-p-J")).toBe(FORMULATIONS[1]);
     expect(formulationOf("u-p-J-automatic")).toBeUndefined();
@@ -151,7 +160,9 @@ describe("formulation registry (ADR 0024)", () => {
     expect(sibling(of("u-p-J"), withBulk)).toBe("u-p-J-three-field");
     expect(sibling(of("u-p-J-three-field"), incompressible)).toBe("u-p-J");
     expect(sibling(of("u"), incompressible)).toBeUndefined();
-    expect(sibling(of("u-isochoric"), withBulk)).toBeUndefined();
+    // a third medium with a bulk modulus has the mixed field θ
+    expect(sibling(of("u-isochoric"), withBulk)).toBe("u-theta");
+    expect(sibling(of("u-theta"), incompressible)).toBe("u-isochoric");
   });
 
   it("takes the cell types of a formulation (#420)", () => {

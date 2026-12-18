@@ -29,15 +29,15 @@ KINDS = {
     ),
     "with a bulk modulus": (
         {"model": "NeoHooke", "parameters": {"mu": 1, "bulk": 5000}},
-        ["u", "u-p-J-three-field"],
+        ["u", "u-p-J-three-field", "u-theta"],
     ),
     "compressible": (
         {"model": "NeoHookeCompressible", "parameters": {"mu": 1, "lmbda": 5000}},
-        ["u", "u-p-J-three-field"],
+        ["u", "u-p-J-three-field", "u-theta"],
     ),
     "strain-based": (
         {"model": "LinearElastic", "parameters": {"E": 210000, "nu": 0.3}},
-        ["u", "u-p-J-three-field"],
+        ["u", "u-p-J-three-field", "u-theta"],
     ),
 }
 
@@ -53,6 +53,7 @@ def test_the_registry_is_read_from_the_schema():
         "u-p-J-mixed",
         "u-p-J-three-field",
         "u-isochoric",
+        "u-theta",
     ]
     assert [
         (f.label, f.group, f.body, f.fields, f.cells, f.material)
@@ -99,6 +100,14 @@ def test_the_registry_is_read_from_the_schema():
             None,
             "none",
         ),
+        (
+            "Mixed field θ (third medium)",
+            "Third medium",
+            "fem.ThirdMediumContactMixed",
+            "theta",
+            None,
+            "volumetric",
+        ),
     ]
     # the dual fields of mixed fields, which a step that leaves out the section holds
     assert [f.dual for f in registry.values()] == [
@@ -108,6 +117,8 @@ def test_the_registry_is_read_from_the_schema():
         True,
         True,
         False,
+        # θ of a third medium
+        True,
     ]
     # every formulation says when to use it, the hint of the form (#420)
     assert all(f.hint for f in registry.values())
@@ -150,7 +161,9 @@ def test_a_formulation_of_the_same_menu_takes_a_material():
     assert sibling(registry["u-p-J-mixed"], with_bulk) == "u-p-J-three-field"
     assert sibling(registry["u-p-J-three-field"], incompressible) == "u-p-J"
     assert sibling(registry["u"], incompressible) is None
-    assert sibling(registry["u-isochoric"], with_bulk) is None
+    # a third medium with a volumetric part has the mixed field θ
+    assert sibling(registry["u-isochoric"], with_bulk) == "u-theta"
+    assert sibling(registry["u-theta"], incompressible) == "u-isochoric"
 
 
 def test_the_cells_of_a_formulation():

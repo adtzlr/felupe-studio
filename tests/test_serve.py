@@ -147,7 +147,10 @@ def test_the_app_is_served(client):
     assert model.status_code == 200 and "commands" in model.json()
     # their list, made from their folder (#350)
     listed = client.get("/samples/index.json").json()
-    assert listed[0]["id"] == "two-materials" and listed[-1]["id"] == "engine-mount"
+    assert (
+        listed[0]["id"] == "two-materials"
+        and listed[-1]["id"] == "third-medium-contact"
+    )
     assert listed[6]["folder"] == "07_plastic-plate"
     assert client.get("/missing.js").status_code == 404
     # only the hosts of the loopback interface (against DNS rebinding)

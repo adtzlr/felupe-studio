@@ -64,7 +64,7 @@ describe("a folder of samples (#350)", () => {
       files: ["bar.msh"],
       thumbnail: true,
     });
-    expect(list.at(-1)?.id).toBe("engine-mount");
+    expect(list.at(-1)?.id).toBe("third-medium-contact");
   });
 });
 

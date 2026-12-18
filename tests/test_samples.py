@@ -35,7 +35,7 @@ def test_every_sample_describes_itself():
     "Every folder is a sample in the order of its prefix, with its sample.json."
     folders = sorted(p.name for p in (APP / "samples").iterdir() if p.is_dir())
     assert [s.folder for s in SAMPLES] == folders
-    assert IDS[0] == "two-materials" and IDS[-1] == "engine-mount"
+    assert IDS[0] == "two-materials" and IDS[-1] == "third-medium-contact"
     for sample in SAMPLES:
         assert sample.title and sample.description and sample.topics
         assert sample.thumbnail

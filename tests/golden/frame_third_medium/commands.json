@@ -1,0 +1,235 @@
+{
+  "schema_version": 5,
+  "commands": [
+    {
+      "command": "model.settings",
+      "name": "settings",
+      "analysis": "plane-strain",
+      "units": {
+        "length": "mm",
+        "force": "N"
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "medium_mesh",
+      "tool": "Rectangle",
+      "parameters": {
+        "a": [
+          0.1,
+          0.1
+        ],
+        "b": [
+          0.4,
+          1.9
+        ],
+        "n": [
+          4,
+          19
+        ]
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "left",
+      "tool": "Rectangle",
+      "parameters": {
+        "a": [
+          0,
+          0
+        ],
+        "b": [
+          0.1,
+          2
+        ],
+        "n": [
+          2,
+          21
+        ]
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "right",
+      "tool": "translate",
+      "inputs": [
+        "left"
+      ],
+      "parameters": {
+        "move": 0.4,
+        "axis": "x"
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "lower",
+      "tool": "Rectangle",
+      "parameters": {
+        "a": [
+          0.1,
+          0
+        ],
+        "b": [
+          0.4,
+          0.1
+        ],
+        "n": [
+          4,
+          2
+        ]
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "upper",
+      "tool": "translate",
+      "inputs": [
+        "lower"
+      ],
+      "parameters": {
+        "move": 1.9,
+        "axis": "y"
+      }
+    },
+    {
+      "command": "mesh.generate",
+      "name": "frame_mesh",
+      "tool": "stack",
+      "inputs": [
+        "left",
+        "right",
+        "lower",
+        "upper"
+      ],
+      "parameters": {
+        "decimals": 8
+      }
+    },
+    {
+      "command": "mesh.merge",
+      "name": "merge",
+      "decimals": 8
+    },
+    {
+      "command": "cellset.from_file",
+      "name": "medium_cells",
+      "mesh": "medium_mesh"
+    },
+    {
+      "command": "cellset.from_file",
+      "name": "frame_cells",
+      "mesh": "frame_mesh"
+    },
+    {
+      "command": "material.add",
+      "name": "hyperelastic",
+      "model": "NeoHooke",
+      "parameters": {
+        "mu": 10,
+        "bulk": 20
+      }
+    },
+    {
+      "command": "section.add",
+      "name": "frame",
+      "cellset": "frame_cells",
+      "material": "hyperelastic",
+      "formulation": "u"
+    },
+    {
+      "command": "section.add",
+      "name": "medium",
+      "cellset": "medium_cells",
+      "material": "hyperelastic",
+      "formulation": "u-theta",
+      "gamma": 1e-05,
+      "alpha_r": 0.0001,
+      "p_r": 0.01
+    },
+    {
+      "command": "pointset.add",
+      "name": "lower_corner",
+      "select": {
+        "points": [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "upper_corner",
+      "select": {
+        "points": [
+          [
+            0,
+            2,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "middle",
+      "select": {
+        "points": [
+          [
+            0.5,
+            1,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "command": "boundary.add",
+      "name": "fixed",
+      "pointset": "lower_corner",
+      "constrained": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "sliding",
+      "pointset": "upper_corner",
+      "constrained": [
+        "x"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "move",
+      "pointset": "middle",
+      "constrained": [
+        "x"
+      ]
+    },
+    {
+      "command": "step.add",
+      "name": "press",
+      "ramp": {
+        "num": 5,
+        "items": [
+          {
+            "target": "move",
+            "end": -0.5
+          }
+        ]
+      }
+    },
+    {
+      "command": "job.add",
+      "name": "job",
+      "steps": [
+        "press"
+      ],
+      "curve": "move"
+    }
+  ]
+}

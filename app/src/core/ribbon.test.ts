@@ -75,6 +75,7 @@ describe("ribbonGroups", () => {
         { formulation: "u-isochoric" },
         "Third medium",
       ],
+      ["section.add:u-theta", { formulation: "u-theta" }, "Third medium"],
     ]);
     // the ways of u-p-J in the menu Nearly incompressible (#420)
     expect(
@@ -85,7 +86,7 @@ describe("ribbonGroups", () => {
       // the button of a group of one item shows the group, like a menu (#578)
       "Displacement",
       "Nearly incompressible ▾",
-      "Third medium",
+      "Third medium ▾",
     ]);
     expect(labels("sections")).toEqual([
       [
@@ -95,6 +96,7 @@ describe("ribbonGroups", () => {
         "Mixed fields",
         "Three-field variation",
         "Isochoric part only (third medium)",
+        "Mixed field θ (third medium)",
       ],
     ]);
     // the boundaries, the constraints and contacts, the loads (#523)

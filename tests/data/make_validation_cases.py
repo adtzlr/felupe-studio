@@ -2187,13 +2187,18 @@ def script_formulation(document, name, fields):
 
 
 def formulation_of_soft(document, name):
-    """The section soft of a formulation, with the bulk modulus if the formulation
-    has one."""
+    """The section soft of a formulation, with the bulk modulus or the parameters of
+    a third medium with the mixed field θ if the formulation has them."""
     section = find(document, "section_soft")
     section.pop("bulk", None)
     section["formulation"] = name
-    if "bulk" in SECTIONS[name]["required"]:
-        section["bulk"] = 5000
+    for key, value in SECTION_PARAMETERS.items():
+        if key in SECTIONS[name]["required"]:
+            section[key] = value
+
+
+# the required parameters of the formulations of a section
+SECTION_PARAMETERS = {"bulk": 5000, "gamma": 1e-5, "alpha_r": 1e-4, "p_r": 1e-2}
 
 
 SECTIONS = {

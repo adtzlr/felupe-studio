@@ -178,6 +178,22 @@ SAMPLES = [
             "two jobs",
         ],
     },
+    {
+        "id": "third-medium-contact",
+        "title": "Third medium contact",
+        "description": "A frame of a soft hyperelastic material around a third "
+        "medium, like Fig. 13 of Vorwerk, Schröder and Wriggers (2027). The middle of "
+        "the upper beam is pressed down until it touches the lower beam and released "
+        "again. The third medium fills the cavity: a mixed field θ of the displacement "
+        "gradient stabilizes it (fem.ThirdMediumContactMixed), and it transfers the "
+        "contact forces without a contact search.",
+        "topics": [
+            "third medium",
+            "mixed field θ",
+            "mesh tools",
+            "there and back",
+        ],
+    },
 ]
 
 
@@ -2079,6 +2095,117 @@ def engine_mount():
     write("engine-mount", commands, meshes)
 
 
+def third_medium_contact():
+    """The third medium contact of Fig. 13 of M. Vorwerk, J. Schröder and P. Wriggers,
+    "A mixed finite element formulation for stabilized third medium contact", CMAME
+    463 (2027), 119416, with the parameters of the paper in mm, N and MPa: a frame of
+    2 x 0.5 mm with beams of 0.1 mm, 0.3 mm thick, around a third medium, linear
+    hexahedrons of an edge length of 0.1 mm made by the mesh tools. The height is z
+    and the thickness y (the paper rotates its meshes about x).
+
+    The frame is a Neo-Hooke material (μ = 10 MPa, K = 20 MPa); the third medium is the
+    same material, scaled by γ = 1e-5, with the mixed field θ of the displacement
+    gradient (``u-theta``, fem.ThirdMediumContactMixed) and the parameters α_r = 1e-4
+    and p_r = 1e-2. The lower left edge is fixed, the lower right edge slides in x and
+    the middle of the upper beam is pressed down by 1 mm and released again, 25
+    substeps each: the upper beam touches the lower beam through the third medium,
+    and the force rises steeply."""
+    length, height, thickness, frame, edge = 2, 0.5, 0.3, 0.1, 0.1
+
+    def cells(size):
+        return 1 + round(size / edge)
+
+    def edge_points(x, z):
+        layers = round(thickness / edge) + 1
+        return [[x, round(i * edge, 10), z] for i in range(layers)]
+
+    def cube(name, a, b):
+        n = [cells(upper - lower) for lower, upper in zip(a, b, strict=True)]
+        return made(name, "Cube", a=a, b=b, n=n)
+
+    def pointset(name, points):
+        return {"command": "pointset.add", "name": name, "select": {"points": points}}
+
+    def boundary(name, pointset, constrained):
+        return {
+            "command": "boundary.add",
+            "name": name,
+            "pointset": pointset,
+            "constrained": constrained,
+        }
+
+    def step(name, start, end):
+        item = {"target": "move", "start": start, "end": end}
+        return {
+            "command": "step.add",
+            "name": name,
+            "ramp": {"num": 25, "items": [item]},
+        }
+
+    beam = height - frame
+    commands = [
+        {
+            "command": "model.settings",
+            "name": "settings",
+            "units": {"length": "mm", "force": "N"},
+        },
+        parameter("gamma", 1e-5, "Scaling of the strain energy of the third medium"),
+        parameter("alpha_r", 1e-4, "Regularization of the gradient of θ"),
+        parameter("p_r", 1e-2, "Penalty of the constraint θ = F - 1"),
+        cube("medium_mesh", [frame, 0, frame], [length - frame, thickness, beam]),
+        cube("lower", [0, 0, 0], [length, thickness, frame]),
+        made("upper", "translate", ["lower"], move=beam, axis="z"),
+        cube("left", [0, 0, frame], [frame, thickness, beam]),
+        made("right", "translate", ["left"], move=length - frame, axis="x"),
+        made("frame_mesh", "stack", ["lower", "upper", "left", "right"], decimals=8),
+        {"command": "mesh.merge", "name": "merge", "decimals": 8},
+        {
+            "command": "cellset.from_file",
+            "name": "medium_cells",
+            "mesh": "medium_mesh",
+        },
+        {"command": "cellset.from_file", "name": "frame_cells", "mesh": "frame_mesh"},
+        {
+            "command": "material.add",
+            "name": "hyperelastic",
+            "model": "NeoHooke",
+            "parameters": {"mu": 10, "bulk": 20},
+        },
+        {
+            "command": "section.add",
+            "name": "frame",
+            "cellset": "frame_cells",
+            "material": "hyperelastic",
+            "formulation": "u",
+        },
+        {
+            "command": "section.add",
+            "name": "medium",
+            "cellset": "medium_cells",
+            "material": "hyperelastic",
+            "formulation": "u-theta",
+            "gamma": "gamma",
+            "alpha_r": "alpha_r",
+            "p_r": "p_r",
+        },
+        pointset("left_edge", edge_points(0, 0)),
+        pointset("right_edge", edge_points(length, 0)),
+        pointset("top_middle", edge_points(length / 2, height)),
+        boundary("fixed", "left_edge", ["x", "y", "z"]),
+        boundary("sliding", "right_edge", ["y", "z"]),
+        boundary("move", "top_middle", ["z"]),
+        step("press", 0, -1),
+        step("release", -1, 0),
+        {
+            "command": "job.add",
+            "name": "job",
+            "steps": ["press", "release"],
+            "curve": "move",
+        },
+    ]
+    write("third-medium-contact", commands, {})
+
+
 def main():
     shear_mount()
     two_materials()
@@ -2091,6 +2218,7 @@ def main():
     hyperelastic_spring()
     mount_on_plate()
     engine_mount()
+    third_medium_contact()
 
 
 if __name__ == "__main__":

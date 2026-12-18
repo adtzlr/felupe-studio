@@ -310,7 +310,7 @@ describe("editing in the properties panel", () => {
     expect(groups).toEqual([
       "Displacement: Displacement (u)",
       "Nearly incompressible: Automatic,Condensed per cell,Mixed fields,Three-field variation",
-      "Third medium: Isochoric part only (third medium)",
+      "Third medium: Isochoric part only (third medium),Mixed field θ (third medium)",
     ]);
     // the hint of a formulation says when to use it (#420)
     const hint = () =>

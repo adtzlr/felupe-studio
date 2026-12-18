@@ -184,6 +184,22 @@ def automatic_fields(context, cellset, region, field):
     ]
 
 
+def theta_fields(context, cellset, region, field):
+    """The region of a cell set and the field container of the displacements and of
+    the tensor-valued field θ with nine components of a third medium
+    (fem.ThirdMediumContactMixed), taken twice: for θ and for its gradient."""
+    theta = wrap("fem.Field", [region, "dim=9", *context.dtype])
+    return [
+        call(
+            region,
+            f"REGIONS[{cellset}.cell_type]",
+            context.region_args(cellset),
+            context.astype,
+        ),
+        context.container(field, region, [theta], "take=[0, 1, 1]"),
+    ]
+
+
 def comment(text):
     """A comment of the script, wrapped at the line length.
 
@@ -253,6 +269,18 @@ def three_field(sec, target, field):
     ]
 
 
+def third_medium(sec, target, field):
+    """``fem.SolidBody`` of ``fem.ThirdMediumContactMixed`` of the material with the
+    parameters of the section, with the gradients of the displacements and of θ but
+    not of the first θ."""
+    args = [f"{key}={sec[key]!r}" for key in ("gamma", "alpha_r", "p_r")]
+    umat = Call("fem.ThirdMediumContactMixed", [sec["material"], *args])
+    return [
+        comment(f"{sec['name']}: a third medium with the mixed field θ"),
+        call(target, "fem.SolidBody", [umat, field, "grad=[True, False, True]"]),
+    ]
+
+
 # the builders of the fields and of the solid body of a section, by the fields and
 # the body of its formulation (x-felupe of the formulation registry, ADR 0024)
 FIELDS = {
@@ -260,12 +288,14 @@ FIELDS = {
     "condensed": condensed_fields,
     "mixed": mixed_fields,
     "automatic": automatic_fields,
+    "theta": theta_fields,
 }
 BODIES = {
     "fem.SolidBody": solid,
     "fem.SolidBodyNearlyIncompressible": condensed,
     "fem.NearlyIncompressible": mixed,
     "fem.ThreeFieldVariation": three_field,
+    "fem.ThirdMediumContactMixed": third_medium,
     "nearly_incompressible": nearly_incompressible,
 }
 

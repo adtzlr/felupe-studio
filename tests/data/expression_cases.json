@@ -8306,6 +8306,657 @@
     },
     {
       "command": {
+        "command": "model.settings",
+        "name": "settings",
+        "analysis": "plane-strain",
+        "units": {
+          "length": "mm",
+          "force": "N"
+        }
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "medium_mesh",
+        "tool": "Rectangle",
+        "parameters": {
+          "a": [
+            "0.1",
+            "0.1"
+          ],
+          "b": [
+            "0.4",
+            "1.9"
+          ],
+          "n": [
+            "4",
+            "19"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "left",
+        "tool": "Rectangle",
+        "parameters": {
+          "a": [
+            "0",
+            "0"
+          ],
+          "b": [
+            "0.1",
+            "2"
+          ],
+          "n": [
+            "2",
+            "21"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "right",
+        "tool": "translate",
+        "inputs": [
+          "left"
+        ],
+        "parameters": {
+          "move": "0.4",
+          "axis": "x"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "move"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "lower",
+        "tool": "Rectangle",
+        "parameters": {
+          "a": [
+            "0.1",
+            "0"
+          ],
+          "b": [
+            "0.4",
+            "0.1"
+          ],
+          "n": [
+            "4",
+            "2"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "upper",
+        "tool": "translate",
+        "inputs": [
+          "lower"
+        ],
+        "parameters": {
+          "move": "1.9",
+          "axis": "y"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "move"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "frame_mesh",
+        "tool": "stack",
+        "inputs": [
+          "left",
+          "right",
+          "lower",
+          "upper"
+        ],
+        "parameters": {
+          "decimals": "8"
+        }
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "mesh.merge",
+        "name": "merge",
+        "decimals": "8"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "cellset.from_file",
+        "name": "medium_cells",
+        "mesh": "medium_mesh"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "cellset.from_file",
+        "name": "frame_cells",
+        "mesh": "frame_mesh"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "material.add",
+        "name": "hyperelastic",
+        "model": "NeoHooke",
+        "parameters": {
+          "mu": "10",
+          "bulk": "20"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "mu"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "bulk"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "section.add",
+        "name": "frame",
+        "cellset": "frame_cells",
+        "material": "hyperelastic",
+        "formulation": "u"
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "section.add",
+        "name": "medium",
+        "cellset": "medium_cells",
+        "material": "hyperelastic",
+        "formulation": "u-theta",
+        "gamma": "1e-05",
+        "alpha_r": "0.0001",
+        "p_r": "0.01"
+      },
+      "fields": [
+        {
+          "path": [
+            "gamma"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "alpha_r"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "p_r"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "lower_corner",
+        "select": {
+          "points": [
+            [
+              "0",
+              "0",
+              "0"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "upper_corner",
+        "select": {
+          "points": [
+            [
+              "0",
+              "2",
+              "0"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "middle",
+        "select": {
+          "points": [
+            [
+              "0.5",
+              "1",
+              "0"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "fixed",
+        "pointset": "lower_corner",
+        "constrained": [
+          "x",
+          "y"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "sliding",
+        "pointset": "upper_corner",
+        "constrained": [
+          "x"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "move",
+        "pointset": "middle",
+        "constrained": [
+          "x"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "press",
+        "ramp": {
+          "num": "5",
+          "items": [
+            {
+              "target": "move",
+              "end": "-0.5"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "job",
+        "steps": [
+          "press"
+        ],
+        "curve": "move"
+      },
+      "fields": []
+    },
+    {
+      "command": {
         "command": "material.add",
         "name": "steel",
         "model": "LinearElasticSmallStrain",
@@ -12290,18 +12941,6 @@
           "loading"
         ],
         "curve": "torsion"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "model.settings",
-        "name": "settings",
-        "analysis": "plane-strain",
-        "units": {
-          "length": "mm",
-          "force": "N"
-        }
       },
       "fields": []
     },
@@ -23604,6 +24243,1102 @@
           "bounds": {}
         }
       ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "gamma",
+        "value": "1e-05",
+        "description": "Scaling of the strain energy of the third medium"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "alpha_r",
+        "value": "0.0001",
+        "description": "Regularization of the gradient of θ"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "parameter.add",
+        "name": "p_r",
+        "value": "0.01",
+        "description": "Penalty of the constraint θ = F - 1"
+      },
+      "fields": [
+        {
+          "path": [
+            "value"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "medium_mesh",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0.1",
+            "0",
+            "0.1"
+          ],
+          "b": [
+            "1.9",
+            "0.3",
+            "0.4"
+          ],
+          "n": [
+            "19",
+            "4",
+            "4"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "lower",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "0"
+          ],
+          "b": [
+            "2",
+            "0.3",
+            "0.1"
+          ],
+          "n": [
+            "21",
+            "4",
+            "2"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "upper",
+        "tool": "translate",
+        "inputs": [
+          "lower"
+        ],
+        "parameters": {
+          "move": "0.4",
+          "axis": "z"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "move"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "left",
+        "tool": "Cube",
+        "parameters": {
+          "a": [
+            "0",
+            "0",
+            "0.1"
+          ],
+          "b": [
+            "0.1",
+            "0.3",
+            "0.4"
+          ],
+          "n": [
+            "2",
+            "4",
+            "4"
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "a",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "a",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "b",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            0
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            1
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "n",
+            2
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 2
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "right",
+        "tool": "translate",
+        "inputs": [
+          "left"
+        ],
+        "parameters": {
+          "move": "1.9",
+          "axis": "x"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "move"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "mesh.generate",
+        "name": "frame_mesh",
+        "tool": "stack",
+        "inputs": [
+          "lower",
+          "upper",
+          "left",
+          "right"
+        ],
+        "parameters": {
+          "decimals": "8"
+        }
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "section.add",
+        "name": "medium",
+        "cellset": "medium_cells",
+        "material": "hyperelastic",
+        "formulation": "u-theta",
+        "gamma": "gamma",
+        "alpha_r": "alpha_r",
+        "p_r": "p_r"
+      },
+      "fields": [
+        {
+          "path": [
+            "gamma"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "alpha_r"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "p_r"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "left_edge",
+        "select": {
+          "points": [
+            [
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "0",
+              "0.1",
+              "0"
+            ],
+            [
+              "0",
+              "0.2",
+              "0"
+            ],
+            [
+              "0",
+              "0.3",
+              "0"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "right_edge",
+        "select": {
+          "points": [
+            [
+              "2",
+              "0",
+              "0"
+            ],
+            [
+              "2",
+              "0.1",
+              "0"
+            ],
+            [
+              "2",
+              "0.2",
+              "0"
+            ],
+            [
+              "2",
+              "0.3",
+              "0"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "pointset.add",
+        "name": "top_middle",
+        "select": {
+          "points": [
+            [
+              "1",
+              "0",
+              "0.5"
+            ],
+            [
+              "1",
+              "0.1",
+              "0.5"
+            ],
+            [
+              "1",
+              "0.2",
+              "0.5"
+            ],
+            [
+              "1",
+              "0.3",
+              "0.5"
+            ]
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            0,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            1,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            2,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "select",
+            "points",
+            3,
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "fixed",
+        "pointset": "left_edge",
+        "constrained": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "sliding",
+        "pointset": "right_edge",
+        "constrained": [
+          "y",
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "move",
+        "pointset": "top_middle",
+        "constrained": [
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "press",
+        "ramp": {
+          "num": "25",
+          "items": [
+            {
+              "target": "move",
+              "start": "0",
+              "end": "-1"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "start"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "release",
+        "ramp": {
+          "num": "25",
+          "items": [
+            {
+              "target": "move",
+              "start": "-1",
+              "end": "0"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "start"
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "job",
+        "steps": [
+          "press",
+          "release"
+        ],
+        "curve": "move"
+      },
+      "fields": []
     },
     {
       "command": {

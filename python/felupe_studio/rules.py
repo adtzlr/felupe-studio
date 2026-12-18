@@ -484,6 +484,25 @@ def section_material(model, cmd):
     return [f"section '{cmd['name']}' uses {misfit(formulation, material)}"]
 
 
+def without_volumetric(name):
+    """Whether a formulation takes a material without a volumetric part, e.g. the
+    isochoric part only of a third medium beside its mixed field θ."""
+    return name is not None and formulations()[name].material == "none"
+
+
+def volumetric_ones(other):
+    """The formulations of a material with a volumetric part instead of a third
+    medium of the isochoric part only: ``u``, and the mixed field θ of its menu.
+
+    Examples
+    --------
+    >>> volumetric_ones("u-theta")
+    "'u' or 'u-theta'"
+    """
+    names = [first("volumetric"), *([other] if other else [])]
+    return " or ".join(f"'{n}'" for n in names)
+
+
 def misfit(formulation, material):
     """Why a formulation does not take a material, and the formulations that do: of a
     material with a volumetric part of its own (``u``, the three-field variation of
@@ -495,6 +514,13 @@ def misfit(formulation, material):
         return script_misfit(formulation, material)
     name, what = formulation.name, f"{material['model']} '{material['name']}'"
     other = sibling(formulation, material)
+    if formulation.material == "volumetric" and without_volumetric(other):
+        # a third medium with the mixed field θ, beside the isochoric part only
+        return (
+            f"the {name} formulation with {what} without a bulk modulus: it takes the "
+            f"volumetric part of the material. Add 'bulk' to the material, or use "
+            f"'{other}' for a material without a volumetric part."
+        )
     if formulation.material == "volumetric" and other is not None:
         # a nearly incompressible formulation, e.g. the three-field variation
         return (
@@ -512,7 +538,7 @@ def misfit(formulation, material):
     if formulation.material == "none":
         return (
             f"the formulation {name} with {what}, which has a volumetric part. Use "
-            f"'{first('volumetric')}'."
+            f"{volumetric_ones(other)}."
         )
     displacement = f"the displacement formulation '{first('volumetric')}'"
     if other is not None:
@@ -541,6 +567,17 @@ def script_misfit(formulation, material):
     what = f"the material '{material['name']}' of '{material['file']}'"
     other = sibling(formulation, material)
     function = is_function(material)
+    if formulation.material == "volumetric" and without_volumetric(other):
+        # a third medium with the mixed field θ, beside the isochoric part only
+        remedy = (
+            "add 'bulk' to the material"
+            if function
+            else "set 'volumetric' to true if its umat has one"
+        )
+        return (
+            f"the {name} formulation with {what} without a volumetric part. Use "
+            f"'{other}' for a material without a volumetric part, or {remedy}."
+        )
     if formulation.material == "volumetric":
         # the displacement formulation, or the three-field variation (#420)
         start = (
@@ -569,7 +606,7 @@ def script_misfit(formulation, material):
     if formulation.material == "none":
         return (
             f"the formulation {name} with {what}, which has a volumetric part. Use "
-            f"'{first('volumetric')}'{remedy}."
+            f"{volumetric_ones(other)}{remedy}."
         )
     displacement = f"the displacement formulation '{first('volumetric')}'"
     if other is not None:

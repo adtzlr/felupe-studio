@@ -622,6 +622,23 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         hint: "Volumetric strain energy U(J) with bulk modulus K",
         placeholder: "volume-ratio",
       },
+      // the parameters of a third medium with the mixed field θ
+      // (fem.ThirdMediumContactMixed)
+      gamma: {
+        label: "Scaling γ",
+        hint: "Scaling factor of the strain energy density of the material",
+        default: 1e-5,
+      },
+      alpha_r: {
+        label: "Regularization α_r",
+        hint: "Regularization of the gradient of the field θ",
+        default: 1e-4,
+      },
+      p_r: {
+        label: "Penalty p_r",
+        hint: "Penalty of the constraint θ = F − 1",
+        default: 1e-2,
+      },
       // an own color (#376), like that of a mesh (#336)
       color: {
         label: "Color",

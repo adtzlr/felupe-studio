@@ -625,6 +625,24 @@ const sectionMaterial: Rule<CommandOf<"section.add">> = (model, cmd) => {
 };
 
 /**
+ * Whether a formulation takes a material without a volumetric part, e.g. the
+ * isochoric part only of a third medium beside its mixed field θ (like
+ * `without_volumetric` in Python).
+ */
+const withoutVolumetric = (name: string | undefined): name is string =>
+  name !== undefined && formulationOf(name)?.material === "none";
+
+/**
+ * The formulations of a material with a volumetric part instead of a third medium
+ * of the isochoric part only: `u`, and the mixed field θ of its menu (like
+ * `volumetric_ones` in Python).
+ */
+const volumetricOnes = (other: string | undefined): string =>
+  [first("volumetric"), ...(other ? [other] : [])]
+    .map((n) => `'${n}'`)
+    .join(" or ");
+
+/**
  * Why a formulation does not take a material, and the formulations that do: of a
  * material with a volumetric part of its own (`u`, the three-field variation of
  * #420), the isochoric part of a strain energy (`u-p-J`, #417, #191) or without a
@@ -638,6 +656,13 @@ function misfit(formulation: Formulation, material: MaterialCommand): string {
   const { name } = formulation;
   const what = `${material.model} '${material.name}'`;
   const other = sibling(formulation, material);
+  // a third medium with the mixed field θ, beside the isochoric part only
+  if (formulation.material === "volumetric" && withoutVolumetric(other))
+    return (
+      `the ${name} formulation with ${what} without a bulk modulus: it takes the ` +
+      `volumetric part of the material. Add 'bulk' to the material, or use ` +
+      `'${other}' for a material without a volumetric part.`
+    );
   // a nearly incompressible formulation, e.g. the three-field variation
   if (formulation.material === "volumetric" && other)
     return (
@@ -655,7 +680,7 @@ function misfit(formulation: Formulation, material: MaterialCommand): string {
   if (formulation.material === "none")
     return (
       `the formulation ${name} with ${what}, which has a volumetric part. Use ` +
-      `'${first("volumetric")}'.`
+      `${volumetricOnes(other)}.`
     );
   const displacement =
     `the displacement formulation '${first("volumetric")}'` +
@@ -687,13 +712,22 @@ function scriptMisfit(
   const what = `the material '${material.name}' of '${material.file}'`;
   const other = sibling(formulation, material);
   const fn = isFunction(material);
+  const umat = fn
+    ? "add 'bulk' to the material"
+    : "set 'volumetric' to true if its umat has one";
+  // a third medium with the mixed field θ, beside the isochoric part only
+  if (formulation.material === "volumetric" && withoutVolumetric(other))
+    return (
+      `the ${name} formulation with ${what} without a volumetric part. Use ` +
+      `'${other}' for a material without a volumetric part, or ${umat}.`
+    );
   // the displacement formulation, or the three-field variation (#420)
   if (formulation.material === "volumetric")
     return (
       `${other ? `the ${name} formulation` : "the displacement formulation"} ` +
       `with ${what} without a volumetric part. Use ` +
       `'${other ?? first("isochoric")}' with the bulk modulus of the section, ` +
-      `or ${fn ? "add 'bulk' to the material" : "set 'volumetric' to true if its umat has one"}.`
+      `or ${umat}.`
     );
   // a strain-based function has a volumetric part, like a strain-based model (#425)
   const strain = strainBased(material);
@@ -705,7 +739,7 @@ function scriptMisfit(
   if (formulation.material === "none")
     return (
       `the formulation ${name} with ${what}, which has a volumetric part. Use ` +
-      `'${first("volumetric")}'${remedy}.`
+      `${volumetricOnes(other)}${remedy}.`
     );
   const displacement =
     `the displacement formulation '${first("volumetric")}'` +
