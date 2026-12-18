@@ -2288,6 +2288,52 @@ CHANGES |= {
 }
 
 
+def surfaceload(document, traction=(0.1, 0, 0), faces="end", index=11):
+    """A surface load (#702) on the end face of the soft section, before the step."""
+    document["commands"][index:index] = [
+        {
+            "command": "faceset.add",
+            "name": "end",
+            "section": "section_soft",
+            "select": {"axis": "x", "value": 3},
+        },
+        {
+            "command": "surfaceload.add",
+            "name": "pull",
+            "faces": faces,
+            "traction": list(traction),
+        },
+    ]
+
+
+# the surface loads (#702): on a face set, an item of the steps ramped like a load,
+# with no z in a 2D model and not in an axisymmetric one
+CHANGES |= {
+    "surface load ramped": lambda d: (
+        surfaceload(d),
+        find(d, "step_1")["ramp"]["items"].append({"target": "pull", "end": 2}),
+    ),
+    "surface load on a point set": lambda d: surfaceload(d, faces="right"),
+    "surface load as the curve of a job": lambda d: (
+        surfaceload(d),
+        find(d, "job_1").update(curve="pull"),
+    ),
+    "surface load of a 2d model": lambda d: (
+        planar(d),
+        surfaceload(d, traction=(0.1, -0.1, 0), index=12),
+    ),
+    "surface load of a 2d model in z": lambda d: (
+        planar(d),
+        surfaceload(d, traction=(0, 0, 0.1), index=12),
+    ),
+    "surface load of an axisymmetric model": lambda d: (
+        planar(d),
+        find(d, "settings").update(analysis="axisymmetric"),
+        surfaceload(d, index=12),
+    ),
+}
+
+
 def cases():
     base = json.loads((HERE / "two_sections.json").read_text(encoding="utf-8"))
     result = []

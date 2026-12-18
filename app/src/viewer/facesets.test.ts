@@ -15,6 +15,7 @@ import { scaledSurface } from "./layers";
 import { FADED, VIEW_COLORS } from "./palette";
 import { bodyForceLines } from "./bodyforces";
 import { pressureLines } from "./pressures";
+import { surfaceLoadLines } from "./surfaceloads";
 import { connectedFaces } from "./surfaces";
 
 // the faces of a unit cube as quads of its corners (outward)
@@ -243,6 +244,57 @@ describe("the faces of the sections (#142)", () => {
     const [faded] = pressureLines(model2(0.1), sections, {
       ...options,
       faded: new Set(["push"]),
+    });
+    expect(faded).toMatchObject({ color: colors.force, opacity: FADED });
+  });
+
+  it("draw the arrows of surface loads along the traction (#702)", async () => {
+    const { commands, files } = await model();
+    const sections = sectionFaces(commands, files, scaledSurface);
+    const load = (traction: number[]) =>
+      [
+        ...commands,
+        {
+          command: "faceset.add",
+          name: "end",
+          section: "body",
+          select: { axis: "x", value: 2 },
+        },
+        { command: "surfaceload.add", name: "pull", faces: "end", traction },
+      ] as Command[];
+    const colors = VIEW_COLORS.dark;
+    const options = { size: 10, colors };
+    // a pull: from the center of the end face outwards
+    const [pull] = surfaceLoadLines(load([1, 0, 0]), sections, options);
+    expect(pull.color).toBe(colors.force);
+    expect(Array.from(pull.positions.slice(0, 6))).toEqual(
+      [2, 0.5, 0.5, 2.8, 0.5, 0.5].map(Math.fround),
+    );
+    // a push: from outside onto the center; selected
+    const [push] = surfaceLoadLines(load([-1, 0, 0]), sections, {
+      ...options,
+      selected: "pull",
+    });
+    expect(Array.from(push.positions.slice(0, 6))).toEqual(
+      [2.8, 0.5, 0.5, 2, 0.5, 0.5].map(Math.fround),
+    );
+    expect([push.color, push.width]).toEqual([colors.highlight, 3]);
+    // a shear: along the face, from its center
+    const [shear] = surfaceLoadLines(load([0, 0, 2]), sections, options);
+    expect(Array.from(shear.positions.slice(0, 6))).toEqual(
+      [2, 0.5, 0.5, 2, 0.5, 1.3].map(Math.fround),
+    );
+    // none without a traction or hidden; faded if off (#393)
+    expect(surfaceLoadLines(load([0, 0, 0]), sections, options)).toEqual([]);
+    expect(
+      surfaceLoadLines(load([1, 0, 0]), sections, {
+        ...options,
+        hidden: new Set(["pull"]),
+      }),
+    ).toEqual([]);
+    const [faded] = surfaceLoadLines(load([1, 0, 0]), sections, {
+      ...options,
+      faded: new Set(["pull"]),
     });
     expect(faded).toMatchObject({ color: colors.force, opacity: FADED });
   });

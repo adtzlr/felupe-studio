@@ -45,6 +45,7 @@ A number of a command (*or an expression* below) may be an expression of the par
 - [`bodycontact.add`](#bodycontactadd): A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself.
 - [`load.add`](#loadadd): A point load (fem.PointLoad): a force at every point of a point set or at a control point, an item of the steps.
 - [`pressure.add`](#pressureadd): A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the steps: a force per deformed area, normal to the faces.
+- [`surfaceload.add`](#surfaceloadadd): A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction, a dead load whose total force is the traction times the area of the faces.
 - [`bodyforce.add`](#bodyforceadd): A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity.
 - [`step.add`](#stepadd): A step with its items and boundaries (all by default), optionally ramping items, each with its own values (fem.Step).
 - [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572).
@@ -1053,6 +1054,16 @@ A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the st
 | `faces` | name of a face set | yes | The face set of the pressure. |
 | `pressure` | number (or an expression) | yes | The pressure; positive pushes onto the faces. |
 
+### `surfaceload.add`
+
+A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction, a dead load whose total force is the traction times the area of the faces. A ramp of a step scales the traction.
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `name` | name | yes | Name of the object. |
+| `faces` | name of a face set | yes | The face set of the surface load. |
+| `traction` | three numbers `[x, y, z]` | yes | The traction tx, ty, tz, a force per undeformed area, e.g. a force over the area of the faces. |
+
 ### `bodyforce.add`
 
 A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity. A ramp of a step scales the acceleration.
@@ -1073,7 +1084,7 @@ A step with its items and boundaries (all by default), optionally ramping items,
 | `name` | name | yes | Name of the object. |
 | `sections` | names of sections (at least 1, unique) |  | Sections whose solid bodies are items of the step (default: all). |
 | `constraints` | names of multi-point constraints, Cartesian constraints, cylindrical constraints or contacts (unique) |  | Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none (#563). |
-| `loads` | names of point loads, pressures or body forces (unique) |  | Point loads, pressures and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563). |
+| `loads` | names of point loads, pressures, surface loads or body forces (unique) |  | Point loads, pressures, surface loads and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563). |
 | `boundaries` | names of boundaries, load cases or symmetry planes (unique) |  | Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
 | `switched_on` | `step` or `job` |  | The values of the boundaries that the step switches on, those that the step evaluated before it does not have: the displacements of their points at the start of the step (default), or at the start of the job (of a boundary that was on then, its values then). A ramp of such a boundary is relative to these values. |
 | `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, or with the columns of a table, one substep per row (#684), and the time of the step over its duration (#683) or of a column of the table. |
@@ -1086,7 +1097,7 @@ A step with its items and boundaries (all by default), optionally ramping items,
 | `ramp.table.decimal` | `point` or `comma` |  | The decimal separator: point or comma (detected by default). |
 | `ramp.table.skip_rows` | integer ≥ 0 |  | The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers). |
 | `ramp.items` | list of objects | yes | The ramped items, each with its own values; none only with a duration (#683). |
-| `ramp.items[].target` | name of a boundary, load case, point load, pressure, body force, Cartesian constraint or cylindrical constraint | yes | The ramped boundary, load case, Cartesian or cylindrical constraint, point load, pressure or body force. |
+| `ramp.items[].target` | name of a boundary, load case, point load, pressure, surface load, body force, Cartesian constraint or cylindrical constraint | yes | The ramped boundary, load case, Cartesian or cylindrical constraint, point load, pressure, surface load or body force. |
 | `ramp.items[].start` | number or list of 1 to 3 numbers (or an expression) |  | Value at the start of the step (default 0); of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
 | `ramp.items[].end` | number or list of 1 to 3 numbers (or an expression) |  | Value at the end of the step; of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
 | `ramp.items[].column` | integer ≥ 1 or list of 1 to 3 integers ≥ 1 |  | The column of the table of the ramp of its values, the first column is 1 (#684); of a boundary with several constrained components one column for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |

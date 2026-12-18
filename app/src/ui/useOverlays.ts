@@ -52,6 +52,7 @@ import {
 } from "../viewer/pointsets";
 import { pressureLines } from "../viewer/pressures";
 import { bodyForceLines } from "../viewer/bodyforces";
+import { surfaceLoadLines } from "../viewer/surfaceloads";
 import { bodyContactFaces } from "../viewer/bodycontacts";
 import { contactPoints, rigidShapes } from "../viewer/rigid";
 import type { Highlight, Markers } from "../viewer/scene";
@@ -301,6 +302,8 @@ export function useOverlays({
       ...loadLines(commands, nodes, options),
       // the pressures: arrows normal to the faces of their face sets (#105)
       ...pressureLines(commands, sections, options),
+      // the surface loads: arrows along the traction at the faces (#702)
+      ...surfaceLoadLines(commands, sections, options),
       // the body forces: arrows along the acceleration (#700)
       ...bodyForceLines(commands, sections, options),
     ];

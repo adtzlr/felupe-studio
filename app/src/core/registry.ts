@@ -213,7 +213,7 @@ function initialBodyContact(
   return { ...draft, section, primary };
 }
 
-/** A new pressure takes the last face set. */
+/** A new pressure or surface load (#702) takes the last face set. */
 function initialPressure(
   draft: Record<string, unknown>,
   commands: readonly Command[],
@@ -295,6 +295,7 @@ export const KIND_LABELS: Record<Kind, string> = {
   constraint: "Constraint",
   load: "Load",
   pressure: "Pressure",
+  surfaceload: "Surface load",
   bodyforce: "Body force",
   step: "Step",
   job: "Job",
@@ -1233,6 +1234,21 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Pressure",
         hint: "Per deformed area, positive towards the faces, scaled by step ramps",
         default: 0,
+      },
+    },
+    initial: initialPressure,
+  },
+  "surfaceload.add": {
+    label: "Surface load",
+    tab: "loads",
+    prefix: "surfaceload",
+    noun: "surface load",
+    fields: {
+      faces: { label: "Faces", hint: "Face set" },
+      traction: {
+        label: "Traction",
+        hint: "tx, ty, tz per undeformed area (force / area of the faces), scaled by step ramps",
+        default: [0, 0, 0],
       },
     },
     initial: initialPressure,

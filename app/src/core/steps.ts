@@ -29,7 +29,7 @@ const CHOSEN: readonly [Chosen, readonly string[]][] = [
       "bodycontact.add",
     ],
   ],
-  ["loads", ["load.add", "pressure.add", "bodyforce.add"]],
+  ["loads", ["load.add", "pressure.add", "surfaceload.add", "bodyforce.add"]],
 ];
 
 /** A command of a model as far as the steps need it. */
@@ -58,7 +58,7 @@ function withoutSections(step: Pick<Step, "sections">, c: Item): boolean {
 
 /**
  * The boundaries, load cases, symmetry planes, constraints, contacts, point loads,
- * pressures and body forces that are off in a step, in the order of the model
+ * pressures, surface loads and body forces that are off in a step, in the order of the model
  * (#393), and the contacts between bodies (#462) and the body forces (#700) of the
  * sections that it leaves out. The sections are not among them: they are cells of
  * the meshes.
