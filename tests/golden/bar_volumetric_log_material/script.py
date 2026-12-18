@@ -2,7 +2,6 @@
 
 import felupe as fem
 import felupe_faer
-import meshio
 import numpy as np
 
 # regions by cell type of the solid cells: of 3D models, and of 2D models (plane
@@ -140,7 +139,7 @@ def points_at(points, coordinates, atol=1e-8):
 
 
 # meshes
-bar = volume_cells(meshio.read("bar.vtu"))
+bar = fem.Cube(a=[0, 0, 0], b=[3, 1, 1], n=[13, 5, 5])
 
 # cell sets, with the points of their reversed cells reordered
 all_cells = oriented(fem.Mesh(bar.points, bar.cells, bar.cell_type), "all_cells")

@@ -2,9 +2,26 @@
   "schema_version": 5,
   "commands": [
     {
-      "command": "mesh.import",
+      "command": "mesh.generate",
       "name": "bar",
-      "file": "bar.vtu"
+      "tool": "Cube",
+      "parameters": {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          3,
+          1,
+          1
+        ],
+        "n": [
+          13,
+          5,
+          5
+        ]
+      }
     },
     {
       "command": "cellset.from_file",
