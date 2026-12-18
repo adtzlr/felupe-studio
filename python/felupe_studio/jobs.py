@@ -324,8 +324,9 @@ def ramp_value(item, num):
 def ramped(context, name, values):
     """The entries of the ramp of a step of an item: a boundary, the moving
     boundaries of a load case, a Cartesian or cylindrical constraint (its
-    displacements, #421, #422), a point load (its force, scaled by the values) or a
-    pressure (scaled by the values)."""
+    displacements, #421, #422), a point load (its force, scaled by the values), a
+    pressure (scaled by the values) or a body force (its acceleration, scaled by the
+    values, #700)."""
     if name in context.moved:
         return [f"{name}: {values}"]
     if name in context.loads:
@@ -334,6 +335,9 @@ def ramped(context, name, values):
         return [f"{name}: np.outer({values}, {force})"]
     if name in context.pressures:
         return [f"{name}: {context.pressures[name]['pressure']!r} * {values}"]
+    if name in context.bodyforces:
+        acceleration = context.bodyforces[name]["acceleration"][: context.dim]
+        return [f"{name}: np.outer({values}, {vector(acceleration)})"]
     if name not in context.loadcases:
         return [f"boundaries[{quote(name)}]: {values}"]
     return [
@@ -431,8 +435,12 @@ def step_items(context, step):
         )
         if c["command"] != "bodycontact.add" or bodycontact_sections(c) <= set(sections)
     ]
+    # the body forces of the sections of the step (#700)
+    bodyforces = [
+        f["name"] for f in context.bodyforces.values() if f["section"] in sections
+    ]
     others = step.get("constraints", constraints) + step.get(
-        "loads", [*context.loads, *context.pressures]
+        "loads", [*context.loads, *context.pressures, *bodyforces]
     )
     if context.volumes:
         contacts = {c["name"] for c in context.bodycontacts}

@@ -23,6 +23,7 @@ export type Kind =
   | "constraint"
   | "load"
   | "pressure"
+  | "bodyforce"
   | "step"
   | "job";
 
@@ -105,6 +106,8 @@ export const KINDS: Record<CommandType, Kind> = {
   "bodycontact.add": "constraint",
   "load.add": "load",
   "pressure.add": "pressure",
+  // a body force on a section (#700), an item of the steps like a pressure
+  "bodyforce.add": "bodyforce",
   "step.add": "step",
   "job.add": "job",
 };
@@ -120,7 +123,12 @@ export const VERTICES: Record<Vertex, string> = {
 };
 
 /** Kinds of objects that a step can ramp (a load case is a boundary). */
-export const RAMPED: readonly Kind[] = ["boundary", "load", "pressure"];
+export const RAMPED: readonly Kind[] = [
+  "boundary",
+  "load",
+  "pressure",
+  "bodyforce",
+];
 
 /**
  * The constraints that a step can ramp and that can be the curve of a job: those in
@@ -153,11 +161,17 @@ export function takes(kinds: readonly Kind[], command: CommandType): boolean {
  */
 export const REFERENCE_NAMES: Record<string, string> = {
   "job.add curve": "boundary, load, Cartesian or cylindrical constraint",
+  // the loads of a step: point loads, pressures and body forces (#700)
+  "step.add loads": "load, pressure or body force",
 };
 
 /** The name of a kind in the messages (#219). */
 export const kindName = (kind: Kind) =>
-  kind === "rigid" ? "rigid surface" : kind;
+  kind === "rigid"
+    ? "rigid surface"
+    : kind === "bodyforce"
+      ? "body force"
+      : kind;
 
 /** The kind or kinds of objects that a reference may point to. */
 export type RefKind = Kind | readonly Kind[];
@@ -206,10 +220,11 @@ export const REFERENCES: Partial<
     points_primary: ["pointset", false],
   },
   "pressure.add": { faces: ["faceset", false] },
+  "bodyforce.add": { section: ["section", false] },
   "step.add": {
     sections: ["section", true],
     constraints: ["constraint", true],
-    loads: [["load", "pressure"], true],
+    loads: [["load", "pressure", "bodyforce"], true],
     // the boundaries, load cases and symmetry planes of a step (#393)
     boundaries: [["boundary", "symmetry"], true],
   },

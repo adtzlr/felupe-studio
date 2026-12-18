@@ -448,7 +448,7 @@ describe("fieldSpecs", () => {
     ]);
     expect(columns[0]).toMatchObject({ unique: true, label: "Item" });
     expect(columns[0].input).toMatchObject({
-      kind: ["boundary", "load", "pressure", "constraint"],
+      kind: ["boundary", "load", "pressure", "bodyforce", "constraint"],
     });
   });
 

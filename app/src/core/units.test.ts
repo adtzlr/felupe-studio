@@ -40,6 +40,13 @@ describe("units of the model (#132)", () => {
     // the time and the viscosity of time-dependent materials (#683)
     expect(unitOf("time", units)).toBe("s");
     expect(unitOf("viscosity", units)).toBe("MPa s");
+    // the acceleration and the density of a body force (#700): the mass of the
+    // units is a force times s² per length
+    expect(unitOf("acceleration", units)).toBe("mm/s²");
+    expect(unitOf("density", units)).toBe("t/mm³");
+    expect(unitOf("density", { length: "m", force: "N" })).toBe("kg/m³");
+    expect(unitOf("density", { length: "m", force: "kN" })).toBe("t/m³");
+    expect(unitOf("density", { length: "mm", force: "kN" })).toBe("kt/mm³");
     expect(unitOf("time", undefined)).toBeUndefined();
     expect(unitOf("strain", units)).toBeUndefined();
     expect(unitOf("ramped", units)).toBeUndefined();

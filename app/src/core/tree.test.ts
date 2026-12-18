@@ -300,6 +300,19 @@ describe("deriveTree", () => {
     expect(find(deriveTree([settings, load]), "pull")!.detail).toBe(
       "right · (1, 0, 0) N",
     );
+    // a body force (#700): its section, its acceleration and its density
+    const gravity = {
+      command: "bodyforce.add",
+      name: "gravity",
+      section: "rubber",
+      acceleration: [0, 0, -9810],
+      density: 1.2e-9,
+    } as Command;
+    const withGravity = deriveTree([settings, gravity]);
+    expect(find(withGravity, "gravity")!.detail).toBe(
+      "rubber · (0, 0, -9810) mm/s² · ρ = 1.2e-9 t/mm³",
+    );
+    expect(withGravity.map((n) => n.label)).toContain("Body Forces");
     // without units
     const plain = deriveTree([{ command: "model.settings", name: "s" }]);
     expect(find(plain, "s")!.detail).toBe("no units");

@@ -30,6 +30,7 @@ KIND_NAMES = {
     ),
     "load": "point load",
     "pressure": "pressure",
+    "bodyforce": "body force",
     "step": "step",
     "job": "job",
 }

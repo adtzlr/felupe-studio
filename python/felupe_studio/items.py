@@ -1,8 +1,8 @@
 """The parts of the script of the items besides the solid bodies (ADR 0018).
 
 The multi-point constraints, the Cartesian and cylindrical constraints, the contacts
-with rigid surfaces and between bodies, the point loads and the pressures on face
-sets.
+with rigid surfaces and between bodies, the point loads, the pressures on face sets
+and the body forces on sections.
 """
 
 from .cartesian import E2
@@ -222,6 +222,19 @@ def pressure(context, p):
     return [call(p["name"], "fem.SolidBodyPressure", args)]
 
 
+def bodyforce(context, command):
+    """A body force on a section (#700): the density times the acceleration per
+    undeformed volume, its acceleration scaled by the ramps. Of mixed fields, FElupe
+    takes the displacements only."""
+    acceleration = vector(command["acceleration"][: context.dim])
+    args = [
+        f"field_{command['section']}",
+        f"values={acceleration}",
+        f"scale={command['density']!r}",
+    ]
+    return [call(command["name"], "fem.SolidBodyForce", args)]
+
+
 CONSTRAINTS = {"mpc.add": constraint}
 CARTESIANS = {"cartesian.add": cartesian}
 CYLINDRICALS = {"cylindrical.add": cylindrical}
@@ -229,6 +242,7 @@ CONTACTS = {"contact.add": contact}
 BODYCONTACTS = {"bodycontact.add": bodycontact}
 LOADS = {"load.add": load}
 PRESSURES = {"pressure.add": pressure}
+BODYFORCES = {"bodyforce.add": bodyforce}
 
 
 def constraints(context):
@@ -296,4 +310,13 @@ def pressures(context):
     return context.emit(
         PRESSURES,
         "# pressures on face sets: positive onto the faces, scaled by the ramps",
+    )
+
+
+def bodyforces(context):
+    """The part of the body forces on sections (#700)."""
+    return context.emit(
+        BODYFORCES,
+        "# body forces on sections: the density times the acceleration, e.g. gravity,"
+        "\n# per undeformed volume, the acceleration scaled by the ramps",
     )
