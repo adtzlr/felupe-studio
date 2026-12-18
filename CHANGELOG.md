@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Changed
+
+- **The cycles of increasing amplitudes repeat the last one** (#710): the force-stretch curves of a time-dependent or an inelastic material with the *Amplitude* *Increasing* load it in three cycles of increasing amplitudes and the cycle of the largest amplitude once more, `… → 1 → max → 1 → min → 1 → max → 1 → min → 1` (`cycles()`), so they show its response to a repeated loading, e.g. the softening of the Mullins effect. The constant amplitude stays at three cycles. The chart, the request `material-curves` and the tool `material_curves` name the repeated cycle.
+
 ## [0.19.0] - 2026-12-18
 
 Time-dependent materials, tables of the ramps, body forces and surface loads, and the third medium with the mixed field θ:

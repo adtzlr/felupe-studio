@@ -185,7 +185,8 @@ export interface MaterialCurves {
  * The loading of the curves of a time-dependent material (#683), `LOADING` of
  * felupe_studio.curves: three consecutive cycles from the undeformed state at a
  * constant stretch rate per unit time, of the same amplitude (up to `maximum` and
- * down to `minimum`) or of increasing amplitudes, biaxial with half of the stretches.
+ * down to `minimum`) or of increasing amplitudes and the last one again (#710),
+ * biaxial with half of the stretches.
  */
 export interface Loading {
   rate: number;

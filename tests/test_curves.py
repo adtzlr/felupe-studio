@@ -225,10 +225,14 @@ def test_cycles_of_increasing_amplitudes():
     result = curves(VISCOELASTIC, loading=loading)
     assert result["loading"] == {**LOADING, **loading}
     ux, ps, bx = (np.array(c["stretch"]) for c in result["curves"])
-    # 1 + (0 -> (max-1)/3 -> 0 -> (min-1)/3 -> 0 -> 2(max-1)/3 -> ... -> (min-1) -> 0)
-    extremes = [2.0, 0.8, 3.0, 0.6, 4.0, 0.4]
+    # three cycles of increasing amplitudes and the last one again
+    extremes = [2.0, 0.8, 3.0, 0.6, 4.0, 0.4, 4.0, 0.4]
     turns = ux[1:-1][np.diff(np.sign(np.diff(ux))) != 0]
     np.testing.assert_allclose(turns[turns != 1.0], extremes)
+    # at a constant stretch rate, the repeated cycle after the third one
+    t = np.array(result["curves"][0]["time"])
+    path = 2 * (1 + 2 + 3 + 3) * (1.0 + 0.2)
+    np.testing.assert_allclose(t[-1], path / LOADING["rate"])
     np.testing.assert_allclose(ps, ux)
     # biaxial with half of the stretches
     np.testing.assert_allclose(bx, 1 + (ux - 1) / 2)
@@ -243,6 +247,7 @@ def test_stretches_of_a_time_dependent_material():
     assert s["bx"].max() == 1.75 and len(s["bx"]) == len(s["ux"])
     np.testing.assert_allclose(times([1.0, 2.0, 1.5], rate=0.5), [0.0, 2.0, 3.0])
     assert cycles(0.5, 1.0, num=2) == [1.0, 0.5, 1.0, 0.5, 1.0]
+    assert cycles(0.5, 1.0, "increasing", num=2) == [1.0, 0.75, 1.0, 0.5, 1.0, 0.5, 1.0]
 
 
 @pytest.mark.parametrize(

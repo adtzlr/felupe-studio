@@ -26,9 +26,9 @@ A time-dependent material (#683, ADR 0030), e.g. ``fem.finite_strain_viscoelasti
 is loaded and unloaded from the undeformed state in :data:`CYCLES` consecutive
 cycles at a constant stretch rate (:data:`LOADING`, :func:`cycles`): of the same
 amplitude, up to the largest and down to the least stretch, or of increasing
-amplitudes. Its load cases are the stretches and the (absolute) times,
-``[stretches, times]``. The curves show its hysteresis and its rate dependence. It
-is not fitted (:func:`fittable`).
+amplitudes, the largest one repeated. Its load cases are the stretches and the
+(absolute) times, ``[stretches, times]``. The curves show its hysteresis and its
+rate dependence. It is not fitted (:func:`fittable`).
 
 An inelastic material that is not time-dependent, e.g. MORPH (#688), is loaded in
 the same cycles, without a stretch rate and without times: its curves show its
@@ -69,7 +69,8 @@ the hysteresis of a cycle depends on the state of the cycles before it."""
 
 AMPLITUDES = ("constant", "increasing")
 """The amplitudes of the cycles of a time-dependent material: all of them up to the
-largest and down to the least stretch, or increasing up to them."""
+largest and down to the least stretch, or increasing up to them, with a repeated
+cycle of the largest amplitude."""
 
 LOADING = {"rate": 0.1, "amplitude": "constant", "minimum": 0.7, "maximum": 2.5}
 """The default loading of the curves of a time-dependent material: the stretch rate
@@ -171,20 +172,27 @@ def cycles(minimum, maximum, amplitude="constant", num=CYCLES):
     least stretch and back to 1. Of the same amplitude, all of them up to
     ``maximum`` and down to ``minimum``, or of increasing amplitudes, the cycle
     ``k`` up to ``1 + k (maximum - 1) / num`` and down to ``1 + k (minimum - 1) /
-    num``. A part of the amplitude zero is left out.
+    num``, and the last one again (#710): the response to a repeated loading of the
+    largest amplitude, e.g. the softening of the Mullins effect. A part of the
+    amplitude zero is left out.
 
     Examples
     --------
     >>> cycles(0.7, 2.5, num=2)
     [1.0, 2.5, 1.0, 0.7, 1.0, 2.5, 1.0, 0.7, 1.0]
-    >>> [round(p, 4) for p in cycles(0.7, 2.5, "increasing")]
-    [1.0, 1.5, 1.0, 0.9, 1.0, 2.0, 1.0, 0.8, 1.0, 2.5, 1.0, 0.7, 1.0]
-    >>> cycles(1.0, 2.0, num=2)
-    [1.0, 2.0, 1.0, 2.0, 1.0]
+    >>> [round(p, 4) for p in cycles(0.7, 2.5, "increasing")][9:]
+    [2.5, 1.0, 0.7, 1.0, 2.5, 1.0, 0.7, 1.0]
+    >>> [round(p, 4) for p in cycles(0.7, 2.5, "increasing")][:9]
+    [1.0, 1.5, 1.0, 0.9, 1.0, 2.0, 1.0, 0.8, 1.0]
+    >>> cycles(1.0, 2.0, "increasing", num=2)
+    [1.0, 1.5, 1.0, 2.0, 1.0, 2.0, 1.0]
     """
+    if amplitude == "increasing":
+        factors = [k / num for k in range(1, num + 1)] + [1.0]
+    else:
+        factors = [1.0] * num
     points = [1.0]
-    for k in range(1, num + 1):
-        factor = k / num if amplitude == "increasing" else 1.0
+    for factor in factors:
         for extreme in (maximum, minimum):
             if extreme != 1.0:
                 points += [1.0 + factor * (extreme - 1.0), 1.0]
@@ -246,7 +254,7 @@ def stretches(material, ranges=None, loading=None, resolution="default"):
     ...               loading={"amplitude": "increasing", "maximum": 2.0},
     ...               resolution="fine")
     >>> len(s["ux"]), float(s["ux"][7]), float(s["ux"].max())
-    (105, 1.3333333333333333, 2.0)
+    (157, 1.3333333333333333, 2.0)
 
     The uniaxial curve of a measurement up to the stretch 4:
 
