@@ -3273,6 +3273,9 @@
         },
         {
           "$ref": "#/$defs/SectionIsochoric"
+        },
+        {
+          "$ref": "#/$defs/SectionThirdMediumMixed"
         }
       ]
     },
@@ -3541,6 +3544,67 @@
         },
         "formulation": {
           "const": "u-isochoric"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        }
+      }
+    },
+    "SectionThirdMediumMixed": {
+      "description": "The mixed formulation u-θ of a stabilized third medium contact (fem.ThirdMediumContactMixed): a field of the displacements and a tensor-valued field θ with nine components which approximates the displacement gradient, for a material with a volumetric part of its own, e.g. fem.NeoHooke with a bulk modulus. The strain energy density of the material is scaled by gamma, the penalty p_r enforces θ = F - 1 and alpha_r regularizes the gradient of θ. The third medium fills the gap between the parts of a model and transfers the forces when they come into contact, without a contact search (M. Vorwerk, J. Schröder and P. Wriggers, A mixed finite element formulation for stabilized third medium contact, CMAME 463, 2027).",
+      "x-label": "Mixed field θ (third medium)",
+      "x-group": "Third medium",
+      "x-hint": "For a material with a bulk modulus as a third medium, stabilized by a mixed field θ of the displacement gradient",
+      "x-felupe": {
+        "body": "fem.ThirdMediumContactMixed",
+        "fields": "theta",
+        "cells": "all",
+        "material": "volumetric"
+      },
+      "type": "object",
+      "required": [
+        "command",
+        "name",
+        "cellset",
+        "material",
+        "formulation",
+        "gamma",
+        "alpha_r",
+        "p_r"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "const": "section.add"
+        },
+        "name": {
+          "$ref": "#/$defs/Name"
+        },
+        "cellset": {
+          "$ref": "#/$defs/Name"
+        },
+        "material": {
+          "$ref": "#/$defs/Name"
+        },
+        "formulation": {
+          "const": "u-theta"
+        },
+        "gamma": {
+          "description": "Scaling factor of the strain energy density of the material of the third medium (fem.ThirdMediumContactMixed), e.g. 1e-5.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0
+        },
+        "alpha_r": {
+          "description": "Regularization parameter of the gradient of the field θ (fem.ThirdMediumContactMixed), a stress times an area, e.g. 1e-4.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0,
+          "x-quantity": "force"
+        },
+        "p_r": {
+          "description": "Penalty parameter of the constraint θ = F - 1 (fem.ThirdMediumContactMixed), e.g. 1e-2.",
+          "type": ["number", "string"],
+          "exclusiveMinimum": 0,
+          "x-quantity": "stress"
         },
         "color": {
           "$ref": "#/$defs/Color"

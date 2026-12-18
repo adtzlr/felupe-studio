@@ -180,7 +180,8 @@ export type SectionAdd =
   | SectionCondensed
   | SectionMixed
   | SectionThreeField
-  | SectionIsochoric;
+  | SectionIsochoric
+  | SectionThirdMediumMixed;
 /**
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "Axis".
@@ -1902,6 +1903,32 @@ export interface SectionIsochoric {
   cellset: Name;
   material: Name;
   formulation: "u-isochoric";
+  color?: Color;
+}
+/**
+ * The mixed formulation u-θ of a stabilized third medium contact (fem.ThirdMediumContactMixed): a field of the displacements and a tensor-valued field θ with nine components which approximates the displacement gradient, for a material with a volumetric part of its own, e.g. fem.NeoHooke with a bulk modulus. The strain energy density of the material is scaled by gamma, the penalty p_r enforces θ = F - 1 and alpha_r regularizes the gradient of θ. The third medium fills the gap between the parts of a model and transfers the forces when they come into contact, without a contact search (M. Vorwerk, J. Schröder and P. Wriggers, A mixed finite element formulation for stabilized third medium contact, CMAME 463, 2027).
+ *
+ * This interface was referenced by `CommandList`'s JSON-Schema
+ * via the `definition` "SectionThirdMediumMixed".
+ */
+export interface SectionThirdMediumMixed {
+  command: "section.add";
+  name: Name;
+  cellset: Name;
+  material: Name;
+  formulation: "u-theta";
+  /**
+   * Scaling factor of the strain energy density of the material of the third medium (fem.ThirdMediumContactMixed), e.g. 1e-5.
+   */
+  gamma: number | string;
+  /**
+   * Regularization parameter of the gradient of the field θ (fem.ThirdMediumContactMixed), a stress times an area, e.g. 1e-4.
+   */
+  alpha_r: number | string;
+  /**
+   * Penalty parameter of the constraint θ = F - 1 (fem.ThirdMediumContactMixed), e.g. 1e-2.
+   */
+  p_r: number | string;
   color?: Color;
 }
 /**

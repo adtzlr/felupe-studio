@@ -12,7 +12,7 @@ Every node in the GUI is a FElupe object. Every action is a command: the list of
 
 - **Models of solids** in 3D, in plane strain or axisymmetric, hyperelastic (e.g. rubber) or elastic-plastic (e.g. steel).
 - **Meshes** from files, Python scripts or the mesh tools of FElupe, with parameters and derived parameters.
-- **Materials:** linear elastic, hyperelastic (Neo-Hooke, Mooney-Rivlin, Yeoh, Ogden, Arruda-Boyce, …), the Mullins effect, elastic-plastic and user-defined in Python; nearly incompressible formulations and the isochoric part of a third medium.
+- **Materials:** linear elastic, hyperelastic (Neo-Hooke, Mooney-Rivlin, Yeoh, Ogden, Arruda-Boyce, …), the Mullins effect, elastic-plastic and user-defined in Python; nearly incompressible formulations and a third medium, of its isochoric part or stabilized by a mixed field θ.
 - **Boundaries and loads:** point sets and face sets, symmetry planes, multi-point constraints with control points, Cartesian and cylindrical constraints, rigid planes and cylinders, contacts between deformable bodies with friction, point loads and pressures.
 - **Steps and jobs:** ramps of several items, boundaries switched on and off, load cycles, and jobs that start from the end of other jobs.
 - **Results, live while solving:** contours of the displacements, the strains and the stresses, force-displacement curves, the control points, a cut through the model, and the substeps played, also with a slowly turning view.

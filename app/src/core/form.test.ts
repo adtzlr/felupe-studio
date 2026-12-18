@@ -309,6 +309,11 @@ describe("fieldSpecs", () => {
           label: "Isochoric part only (third medium)",
           group: "Third medium",
         },
+        {
+          value: "u-theta",
+          label: "Mixed field θ (third medium)",
+          group: "Third medium",
+        },
       ],
     });
     const hard = { ...find("section_hard"), volumetric: "log", bulk: 1 };

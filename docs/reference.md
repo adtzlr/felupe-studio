@@ -715,7 +715,7 @@ FElupe: the solid body `fem.ThreeFieldVariation` of the fields `mixed`, all cell
 | `material` | name of a material | yes |  |
 | `color` | string |  | An own color of a mesh, a cell set or a section in the viewport (Color by: Meshes, Cell sets or Sections) and its legend, as #rrggbb, e.g. #7f8c8d; without it, the color of its position among the objects of its kind in the model. A property of the model, not of the script: the generated script is the same. |
 
-#### Isochoric part only (third medium) (`formulation: "u-isochoric"`)
+#### Third medium ▸ Isochoric part only (third medium) (`formulation: "u-isochoric"`)
 
 The displacement formulation u-isochoric: a field of the displacements only (fem.SolidBody), with a material without a bulk modulus whose strain energy has no volumetric part, e.g. air as a third medium between the parts of a model that come into contact.
 
@@ -725,6 +725,21 @@ FElupe: the solid body `fem.SolidBody` of the fields `u`, all cell types. The ma
 | --- | --- | --- | --- |
 | `cellset` | name of a cell set | yes |  |
 | `material` | name of a material | yes |  |
+| `color` | string |  | An own color of a mesh, a cell set or a section in the viewport (Color by: Meshes, Cell sets or Sections) and its legend, as #rrggbb, e.g. #7f8c8d; without it, the color of its position among the objects of its kind in the model. A property of the model, not of the script: the generated script is the same. |
+
+#### Third medium ▸ Mixed field θ (third medium) (`formulation: "u-theta"`)
+
+The mixed formulation u-θ of a stabilized third medium contact (fem.ThirdMediumContactMixed): a field of the displacements and a tensor-valued field θ with nine components which approximates the displacement gradient, for a material with a volumetric part of its own, e.g. fem.NeoHooke with a bulk modulus. The strain energy density of the material is scaled by gamma, the penalty p_r enforces θ = F - 1 and alpha_r regularizes the gradient of θ. The third medium fills the gap between the parts of a model and transfers the forces when they come into contact, without a contact search (M. Vorwerk, J. Schröder and P. Wriggers, A mixed finite element formulation for stabilized third medium contact, CMAME 463, 2027).
+
+FElupe: the solid body `fem.ThirdMediumContactMixed` of the fields `theta`, all cell types. The material has a volumetric part of its own. When to use it: for a material with a bulk modulus as a third medium, stabilized by a mixed field θ of the displacement gradient.
+
+| Property | Type | Required | Description |
+| --- | --- | --- | --- |
+| `cellset` | name of a cell set | yes |  |
+| `material` | name of a material | yes |  |
+| `gamma` | number > 0 (or an expression) | yes | Scaling factor of the strain energy density of the material of the third medium (fem.ThirdMediumContactMixed), e.g. 1e-5. |
+| `alpha_r` | number > 0 (or an expression) | yes | Regularization parameter of the gradient of the field θ (fem.ThirdMediumContactMixed), a stress times an area, e.g. 1e-4. |
+| `p_r` | number > 0 (or an expression) | yes | Penalty parameter of the constraint θ = F - 1 (fem.ThirdMediumContactMixed), e.g. 1e-2. |
 | `color` | string |  | An own color of a mesh, a cell set or a section in the viewport (Color by: Meshes, Cell sets or Sections) and its legend, as #rrggbb, e.g. #7f8c8d; without it, the color of its position among the objects of its kind in the model. A property of the model, not of the script: the generated script is the same. |
 
 ### `pointset.add`

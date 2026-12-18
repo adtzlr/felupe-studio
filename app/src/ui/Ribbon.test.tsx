@@ -228,9 +228,22 @@ describe("ribbon commands", () => {
   it("shows the group of a button of one item, with its full name (#578)", () => {
     const { tab, command } = setup();
     tab("Sections");
-    const third = command("Isochoric part only (third medium)");
-    expect(third.textContent).toBe("Third medium");
     expect(command("Displacement (u)").textContent).toBe("Displacement");
+    // a group of two items is a menu: the third medium of the isochoric part only
+    // and of the mixed field θ
+    const third = command("Third medium");
+    expect(third.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(third);
+    const menu = screen.getByRole("menu", { name: "Third medium" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((i) => i.textContent),
+    ).toEqual([
+      "Isochoric part only (third medium)",
+      "Mixed field θ (third medium)",
+    ]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /^Mixed/ }));
     // a button of no group has its label as its name only
     tab("Steps & Job");
     expect(command("Step").getAttribute("aria-label")).toBeNull();

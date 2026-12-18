@@ -41,8 +41,8 @@ from .materials import has_volumetric, strain_based
 MATERIALS = ("volumetric", "isochoric", "none")
 
 # the fields that may have dual fields, the pressure and the volume ratio of mixed
-# fields (x-felupe: fields)
-DUAL = ("mixed", "automatic")
+# fields or θ of a third medium (x-felupe: fields)
+DUAL = ("mixed", "automatic", "theta")
 
 # the plural of the cell types of the formulations, for their messages
 CELLS = {

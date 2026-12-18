@@ -240,7 +240,7 @@ def test_a_strain_based_function_has_a_volumetric_part():
     [problem] = misfits("u-isochoric")
     assert problem.endswith(
         "uses the formulation u-isochoric with the material 'steel' of 'steel.py', "
-        "which has a volumetric part. Use 'u'."
+        "which has a volumetric part. Use 'u' or 'u-theta'."
     )
 
 

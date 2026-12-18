@@ -33,7 +33,7 @@ from .__about__ import __version__
 from .analysis import analysis_of
 from .commands import MOVED, SCHEMA_VERSION, ValidationError, validate
 from .expressions import names, resolve
-from .formatting import call, wrap
+from .formatting import List, call, wrap
 from .jobs import TOL, evaluate_options, solver_rtol, solver_source
 from .lines import object_lines
 from .materials import FUNCTIONS, uses_functools
@@ -357,11 +357,13 @@ class Context:
             return [cellset, f"check_volumes=has_volume({cellset})"]
         return [cellset]
 
-    def container(self, name, region):
+    def container(self, name, region, others=(), *args):
         """Return the line of a field container of a field of the displacements of a
-        region."""
+        region, and of other fields after it, e.g. θ of a third medium."""
         field = wrap(self.field_class, [region, f"dim={self.dim}", *self.dtype])
-        return call(name, "fem.FieldContainer", [f"[{field}]"])
+        if not others:
+            return call(name, "fem.FieldContainer", [f"[{field}]"])
+        return call(name, "fem.FieldContainer", [List([field, *others]), *args])
 
     def components(self, vector, name):
         """Return the components of a vector of a point set (a force, or of a
