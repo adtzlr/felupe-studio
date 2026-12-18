@@ -2464,7 +2464,7 @@ export interface PressureAdd {
   pressure: number | string;
 }
 /**
- * A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction, a dead load whose total force is the traction times the area of the faces. A ramp of a step scales the traction.
+ * A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction (a traction), or a total force spread over the undeformed area of the faces. It is a dead load, whose total force does not change with the deformation. A ramp of a step scales the load.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "SurfaceLoadAdd".
@@ -2476,7 +2476,11 @@ export interface SurfaceLoadAdd {
    * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
    */
   faces: string;
-  traction: Coordinates11;
+  load: Coordinates11;
+  /**
+   * The load is the total force of the faces, spread over their undeformed area (default false: a traction per undeformed area).
+   */
+  total?: boolean;
 }
 /**
  * A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity. A ramp of a step scales the acceleration.

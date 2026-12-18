@@ -42433,7 +42433,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "end",
-          "traction": [
+          "load": [
             0.1,
             0,
             0
@@ -42572,7 +42572,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "right",
-          "traction": [
+          "load": [
             0.1,
             0,
             0
@@ -42709,7 +42709,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "end",
-          "traction": [
+          "load": [
             0.1,
             0,
             0
@@ -42850,7 +42850,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "end",
-          "traction": [
+          "load": [
             0.1,
             -0.1,
             0
@@ -42989,7 +42989,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "end",
-          "traction": [
+          "load": [
             0,
             0,
             0.1
@@ -43020,7 +43020,7 @@
       ]
     },
     "errors": [
-      "commands/13: surface load 'pull' has a traction in z, which a 2D model does not have."
+      "commands/13: surface load 'pull' has a load in z, which a 2D model does not have."
     ],
     "notes": []
   },
@@ -43130,7 +43130,7 @@
           "command": "surfaceload.add",
           "name": "pull",
           "faces": "end",
-          "traction": [
+          "load": [
             0.1,
             0,
             0

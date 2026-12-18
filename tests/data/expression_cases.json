@@ -5264,7 +5264,7 @@
         "command": "surfaceload.add",
         "name": "pull",
         "faces": "end",
-        "traction": [
+        "load": [
           "0.5",
           "0",
           "0"
@@ -5273,7 +5273,7 @@
       "fields": [
         {
           "path": [
-            "traction",
+            "load",
             0
           ],
           "integer": false,
@@ -5281,7 +5281,7 @@
         },
         {
           "path": [
-            "traction",
+            "load",
             1
           ],
           "integer": false,
@@ -5289,7 +5289,7 @@
         },
         {
           "path": [
-            "traction",
+            "load",
             2
           ],
           "integer": false,

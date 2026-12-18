@@ -33,6 +33,11 @@ export type Quantity =
   | "acceleration"
   /** A density, the mass of the units per volume, e.g. t/mm³ (#700). */
   | "density"
+  /**
+   * The load of a surface load (#702): a traction (a stress), or with `total` a
+   * force, decided by the form.
+   */
+  | "surfaceload"
   | "ramped"
   | "parameter";
 

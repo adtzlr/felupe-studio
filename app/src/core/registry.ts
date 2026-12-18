@@ -1245,10 +1245,14 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     noun: "surface load",
     fields: {
       faces: { label: "Faces", hint: "Face set" },
-      traction: {
-        label: "Traction",
-        hint: "tx, ty, tz per undeformed area (force / area of the faces), scaled by step ramps",
+      load: {
+        label: "Load",
+        hint: "Traction tx, ty, tz per undeformed area, or the total force of the faces; scaled by step ramps",
         default: [0, 0, 0],
+      },
+      total: {
+        label: "Total force",
+        hint: "The load is the total force of the faces, spread over their undeformed area",
       },
     },
     initial: initialPressure,

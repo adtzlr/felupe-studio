@@ -80,7 +80,7 @@ def planar_bodyforce(cmd, analysis, rotations):
 
 
 def planar_surfaceload(cmd, analysis, rotations):
-    """A surface load of a 2D model has no traction in z (#702), and is not offered
+    """A surface load of a 2D model has no load in z (#702), and is not offered
     in an axisymmetric model: FElupe 12.7 does not assemble ``fem.SolidBodyForce``
     with an axisymmetric field (adtzlr/felupe#1374)."""
     name = cmd["name"]
@@ -89,10 +89,9 @@ def planar_surfaceload(cmd, analysis, rotations):
             f"surface load '{name}' is in an axisymmetric model, which FElupe does not "
             "assemble a surface load of."
         ]
-    if cmd["traction"][2] != 0:
+    if cmd["load"][2] != 0:
         return [
-            f"surface load '{name}' has a traction in z, which a 2D model does not "
-            "have."
+            f"surface load '{name}' has a load in z, which a 2D model does not have."
         ]
     return []
 

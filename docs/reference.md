@@ -45,7 +45,7 @@ A number of a command (*or an expression* below) may be an expression of the par
 - [`bodycontact.add`](#bodycontactadd): A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself.
 - [`load.add`](#loadadd): A point load (fem.PointLoad): a force at every point of a point set or at a control point, an item of the steps.
 - [`pressure.add`](#pressureadd): A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the steps: a force per deformed area, normal to the faces.
-- [`surfaceload.add`](#surfaceloadadd): A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction, a dead load whose total force is the traction times the area of the faces.
+- [`surfaceload.add`](#surfaceloadadd): A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction (a traction), or a total force spread over the undeformed area of the faces.
 - [`bodyforce.add`](#bodyforceadd): A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity.
 - [`step.add`](#stepadd): A step with its items and boundaries (all by default), optionally ramping items, each with its own values (fem.Step).
 - [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572).
@@ -1056,13 +1056,14 @@ A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the st
 
 ### `surfaceload.add`
 
-A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction, a dead load whose total force is the traction times the area of the faces. A ramp of a step scales the traction.
+A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction (a traction), or a total force spread over the undeformed area of the faces. It is a dead load, whose total force does not change with the deformation. A ramp of a step scales the load.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
 | `faces` | name of a face set | yes | The face set of the surface load. |
-| `traction` | three numbers `[x, y, z]` | yes | The traction tx, ty, tz, a force per undeformed area, e.g. a force over the area of the faces. |
+| `load` | three numbers `[x, y, z]` | yes | The load: the traction tx, ty, tz (a force per undeformed area), or with total the total force fx, fy, fz of the faces. |
+| `total` | boolean |  | The load is the total force of the faces, spread over their undeformed area (default false: a traction per undeformed area). |
 
 ### `bodyforce.add`
 

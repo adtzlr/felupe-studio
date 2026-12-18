@@ -249,7 +249,8 @@ boundaries = {
     "symmetry_z": fem.Boundary(field[0], mask=z_min, skip=(1, 1, 0)),
 }
 
-# surface loads on face sets: the traction per undeformed area, scaled by the ramps
+# surface loads on face sets: the traction per undeformed area, or a total force
+# over the undeformed area of the faces, scaled by the ramps
 pull = fem.SolidBodyForce(field_end, values=[0.5, 0, 0])
 
 # steps

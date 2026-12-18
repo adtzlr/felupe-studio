@@ -125,6 +125,8 @@ export function useCommandForm({
       const row = Array.isArray(items) ? items[spec.row ?? -1] : undefined;
       return rampedQuantity(context.commands, row?.target);
     }
+    // the load of a surface load is a traction, or a total force (#702)
+    if (quantity === "surfaceload") return draft.total ? "force" : "stress";
     // the numbers of a parameter have the quantity of the parameter (#180)
     if (quantity === "parameter") return draft.quantity as Quantity | undefined;
     return quantity;

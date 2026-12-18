@@ -2301,7 +2301,7 @@ def surfaceload(document, traction=(0.1, 0, 0), faces="end", index=11):
             "command": "surfaceload.add",
             "name": "pull",
             "faces": faces,
-            "traction": list(traction),
+            "load": list(traction),
         },
     ]
 

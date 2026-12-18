@@ -318,10 +318,15 @@ describe("deriveTree", () => {
       command: "surfaceload.add",
       name: "pull",
       faces: "end",
-      traction: [0.5, 0, 0],
+      load: [0.5, 0, 0],
     } as Command;
     const withSurface = deriveTree([settings, surface]);
     expect(find(withSurface, "pull")!.detail).toBe("end · (0.5, 0, 0) MPa");
+    // a total force (#702)
+    const total = { ...surface, load: [1000, 0, 0], total: true } as Command;
+    expect(find(deriveTree([settings, total]), "pull")!.detail).toBe(
+      "end · (1000, 0, 0) N · total",
+    );
     expect(withSurface.map((n) => n.label)).toContain("Surface Loads");
     // without units
     const plain = deriveTree([{ command: "model.settings", name: "s" }]);

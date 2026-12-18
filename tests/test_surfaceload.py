@@ -43,6 +43,31 @@ def test_the_script_of_a_surface_load():
     assert "ramp={pull: np.outer(ramp_step_1, [0.5, 0, 0])}" in script
 
 
+def test_a_total_force_is_spread_over_the_undeformed_area(tmp_path, monkeypatch):
+    # the block of the golden case with an end face of 2 x 3 and a total force of
+    # 3 instead of a traction: the script divides it by the undeformed area of the
+    # face set, so the reaction force is the total force in every substep
+    document = load(GOLDEN / "block_surface_load" / "commands.json")
+    commands = {c["name"]: c for c in document["commands"]}
+    commands["block"]["parameters"]["b"] = [1, 2, 3]
+    commands["pull"].update(load=[3, 0, 0], total=True)
+    assert errors(document) == []
+    script = codegen(document)
+    assert (
+        "pull = fem.SolidBodyForce(field_end, values=[3, 0, 0], "
+        "scale=1 / region_end.dV.sum())"
+    ) in script
+    # a ramp scales the total force
+    assert "ramp={pull: np.outer(ramp_step_1, [3, 0, 0])}" in script
+    path = tmp_path / "script.py"
+    path.write_text(script, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    job = runpy.run_path(str(path))["job_1"]
+    np.testing.assert_allclose(
+        np.array(job.y)[:, 0], np.linspace(0, -3, 6), rtol=1e-4, atol=1e-12
+    )
+
+
 def test_a_plane_strain_model_carries_a_shear_traction(tmp_path, monkeypatch):
     # a rectangle 50 x 10 in plane strain, held at x = 0 and sheared at x = 50 by a
     # traction in y: the reaction force of the support is the traction times the
@@ -92,7 +117,7 @@ def test_a_plane_strain_model_carries_a_shear_traction(tmp_path, monkeypatch):
                 "command": "surfaceload.add",
                 "name": "shear",
                 "faces": "end",
-                "traction": [0, 0.002, 0],
+                "load": [0, 0.002, 0],
             },
             {
                 "command": "step.add",
@@ -134,16 +159,16 @@ def test_a_surface_load_of_a_2d_model_has_no_z_and_is_not_axisymmetric():
             "command": "surfaceload.add",
             "name": "pull",
             "faces": "end",
-            "traction": [0, 0, 1],
+            "load": [0, 0, 1],
         },
     ]
     assert errors(document) == [
-        "commands/6: surface load 'pull' has a traction in z, which a 2D model does "
-        "not have."
+        "commands/6: surface load 'pull' has a load in z, which a 2D model does not "
+        "have."
     ]
     axisymmetric = copy.deepcopy(document)
     axisymmetric["commands"][0]["analysis"] = "axisymmetric"
-    axisymmetric["commands"][6]["traction"] = [1, 0, 0]
+    axisymmetric["commands"][6]["load"] = [1, 0, 0]
     assert errors(axisymmetric) == [
         "commands/6: surface load 'pull' is in an axisymmetric model, which FElupe "
         "does not assemble a surface load of."

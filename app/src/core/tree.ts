@@ -309,9 +309,16 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     `${cmd.points} · ${valueWithUnit(`(${cmd.force.join(", ")})`, unitOf("force", units))}`,
   "pressure.add": (cmd, { units }) =>
     `${cmd.faces} · ${valueWithUnit(String(cmd.pressure), unitOf("stress", units))}`,
-  // a surface load (#702): its face set and its traction
+  // a surface load (#702): its face set and its traction, or its total force
   "surfaceload.add": (cmd, { units }) =>
-    `${cmd.faces} · ${valueWithUnit(`(${cmd.traction.join(", ")})`, unitOf("stress", units))}`,
+    joined(
+      cmd.faces,
+      valueWithUnit(
+        `(${cmd.load.join(", ")})`,
+        unitOf(cmd.total ? "force" : "stress", units),
+      ),
+      cmd.total && "total",
+    ),
   // a body force (#700): its section, its acceleration and its density
   "bodyforce.add": (cmd, { units }) =>
     joined(

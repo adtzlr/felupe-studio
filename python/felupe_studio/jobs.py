@@ -325,7 +325,7 @@ def ramped(context, name, values):
     """The entries of the ramp of a step of an item: a boundary, the moving
     boundaries of a load case, a Cartesian or cylindrical constraint (its
     displacements, #421, #422), a point load (its force, scaled by the values), a
-    pressure (scaled by the values), a surface load (its traction, scaled by the
+    pressure (scaled by the values), a surface load (its load, scaled by the
     values, #702) or a body force (its acceleration, scaled by the values, #700)."""
     if name in context.moved:
         return [f"{name}: {values}"]
@@ -336,8 +336,8 @@ def ramped(context, name, values):
     if name in context.pressures:
         return [f"{name}: {context.pressures[name]['pressure']!r} * {values}"]
     if name in context.surfaceloads:
-        traction = context.surfaceloads[name]["traction"][: context.dim]
-        return [f"{name}: np.outer({values}, {vector(traction)})"]
+        load = context.surfaceloads[name]["load"][: context.dim]
+        return [f"{name}: np.outer({values}, {vector(load)})"]
     if name in context.bodyforces:
         acceleration = context.bodyforces[name]["acceleration"][: context.dim]
         return [f"{name}: np.outer({values}, {vector(acceleration)})"]

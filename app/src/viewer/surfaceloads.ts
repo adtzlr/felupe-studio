@@ -38,7 +38,7 @@ export function surfaceLoadLines(
     (c): c is SurfaceLoadAdd => c.command === "surfaceload.add",
   )) {
     if (hidden.has(load.name)) continue;
-    const norm = Math.hypot(...load.traction);
+    const norm = Math.hypot(...load.load);
     if (!(norm > 0)) continue;
     const set = commands.find((c) => c.name === load.faces);
     if (set?.command !== "faceset.add") continue;
@@ -50,7 +50,7 @@ export function surfaceLoadLines(
       { length: Math.min(faces.length, LIMIT) },
       (_, i) => faces[Math.floor(i * step)],
     );
-    const d = load.traction.map((t) => (t / norm) * 0.08 * size);
+    const d = load.load.map((t) => (t / norm) * 0.08 * size);
     const origins = new Float32Array(3 * chosen.length);
     const directions = new Float32Array(3 * chosen.length);
     chosen.forEach((f, i) => {

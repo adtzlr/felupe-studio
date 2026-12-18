@@ -260,7 +260,12 @@ describe("the faces of the sections (#142)", () => {
           section: "body",
           select: { axis: "x", value: 2 },
         },
-        { command: "surfaceload.add", name: "pull", faces: "end", traction },
+        {
+          command: "surfaceload.add",
+          name: "pull",
+          faces: "end",
+          load: traction,
+        },
       ] as Command[];
     const colors = VIEW_COLORS.dark;
     const options = { size: 10, colors };
