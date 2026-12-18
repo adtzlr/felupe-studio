@@ -264,8 +264,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
     await call("material_curves", { material: "rubber" });
     expect(curves).toHaveBeenCalledWith(
       expect.objectContaining({ parameters: { C10: 0.5, C01: 0.1 } }),
-      { ux: [1, 3] },
-      undefined,
+      { ranges: { ux: [1, 3] } },
     );
     // the loading of a time-dependent material (#683), of the given keys
     await call("material_curves", {
@@ -274,11 +273,10 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       amplitude: "increasing",
       minimum: null,
     });
-    expect(curves).toHaveBeenLastCalledWith(
-      expect.anything(),
-      { ux: [1, 3] },
-      { rate: 2, amplitude: "increasing" },
-    );
+    expect(curves).toHaveBeenLastCalledWith(expect.anything(), {
+      ranges: { ux: [1, 3] },
+      loading: { rate: 2, amplitude: "increasing" },
+    });
     // C01 of an expression is held
     expect(await call("fit_material", { material: "rubber" })).toMatchObject({
       values: { C10: 0.2 },

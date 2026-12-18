@@ -78,7 +78,55 @@ describe("the force-stretch curves of a material (#644)", () => {
     expect(legend.textContent).toContain(
       "Biaxial: Biaxial deformation failed.",
     );
-    expect(evaluate).toHaveBeenCalledWith(commands[1], undefined, undefined);
+    expect(evaluate).toHaveBeenCalledWith(commands[1], {
+      load_cases: ["ux", "ps", "bx"],
+      resolution: "default",
+    });
+  });
+
+  it("are evaluated for the checked load cases and the resolution (#704)", async () => {
+    const evaluate = vi.fn(async () => result);
+    const measured = [
+      {
+        name: "shear",
+        load_case: "ps" as const,
+        stretch: [1, 2],
+        stress: [0, 1],
+      },
+    ];
+    render(
+      <MaterialCurvesCard
+        name="rubber"
+        commands={commands}
+        curves={new CurvesCache(evaluate)}
+        measured={measured}
+      />,
+    );
+    await screen.findByRole("img");
+    const group = screen.getByRole("group", { name: "Load cases" });
+    const box = (label: string) =>
+      within(group).getByLabelText(label) as HTMLInputElement;
+    expect(
+      [box("Uniaxial"), box("Planar shear"), box("Biaxial")].map(
+        (b) => b.checked,
+      ),
+    ).toEqual([true, true, true]);
+    // without planar shear and its measurement, at the fine resolution
+    fireEvent.click(box("Planar shear"));
+    fireEvent.click(box("Biaxial"));
+    const resolution = screen.getByLabelText("Resolution") as HTMLSelectElement;
+    expect(resolution.value).toBe("default");
+    fireEvent.change(resolution, { target: { value: "fine" } });
+    await waitFor(() =>
+      expect(evaluate).toHaveBeenLastCalledWith(commands[1], {
+        ranges: { ps: [1, 2] },
+        load_cases: ["ux"],
+        resolution: "fine",
+      }),
+    );
+    expect(document.querySelectorAll("g.measured circle")).toHaveLength(0);
+    // the last load case stays checked
+    expect(box("Uniaxial").disabled).toBe(true);
   });
 
   it("show the measurements of the project as points (ADR 0029)", async () => {
@@ -110,11 +158,11 @@ describe("the force-stretch curves of a material (#644)", () => {
     const legend = screen.getByRole("list", { name: "Load cases" });
     expect(legend.textContent).toContain("tension");
     // the curves cover the stretches of the measurements
-    expect(evaluate).toHaveBeenCalledWith(
-      commands[1],
-      { ux: [1, 3.5] },
-      undefined,
-    );
+    expect(evaluate).toHaveBeenCalledWith(commands[1], {
+      ranges: { ux: [1, 3.5] },
+      load_cases: ["ux", "ps", "bx"],
+      resolution: "default",
+    });
     // a measurement without its command is not fitted on
     expect(screen.queryByRole("group", { name: "Fit to measurements" })).toBe(
       null,
@@ -189,8 +237,13 @@ describe("the curves of a time-dependent material (#683)", () => {
       />,
     );
     await screen.findByRole("img");
-    const ranges = { ux: [1, 2] };
-    expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], ranges, LOADING);
+    // uniaxial by default (#704)
+    const options = { ranges: { ux: [1, 2] }, load_cases: ["ux"] };
+    expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], {
+      ...options,
+      loading: LOADING,
+      resolution: "default",
+    });
     const group = screen.getByRole("group", { name: "Loading" });
     const field = (label: string) =>
       within(group).getByLabelText(label) as HTMLInputElement;
@@ -213,11 +266,11 @@ describe("the curves of a time-dependent material (#683)", () => {
       maximum: 3,
     };
     await waitFor(() =>
-      expect(evaluate).toHaveBeenLastCalledWith(
-        viscoelastic[1],
-        ranges,
+      expect(evaluate).toHaveBeenLastCalledWith(viscoelastic[1], {
+        ...options,
         loading,
-      ),
+        resolution: "default",
+      }),
     );
     // a value that makes no loading is not taken
     const calls = evaluate.mock.calls.length;
@@ -331,8 +384,11 @@ describe("the fit of a material on measurements (#646)", () => {
       expect.objectContaining({
         parameters: { C10: 0.5, C01: 0.1, bulk: 5000 },
       }),
-      { ux: [1, 2], ps: [1, 1.5] },
-      undefined,
+      {
+        ranges: { ux: [1, 2], ps: [1, 1.5] },
+        load_cases: ["ux", "ps", "bx"],
+        resolution: "default",
+      },
     );
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     // the command keeps its expressions

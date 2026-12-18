@@ -4,18 +4,28 @@
 // (felupe_studio.curves) with the values of the parameters of the material; the
 // app keeps them by the material, so a material is evaluated once. A time-dependent
 // material (#683) is loaded and unloaded in cycles at a stretch rate, and not fitted;
-// an inelastic one like MORPH (#688) in the same cycles without a stretch rate.
+// an inelastic one like MORPH (#688) in the same cycles without a stretch rate. The
+// load cases and the resolution of the stretches are chosen (#704).
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
 import type {
+  CurvesOptions,
   LoadCase,
   Loading,
   MaterialCurves,
+  Resolution,
   StretchRanges,
 } from "../worker/protocol";
 
-export type { LoadCase, Loading, MaterialCurves, StretchRanges };
+export type {
+  CurvesOptions,
+  LoadCase,
+  Loading,
+  MaterialCurves,
+  Resolution,
+  StretchRanges,
+};
 
 /** The load cases in the order of FElupe, by their argument of `plot()` and `optimize()`. */
 export const LOAD_CASES: readonly LoadCase[] = ["ux", "ps", "bx"];
@@ -79,6 +89,20 @@ export function fittable(command: Command): boolean {
   return hasCurves(command) && !modelOf(command)?.history;
 }
 
+/**
+ * The load cases of the curves of a material: uniaxial only with the Mullins effect,
+ * whose cycles are uniaxial, like `MULLINS` of Python.
+ */
+export const loadCasesOf = (command: Command): readonly LoadCase[] =>
+  "mullins" in command && command.mullins ? ["ux"] : LOAD_CASES;
+
+/**
+ * The load cases of the curves of a material that are chosen by default (#704): all
+ * of a hyperelastic material, uniaxial of one that depends on its load history.
+ */
+export const defaultLoadCases = (command: Command): readonly LoadCase[] =>
+  fittable(command) ? loadCasesOf(command) : ["ux"];
+
 /** True if the curves of a material have a stretch rate: it is time-dependent (#683). */
 export const hasRate = (command: Command): boolean =>
   modelOf(command)?.timeDependent === true;
@@ -102,26 +126,20 @@ export function curvesMaterial(
  */
 export type EvaluateCurves = (
   material: Record<string, unknown>,
-  ranges?: StretchRanges,
-  loading?: Partial<Loading>,
+  options?: CurvesOptions,
 ) => Promise<MaterialCurves>;
 
-/**
- * The key of a material: what its curves depend on, not its name, the stretches
- * that they cover and the loading of a time-dependent material.
- */
+/** The options of the curves in the order of their key. */
+const OPTIONS = ["ranges", "loading", "load_cases", "resolution"] as const;
+
+/** The key of a material: what its curves depend on, not its name, and the options. */
 export function curvesKey(
   material: ResolvedCommand,
-  ranges?: StretchRanges,
-  loading?: Partial<Loading>,
+  options: CurvesOptions = {},
 ): string {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { name, ...rest } = material as unknown as Record<string, unknown>;
-  const key =
-    loading === undefined
-      ? ranges && [rest, ranges]
-      : [rest, ranges ?? null, loading];
-  return JSON.stringify(key ?? rest);
+  return JSON.stringify([rest, ...OPTIONS.map((key) => options[key] ?? null)]);
 }
 
 /**
@@ -157,10 +175,9 @@ export class CurvesCache {
 
   get(
     material: ResolvedCommand,
-    ranges?: StretchRanges,
-    loading?: Partial<Loading>,
+    options: CurvesOptions = {},
   ): Promise<MaterialCurves> {
-    const key = curvesKey(material, ranges, loading);
+    const key = curvesKey(material, options);
     const existing = this.kept.get(key);
     if (existing) {
       // the most recent last
@@ -171,11 +188,7 @@ export class CurvesCache {
     // an error of the evaluation, also a thrown one, is a rejected promise
     const curves = new Promise<MaterialCurves>((resolve) =>
       resolve(
-        this.evaluate(
-          material as unknown as Record<string, unknown>,
-          ranges,
-          loading,
-        ),
+        this.evaluate(material as unknown as Record<string, unknown>, options),
       ),
     );
     this.kept.set(key, curves);

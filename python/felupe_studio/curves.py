@@ -19,7 +19,8 @@ curves are those of ``fem.ViewMaterialIncompressible``, the others of
 The stretches of the load cases are those of the docstrings of the models in FElupe
 (:func:`stretches`): the hyperelastic models of the registry plot the load cases of
 ``fem.ViewMaterial`` by default, a material with the Mullins effect is loaded and
-unloaded in uniaxial cycles, like the docstring of ``fem.ogden_roxburgh``.
+unloaded in uniaxial cycles, like the docstring of ``fem.ogden_roxburgh``. Their
+:data:`RESOLUTIONS` are the stretches per unit stretch (#704).
 
 A time-dependent material (#683, ADR 0030), e.g. ``fem.finite_strain_viscoelastic``,
 is loaded and unloaded from the undeformed state in :data:`CYCLES` consecutive
@@ -49,12 +50,15 @@ LOAD_CASES = {"ux": "Uniaxial", "ps": "Planar shear", "bx": "Biaxial"}
 """The load cases by their argument of ``plot()`` and ``optimize()``, with labels."""
 
 # the load cases of the docstrings of the hyperelastic models of the registry: the
-# defaults of fem.ViewMaterial and fem.ViewMaterialIncompressible, as the points and
-# the numbers of fem.math.linsteps
-DEFAULT = {"ux": ([0.7, 2.5], 36), "ps": ([1.0, 2.5], 30), "bx": ([1.0, 1.75], 15)}
+# stretches of fem.ViewMaterial and fem.ViewMaterialIncompressible
+DEFAULT = {"ux": [0.7, 2.5], "ps": [1.0, 2.5], "bx": [1.0, 1.75]}
 
 # the uniaxial cycles of the docstring of fem.ogden_roxburgh (#346)
-MULLINS = {"ux": ([1.0, 2.5, 1.0, 3.5, 1.0], [15, 15, 25, 25])}
+MULLINS = {"ux": [1.0, 2.5, 1.0, 3.5, 1.0]}
+
+RESOLUTIONS = {"default": 10, "fine": 20}
+"""The stretches per unit stretch of the curves by resolution (#704): fine like the
+load cases of ``fem.ViewMaterial``, coarser by default."""
 
 GROUPS = ("Hyperelasticity", "Viscoelasticity", "Inelasticity")
 """The groups of the models of the registry that have curves (``x-group``)."""
@@ -77,10 +81,6 @@ HALF = {"ux": 1.0, "ps": 1.0, "bx": 0.5}
 """The factors of the cycles of a time-dependent material by load case: biaxial with
 half of the stretches, ``1 + (stretch - 1) / 2``, e.g. up to 1.75 for the largest
 stretch 2.5, like the biaxial load case of ``fem.ViewMaterial``."""
-
-DENSITY = 20
-"""The stretches per unit stretch of the cycles of a time-dependent material, like
-the load cases of ``fem.ViewMaterial``."""
 
 
 def has_curves(material):
@@ -205,19 +205,22 @@ def times(stretches, rate=LOADING["rate"]):
     return np.cumsum(lengths) / rate
 
 
-def stretches(material, ranges=None, loading=None):
+def stretches(material, ranges=None, loading=None, resolution="default"):
     """Return the stretches of the load cases of a material, by load case, like the
     docstring of its model in FElupe, extended to the ranges of the stretches of
-    the measurements of a load case (ADR 0029), with the same density. The load
-    cases of a time-dependent material are the cycles of its loading
-    (:func:`cycles`, :func:`loading_of`), biaxial with half of the stretches
-    (:data:`HALF`).
+    the measurements of a load case (ADR 0029), with the stretches per unit stretch
+    of the resolution (:data:`RESOLUTIONS`). The load cases of a time-dependent
+    material are the cycles of its loading (:func:`cycles`, :func:`loading_of`),
+    biaxial with half of the stretches (:data:`HALF`).
 
     Examples
     --------
-    >>> s = stretches({"model": "NeoHooke", "parameters": {"mu": 1.0}})
+    >>> neo_hooke = {"model": "NeoHooke", "parameters": {"mu": 1.0}}
+    >>> s = stretches(neo_hooke, resolution="fine")
     >>> {k: (len(v), float(v[0]), float(v[-1])) for k, v in s.items()}
     {'ux': (37, 0.7, 2.5), 'ps': (31, 1.0, 2.5), 'bx': (16, 1.0, 1.75)}
+    >>> {k: len(v) for k, v in stretches(neo_hooke).items()}
+    {'ux': 19, 'ps': 16, 'bx': 9}
 
     A material with the Mullins effect is loaded in uniaxial cycles:
 
@@ -230,44 +233,46 @@ def stretches(material, ranges=None, loading=None):
     three consecutive cycles, in tension and in compression:
 
     >>> s = stretches({"model": "FiniteStrainViscoelastic", "parameters": {}})
-    >>> [float(s["ux"][i]) for i in (0, 30, 60, 66, 72)]
+    >>> [float(s["ux"][i]) for i in (0, 15, 30, 33, 36)]
     [1.0, 2.5, 1.0, 0.7, 1.0]
-    >>> len(s["ux"]), float(s["ux"][102]), float(s["ux"][-1])
-    (217, 2.5, 1.0)
+    >>> len(s["ux"]), float(s["ux"][51]), float(s["ux"][-1])
+    (109, 2.5, 1.0)
     >>> bool((s["ps"] == s["ux"]).all()), float(s["bx"].max()), float(s["bx"].min())
     (True, 1.75, 0.85)
 
     Or in cycles of increasing amplitudes up to the stretch 2:
 
     >>> s = stretches({"model": "FiniteStrainViscoelastic", "parameters": {}},
-    ...               loading={"amplitude": "increasing", "maximum": 2.0})
+    ...               loading={"amplitude": "increasing", "maximum": 2.0},
+    ...               resolution="fine")
     >>> len(s["ux"]), float(s["ux"][7]), float(s["ux"].max())
     (105, 1.3333333333333333, 2.0)
 
     The uniaxial curve of a measurement up to the stretch 4:
 
     >>> s = stretches({"model": "NeoHooke", "parameters": {"mu": 1.0}},
-    ...               ranges={"ux": [0.9, 4.0]})
+    ...               ranges={"ux": [0.9, 4.0]}, resolution="fine")
     >>> len(s["ux"]), float(s["ux"][0]), float(s["ux"][-1])
     (67, 0.7, 4.0)
     """
+    if resolution not in RESOLUTIONS:
+        raise ValueError(f"The resolution is default or fine, not {resolution!r}.")
+    density = RESOLUTIONS[resolution]
     if "mullins" in material:
         # the cycles of a material with the Mullins effect are a path
-        return {key: fem.math.linsteps(*args) for key, args in MULLINS.items()}
+        return {key: _path(points, density) for key, points in MULLINS.items()}
     if history_dependent(material):
         # loaded and unloaded from the undeformed state in cycles, a path (in time)
         loading = loading_of(loading)
         points = cycles(loading["minimum"], loading["maximum"], loading["amplitude"])
         return {
-            key: _path([1.0 + half * (p - 1.0) for p in points], DENSITY / half)
+            key: _path([1.0 + half * (p - 1.0) for p in points], density / half)
             for key, half in HALF.items()
         }
     result = {}
-    for key, ([start, end], num) in DEFAULT.items():
+    for key, (start, end) in DEFAULT.items():
         low, high = (ranges or {}).get(key, (start, end))
-        lower, upper = min(start, low), max(end, high)
-        num = int(np.ceil(num * (upper - lower) / (end - start)))
-        result[key] = fem.math.linsteps([lower, upper], num)
+        result[key] = _path([min(start, low), max(end, high)], density)
     return result
 
 
@@ -296,7 +301,7 @@ def _values(array):
     return [float(v) if np.isfinite(v) else None for v in np.ravel(array)]
 
 
-def curves(material, load_cases=None, ranges=None, loading=None):
+def curves(material, load_cases=None, ranges=None, loading=None, resolution="default"):
     """Return the force-stretch curves of a material (``material.add`` with the
     values of its parameters): whether it is incompressible, and per load case its
     stretches and the normal force per undeformed area, or the error of the load
@@ -308,9 +313,9 @@ def curves(material, load_cases=None, ranges=None, loading=None):
     ----------
     material : dict
         A ``material.add`` command of a hyperelastic model.
-    load_cases : dict or None, optional
-        The stretches by load case (``ux``, ``ps``, ``bx``), a load case that is
-        not given is left out. The default is :func:`stretches`.
+    load_cases : list or None, optional
+        The load cases (``ux``, ``ps``, ``bx``), a load case that is not given is
+        left out (#704). The default is all of them.
     ranges : dict or None, optional
         The smallest and the largest stretch of the measurements by load case, to
         which the default stretches are extended (ADR 0029), not those of a
@@ -321,6 +326,9 @@ def curves(material, load_cases=None, ranges=None, loading=None):
         the largest stretch, ``minimum`` and ``maximum``, and of a time-dependent
         material the stretch ``rate`` per unit time. A key that is not given has
         its default of :data:`LOADING`; MORPH (#688) answers it without a rate.
+    resolution : str, optional
+        The resolution of the stretches of :func:`stretches`, ``default`` or
+        ``fine`` (:data:`RESOLUTIONS`).
 
     Examples
     --------
@@ -337,7 +345,7 @@ def curves(material, load_cases=None, ranges=None, loading=None):
     ...                  "parameters": {"mu": 1.0, "eta": 1.0}}, loading={"rate": 1})
     >>> ux = result["curves"][0]
     >>> result["loading"]["rate"], [round(t, 4) for t in ux["time"][:3]]
-    (1.0, [0.0, 0.05, 0.1])
+    (1.0, [0.0, 0.1, 0.2])
     >>> round(ux["time"][-1], 4)
     10.8
     """
@@ -364,18 +372,22 @@ def curves(material, load_cases=None, ranges=None, loading=None):
         material = {**material, "parameters": _isochoric(material)}
         incompressible = True
     if load_cases is None:
-        load_cases = stretches(material, ranges, loading)
+        load_cases = list(LOAD_CASES)
+    unknown = sorted(set(load_cases) - set(LOAD_CASES))
+    if unknown:
+        raise ValueError(f"No load case {', '.join(unknown)}: only ux, ps and bx.")
+    paths = stretches(material, ranges, loading, resolution)
     View = fem.ViewMaterialIncompressible if incompressible else fem.ViewMaterial
     view = View(umat(material), ux=None, ps=None, bx=None)
     evaluate = {"ux": view.uniaxial, "ps": view.planar, "bx": view.biaxial}
     result = []
     for key, label in LOAD_CASES.items():
-        if load_cases.get(key) is None:
+        if key not in load_cases or key not in paths:
             continue
         curve = {"load_case": key, "label": label}
         # every load case starts from the undeformed state, like fem.ViewMaterial
         view.statevars = None
-        load_case = np.asarray(load_cases[key], dtype=float)
+        load_case = np.asarray(paths[key], dtype=float)
         if dependent:
             # the stretches and the times of a time-dependent material
             curve["time"] = _values(times(load_case, rate))

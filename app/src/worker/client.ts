@@ -23,7 +23,7 @@ import type {
   LiveSettings,
   FitResult,
   LoadTimings,
-  Loading,
+  CurvesOptions,
   MaterialCurves,
   MaterialInfo,
   MeasurementInfo,
@@ -33,7 +33,6 @@ import type {
   MeshSource,
   MeshSurface,
   SourceMesh,
-  StretchRanges,
   Precision,
   Quantity,
   ResultFile,
@@ -462,16 +461,10 @@ export class RuntimeClient {
    */
   async materialCurves(
     material: Record<string, unknown>,
-    ranges?: StretchRanges,
-    loading?: Partial<Loading>,
+    options: CurvesOptions = {},
   ): Promise<MaterialCurves> {
     const message = await this.request(
-      {
-        type: "material-curves",
-        material,
-        ...(ranges ? { ranges } : {}),
-        ...(loading ? { loading } : {}),
-      },
+      { type: "material-curves", material, ...options },
       "text",
     );
     return JSON.parse(
