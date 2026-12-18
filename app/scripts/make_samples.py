@@ -67,18 +67,6 @@ SAMPLES = [
         ],
     },
     {
-        "id": "glued-plate",
-        "title": "Hyperelastic block with a rigid plate",
-        "description": "A hyperelastic block on a fixed base, its top face glued to a "
-        "rigid plate that is moved sideways and tilted at the same time.",
-        "topics": [
-            "control points",
-            "multi-point constraint",
-            "rotation point",
-            "ramps with their own values",
-        ],
-    },
-    {
         "id": "sandwich-spring",
         "title": "Sandwich spring with parameters",
         "description": "Hyperelastic discs between steel sheets, sheared by the top "
@@ -469,108 +457,6 @@ def shear_mount():
     write("shear-mount", commands, {})
 
 
-def glued_plate():
-    """A hyperelastic block whose top face follows a rigid plate (#102): a multi-point
-    constraint to a control point above the face, with a rotation point. The plate
-    is moved in x by 8 mm and tilted about y by 0.1 rad in the same step."""
-    mesh = fem.Cube(b=(40, 40, 20), n=(9, 9, 5))
-    cells = meshio.Mesh(mesh.points, [("hexahedron", mesh.cells)])
-    commands = [
-        {
-            "command": "model.settings",
-            "name": "settings",
-            "units": {"length": "mm", "force": "N"},
-        },
-        {"command": "mesh.import", "name": "block", "file": "block.vtu"},
-        {"command": "cellset.from_file", "name": "all_cells", "mesh": "block"},
-        {
-            "command": "material.add",
-            "name": "hyperelastic",
-            "model": "MooneyRivlin",
-            "parameters": {"C10": 0.4, "C01": 0.1},
-        },
-        {
-            "command": "section.add",
-            "name": "soft_block",
-            "cellset": "all_cells",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 2000,
-        },
-        {
-            "command": "pointset.add",
-            "name": "base",
-            "select": {"axis": "z", "value": 0},
-        },
-        {
-            "command": "pointset.add",
-            "name": "top",
-            "select": {"axis": "z", "value": 20},
-        },
-        # the center of the plate above the top face, and its rotation point beside
-        # it (points at the same coordinates would be merged)
-        {"command": "point.add", "name": "plate", "coordinates": [20, 20, 25]},
-        {"command": "point.add", "name": "tilt", "coordinates": [20, 20, 30]},
-        {
-            "command": "boundary.add",
-            "name": "fixed",
-            "pointset": "base",
-            "constrained": ["x", "y", "z"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "shift",
-            "pointset": "plate",
-            "constrained": ["x"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "hold",
-            "pointset": "plate",
-            "constrained": ["y", "z"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "tilt_y",
-            "pointset": "tilt",
-            "constrained": ["y"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "tilt_lock",
-            "pointset": "tilt",
-            "constrained": ["x", "z"],
-        },
-        {
-            "command": "mpc.add",
-            "name": "glue",
-            "points": "top",
-            "center": "plate",
-            "constrained": ["x", "y", "z"],
-            "rotation": "tilt",
-        },
-        {
-            "command": "step.add",
-            "name": "shift_and_tilt",
-            "ramp": {
-                "num": 8,
-                "items": [
-                    {"target": "shift", "end": 8},
-                    {"target": "tilt_y", "end": 0.1},
-                ],
-            },
-        },
-        {
-            "command": "job.add",
-            "name": "job",
-            "steps": ["shift_and_tilt"],
-            "curve": "shift",
-        },
-    ]
-    write("glued-plate", commands, {"block.vtu": cells})
-
-
-# the script of the mesh of the sandwich spring (#184), run with the parameters
 SANDWICH_SPRING = '''"""A sandwich spring: hyperelastic discs between steel sheets.
 
 FElupe Studio runs this script with the parameters of the model as variables:
@@ -2202,7 +2088,6 @@ def main():
     shear_mount()
     two_materials()
     material_test()
-    glued_plate()
     sandwich_spring()
     sandwich_spring_axisymmetric()
     plastic_plate()

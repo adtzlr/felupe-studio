@@ -3055,18 +3055,18 @@ describe("samples", () => {
       samples.map((item) => item.querySelector("h3")?.textContent),
     ).toEqual(SAMPLES.map((sample) => sample.title));
     // a sample with a mesh file and without parameters
-    const block = samples.find((item) =>
-      item.textContent?.includes("Hyperelastic block with a rigid plate"),
+    const bar = samples.find((item) =>
+      item.textContent?.includes("Bar of two materials"),
     )!;
-    expect(block.textContent).toContain("multi-point constraint");
-    fireEvent.click(within(block).getByRole("button", { name: /Open/ }));
+    expect(bar.textContent).toContain("two cell types");
+    fireEvent.click(within(bar).getByRole("button", { name: /Open/ }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Samples" })).toBeNull(),
     );
     const text = readFileSync(
       resolve(
         "samples",
-        SAMPLES.find((s) => s.id === "glued-plate")!.folder,
+        SAMPLES.find((s) => s.id === "two-materials")!.folder,
         "model.felupe.json",
       ),
       "utf8",
@@ -3074,7 +3074,7 @@ describe("samples", () => {
     expect(store.commands).toEqual(JSON.parse(text).commands);
     // a sample is an archive (#150)
     expect(screen.getByRole("banner").textContent).toContain(
-      "glued-plate.felupe.zip",
+      "two-materials.felupe.zip",
     );
   });
 
@@ -3094,7 +3094,7 @@ describe("samples", () => {
         client={client(Promise.resolve(readyValue), { script })}
       />,
     );
-    const sample = SAMPLES.find((s) => s.id === "glued-plate")!;
+    const sample = SAMPLES.find((s) => s.id === "two-materials")!;
     await openSamples();
     const dialog = screen.getByRole("dialog", { name: "Samples" });
     const card = within(dialog)
@@ -3116,7 +3116,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const first = await saved(0);
-    expect(first.name).toBe("glued-plate.felupe.zip");
+    expect(first.name).toBe("two-materials.felupe.zip");
     expect(JSON.parse(await first.archive.project!.text()).commands).toEqual(
       store.commands,
     );
@@ -3132,7 +3132,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "S", ctrlKey: true, shiftKey: true });
     let saveAs = screen.getByRole("dialog", { name: "Save project as" });
     const name = within(saveAs).getByLabelText("Name") as HTMLInputElement;
-    expect(name.value).toBe("glued-plate");
+    expect(name.value).toBe("two-materials");
     expect(
       (within(saveAs).getByLabelText(/Project archive/) as HTMLInputElement)
         .checked,
@@ -3199,21 +3199,19 @@ describe("samples", () => {
       );
       expect(existsSync(resolve(new URL(src).pathname.slice(1)))).toBe(true);
     }
-    const plate = cards.find((card) =>
-      card.textContent?.includes("Hyperelastic block with a rigid plate"),
+    const bar = cards.find((card) =>
+      card.textContent?.includes("Bar of two materials"),
     )!;
     // the whole card is the button (#531)
     fireEvent.click(
-      within(plate).getByRole("button", {
-        name: "Open Hyperelastic block with a rigid plate",
-      }),
+      within(bar).getByRole("button", { name: "Open Bar of two materials" }),
     );
     await waitFor(() => expect(store.commands.length).toBeGreaterThan(0));
     expect(
       screen.queryByRole("region", { name: "Welcome to FElupe Studio" }),
     ).toBeNull();
     expect(screen.getByRole("banner").textContent).toContain(
-      "glued-plate.felupe.zip",
+      "two-materials.felupe.zip",
     );
   });
 

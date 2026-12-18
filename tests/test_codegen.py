@@ -10,7 +10,7 @@ import meshio
 import numpy as np
 import pytest
 
-from felupe_studio import items, jobs, samples, sections, sets
+from felupe_studio import items, jobs, sections, sets
 from felupe_studio.codegen import PARTS, TOL, codegen, object_lines
 from felupe_studio.commands import KINDS, ValidationError
 
@@ -1123,12 +1123,10 @@ def test_point_load(two_sections, tmp_path, monkeypatch):
     np.testing.assert_allclose(u[namespace["plate"]][0, 0], moves[-1])
 
 
-def test_object_lines_of_the_glued_plate():
+def test_object_lines_of_the_bushing():
     "The script view (#130) highlights the lines of the selected object."
-    folder = samples.folder_of(
-        Path(__file__).parents[1] / "app" / "samples", "glued-plate"
-    )
-    document = json.loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
+    path = Path(__file__).parent / "golden" / "bushing_coarse" / "commands.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
     script = codegen(document)
     lines = object_lines(script, document)
     text = script.splitlines()
@@ -1137,9 +1135,7 @@ def test_object_lines_of_the_glued_plate():
         return [text[a - 1 : b] for a, b in lines[name]]
 
     assert set(lines) == {c["name"] for c in document["commands"]}
-    assert code("hyperelastic") == [
-        ["hyperelastic = fem.Hyperelastic(fem.mooney_rivlin, C10=0.4, C01=0.1)"]
-    ]
+    assert code("rubber") == [["rubber = fem.NeoHooke(mu=1)"]]
     # the comment of the units (#132)
     assert code("settings") == [
         [
@@ -1148,21 +1144,24 @@ def test_object_lines_of_the_glued_plate():
         ]
     ]
     # the region, the field and the solid body of a section
-    section = code("soft_block")
-    assert section[0][0].startswith("region_soft_block = ")
-    assert section[0][1].startswith("field_soft_block = ")
-    assert section[1][0].startswith("solid_soft_block = nearly_incompressible(")
+    section = code("rubber_body")
+    assert section[0][0].startswith("region_rubber_body = ")
+    assert section[0][1].startswith("field_rubber_body = ")
+    assert section[1][0].startswith("solid_rubber_body = nearly_incompressible(")
     # an entry of the boundaries, the vertices of the control points
-    assert code("shift") == [
-        ['    "shift": fem.Boundary(field[0], mask=plate, skip=(0, 1, 1)),']
+    assert code("torsion") == [
+        ['    "torsion": fem.Boundary(field[0], mask=turn, skip=(0, 1, 1)),']
     ]
-    assert code("plate")[0][0].startswith("region_control_points = ")
-    assert code("plate")[1] == ["plate = points_at(points, [20, 20, 25])"]
+    assert code("turn")[0][0].startswith("region_control_points = ")
+    assert code("turn")[1] == ["turn = points_at(points, [0, 0, 10])"]
+    # the multi-point constraint with its rotation point
+    assert code("connect")[0][0] == "connect = fem.MultiPointConstraint("
+    assert '    rotationpoint=single_point(turn, "turn"),' in code("connect")[0]
     # the ramp and the step, and the evaluation of the job
-    assert code("shift_and_tilt")[0][0].startswith("ramp_shift_and_tilt = [")
-    assert code("shift_and_tilt")[0][-1] == ")"
+    assert code("loading")[0][0].startswith("ramp_loading = [")
+    assert code("loading")[0][-1] == ")"
     assert code("job")[-1] == [
-        "job.evaluate(x0=field, tol=0.01, maxiter=8, solver=felupe_faer.FaerSolver())"
+        "job.evaluate(x0=field, tol=0.01, maxiter=16, solver=felupe_faer.FaerSolver())"
     ]
     # ranges are sorted and joined
     for ranges in lines.values():

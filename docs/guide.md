@@ -12,7 +12,7 @@ Every object of a model is a FElupe object, and every action creates or changes 
 
 ## The window
 
-![The Model workspace with the sample "Hyperelastic block with a rigid plate": the model browser, the viewport with the multi-point constraint of the plate selected, and its properties](images/model.png)
+![The Model workspace with the sample "Bar of two materials": the model browser, the viewport with the boundary that pulls the bar selected, and its properties](images/model.png)
 
 - **Header:** the **logo**, which hides and shows the model browser (also Ctrl+B): the viewport takes its width, e.g. for a picture of the view or on a small screen, and the browser of the app keeps the choice; the properties, the command line and a selection in the viewport work without the browser. Then the menus **File** (new, open, samples, save and the exports) and **Help** (this guide, the command reference, the keyboard shortcuts and *About* with the versions of FElupe, Python and Pyodide), buttons for Open, Save, Export, Undo and Redo, the **theme** and **Solve**.
 - **Ribbon:** the workspaces **Model** and **Results**, a segmented control before the tabs (on a phone, two icons). The tabs of the model create its objects in the order in which a model is usually built: Mesh, Materials, Sections, Loads & BCs, Steps & Job. A button that cannot be used yet tells you what is missing, e.g. "Create a cell set and a material first." A command has an icon of what it does, e.g. code for a script or a curve of stress over strain for a group of materials; the tree and the properties show the icon of the kind of the object made.
@@ -34,14 +34,14 @@ On a phone, and in short windows (up to 600 px wide or up to 500 px high, e.g. a
 - The commands of a tab open when you tap the tab, and close after a command or when you tap the tab again, so the view gets their height back.
 - The footer is one bar: Undo, Redo, the command line, **Commands** and the status in one line with the issues. *Commands* opens the history as a sheet over the view; a tap on a command selects its object and closes the sheet.
 
-  ![The app on a phone in portrait with the sample "Hyperelastic block with a rigid plate": the properties of the constraint glue as a sheet over the lower half of the view, and the history of the commands as a sheet](images/sheets.png)
+  ![The app on a phone in portrait with the sample "Bar of two materials": the properties of the boundary pull as a sheet over the lower half of the view, and the history of the commands as a sheet](images/sheets.png)
 
 - **Results:** the contour, *Play* and the substep are one row, with the number of the substep beside its slider. **More controls** (the button at the end of the row) opens the others below it: the job, *Back and forth*, the speed, the values of the substep, the scale, *Undeformed*, *Curve* and *Live results*. In landscape, the row is beside *Model* and *Results*.
 - The toolbar of the view is one row that scrolls.
 - The curve and the card *Control points* are off at first, so that the view has the space: turn them on with *Curve* and with *Points* in the toolbar. They take the bottom of the view in portrait and its right side in landscape; the view gets smaller rather than covered.
 - The app keeps out of the notch and the home indicator of a phone.
 
-![The app on a phone in portrait with the sample "Hyperelastic block with a rigid plate": the model, and the results with the row of the contour, Play and the substep, the view and the curve below it](images/phone.png)
+![The app on a phone in portrait with the sample "Bar of two materials": the model, and the results with the row of the contour, Play and the substep, the view and the curve below it](images/phone.png)
 
 The project is kept in the browser with its mesh files: a reload restores it. To keep it elsewhere, save it.
 
@@ -73,7 +73,6 @@ An empty model shows a welcome panel with *Import mesh*, *Open project* and the 
 | Bar of two materials | a Gmsh file with two types of cells, a stiff half of hexahedrons (`u`) and a soft half of tetrahedrons (`u-p-J`, the MINI element), a force-displacement curve |
 | Material test: uniaxial tension | a load case with symmetry planes, compared with the analytical curve, a cube of the mesh tools with the number of cells per axis as a parameter (one by default), two invented measurements of uniaxial tension and compression (CSV files of a force and a displacement, and of a strain in % and a stress) to compare the material with and to fit it on |
 | Mount in shear | its layers made by the mesh tools from parameters, nearly square cells with `round()`, three sections, the Mooney-Rivlin model, the shear load case |
-| Hyperelastic block with a rigid plate | control points, a multi-point constraint with a rotation point, a step with several ramps |
 | Sandwich spring with parameters | parameters, a mesh made by a Python script, point sets at the bounds of the meshes, the shear and the increments as expressions of the parameters |
 | Axisymmetric sandwich spring | an axisymmetric model of the sandwich spring, its section made by a 2D mesh script, the force over the circumference |
 | Elastic-plastic plate with a hole | a plane strain model made by a 2D mesh script, two symmetry planes, a strain-based elastic-plastic material (steel), loading beyond the yield stress and unloading, the equivalent plastic strain |
@@ -300,7 +299,7 @@ A **Point load** is a force at every point of a point set or at a control point.
 
 A **Pressure** (Loads & BCs) acts on the faces of a face set, normal to the faces and per deformed area: a positive pressure pushes onto the faces, a negative one pulls. Like a point load, it is applied in full unless a step ramps it, and a ramp is a factor of the pressure. The viewport draws arrows onto (or away from) the faces.
 
-![A face set of the top face of the block and a pressure of 0.1 MPa on it, drawn as arrows onto the faces](images/pressure.png)
+![A face set of the top face of the bar and a pressure of 0.1 MPa on it, drawn as arrows onto the faces](images/pressure.png)
 
 A **Surface load** (Loads & BCs) acts on the faces of a face set with a *Load* in a given direction: a traction, a force per undeformed area, or with *Total force* the force of the whole face set, which the script spreads over its undeformed area. So 1000 N on a face of 500 mm² is either 2 MPa or 1000 N with *Total force*. Unlike a pressure, its direction and its total force stay the same while the part deforms, and it may pull, push or shear the faces. A ramp of a step is a factor of the load. It works in plane strain and in axisymmetric models (x and y only); there, *Total force* is the force over the whole circumference.
 
@@ -442,9 +441,9 @@ undo · redo · help
 
 ## Tutorial: a hyperelastic block with a rigid plate
 
-The sample *Hyperelastic block with a rigid plate* glues the top face of a hyperelastic block to a rigid plate. The plate moves 8 mm sideways and tilts by 0.1 rad at the same time. To build it yourself, start a new project and import `block.vtu` of the sample (a block of 40 × 40 × 20 mm):
+This tutorial glues the top face of a hyperelastic block to a rigid plate. The plate moves 8 mm sideways and tilts by 0.1 rad at the same time. Start a new project:
 
-1. **Mesh:** *Cell set of a mesh* `all_cells` of the mesh `block`, and *Model settings* with the units mm and N.
+1. **Mesh:** *Primitives ▸ Cube* `block` from *a* = 0, 0, 0 to *b* = 40, 40, 20 with *n* = 9, 9, 5 points, its *Cell set of a mesh* `all_cells`, and *Model settings* with the units mm and N.
 2. **Materials:** a *Mooney-Rivlin* material `hyperelastic` with C10 = 0.4 and C01 = 0.1.
 3. **Sections:** a section `soft_block` of `all_cells` with `hyperelastic`, the formulation `u-p-J` and the bulk modulus 2000.
 4. **Point sets:** click the bottom face and create the point set `base` (`z == 0`), click the top face and create `top` (`z == 20`). The viewport suggests names; change them in the properties.
@@ -454,7 +453,7 @@ The sample *Hyperelastic block with a rigid plate* glues the top face of a hyper
 8. **Step:** `shift_and_tilt` with 8 increments ramps `shift` to 8 and `tilt_y` to 0.1.
 9. **Job:** `job` evaluates `shift_and_tilt` with the curve boundary `shift`.
 
-**Solve** and open the results: the top face stays plane, moves with the plate and tilts with it. The curve is the force of the plate in x over its displacement; the control points show the reaction force at `plate` and the moment about y at `tilt`. Compare your model with the sample: the project files have the same commands. Finally, **File ▸ Save project as…** saves it as a *project archive* with its mesh file, e.g. `glued-plate.felupe.zip`, to open it again in one step.
+**Solve** and open the results: the top face stays plane, moves with the plate and tilts with it. The curve is the force of the plate in x over its displacement; the control points show the reaction force at `plate` and the moment about y at `tilt`. Finally, **File ▸ Save project as…** saves it as a *project archive*, e.g. `block.felupe.zip`, to open it again in one step.
 
 ## Tutorial: a bushing made with the mesh tools
 
