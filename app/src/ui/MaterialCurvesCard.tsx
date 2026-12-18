@@ -274,7 +274,7 @@ const LOADING_NUMBERS: {
 /**
  * The loading of the curves of a time-dependent material (#683) or of an inelastic
  * one (#688): three cycles from the undeformed state of the same or of increasing
- * amplitudes, the least and the largest stretch (biaxial half of them) and, with a
+ * amplitudes (and the last one again, #710), the least and the largest stretch (biaxial half of them) and, with a
  * `time` (its unit, or "" without units), the stretch rate per unit time. A value
  * that makes no loading is not taken.
  */
@@ -293,7 +293,7 @@ function LoadingFields({
         <span>Amplitude</span>
         <select
           value={loading.amplitude}
-          title="The amplitude of three cycles from the undeformed state; biaxial with half of the stretches"
+          title="The amplitude of the cycles from the undeformed state: constant, 3 cycles up to max and min, or increasing, 3 + 1 cycles up to max and min; biaxial with half of the stretches"
           onChange={(event) =>
             onLoading({
               ...loading,
