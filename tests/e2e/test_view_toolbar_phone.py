@@ -24,7 +24,7 @@ def url(serve):
 @pytest.mark.parametrize("size", [(390, 780), (360, 640)])
 @pytest.mark.parametrize(
     "sample",
-    ["Elastic-plastic plate with a hole", "Hyperelastic block with a rigid plate"],
+    ["Elastic-plastic plate with a hole", "Bushing made with mesh tools"],
 )
 def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
     chrome = os.environ.get("CHROME")
@@ -45,9 +45,9 @@ def test_the_toolbar_of_the_results_fits_or_pans_on_a_phone(url, size, sample):
         page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
         card = page.locator(".sample-card").filter(has_text=sample)
         card.get_by_role("button", name="Open").first.click()
+        # both samples ask for their parameters
         dialog = page.get_by_role("dialog")
-        if sample.startswith("Elastic"):
-            dialog.get_by_role("button", name="Open", exact=True).click()
+        dialog.get_by_role("button", name="Open", exact=True).click()
         page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
         page.get_by_role("button", name="Solve", exact=True).click()
         page.get_by_role("button", name="Show results").click(timeout=120_000)

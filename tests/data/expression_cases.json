@@ -13376,295 +13376,6 @@
     },
     {
       "command": {
-        "command": "material.add",
-        "name": "hyperelastic",
-        "model": "MooneyRivlin",
-        "parameters": {
-          "C10": "0.4",
-          "C01": "0.1"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "parameters",
-            "C10"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        },
-        {
-          "path": [
-            "parameters",
-            "C01"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "section.add",
-        "name": "soft_block",
-        "cellset": "all_cells",
-        "material": "hyperelastic",
-        "formulation": "u-p-J",
-        "bulk": "2000"
-      },
-      "fields": [
-        {
-          "path": [
-            "bulk"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "base",
-        "select": {
-          "axis": "z",
-          "value": "0"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "pointset.add",
-        "name": "top",
-        "select": {
-          "axis": "z",
-          "value": "20"
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "select",
-            "value"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "point.add",
-        "name": "plate",
-        "coordinates": [
-          "20",
-          "20",
-          "25"
-        ]
-      },
-      "fields": [
-        {
-          "path": [
-            "coordinates",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "coordinates",
-            1
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "coordinates",
-            2
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "point.add",
-        "name": "tilt",
-        "coordinates": [
-          "20",
-          "20",
-          "30"
-        ]
-      },
-      "fields": [
-        {
-          "path": [
-            "coordinates",
-            0
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "coordinates",
-            1
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "coordinates",
-            2
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "shift",
-        "pointset": "plate",
-        "constrained": [
-          "x"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "hold",
-        "pointset": "plate",
-        "constrained": [
-          "y",
-          "z"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "tilt_y",
-        "pointset": "tilt",
-        "constrained": [
-          "y"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "boundary.add",
-        "name": "tilt_lock",
-        "pointset": "tilt",
-        "constrained": [
-          "x",
-          "z"
-        ]
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "mpc.add",
-        "name": "glue",
-        "points": "top",
-        "center": "plate",
-        "constrained": [
-          "x",
-          "y",
-          "z"
-        ],
-        "rotation": "tilt"
-      },
-      "fields": []
-    },
-    {
-      "command": {
-        "command": "step.add",
-        "name": "shift_and_tilt",
-        "ramp": {
-          "num": "8",
-          "items": [
-            {
-              "target": "shift",
-              "end": "8"
-            },
-            {
-              "target": "tilt_y",
-              "end": "0.1"
-            }
-          ]
-        }
-      },
-      "fields": [
-        {
-          "path": [
-            "ramp",
-            "num"
-          ],
-          "integer": true,
-          "bounds": {
-            "minimum": 1
-          }
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            0,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        },
-        {
-          "path": [
-            "ramp",
-            "items",
-            1,
-            "end"
-          ],
-          "integer": false,
-          "bounds": {}
-        }
-      ]
-    },
-    {
-      "command": {
-        "command": "job.add",
-        "name": "job",
-        "steps": [
-          "shift_and_tilt"
-        ],
-        "curve": "shift"
-      },
-      "fields": []
-    },
-    {
-      "command": {
         "command": "mesh.import",
         "name": "spring",
         "file": "spring.vtu"
@@ -24188,6 +23899,37 @@
         "mesh": "top_mesh"
       },
       "fields": []
+    },
+    {
+      "command": {
+        "command": "material.add",
+        "name": "hyperelastic",
+        "model": "MooneyRivlin",
+        "parameters": {
+          "C10": "0.4",
+          "C01": "0.1"
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "parameters",
+            "C10"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "parameters",
+            "C01"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
     },
     {
       "command": {

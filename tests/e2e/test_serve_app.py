@@ -184,16 +184,14 @@ def test_pardiso_of_the_local_python(url, page):
         installed = True
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(
-        has_text="Hyperelastic block with a rigid plate"
-    )
+    card = page.locator(".sample-card").filter(has_text="Bar of two materials")
     card.get_by_role("button", name="Open").click()
     # the sample, not the empty model before it
-    page.get_by_text("17 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_text("15 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     line = command_line(page)
     line.fill(
-        'job.add {"name": "job_pardiso", "steps": ["shift_and_tilt"], '
+        'job.add {"name": "job_pardiso", "steps": ["tension"], '
         '"solver": {"type": "pardiso"}}'
     )
     line.press("Enter")
@@ -230,16 +228,13 @@ def test_faer_of_the_local_python(url, page):
         installed = True
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(
-        has_text="Hyperelastic block with a rigid plate"
-    )
+    card = page.locator(".sample-card").filter(has_text="Bar of two materials")
     card.get_by_role("button", name="Open").click()
-    page.get_by_text("17 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_text("15 commands", exact=True).wait_for(timeout=60_000)
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     line = command_line(page)
     line.fill(
-        'job.add {"name": "job_faer", "steps": ["shift_and_tilt"], '
-        '"solver": {"type": "faer"}}'
+        'job.add {"name": "job_faer", "steps": ["tension"], "solver": {"type": "faer"}}'
     )
     line.press("Enter")
     page.get_by_text("Created job_faer.").wait_for()
@@ -264,15 +259,18 @@ def test_faer_of_the_local_python(url, page):
 
 
 def test_a_hidden_mesh_is_dimmed_after_another_project(url, page):
-    # the row of the point set top of the glued plate is reused for the mesh top of
+    # the row of the section top of the mount in shear is reused for the mesh top of
     # the bushing made with mesh tools, an input of top_plane and hidden: Chromium
     # kept the old style of the row with a rule of its label, its opacity is now
     # inherited from the row (#315)
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(has_text="rigid plate")
+    card = page.locator(".sample-card").filter(has_text="Mount in shear")
     card.get_by_role("button", name="Open").click()
-    page.get_by_text("17 commands", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
+        "button", name="Open", exact=True
+    ).click()
+    page.get_by_text("22 commands", exact=True).wait_for(timeout=60_000)
 
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
@@ -576,9 +574,7 @@ def test_a_light_picture_of_the_view(url, page):
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
     samples = page.get_by_role("dialog")
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
@@ -606,7 +602,7 @@ def test_the_turntable_of_the_views(url, page):
     rest; T and Esc do the same."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
-    open_block(page)
+    open_bar(page)
 
     def picture():
         _, data = saved(page, lambda: export(page, "Picture of the view"))
@@ -645,14 +641,12 @@ def test_the_turntable_of_the_views(url, page):
 
 
 # the rows of the app and the viewport in the window, and whether the page scrolls
-def open_block(page):
-    """Open the sample *Hyperelastic block with a rigid plate*, ready to solve."""
+def open_bar(page):
+    """Open the sample *Bar of two materials*, ready to solve."""
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -668,7 +662,7 @@ def test_saving_with_the_save_dialog(url, page):
     checks the options of each."""
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
-    open_block(page)
+    open_bar(page)
     header = page.get_by_role("banner")
 
     # the first save asks; the name chosen there is the name of the project
@@ -678,7 +672,7 @@ def test_saving_with_the_save_dialog(url, page):
     assert data.startswith(b"PK")
     assert page.evaluate("window.picked") == [
         {
-            "suggestedName": "glued-plate.felupe.zip",
+            "suggestedName": "two-materials.felupe.zip",
             "id": "felupe-studio-projects",
             "types": [
                 {
@@ -727,14 +721,14 @@ def test_downloads_without_the_save_dialog(url, page):
     page.context.add_init_script("delete window.showSaveFilePicker")
     page.goto(url)
     assert page.evaluate("typeof window.showSaveFilePicker") == "undefined"
-    open_block(page)
+    open_bar(page)
     with page.expect_download() as download:
         page.keyboard.press("Control+s")
-    assert download.value.suggested_filename == "glued-plate.felupe.zip"
+    assert download.value.suggested_filename == "two-materials.felupe.zip"
     assert Path(download.value.path()).read_bytes().startswith(b"PK")
     with page.expect_download() as download:
         export(page, "Python script")
-    assert download.value.suggested_filename == "glued-plate.py"
+    assert download.value.suggested_filename == "two-materials.py"
     assert page.errors == []
 
 
@@ -762,10 +756,10 @@ def test_downloads_where_the_browser_refuses_the_save_dialog(url, tmp_path):
             })()"""
         )
         page.goto(url)
-        open_block(page)
+        open_bar(page)
         with page.expect_download() as download:
             page.keyboard.press("Control+s")
-        assert download.value.suggested_filename == "glued-plate.felupe.zip"
+        assert download.value.suggested_filename == "two-materials.felupe.zip"
         assert Path(download.value.path()).read_bytes().startswith(b"PK")
         note = page.get_by_role("status", name="Note")
         assert "so files are downloaded" in note.inner_text()
@@ -775,10 +769,10 @@ def test_downloads_where_the_browser_refuses_the_save_dialog(url, tmp_path):
         note.get_by_role("button", name="Dismiss").click()
         with page.expect_download() as download:
             page.keyboard.press("Control+s")
-        assert download.value.suggested_filename == "glued-plate.felupe.zip"
+        assert download.value.suggested_filename == "two-materials.felupe.zip"
         with page.expect_download() as download:
             export(page, "Python script")
-        assert download.value.suggested_filename == "glued-plate.py"
+        assert download.value.suggested_filename == "two-materials.py"
         assert page.evaluate("window.picked") == 1
         assert page.get_by_role("status", name="Note").count() == 0
         assert page.errors == []
@@ -907,9 +901,7 @@ def test_the_compact_layout_of_a_phone(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -993,13 +985,13 @@ def test_the_compact_layout_of_a_phone(url, page):
         for name in ["Model", "Results", "Play", "Contour settings"]:
             inside(name, width, height)
         inside("Contour", width, height, role="combobox")
-        inside("Substep 8 of 9", width, height, role="slider")
+        inside("Substep 10 of 11", width, height, role="slider")
         if not compact:
             continue
         toolbar = page.get_by_role("toolbar", name="View")
         assert toolbar.bounding_box()["height"] < 50, (width, height)
-        toolbar.get_by_role("button", name="Points").scroll_into_view_if_needed()
-        inside("Points", width, height)
+        toolbar.get_by_role("button", name="Min/Max").scroll_into_view_if_needed()
+        inside("Min/Max", width, height)
         more = page.get_by_role("button", name="More controls")
         more.click()
         for name in ["Scale", "Undeformed", "Curve", "Live results"]:
@@ -1051,8 +1043,9 @@ def test_the_color_bar_of_a_phone(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
+    # a sample with units, whose full title of the scalar bar is long
     title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
+        "heading", name="Hyperelastic mount on a plate", exact=True
     )
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
@@ -1111,16 +1104,14 @@ def test_the_properties_of_a_phone_as_a_sheet(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     page.get_by_role("button", name="Browser").click()
     page.get_by_role("navigation", name="Model browser").get_by_text(
-        "glue", exact=True
+        "fixed", exact=True
     ).click()
     sheet = page.get_by_role("region", name="Properties")
     sheet.wait_for()
@@ -1141,8 +1132,8 @@ def test_the_properties_of_a_phone_as_a_sheet(url, page):
     assert view["y"] + view["height"] <= box["y"] + 1, (view, box)
 
     # the labels above their fields, the fields of the whole width
-    label = sheet.get_by_text("Center point", exact=True).bounding_box()
-    field = sheet.get_by_label("Center point", exact=True).bounding_box()
+    label = sheet.get_by_text("Point set", exact=True).bounding_box()
+    field = sheet.get_by_label("Point set", exact=True).bounding_box()
     assert label["y"] + label["height"] <= field["y"], (label, field)
     assert abs(field["x"] - label["x"]) < 1 and field["width"] > 330, field
 
@@ -2471,9 +2462,7 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -2488,7 +2477,7 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     legend = curves.get_by_role("list", name="Load cases").inner_text()
     assert legend.split("\n") == ["Uniaxial", "Planar shear", "Biaxial"]
     label = chart.get_attribute("aria-label")
-    assert label.startswith("Force per undeformed area N/A [MPa] over the stretch")
+    assert label.startswith("Force per undeformed area N/A over the stretch")
     if os.environ.get("SCREENSHOT_DIR"):
         curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "curves.png")
     # with a bulk modulus, a material is compressible
@@ -2509,7 +2498,7 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     )
     line.press("Enter")
     browser.get_by_text("damper", exact=True).click()
-    rate = curves.get_by_label("Stretch rate [1/s]")
+    rate = curves.get_by_label("Stretch rate", exact=True)
     rate.wait_for(timeout=60_000)
     chart.locator("path.curve").first.wait_for(timeout=60_000)
     slow = chart.locator("path.load-case-ux").get_attribute("d")
@@ -2531,7 +2520,7 @@ def test_the_force_stretch_curves_of_a_material(url, page):
         path = Path(os.environ["SCREENSHOT_DIR"]) / "curves_increasing.png"
         curves.screenshot(path=path)
     # a section has none
-    browser.get_by_text("soft_block", exact=True).click()
+    browser.get_by_text("soft_half", exact=True).click()
     page.get_by_role("region", name="Properties").get_by_text(
         "section.add", exact=True
     ).wait_for()
@@ -2546,9 +2535,7 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -2560,14 +2547,14 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     csv.write_bytes(text.encode("latin-1"))
     line = command_line(page)
     line.fill(
-        'measurement.import {"name": "tension", "file": "tension.csv", '
+        'measurement.import {"name": "tension_test", "file": "tension.csv", '
         '"load_case": "ux", "x_column": 2, "x_quantity": "displacement", '
         '"gauge_length": 10, "y_column": 3, "y_quantity": "force", "area": 20, '
         '"factor": 1000}'
     )
     line.press("Enter")
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("tension", exact=True).click()
+    browser.get_by_text("tension_test", exact=True).click()
     page.get_by_test_id("mesh-file").set_input_files(str(csv))
     card = page.get_by_role("region", name="Measurement")
     chart = card.get_by_role("img")
@@ -2594,7 +2581,7 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     material.wait_for(timeout=60_000)
     assert material.locator("g.measured.load-case-ux circle").count() == 11
     legend = curves.get_by_role("list", name="Load cases").inner_text()
-    assert "tension" in legend.split("\n")
+    assert "tension_test" in legend.split("\n")
     if os.environ.get("SCREENSHOT_DIR"):
         curves.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "measured.png")
     assert page.errors == []
@@ -2608,24 +2595,22 @@ def test_a_step_ramped_by_a_table(url, page, tmp_path):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    # a load history: the time and the shift of the plate in a cycle
+    # a load history: the time and the pull of the bar in a cycle
     csv = tmp_path / "history.csv"
     csv.write_text("Zeit;Weg\ns;mm\n0;0\n1;2\n2;4\n3;2\n4;0\n")
     line = command_line(page)
     line.fill(
         'step.add {"name": "history", "ramp": {"table": {"file": "history.csv", '
-        '"time_column": 1}, "items": [{"target": "shift", "column": 2, '
+        '"time_column": 1}, "items": [{"target": "pull", "column": 2, '
         '"factor": 0.5}]}}'
     )
     line.press("Enter")
-    line.fill('job.add {"name": "history_job", "steps": ["history"], "curve": "shift"}')
+    line.fill('job.add {"name": "history_job", "steps": ["history"], "curve": "pull"}')
     line.press("Enter")
     browser = page.get_by_role("navigation", name="Model browser")
     browser.get_by_text("history", exact=True).click()
@@ -2642,13 +2627,13 @@ def test_a_step_ramped_by_a_table(url, page, tmp_path):
     columns = card.get_by_role("list", name="Columns")
     assert columns.locator("li.used").all_inner_texts() == ["1 Zeit (s)", "2 Weg (mm)"]
     assert chart.locator("path.curve").count() == 1
-    assert "shift · column 2 (Weg (mm)) × 0.5" in card.inner_text()
+    assert "pull · column 2 (Weg (mm)) × 0.5" in card.inner_text()
     if os.environ.get("SCREENSHOT_DIR"):
         card.screenshot(path=Path(os.environ["SCREENSHOT_DIR"]) / "table.png")
     # a column that is not in the file blocks Solve
     line.fill(
         'step.add {"name": "wrong", "ramp": {"table": {"file": "history.csv"}, '
-        '"items": [{"target": "shift", "column": 3}]}}'
+        '"items": [{"target": "pull", "column": 3}]}}'
     )
     line.press("Enter")
     page.get_by_text("The table has 2 columns, not the column 3.").first.wait_for(
@@ -2672,9 +2657,7 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role(
-        "heading", name="Hyperelastic block with a rigid plate", exact=True
-    )
+    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
     page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
         "button", name="Open"
     ).click()
@@ -2691,8 +2674,8 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
             '"parameters": {"mu": 1.0}}',
         ),
         (
-            "tension",
-            'measurement.import {"name": "tension", "file": "tension.csv", '
+            "tension_test",
+            'measurement.import {"name": "tension_test", "file": "tension.csv", '
             '"load_case": "ux", "x_column": 1, "x_quantity": "stretch", '
             '"y_column": 2, "y_quantity": "stress"}',
         ),
@@ -2703,7 +2686,7 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
         line.press("Enter")
         page.get_by_text(f"Created {name}.").first.wait_for(timeout=60_000)
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("tension", exact=True).click()
+    browser.get_by_text("tension_test", exact=True).click()
     page.get_by_test_id("mesh-file").set_input_files(str(csv))
     page.get_by_role("region", name="Measurement").get_by_role("img").wait_for(
         timeout=60_000
@@ -2713,7 +2696,7 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     fit = curves.get_by_role("group", name="Fit to measurements")
     fit.wait_for(timeout=60_000)
     assert fit.get_by_role("checkbox", name="μ").is_checked()
-    assert fit.get_by_role("checkbox", name="tension Uniaxial").is_checked()
+    assert fit.get_by_role("checkbox", name="tension_test Uniaxial").is_checked()
     fit.get_by_role("button", name="Fit parameters").click()
     result = fit.locator("table")
     result.wait_for(timeout=60_000)
@@ -2731,8 +2714,8 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     fit.get_by_role("button", name="Apply").click()
     assert result.count() == 0
     form = page.get_by_role("region", name="Properties").locator("form")
-    assert form.get_by_label("μ [MPa]").input_value() == "0.5"
+    assert form.get_by_label("μ", exact=True).input_value() == "0.5"
     # undo restores the parameter
     page.keyboard.press("Control+z")
-    assert form.get_by_label("μ [MPa]").input_value() == "1"
+    assert form.get_by_label("μ", exact=True).input_value() == "1"
     assert page.errors == []

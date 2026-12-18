@@ -27,6 +27,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **The sample *Hyperelastic spring with end stops*** (#698): nearly incompressible (Neo-Hooke with λ = 50 in the three-field variation instead of λ = 5 with `u`), sheared by 60 mm instead of 40 mm, and its inner cavity touches itself in the shear (a self contact with friction on the points of the cavity). The job has a tolerance of 0.1 with at most 6 iterations per substep. The test compares it with FElupe directly, also with the self contact.
 - **The pages of the failed end-to-end tests** (#690): a failed test of the app in a browser saves a screenshot and the text of its page (its errors, its console, the properties and the open dialogs) into the folder of `E2E_FAILURES`, which CI uploads as the artifact *e2e-failures*. So a test that fails only in CI shows what the page showed.
 
+### Removed
+
+- **The sample *Hyperelastic block with a rigid plate*** (#714): *Bushing made with mesh tools* shows a multi-point constraint with a rotation point, and *Mount in shear* a block between two plates. The folders of the samples after it move up by one, e.g. `10_engine-mount`; their ids stay. The tests that opened it take *Bar of two materials*, the golden case `bushing_coarse` or *Mount in shear*, and the tutorial of the guide makes the block with the mesh tool *Cube*.
+
 ### Fixed
 
 - **The command line keeps a line typed while the previous one runs** (#695): the lines run in the order they were entered, a line entered while another one runs waits for it, and only the line that ran is cleared. Before, the second Enter was ignored and the typed line was cleared when the first one was done (the e2e test of the tables of the ramps failed in CI).

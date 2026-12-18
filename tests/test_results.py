@@ -532,23 +532,33 @@ def test_displacements_and_forces_of_control_points(monkeypatch):
 
 def test_units_of_the_control_points(monkeypatch):
     # the columns of the control points with the units of the model settings (#132)
-    folder = samples.folder_of(
-        Path(__file__).parents[1] / "app" / "samples", "glued-plate"
-    )
-    document = json.loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
-    monkeypatch.chdir(folder)
-    run(document)
-    [job] = [c["name"] for c in document["commands"] if c["command"] == "job.add"]
-    header = results.export(job, "csv").decode().splitlines()[0].split(",")
+    monkeypatch.chdir(GOLDEN / "bushing_coarse")
+    run(load("bushing_coarse"))
+    header = results.export("job", "csv").decode().splitlines()[0].split(",")
     assert header[:4] == [
         "substep",
-        "plate.u_x [mm]",
-        "plate.u_y [mm]",
-        "plate.u_z [mm]",
+        "center.u_x [mm]",
+        "center.u_y [mm]",
+        "center.u_z [mm]",
     ]
-    assert header[4] == "plate.F_x [N]"
-    assert header[7] == "tilt.phi_x [rad]"
-    assert header[10] == "tilt.M_x [N mm]"
+    assert header[4] == "center.F_x [N]"
+    assert header[7] == "turn.phi_x [rad]"
+    assert header[10] == "turn.M_x [N mm]"
+
+
+def test_rotation_point_of_a_multi_point_constraint(monkeypatch):
+    """The center of the inner sleeve of the bushing is moved by 8 mm, and its
+    rotation point is turned about x and y (#102)."""
+    monkeypatch.chdir(GOLDEN / "bushing_coarse")
+    run(load("bushing_coarse"))
+    meta, _ = results.scene("job", results.substeps("job") - 1, "displacement")
+    points = {p["name"]: p for p in json.loads(meta)["points"]}
+    np.testing.assert_allclose(points["center"]["displacement"], [0, 0, 8])
+    np.testing.assert_allclose(points["turn"]["displacement"], [0.5236, -0.0873, 0])
+    assert points["turn"]["rotation"] and "rotation" not in points["center"]
+    # the radial force and the moments of the torsion and the tilt
+    assert points["center"]["force"][2] > 0
+    assert points["turn"]["force"][0] > 0 > points["turn"]["force"][1]
 
 
 def homogeneous_meshes():

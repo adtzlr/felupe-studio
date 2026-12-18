@@ -22,7 +22,7 @@ IDS = [s.id for s in SAMPLES]
 
 
 def folder_of(sample_id):
-    """The folder of a sample by its id, e.g. app/samples/04_glued-plate (#350)."""
+    """The folder of a sample by its id, e.g. app/samples/03_shear-mount (#350)."""
     return APP / "samples" / samples.find(SAMPLES, sample_id).folder
 
 
@@ -194,23 +194,6 @@ def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):
         np.testing.assert_allclose(energy(substep), peak, rtol=1e-3)
     assert round(peak, 3) == 0.146
     np.testing.assert_allclose(energy(43), 0.5, rtol=1e-3)
-
-
-def test_glued_plate_moves_and_tilts(monkeypatch):
-    "The plate of the glued plate is moved by 8 mm and tilted by 0.1 rad (#102)."
-    from felupe_studio import results
-
-    folder = folder_of("glued-plate")
-    monkeypatch.chdir(folder)
-    run(loads((folder / "model.felupe.json").read_text()))
-    meta, _ = results.scene("job", results.substeps("job") - 1, "displacement")
-    points = {p["name"]: p for p in json.loads(meta)["points"]}
-    np.testing.assert_allclose(points["plate"]["displacement"], [8, 0, 0], atol=1e-8)
-    np.testing.assert_allclose(points["tilt"]["displacement"], [0, 0.1, 0], atol=1e-8)
-    assert points["tilt"]["rotation"]
-    # the shear force and the moment that tilts the plate
-    assert points["plate"]["force"][0] > 0
-    assert abs(points["tilt"]["force"][1]) > 0
 
 
 def test_mount_bends_the_plate_and_slides(monkeypatch):
@@ -741,5 +724,5 @@ def test_folder_of_samples(case, tmp_path):
 def test_a_folder_that_does_not_exist(tmp_path):
     with pytest.raises(samples.SamplesError, match="does not exist"):
         samples.read(tmp_path / "missing")
-    assert samples.folder_of(APP / "samples", "glued-plate").name == "04_glued-plate"
+    assert samples.folder_of(APP / "samples", "shear-mount").name == "03_shear-mount"
     assert samples.folder_of(APP / "samples", "unknown") is None

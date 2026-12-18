@@ -7,9 +7,9 @@ root::
     playwright install chromium
     python docs/make_screenshots.py
 
-The script serves ``app/dist``, opens the sample *Hyperelastic block with a rigid
-plate*, solves it with Python in the browser (the first start downloads Pyodide) and
-writes small PNGs to ``docs/images``: the model, the results and a pressure on a face
+The script serves ``app/dist``, opens the sample *Bar of two materials*, solves it
+with Python in the browser (the first start downloads Pyodide) and writes small PNGs
+to ``docs/images``: the model, the results and a pressure on a face
 set. Then it opens three samples of version 0.4: the parameters of the sandwich
 spring (the dialog when it is opened), the results of the plate with a hole (a 2D
 model) and of the spring with end stops (contact), two of version 0.5: the engine
@@ -36,8 +36,8 @@ the plate, a body of its contact (``body-curve.png``), and on a phone the toolba
 the view of the results, scrolled, with its faded edges (``toolbar-phone.png``);
 ``--only v0.14`` makes only these.
 
-One of version 0.15: on a phone the properties of the constraint of the first
-sample as a sheet over the view, and the history of the commands as a sheet, side by
+One of version 0.15: on a phone the properties of a boundary of the first sample
+as a sheet over the view, and the history of the commands as a sheet, side by
 side (``sheets.png``, needs Pillow); ``--only v0.15`` makes only it.
 
 One of version 0.16: the bushing made with mesh tools after *Solve twist* ran its
@@ -79,7 +79,7 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-SAMPLE = "Hyperelastic block with a rigid plate"
+SAMPLE = "Bar of two materials"
 SIZE = {"width": 1280, "height": 800}
 PHONE = {"width": 390, "height": 844}
 READY = "text=/FElupe [0-9.]+ ready/"
@@ -131,11 +131,11 @@ def capture(context, url, out, theme="dark"):
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
     open_welcome(page)
-    page.wait_for_selector("text=glued-plate.felupe.zip")
+    page.wait_for_selector("text=two-materials.felupe.zip")
 
-    # the model with the multi-point constraint of the plate selected
+    # the model with the boundary that pulls the bar selected
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("glue", exact=True).click()
+    browser.get_by_text("pull", exact=True).click()
     shot("model")
 
     # the results: von Mises stress with its minimum and maximum, and the curve
@@ -146,7 +146,6 @@ def capture(context, url, out, theme="dark"):
     page.locator(".results-controls select").first.select_option("stress_mises")
     page.wait_for_timeout(1500)
     page.get_by_role("button", name="Min/Max").click()
-    page.get_by_role("button", name="Points", exact=True).click()
     shot("results")
 
     # a face set of the top face and a pressure on it
@@ -754,10 +753,23 @@ def capture_toolbar(context, url, out, theme="dark"):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
-    open_welcome(page)
+    # a model with constraints, whose toolbar has more buttons than fit
+    open_welcome(page, "Bushing made with mesh tools")
+    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
+        "button", name="Open", exact=True
+    ).click()
     page.get_by_text("0 issues", exact=True).wait_for()
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
+    page.wait_for_timeout(1500)
+    # the twist after the load cycle, in More controls
+    more = page.get_by_role("button", name="More controls")
+    more.click()
+    job = page.locator(".results-controls label.field").filter(
+        has=page.get_by_text("Job", exact=True)
+    )
+    job.locator("select").select_option("twist")
+    more.click()
     page.wait_for_timeout(1500)
     page.locator(".results-controls select").first.select_option("stress_mises")
     # the tip of the long press is not the subject of the picture
@@ -857,10 +869,10 @@ def capture_sheets(context, url, out, theme="dark"):
     page.wait_for_selector(READY, timeout=300_000)
     open_welcome(page)
     page.get_by_text("0 issues", exact=True).wait_for()
-    # the properties of the constraint glue, selected in the browser
+    # the properties of the boundary pull, selected in the browser
     page.get_by_role("button", name="Browser").click()
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("glue", exact=True).click()
+    browser.get_by_text("pull", exact=True).click()
     page.wait_for_timeout(1000)
     shots = [page.screenshot()]
     # the history of the commands
@@ -954,9 +966,9 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         text=True,
     )
     script = (
-        '"""A block of the hyperelastic block sample, n cells per edge."""\n'
+        '"""The bar of the sample, n cells along its length."""\n'
         "import felupe as fem\n\n"
-        "mesh = fem.Cube(b=(40, 40, 20), n=(n + 1, n + 1, n // 2 + 1))\n"
+        "mesh = fem.Cube(b=(30, 10, 10), n=(n + 1, n // 3 + 1, n // 3 + 1))\n"
     )
 
     async def steps():
@@ -964,16 +976,16 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         async with httpx2.AsyncClient(headers=headers, timeout=300) as http:
             url = f"http://127.0.0.1:{port}/mcp"
             async with Client(streamable_http_client(url, http_client=http)) as c:
-                await c.call_tool("open_sample", {"sample": "glued-plate"})
+                await c.call_tool("open_sample", {"sample": "two-materials"})
                 parameter = {
                     "command": "parameter.add",
                     "name": "n",
-                    "value": 8,
+                    "value": 12,
                     "integer": True,
-                    "description": "Cells per edge of the block",
+                    "description": "Cells along the bar",
                 }
                 await c.call_tool("add_command", {"command": parameter})
-                args = {"name": "block.py", "content": script}
+                args = {"name": "bar.py", "content": script}
                 await c.call_tool("write_file", args)
 
     try:
@@ -990,7 +1002,7 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         # the agent waits for the user, so it runs beside Playwright
         thread = threading.Thread(target=lambda: asyncio.run(steps()))
         thread.start()
-        consent = page.get_by_role("dialog", name="A Python script of the agent")
+        consent = page.get_by_role("dialog", name="Python script from the agent")
         consent.wait_for(timeout=60_000)
         consent.get_by_role("button", name="Show script").click()
         page.wait_for_timeout(800)
