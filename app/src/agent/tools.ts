@@ -449,7 +449,10 @@ export function agentTools(host: AgentHost): Handler {
         ? Object.fromEntries(given.map((k) => [k, args[k]]))
         : undefined;
       return needClient()
-        .materialCurves(resolved, ranges, loading as Partial<Loading>)
+        .materialCurves(resolved, {
+          ranges,
+          loading: loading as Partial<Loading> | undefined,
+        })
         .catch((error: Error) => {
           throw new Error(valueError(error.message));
         });

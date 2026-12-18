@@ -154,7 +154,7 @@ export function App({
   const [curves] = useState(
     () =>
       client &&
-      new CurvesCache((m, r, loading) => client.materialCurves(m, r, loading)),
+      new CurvesCache((m, options) => client.materialCurves(m, options)),
   );
   // and their fit on the measurements of the project (#646)
   const [fitMaterial] = useState(() => fitterOf(client));

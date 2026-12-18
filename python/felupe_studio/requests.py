@@ -102,6 +102,9 @@ def _material_curves(request, send):
         request["material"],
         ranges=request.get("ranges"),
         loading=request.get("loading"),
+        # the chosen load cases and the resolution of the stretches (#704)
+        load_cases=request.get("load_cases"),
+        resolution=request.get("resolution", "default"),
     )
     send({"type": "text", "id": request["id"], "text": json.dumps(result)})
 

@@ -199,6 +199,21 @@ export interface Loading {
 /** The stretches of the curves of a load case: from its least to its largest. */
 export type StretchRanges = Partial<Record<LoadCase, [number, number]>>;
 
+/** The stretches per unit stretch of the curves (#704), `RESOLUTIONS` of Python. */
+export type Resolution = "default" | "fine";
+
+/** How the curves of a material are evaluated, the defaults without a key. */
+export interface CurvesOptions {
+  /** The stretches of the measurements, to extend the curves to (ADR 0029). */
+  ranges?: StretchRanges;
+  /** The loading of a time-dependent material (#683). */
+  loading?: Partial<Loading>;
+  /** The load cases (#704), all of them by default. */
+  load_cases?: LoadCase[];
+  /** The resolution of the stretches (#704), `default` by default. */
+  resolution?: Resolution;
+}
+
 /**
  * Result of `felupe_studio.fit.fit()` (#646, ADR 0029): the fitted values of the
  * parameters of a material and their standard deviations by key, e.g. `mu` or
@@ -737,15 +752,11 @@ export type ToWorker =
    * The force-stretch curves of a hyperelastic material (#644), the command with the
    * values of its expressions: its `MaterialCurves` as JSON text.
    */
-  | {
+  | ({
       type: "material-curves";
       id: number;
       material: Record<string, unknown>;
-      /** The stretches of the measurements, to extend the curves to (ADR 0029). */
-      ranges?: StretchRanges;
-      /** The loading of a time-dependent material (#683), the defaults without it. */
-      loading?: Partial<Loading>;
-    }
+    } & CurvesOptions)
   /**
    * Fit the parameters of a material on measurements (#646): the commands with
    * the values of their expressions and the keys of the fitted parameters, its

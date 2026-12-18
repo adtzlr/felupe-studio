@@ -397,6 +397,11 @@ def test_force_stretch_curves_of_a_material(answers):
     result = json.loads(answer["text"])
     assert result["loading"] == {**loading, "minimum": 0.7}
     assert max(result["curves"][0]["stretch"]) == 2.0
+    # the chosen load cases at the fine resolution (#704)
+    chosen = {"load_cases": ["ux"], "resolution": "fine"}
+    [answer] = answers({**request, **chosen})
+    [ux] = json.loads(answer["text"])["curves"]
+    assert ux["load_case"] == "ux" and len(ux["stretch"]) == 217
 
 
 def test_a_measurement_of_a_csv_file(answers, tmp_path, monkeypatch):

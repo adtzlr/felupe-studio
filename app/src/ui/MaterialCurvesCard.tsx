@@ -4,6 +4,7 @@
 // with the measurements of the project as points (ADR 0029), over their stretches
 // too, and the fit of its parameters on them (#646). A time-dependent material (#683)
 // is loaded and unloaded in cycles at a stretch rate, chosen here, and is not fitted.
+// The load cases and the resolution of the stretches are chosen too (#704).
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Command, MaterialAdd } from "../core/commands";
 import {
@@ -11,12 +12,18 @@ import {
   curvesDomain,
   curvesKey,
   curvesMaterial,
+  type CurvesOptions,
+  defaultLoadCases,
   fittable,
   hasRate,
+  type LoadCase,
+  LOAD_CASE_LABELS,
+  loadCasesOf,
   type Loading,
   LOADING,
   loadingProblem,
   type MaterialCurves,
+  type Resolution,
   stretchRanges,
 } from "../core/materialcurves";
 import {
@@ -77,9 +84,16 @@ export function MaterialCurvesCard({
   const timed = command !== undefined && !fittable(command);
   const [chosen, setLoading] = useState<Loading>(LOADING);
   const loading = timed ? chosen : undefined;
+  const [loadCases, setLoadCases] = useLoadCases(command);
+  const [resolution, setResolution] = useState<Resolution>("default");
   // the curves cover the stretches of the measurements too (ADR 0029)
-  const ranges = stretchRanges(measured);
-  const key = material ? curvesKey(material, ranges, loading) : undefined;
+  const options: CurvesOptions = {
+    ranges: stretchRanges(measured),
+    loading,
+    load_cases: [...loadCases],
+    resolution,
+  };
+  const key = material ? curvesKey(material, options) : undefined;
   const [state, setState] = useState<State>({ state: "evaluating" });
   const fitting = useFit(name, commands, measured, fit);
 
@@ -87,7 +101,7 @@ export function MaterialCurvesCard({
     if (!material || !curves) return;
     let current = true;
     setState({ state: "evaluating" });
-    curves.get(material, ranges, loading).then(
+    curves.get(material, options).then(
       (result) => current && setState({ state: "ready", result }),
       (error: Error) =>
         current &&
@@ -101,7 +115,7 @@ export function MaterialCurvesCard({
 
   // a fit is for the material that it fitted: discarded when it changes
   useEffect(() => fitting.discard(), [key]);
-  const preview = usePreview(fitting.state, material, ranges, curves);
+  const preview = usePreview(fitting.state, material, options, curves);
 
   if (!material) return null;
   const units = unitsOf(commands);
@@ -116,6 +130,13 @@ export function MaterialCurvesCard({
           </span>
         )}
       </div>
+      <CurveOptions
+        available={loadCasesOf(command)}
+        loadCases={loadCases}
+        onLoadCases={setLoadCases}
+        resolution={resolution}
+        onResolution={setResolution}
+      />
       {timed && (
         <LoadingFields
           loading={chosen}
@@ -131,7 +152,7 @@ export function MaterialCurvesCard({
       {state.state === "ready" && (
         <Chart
           result={state.result}
-          measured={measured}
+          measured={measured.filter((m) => loadCases.includes(m.load_case))}
           preview={preview}
           unit={stress}
         />
@@ -154,6 +175,76 @@ export function MaterialCurvesCard({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * The chosen load cases of the curves of a material (#704), its default load cases
+ * again when they change, e.g. with its model.
+ */
+function useLoadCases(command: MaterialAdd | undefined) {
+  const defaults = command ? defaultLoadCases(command) : [];
+  const [chosen, setChosen] = useState({ defaults, loadCases: defaults });
+  const loadCases =
+    chosen.defaults.join() === defaults.join() ? chosen.loadCases : defaults;
+  const setLoadCases = (loadCases: readonly LoadCase[]) =>
+    setChosen({ defaults, loadCases });
+  return [loadCases, setLoadCases] as const;
+}
+
+/**
+ * The load cases of the curves (#704), at least one of them, and the resolution of
+ * their stretches: coarser by default, fine like `plot()` of FElupe.
+ */
+function CurveOptions({
+  available,
+  loadCases,
+  onLoadCases,
+  resolution,
+  onResolution,
+}: {
+  available: readonly LoadCase[];
+  loadCases: readonly LoadCase[];
+  onLoadCases: (loadCases: readonly LoadCase[]) => void;
+  resolution: Resolution;
+  onResolution: (resolution: Resolution) => void;
+}) {
+  return (
+    <div class="material-curves-options">
+      <div class="checks" role="group" aria-label="Load cases">
+        {available.map((loadCase) => (
+          <label key={loadCase} class="check">
+            <input
+              type="checkbox"
+              checked={loadCases.includes(loadCase)}
+              disabled={loadCases.length === 1 && loadCases[0] === loadCase}
+              onChange={(event) => {
+                const on = event.currentTarget.checked;
+                onLoadCases(
+                  available.filter((c) =>
+                    c === loadCase ? on : loadCases.includes(c),
+                  ),
+                );
+              }}
+            />
+            {LOAD_CASE_LABELS[loadCase]}
+          </label>
+        ))}
+      </div>
+      <label class="field">
+        <span>Resolution</span>
+        <select
+          value={resolution}
+          title="The stretches per unit stretch of the curves: fine like FElupe, coarser by default"
+          onChange={(event) =>
+            onResolution(event.currentTarget.value as Resolution)
+          }
+        >
+          <option value="default">Default</option>
+          <option value="fine">Fine</option>
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -291,7 +382,7 @@ function useFit(
 function usePreview(
   fit: FitState,
   material: ReturnType<typeof curvesMaterial>,
-  ranges: ReturnType<typeof stretchRanges>,
+  options: CurvesOptions,
   curves: CurvesCache | undefined,
 ): LoadCaseCurve[] | undefined {
   const [preview, setPreview] = useState<LoadCaseCurve[]>();
@@ -300,7 +391,7 @@ function usePreview(
     setPreview(undefined);
     if (!values || !material || !curves) return;
     let current = true;
-    curves.get(withValues(material, values), ranges).then(
+    curves.get(withValues(material, values), options).then(
       (result) => current && setPreview(result.curves),
       () => undefined,
     );
