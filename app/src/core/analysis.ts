@@ -84,43 +84,23 @@ const planarLoad: PlanarRule<"load.add"> = (cmd, _, rotations) => {
     : [];
 };
 
-/**
- * A body force of a 2D model has no acceleration in z (#700), and is not offered in
- * an axisymmetric model: FElupe 12.7 does not assemble it with an axisymmetric
- * field (adtzlr/felupe#1374).
- */
-/**
- * A surface load of a 2D model has no load in z (#702), and is not offered in
- * an axisymmetric model: FElupe 12.7 does not assemble `fem.SolidBodyForce` with an
- * axisymmetric field (adtzlr/felupe#1374).
- */
-const planarSurfaceload: PlanarRule<"surfaceload.add"> = (cmd, analysis) => {
-  if (analysis === "axisymmetric")
-    return problem(
-      `surface load '${cmd.name}' is in an axisymmetric model, which FElupe does not assemble a surface load of.`,
-      "faces",
-    );
-  return cmd.load[2] !== 0
+/** A surface load of a 2D model has no load in z (#702). */
+const planarSurfaceload: PlanarRule<"surfaceload.add"> = (cmd) =>
+  cmd.load[2] !== 0
     ? problem(
         `surface load '${cmd.name}' has a load in z, which a 2D model does not have.`,
         "load",
       )
     : [];
-};
 
-const planarBodyforce: PlanarRule<"bodyforce.add"> = (cmd, analysis) => {
-  if (analysis === "axisymmetric")
-    return problem(
-      `body force '${cmd.name}' is in an axisymmetric model, which FElupe does not assemble a body force of.`,
-      "section",
-    );
-  return cmd.acceleration[2] !== 0
+/** A body force of a 2D model has no acceleration in z (#700). */
+const planarBodyforce: PlanarRule<"bodyforce.add"> = (cmd) =>
+  cmd.acceleration[2] !== 0
     ? problem(
         `body force '${cmd.name}' has an acceleration in z, which a 2D model does not have.`,
         "acceleration",
       )
     : [];
-};
 
 const planarPoint: PlanarRule<"point.add"> = (cmd) =>
   cmd.coordinates[2] !== 0

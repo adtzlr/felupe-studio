@@ -2257,7 +2257,7 @@ def bodyforce(document, section="section_soft", acceleration=(0, 0, -9810), inde
 
 
 # the body forces (#700): on a section, an item of the steps ramped like a load, with
-# no z in a 2D model and not in an axisymmetric one
+# no z in a 2D model, also in an axisymmetric one (#706)
 CHANGES |= {
     "body force ramped": lambda d: (
         bodyforce(d),
@@ -2307,7 +2307,7 @@ def surfaceload(document, traction=(0.1, 0, 0), faces="end", index=11):
 
 
 # the surface loads (#702): on a face set, an item of the steps ramped like a load,
-# with no z in a 2D model and not in an axisymmetric one
+# with no z in a 2D model, also in an axisymmetric one (#706)
 CHANGES |= {
     "surface load ramped": lambda d: (
         surfaceload(d),

@@ -62,36 +62,21 @@ def planar_load(cmd, analysis, rotations):
 
 
 def planar_bodyforce(cmd, analysis, rotations):
-    """A body force of a 2D model has no acceleration in z (#700), and is not offered
-    in an axisymmetric model: FElupe 12.7 does not assemble it with an axisymmetric
-    field (adtzlr/felupe#1374)."""
-    name = cmd["name"]
-    if analysis == "axisymmetric":
-        return [
-            f"body force '{name}' is in an axisymmetric model, which FElupe does not "
-            "assemble a body force of."
-        ]
+    """A body force of a 2D model has no acceleration in z (#700)."""
     if cmd["acceleration"][2] != 0:
         return [
-            f"body force '{name}' has an acceleration in z, which a 2D model does not "
-            "have."
+            f"body force '{cmd['name']}' has an acceleration in z, which a 2D model "
+            "does not have."
         ]
     return []
 
 
 def planar_surfaceload(cmd, analysis, rotations):
-    """A surface load of a 2D model has no load in z (#702), and is not offered
-    in an axisymmetric model: FElupe 12.7 does not assemble ``fem.SolidBodyForce``
-    with an axisymmetric field (adtzlr/felupe#1374)."""
-    name = cmd["name"]
-    if analysis == "axisymmetric":
-        return [
-            f"surface load '{name}' is in an axisymmetric model, which FElupe does not "
-            "assemble a surface load of."
-        ]
+    """A surface load of a 2D model has no load in z (#702)."""
     if cmd["load"][2] != 0:
         return [
-            f"surface load '{name}' has a load in z, which a 2D model does not have."
+            f"surface load '{cmd['name']}' has a load in z, which a 2D model does not "
+            "have."
         ]
     return []
 
