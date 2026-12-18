@@ -23,6 +23,7 @@ A material is chosen by its behaviour in the elementary homogeneous deformations
 - An evaluation in Pyodide takes milliseconds for an incompressible material; a compressible one solves its lateral stretches by `scipy.optimize.root` and takes longer, still well below a second.
 - The colors of the load cases are tokens of the themes (`--color-series-ux`, `-ps`, `-bx`), with a contrast of at least 3 on the surfaces.
 - A time-dependent model of the group *Viscoelasticity* has curves too, loaded and unloaded in three consecutive cycles of a chosen loading at a stretch rate with the times of the stretches, and no fit (#683, ADR 0030).
+- The load cases of the chart are checked and the stretches have a resolution (#704): a load case that is not checked is not evaluated (`curves(material, load_cases)` takes their names), all of a hyperelastic material are checked by default, only uniaxial of one that depends on its load history. The resolution *Default* has 10 stretches per unit stretch, *Fine* 20 like `fem.ViewMaterial` (`RESOLUTIONS`), e.g. 109 instead of 217 stretches per load case of the cycles of MORPH.
 
 ### A calibration with `optimize()`
 
@@ -30,7 +31,7 @@ A later step can fit the parameters of a material on the same terms:
 
 - measured data per load case (`ux`, `ps`, `bx`), each one optional, e.g. a CSV file of the stretches and the normal force per undeformed area next to the project, like a mesh file;
 - `incompressible` by the same rule as the curves, and absolute or relative residuals (`relative`);
-- a request like `material-curves` that runs `umat.optimize(...)` on the material of `felupe_studio.curves.umat()` and answers the fitted parameters with the curves of the fitted material at the measured stretches (`curves(material, load_cases)` with the stretches of the data);
+- a request like `material-curves` that runs `umat.optimize(...)` on the material of `felupe_studio.curves.umat()` and answers the fitted parameters with the curves of the fitted material over the measured stretches (`curves(material, ranges=...)`);
 - the measured points in the chart of the curves, and the fitted parameters applied to the `material.add` command, so undo restores the parameters before the fit.
 
 ## Alternatives

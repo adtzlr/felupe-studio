@@ -63,7 +63,7 @@ def test_the_hyperelastic_models_have_curves():
 def test_curves_of_the_views_of_felupe(name):
     # like umat.plot(incompressible=True) of the docstrings of the models
     command = material(name)
-    result = curves(command)
+    result = curves(command, resolution="fine")
     incompressible = name != "NeoHookeCompressible"
     assert result["incompressible"] is incompressible
     assert [c["load_case"] for c in result["curves"]] == list(LOAD_CASES)
@@ -86,7 +86,7 @@ def test_curves_of_the_views_of_felupe(name):
 
 def test_compressible_with_a_bulk_modulus():
     command = material("MooneyRivlin", bulk=50.0)
-    result = curves(command)
+    result = curves(command, resolution="fine")
     assert result["incompressible"] is False
     umat = fem.Hyperelastic(fem.mooney_rivlin, C10=0.4, C01=0.1) & fem.Volumetric(
         bulk=50.0
@@ -117,10 +117,30 @@ def test_mullins_effect_in_uniaxial_cycles():
 def test_chosen_load_cases():
     # a load case that is not given is left out, like the arguments of optimize()
     command = material("NeoHooke")
-    result = curves(command, {"ux": [1.0, 1.5, 2.0], "bx": None})
-    [ux] = result["curves"]
-    assert ux["stretch"] == [1.0, 1.5, 2.0] and ux["force"][0] == 0.0
+    result = curves(command, ["bx", "ux"])
+    assert [c["load_case"] for c in result["curves"]] == ["ux", "bx"]
     assert list(stretches(command)) == ["ux", "ps", "bx"]
+    # the uniaxial cycles of a material with the Mullins effect
+    mullins = {**command, "mullins": {"r": 3, "m": 1, "beta": 0.1}}
+    assert [c["load_case"] for c in curves(mullins, ["ux", "ps"])["curves"]] == ["ux"]
+    with pytest.raises(ValueError, match="No load case xx"):
+        curves(command, ["ux", "xx"])
+
+
+def test_resolution():
+    # coarser by default, fine like the load cases of fem.ViewMaterial (#704)
+    command = material("NeoHooke")
+    default, fine = (
+        {c["load_case"]: c for c in curves(command, resolution=r)["curves"]}
+        for r in ("default", "fine")
+    )
+    for key in LOAD_CASES:
+        assert len(default[key]["stretch"]) < len(fine[key]["stretch"])
+        assert default[key]["stretch"][-1] == fine[key]["stretch"][-1]
+    # the uniaxial load case with every second stretch
+    assert default["ux"]["force"] == fine["ux"]["force"][::2]
+    with pytest.raises(ValueError, match="default or fine, not 'coarse'"):
+        curves(command, resolution="coarse")
 
 
 def test_an_error_of_a_load_case(monkeypatch):

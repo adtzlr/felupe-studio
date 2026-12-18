@@ -5,9 +5,11 @@ import {
   curvesDomain,
   curvesKey,
   curvesMaterial,
+  defaultLoadCases,
   fittable,
   hasCurves,
   LOAD_CASES,
+  loadCasesOf,
   LOADING,
   loadingProblem,
   stretchRanges,
@@ -98,16 +100,16 @@ describe("force-stretch curves of the materials (#644)", () => {
     const cache = new CurvesCache(evaluate);
     const a = viscoelastic as unknown as ResolvedCommand;
     const increasing = { ...LOADING, amplitude: "increasing" as const };
-    await cache.get(a, undefined, LOADING);
-    await cache.get(a, undefined, { ...LOADING });
-    await cache.get(a, undefined, increasing);
+    await cache.get(a, { loading: LOADING });
+    await cache.get(a, { loading: { ...LOADING } });
+    await cache.get(a, { loading: increasing });
     expect(evaluate).toHaveBeenCalledTimes(2);
-    expect(evaluate).toHaveBeenLastCalledWith(a, undefined, increasing);
-    expect(curvesKey(a, undefined, increasing)).not.toBe(
-      curvesKey(a, undefined, LOADING),
+    expect(evaluate).toHaveBeenLastCalledWith(a, { loading: increasing });
+    expect(curvesKey(a, { loading: increasing })).not.toBe(
+      curvesKey(a, { loading: LOADING }),
     );
-    expect(curvesKey(a, { ux: [1, 2] }, LOADING)).not.toBe(
-      curvesKey(a, undefined, LOADING),
+    expect(curvesKey(a, { ranges: { ux: [1, 2] }, loading: LOADING })).not.toBe(
+      curvesKey(a, { loading: LOADING }),
     );
   });
 
@@ -153,7 +155,7 @@ describe("force-stretch curves of the materials (#644)", () => {
     await cache.get(a);
     await cache.get(yeoh(0.5, "renamed") as ResolvedCommand);
     expect(evaluate).toHaveBeenCalledTimes(1);
-    expect(evaluate).toHaveBeenCalledWith(a, undefined, undefined);
+    expect(evaluate).toHaveBeenCalledWith(a, {});
     expect(curvesKey(a)).not.toContain("rubber");
     // the oldest one is dropped
     await cache.get(yeoh(0.6) as ResolvedCommand);
@@ -176,11 +178,34 @@ describe("force-stretch curves of the materials (#644)", () => {
     const cache = new CurvesCache(evaluate);
     const a = yeoh(0.5) as ResolvedCommand;
     await cache.get(a);
-    await cache.get(a, ranges);
-    await cache.get(a, ranges);
+    await cache.get(a, { ranges });
+    await cache.get(a, { ranges });
     expect(evaluate).toHaveBeenCalledTimes(2);
-    expect(evaluate).toHaveBeenLastCalledWith(a, ranges, undefined);
-    expect(curvesKey(a, ranges)).not.toBe(curvesKey(a));
+    expect(evaluate).toHaveBeenLastCalledWith(a, { ranges });
+    expect(curvesKey(a, { ranges })).not.toBe(curvesKey(a));
+  });
+
+  it("are evaluated for the load cases and the resolution (#704)", async () => {
+    const evaluate = vi.fn(async () => result);
+    const cache = new CurvesCache(evaluate);
+    const a = yeoh(0.5) as ResolvedCommand;
+    await cache.get(a, { load_cases: ["ux"], resolution: "default" });
+    await cache.get(a, { resolution: "default", load_cases: ["ux"] });
+    await cache.get(a, { load_cases: ["ux", "bx"], resolution: "default" });
+    await cache.get(a, { load_cases: ["ux", "bx"], resolution: "fine" });
+    expect(evaluate).toHaveBeenCalledTimes(3);
+    // all load cases of a hyperelastic material, uniaxial of a viscoelastic one
+    expect(defaultLoadCases(a as unknown as Command)).toEqual([
+      "ux",
+      "ps",
+      "bx",
+    ]);
+    const viscoelastic = { ...yeoh(0.5), model: "FiniteStrainViscoelastic" };
+    expect(defaultLoadCases(viscoelastic as Command)).toEqual(["ux"]);
+    // the uniaxial cycles of the Mullins effect
+    const mullins = { ...yeoh(0.5), mullins: { r: 3, m: 1, beta: 0.1 } };
+    expect(loadCasesOf(mullins as Command)).toEqual(["ux"]);
+    expect(defaultLoadCases(mullins as Command)).toEqual(["ux"]);
   });
 
   it("evaluate a failed material again", async () => {

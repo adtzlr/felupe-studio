@@ -257,13 +257,18 @@ describe("jobs", () => {
     const { worker, client } = start();
     worker.reply(ready);
     const material = { command: "material.add", model: "NeoHooke" };
-    void client.materialCurves(material, { ux: [0.8, 3] });
+    const options = {
+      ranges: { ux: [0.8, 3] as [number, number] },
+      load_cases: ["ux" as const],
+      resolution: "fine" as const,
+    };
+    void client.materialCurves(material, options);
     await vi.waitFor(() => expect(worker.sent).toHaveLength(2));
     expect(worker.sent[1]).toEqual({
       type: "material-curves",
       id: 1,
       material,
-      ranges: { ux: [0.8, 3] },
+      ...options,
     });
   });
 
