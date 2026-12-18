@@ -206,7 +206,8 @@ describe("fieldSpecs", () => {
     const log: Draft = { ...bulk, volumetric: "log" };
     expect(schemaAccepts(log)).toBe(true);
     // without the bulk modulus, the kind of its volumetric part is removed
-    const { bulk: _, ...isochoric } = log.parameters as Draft;
+    const isochoric = { ...(log.parameters as Draft) };
+    delete isochoric.bulk;
     const without = { ...log, parameters: isochoric };
     expect(schemaAccepts(without)).toBe(false);
     expect(normalize("material.add", without, context)).not.toHaveProperty(
