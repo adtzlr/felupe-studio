@@ -21,12 +21,12 @@ Every node in the GUI is a FElupe object. Every action is a command: the list of
 
 <p align="center"><img src="docs/images/phone.png" width="420" alt="The app on a phone in portrait: the model, and the results with the von Mises stress and the force-displacement curve below the view"></p>
 
-## New in 0.18
+## New in 0.19
 
-- **Materials fitted to measurements:** force-stretch curves of the hyperelastic materials, measured load cases as CSV files next to the project, and a fit of the material parameters on them.
-- **Stress-based contact between bodies** (Nitsche's method) beside the penalty contact, contacts of tetrahedrons and triangles, and the contour *Contact status*.
-- **faer** as the default linear solver, and the **cutback** by default.
-- **A report of the project** with pictures of the views and the curves, and the XDMF results of FElupe with their data in HDF5.
+- **Time-dependent materials:** the duration of a step, finite strain viscoelasticity and the Prony series, and the ramp of a step from a CSV table, e.g. the load history of a test.
+- **The MORPH model** and the volumetric part of the bulk modulus, with force-stretch curves in cycles and checkboxes of the load cases.
+- **Body forces and surface loads**, e.g. gravity, a traction or a total force on a face set, also of axisymmetric models.
+- **A third medium with the mixed field θ** and the sample *Third medium contact*.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 
