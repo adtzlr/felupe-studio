@@ -6,9 +6,10 @@ fields of a substep (in-place: the fields of the sections share their values wit
 top-level field container, see :func:`felupe.field.merge`) and returns the outer
 surface of every section with the displacements of its points and the values of a
 quantity, like :class:`felupe.ViewSolid` and the plotting backend ``"webgl"`` of
-FElupe: the displacements at the points, the principal values of the logarithmic
-strain and of the Cauchy stress (and its von Mises equivalent) as the means of the
-quadrature points of every cell, or at the points (#231, see :data:`METHODS`).
+FElupe: the displacements at the points, the principal values and the components of
+the logarithmic strain and of the Cauchy stress (and its von Mises equivalent) as the
+means of the quadrature points of every cell, or at the points (#231, see
+:data:`METHODS`).
 
 The surfaces are triangulated once per section (``triangulate_surface`` of FElupe,
 subdivided for quadratic cells) and returned as little-endian bytes, like
@@ -39,6 +40,15 @@ from felupe.view._surface import polynomial_order, triangulate_surface
 from . import contactpressure, cuts
 from .scene import surface_nodes
 
+# the components of a symmetric tensor, in the order of the Voigt notation of FElupe
+COMPONENTS = ("xx", "yy", "zz", "xy", "yz", "xz")
+
+# the kinds of the components of the tensors (#720) and the kinds of their invariants.
+# The logarithmic strain is a tensor of the undeformed configuration, along the
+# material axes, and its shear components are those of the tensor (half of the
+# engineering shear strains); the Cauchy stress is one of the deformed configuration
+TENSORS = {"strain_tensor": "strain", "stress_tensor": "stress"}
+
 # the quantities by key: the kind of data, the component (None for the magnitude of
 # vectors) and the label of the scalar bar
 QUANTITIES = {
@@ -49,10 +59,18 @@ QUANTITIES = {
     "strain_max": ("strain", 0, "Max. principal logarithmic strain"),
     "strain_mid": ("strain", 1, "Mid. principal logarithmic strain"),
     "strain_min": ("strain", 2, "Min. principal logarithmic strain"),
+    **{
+        f"strain_{name}": ("strain_tensor", i, f"Logarithmic strain {name} (material)")
+        for i, name in enumerate(COMPONENTS)
+    },
     "stress_max": ("stress", 0, "Max. principal Cauchy stress"),
     "stress_mid": ("stress", 1, "Mid. principal Cauchy stress"),
     "stress_min": ("stress", 2, "Min. principal Cauchy stress"),
     "stress_mises": ("mises", 0, "Von Mises equivalent Cauchy stress"),
+    **{
+        f"stress_{name}": ("stress_tensor", i, f"Cauchy stress {name}")
+        for i, name in enumerate(COMPONENTS)
+    },
     "plastic_strain": ("plastic", 0, "Equivalent plastic strain"),
     "mullins_energy": ("mullins", 0, "Max. strain energy density"),
     "contact_status": ("contact", 0, "Contact status"),
@@ -681,8 +699,14 @@ def _invariants(kind, tensor):
     return values
 
 
-# the upper triangle of a symmetric tensor, its six independent components
-UPPER = np.triu_indices(3)
+# the indices of the components of a symmetric tensor (COMPONENTS)
+UPPER = tuple(np.array([["xyz".index(axis) for axis in c] for c in COMPONENTS]).T)
+
+
+def _tensor_data(kind, section, method):
+    """Return the components (:data:`COMPONENTS`) of the strain or the stress tensor
+    of a section at its cells or at its points, one per column."""
+    return _at(_quadrature_tensor(kind, section)[UPPER], section, method)
 
 
 def _point_data(kind, section, method):
@@ -696,8 +720,7 @@ def _point_data(kind, section, method):
     zero."""
     if kind in STATE_VARIABLES:
         return np.maximum(_reduce(_quadrature_data(kind, section), section, method), 0)
-    tensor = _quadrature_tensor(kind, section)
-    data = _at(tensor[UPPER], section, method)
+    data = _tensor_data(kind, section, method)
     tensors = np.empty((3, 3, len(data)))
     tensors[UPPER] = tensors[UPPER[::-1]] = data.T
     return -np.sort(-_invariants(kind, tensors).T, axis=1)
@@ -743,6 +766,8 @@ def _data(kind, section, method="cells"):
         if _state.get("contact") is None:
             raise KeyError("The model has no contacts, and so no results of them.")
         return _state["contact"][kind].astype(float)[:, None]
+    if kind in TENSORS:
+        return _tensor_data(TENSORS[kind], section, method)
     if method != "cells":
         return _point_data(kind, section, method)
     return _reduce(_quadrature_data(kind, section), section, method)

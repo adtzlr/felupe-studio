@@ -516,6 +516,9 @@ export interface JobResult {
   roundoff?: number | null;
 }
 
+/** A component of a symmetric tensor (`felupe_studio.results.COMPONENTS`). */
+export type TensorComponent = "xx" | "yy" | "zz" | "xy" | "yz" | "xz";
+
 /** A quantity of the results (`felupe_studio.results.QUANTITIES`). */
 export type Quantity =
   | "displacement"
@@ -529,6 +532,12 @@ export type Quantity =
   | "stress_mid"
   | "stress_min"
   | "stress_mises"
+  /**
+   * The components of the logarithmic strain, along the material axes, and of the
+   * Cauchy stress, along the fixed axes (#720).
+   */
+  | `strain_${TensorComponent}`
+  | `stress_${TensorComponent}`
   /** The equivalent plastic strain of an elastic-plastic material (#191). */
   | "plastic_strain"
   /**

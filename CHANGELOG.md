@@ -7,6 +7,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Added
 
 - **The contact pressure of the points** (#719): the contour *Contact pressure* (`contact_pressure`, group *Contact*, in the unit of a stress) of a model with contacts, for all of them: contacts between bodies (penalty and stress-based), at the points of both bodies, and with rigid planes and cylinders. It is the normal contact force per deformed area, comparable to the Cauchy stress normal to the surface, without the friction, and zero at the points that are not in contact. It is shown for every substep, also live, the VTU and XDMF exports have it as the point data `Contact Pressure`, which an import shows again, and the tool `results` of the agents has the quantity.
+- **The components of the strain and the stress tensors** (#720): the contours *Strain xx (material)* … *Strain xz (material)* of the logarithmic strain (`strain_xx` …) and *Stress xx* … *Stress xz* of the Cauchy stress (`stress_xx` …), at the cells and at the points, also live and in the tool `results` of the agents; a 2D model has no yz and xz. The strain is that of FElupe, along the material axes, the stress along the fixed axes, and the shear strains are those of the tensor, half of the engineering shear strains. The exports keep their size, they have the principal values only.
 
 ### Changed
 

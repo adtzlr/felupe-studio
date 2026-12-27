@@ -320,14 +320,23 @@ describe("quantities of the contour", () => {
   const ids = (commands: Command[]) =>
     quantityGroups(commands).flatMap((g) => g.options.map((o) => o.id));
 
-  it("has no displacement in z in a 2D model (#175)", () => {
+  it("has only what is not zero in a 2D model (#175, #720)", () => {
     expect(ids([])).toContain("displacement_z");
     const settings = (analysis: string) =>
       [{ command: "model.settings", analysis }] as Command[];
     expect(ids(settings("3d"))).toContain("displacement_z");
     expect(ids(settings("axisymmetric"))).not.toContain("displacement_z");
     expect(ids(settings("plane-strain"))).toEqual(
-      ids([]).filter((id) => id !== "displacement_z"),
+      ids([]).filter(
+        (id) =>
+          ![
+            "displacement_z",
+            "strain_yz",
+            "strain_xz",
+            "stress_yz",
+            "stress_xz",
+          ].includes(id),
+      ),
     );
   });
 
