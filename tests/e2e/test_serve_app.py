@@ -1962,8 +1962,8 @@ def test_the_results_of_a_file_of_felupe(url, page, tmp_path, monkeypatch):
     # the further data of the file (#659), e.g. the deformation gradient of FElupe
     group = contour.locator("optgroup[label='Data of the file']")
     assert group.locator("option").count() == 6 + 9
-    contour.select_option("data:Deformation Gradient:xx")
-    page.locator(".app-scalar-bar", has_text="Deformation Gradient xx").wait_for(
+    contour.select_option("data:Deformation Gradient:11")
+    page.locator(".app-scalar-bar", has_text="Deformation Gradient 11").wait_for(
         timeout=60_000
     )
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)

@@ -272,7 +272,7 @@ describe("what the results have of their model", () => {
       quantities: [
         "displacement",
         "data:Damage",
-        "data:Deformation Gradient:xy",
+        "data:Deformation Gradient:12",
         "data:Velocity:magnitude",
       ] as Quantity[],
     };
@@ -283,7 +283,7 @@ describe("what the results have of their model", () => {
     ]);
     expect(groups[1].options).toEqual([
       { id: "data:Damage", label: "Damage" },
-      { id: "data:Deformation Gradient:xy", label: "Deformation Gradient xy" },
+      { id: "data:Deformation Gradient:12", label: "Deformation Gradient 12" },
       { id: "data:Velocity:magnitude", label: "Velocity (magnitude)" },
     ]);
     expect(quantityLabel("data:a:b:c")).toBe("a:b c");
