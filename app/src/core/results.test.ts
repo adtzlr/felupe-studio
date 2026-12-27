@@ -366,14 +366,20 @@ describe("quantities of the contour", () => {
     expect(groups.at(-1)).toBe("Mullins effect");
   });
 
-  it("has the contact status with contacts (#669)", () => {
+  it("has the contact status (#669) and pressure (#719) with contacts", () => {
     expect(ids([])).not.toContain("contact_status");
+    expect(ids([])).not.toContain("contact_pressure");
     for (const command of ["bodycontact.add", "contact.add"]) {
       const commands = [{ command, name: "c" }] as unknown as Command[];
-      expect(ids(commands).at(-1)).toBe("contact_status");
+      expect(ids(commands).slice(-2)).toEqual([
+        "contact_status",
+        "contact_pressure",
+      ]);
       expect(quantityGroups(commands).at(-1)!.label).toBe("Contact");
     }
     expect(CATEGORIES.contact_status).toEqual(["Not in contact", "In contact"]);
+    expect(CATEGORIES.contact_pressure).toBeUndefined();
     expect(quantityLabel("contact_status")).toBe("Contact status");
+    expect(quantityLabel("contact_pressure")).toBe("Contact pressure");
   });
 });

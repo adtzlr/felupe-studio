@@ -84,6 +84,8 @@ describe("units of the model (#132)", () => {
     expect(resultUnit("mullins_energy", { length: "mm", force: "N" })).toBe(
       "MPa",
     );
+    expect(resultUnit("contact_pressure", units)).toBe("Pa");
+    expect(resultUnit("contact_status", units)).toBeUndefined();
     expect(resultUnit("plastic_strain", units)).toBeUndefined();
   });
 

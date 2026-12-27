@@ -50,7 +50,10 @@ export const QUANTITY_GROUPS: {
   },
   {
     label: "Contact",
-    options: [{ id: "contact_status", label: "Contact status" }],
+    options: [
+      { id: "contact_status", label: "Contact status" },
+      { id: "contact_pressure", label: "Contact pressure" },
+    ],
   },
 ];
 
@@ -63,8 +66,8 @@ export const CATEGORIES: Partial<Record<Quantity, readonly string[]>> = {
 };
 
 /**
- * Whether a model has contacts, and so a contact status (#669): contacts between
- * bodies (#462) or with rigid surfaces (#220).
+ * Whether a model has contacts, and so a contact status (#669) and a contact
+ * pressure (#719): contacts between bodies (#462) or with rigid surfaces (#220).
  */
 export const hasContacts = (commands: readonly Command[]): boolean =>
   commands.some(
@@ -102,7 +105,7 @@ export function dataLabel(quantity: string): string {
  * The quantities of the contour of a model: no displacement in z in 2D (#175), the
  * equivalent plastic strain only with an elastic-plastic material (#191), the
  * maximum strain energy density only with a material with the Mullins effect (#346),
- * the contact status only with contacts (#669).
+ * the contact status (#669) and the contact pressure (#719) only with contacts.
  */
 export function quantityGroups(
   commands: readonly Command[],

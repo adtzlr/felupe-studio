@@ -87,6 +87,7 @@ const QUANTITIES: readonly Quantity[] = [
   "plastic_strain",
   "mullins_energy",
   "contact_status",
+  "contact_pressure",
 ];
 const METHODS: readonly ValuesMethod[] = [
   "cells",

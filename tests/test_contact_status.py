@@ -30,7 +30,7 @@ def solve(case, monkeypatch, tmp_path=None):
 
 
 def status(job="job_1"):
-    return results._state["contactstatus"][job]
+    return [data and data["contact"] for data in results._state["contactdata"][job]]
 
 
 def sections_of(points):
@@ -111,20 +111,23 @@ def test_the_contacts_are_merged(monkeypatch):
     first[8] = 1e-12  # point 2: round-off
     second[[4, 9]] = [3.0, 1.0]  # points 1 and 3
     namespace = {
+        "field_body": field,
         "first": contact(first[:, None]),
         # a sparse vector, like the force of felupe-contact
         "second": contact(csr_matrix(second[:, None])),
         "unused": contact(None),
     }
     monkeypatch.setitem(results._state, "namespace", namespace)
+    monkeypatch.setitem(results._state, "sections", ["body"])
+    monkeypatch.setitem(results._state, "outlines", None)
     monkeypatch.setitem(results._state, "bodycontacts", ["first", "second", "unused"])
     assert results.has_contact()
     np.testing.assert_array_equal(
-        np.flatnonzero(results._contact_status(field)), [0, 1, 3]
+        np.flatnonzero(results._contact_data(field)["contact"]), [0, 1, 3]
     )
     # no contact force at all: no point in contact
     namespace["first"] = namespace["second"] = contact(np.zeros((size, 1)))
-    assert not results._contact_status(field).any()
+    assert not results._contact_data(field)["contact"].any()
 
 
 @pytest.mark.parametrize("method", ["cells", "mean"])

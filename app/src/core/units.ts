@@ -108,7 +108,11 @@ export function resultUnit(
   units: Units | undefined,
 ): string | undefined {
   if (quantity.startsWith("displacement")) return unitOf("displacement", units);
-  if (quantity.startsWith("stress") || quantity === "mullins_energy")
+  if (
+    quantity.startsWith("stress") ||
+    quantity === "mullins_energy" ||
+    quantity === "contact_pressure"
+  )
     return unitOf("stress", units);
   return undefined;
 }

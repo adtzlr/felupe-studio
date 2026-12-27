@@ -4,11 +4,11 @@
 The file has the points that the cells use, the cells of the sections and, per
 substep (a time of the file), the displacements at the points and the strains, the
 stresses and the state variables at the cells, also at the points if they were
-exported at the points (#231), and the contact status at the points of a model with
-contacts (#669): then every section has its own points, with its own
-values at a point of two sections. meshio reads the cells of neighbouring sections
-of the same cell type as one block, so the cell data ``Section``, the index of the
-section of every cell, tells them apart.
+exported at the points (#231), and the contact status (#669) and the contact pressure
+(#719) at the points of a model with contacts: then every section has its own points,
+with its own values at a point of two sections. meshio reads the cells of neighbouring
+sections of the same cell type as one block, so the cell data ``Section``, the index of
+the section of every cell, tells them apart.
 
 The names of the sections, the units of the model and the node of the model of
 every point are the ``Information`` of the export
@@ -349,9 +349,8 @@ class ResultFile:
         kinds = {kind for kind in self.current["cells"] if kind in NAMES}
         if self.has_displacement:
             kinds.add("displacement")
-        # the contact status of a model with contacts (#669)
-        if "contact" in self.current["points"]:
-            kinds.add("contact")
+        # the results of the contacts of a model with contacts
+        kinds |= set(results.CONTACT) & set(self.current["points"])
         # the principal values in the plane of a 2D model of FElupe (#659): the
         # maximum and the minimum one, no middle one
         in_plane = {
