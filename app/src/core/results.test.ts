@@ -331,13 +331,21 @@ describe("quantities of the contour", () => {
         (id) =>
           ![
             "displacement_z",
-            "strain_yz",
-            "strain_xz",
-            "stress_yz",
-            "stress_xz",
+            "strain_23",
+            "strain_13",
+            "stress_23",
+            "stress_13",
           ].includes(id),
       ),
     );
+  });
+
+  it("names the axes and the shear of the strain (#720)", () => {
+    expect(quantityLabel("strain_11")).toBe("Strain 11 (material)");
+    expect(quantityLabel("strain_12")).toBe("Strain γ12 (material)");
+    expect(quantityLabel("stress_12")).toBe("Stress 12");
+    // the principal values do not depend on the axes
+    expect(quantityLabel("strain_max")).toBe("Max. principal strain");
   });
 
   it("has the equivalent plastic strain with plasticity (#191)", () => {

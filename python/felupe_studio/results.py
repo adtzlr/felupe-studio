@@ -41,13 +41,13 @@ from . import contactpressure, cuts
 from .scene import surface_nodes
 
 # the components of a symmetric tensor, in the order of the Voigt notation of FElupe
-COMPONENTS = ("xx", "yy", "zz", "xy", "yz", "xz")
+COMPONENTS = ("11", "22", "33", "12", "23", "13")
 
-# the kinds of the components of the tensors (#720) and the kinds of their invariants.
-# The logarithmic strain is a tensor of the undeformed configuration, along the
-# material axes, and its shear components are those of the tensor (half of the
-# engineering shear strains); the Cauchy stress is one of the deformed configuration
-TENSORS = {"strain_tensor": "strain", "stress_tensor": "stress"}
+# the kinds of the components of the tensors (#720): the kinds of their invariants and
+# the factors of the shear components. The logarithmic strain is a tensor of the
+# undeformed configuration, along the material axes, with the engineering shear strains
+# γ = 2 ε; the Cauchy stress is one of the deformed configuration
+TENSORS = {"strain_tensor": ("strain", 2), "stress_tensor": ("stress", 1)}
 
 # the quantities by key: the kind of data, the component (None for the magnitude of
 # vectors) and the label of the scalar bar
@@ -60,7 +60,11 @@ QUANTITIES = {
     "strain_mid": ("strain", 1, "Mid. principal logarithmic strain"),
     "strain_min": ("strain", 2, "Min. principal logarithmic strain"),
     **{
-        f"strain_{name}": ("strain_tensor", i, f"Logarithmic strain {name} (material)")
+        f"strain_{name}": (
+            "strain_tensor",
+            i,
+            f"Logarithmic strain {'γ' if i > 2 else ''}{name} (material)",
+        )
         for i, name in enumerate(COMPONENTS)
     },
     "stress_max": ("stress", 0, "Max. principal Cauchy stress"),
@@ -700,7 +704,7 @@ def _invariants(kind, tensor):
 
 
 # the indices of the components of a symmetric tensor (COMPONENTS)
-UPPER = tuple(np.array([["xyz".index(axis) for axis in c] for c in COMPONENTS]).T)
+UPPER = tuple(np.array([["123".index(axis) for axis in c] for c in COMPONENTS]).T)
 
 
 def _tensor_data(kind, section, method):
@@ -767,7 +771,8 @@ def _data(kind, section, method="cells"):
             raise KeyError("The model has no contacts, and so no results of them.")
         return _state["contact"][kind].astype(float)[:, None]
     if kind in TENSORS:
-        return _tensor_data(TENSORS[kind], section, method)
+        tensor, shear = TENSORS[kind]
+        return _tensor_data(tensor, section, method) * [1, 1, 1, shear, shear, shear]
     if method != "cells":
         return _point_data(kind, section, method)
     return _reduce(_quadrature_data(kind, section), section, method)

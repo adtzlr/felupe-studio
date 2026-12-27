@@ -11,12 +11,12 @@ import { type Units, unitsOf } from "./units";
 
 /** The components of the strain and the stress tensors (#720). */
 export const TENSOR_COMPONENTS: readonly TensorComponent[] = [
-  "xx",
-  "yy",
-  "zz",
-  "xy",
-  "yz",
-  "xz",
+  "11",
+  "22",
+  "33",
+  "12",
+  "23",
+  "13",
 ];
 
 /** The quantities of the contour, in groups. */
@@ -41,7 +41,7 @@ export const QUANTITY_GROUPS: {
       { id: "strain_min", label: "Min. principal strain" },
       ...TENSOR_COMPONENTS.map((c) => ({
         id: `strain_${c}` as const,
-        label: `Strain ${c} (material)`,
+        label: `Strain ${c[0] === c[1] ? c : `γ${c}`} (material)`,
       })),
     ],
   },
@@ -121,9 +121,9 @@ export function dataLabel(quantity: string): string {
 
 /**
  * The quantities that are zero in 2D: the displacement in z (#175) and the
- * components yz and xz of the tensors (#720).
+ * components 23 and 13 of the tensors (#720).
  */
-const OUT_OF_PLANE = /_(z|yz|xz)$/;
+const OUT_OF_PLANE = /_(z|23|13)$/;
 
 /**
  * The quantities of the contour of a model: none that is zero in 2D (#175), the
