@@ -566,7 +566,7 @@ export type Quantity =
   | "contact_pressure"
   /**
    * Further point or cell data of a file of results (#659), e.g. `data:Damage` or
-   * `data:Deformation Gradient:xy` (`felupe_studio.resultfile`).
+   * `data:Deformation Gradient:12` (`felupe_studio.resultfile`).
    */
   | `data:${string}`;
 

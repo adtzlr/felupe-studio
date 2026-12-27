@@ -352,6 +352,8 @@ def felupe_meshes():
 def test_a_file_of_felupe(cells, tmp_path):
     """A file of the XDMFWriterPlugin of FElupe (#659): a section of its cells, the
     displacements and the principal values of the strains, its data in HDF5."""
+    import felupe as fem
+
     mesh, region, dim = felupe_meshes()[cells]
     path = tmp_path / "result.xdmf"
     field = felupe_job(path, mesh, region, dim)
@@ -359,7 +361,8 @@ def test_a_file_of_felupe(cells, tmp_path):
     files = {"result.h5": (tmp_path / "result.h5").read_bytes()}
     description = json.loads(resultfile.load("result.xdmf", data, files))
     planar = dim == 2
-    strains = resultfile.VOIGT_2D if planar else resultfile.VOIGT
+    # with the engineering shear strains (#720)
+    strains = ["11", "22", "γ12"] if planar else "11 22 33 γ12 γ23 γ13".split()
     tensor = resultfile.TENSOR_2D if planar else resultfile.TENSOR
     assert description == {
         "file": "result.xdmf",
@@ -388,13 +391,19 @@ def test_a_file_of_felupe(cells, tmp_path):
     np.testing.assert_allclose(strain[:, 0], principal[:, 0], atol=1e-10)
     np.testing.assert_allclose(strain[:, 2], principal[:, -1], atol=1e-10)
     assert np.isnan(strain[:, 1]).all() == planar
-    # the further data as in the file: the deformation gradient row by row
+    # the further data as in the file: γ is twice the component of the tensor
+    shear = 2 * fem.math.strain(field)[0, 1].mean(axis=0)
+    meta, _ = results.scene("result", 3, "data:Logarithmic Strain:γ12", "cells", None)
+    meta = json.loads(meta)
+    assert meta["label"] == "Logarithmic Strain γ12"
+    assert meta["range"] == pytest.approx([shear.min(), shear.max()], abs=1e-6)
+    # and the deformation gradient row by row
     F = field.extract()[0].mean(-2)
     gradient = source.data("data:Deformation Gradient", "Section 0")
     np.testing.assert_allclose(gradient, F.reshape(dim * dim, -1).T, atol=1e-12)
-    meta, _ = results.scene("result", 3, "data:Deformation Gradient:xy", "mean", None)
+    meta, _ = results.scene("result", 3, "data:Deformation Gradient:12", "mean", None)
     meta = json.loads(meta)
-    assert meta["label"] == "Deformation Gradient xy" and meta["at"] == "cell"
+    assert meta["label"] == "Deformation Gradient 12" and meta["at"] == "cell"
     assert "method" not in meta
     assert meta["range"] == pytest.approx([F[0, 1].min(), F[0, 1].max()], abs=1e-6)
     # its scenes
@@ -467,8 +476,8 @@ def test_the_components_of_further_data(columns, at, planar, expected):
 def test_the_labels_of_further_data():
     assert resultfile.data_label("data:Damage") == "Damage"
     assert resultfile.data_label("data:Velocity:magnitude") == "Velocity (magnitude)"
-    assert resultfile.data_label("data:Deformation Gradient:xy") == (
-        "Deformation Gradient xy"
+    assert resultfile.data_label("data:Deformation Gradient:12") == (
+        "Deformation Gradient 12"
     )
     assert resultfile.data_label("data:a:b:c") == "a:b c"
 

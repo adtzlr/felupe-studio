@@ -111,7 +111,7 @@ export const isFileData = (quantity: string): quantity is `data:${string}` =>
 
 /**
  * The label of further data of a file (#659), like `data_label()` of
- * `felupe_studio.resultfile`: e.g. "Damage", "Deformation Gradient xy" or
+ * `felupe_studio.resultfile`: e.g. "Damage", "Deformation Gradient 12" or
  * "Velocity (magnitude)".
  */
 export function dataLabel(quantity: string): string {

@@ -27,7 +27,7 @@ with h5py, imported only then.
 Further point and cell data of a file, e.g. a damage or the ``Logarithmic Strain``
 and the ``Deformation Gradient`` of FElupe, are quantities of the file too (#659):
 ``data:<name>`` of a scalar, else ``data:<name>:<component>``, e.g.
-``data:Deformation Gradient:xy`` or the magnitude of a vector
+``data:Deformation Gradient:12`` or the magnitude of a vector
 ``data:Velocity:magnitude`` (see :func:`components`). Their values are those of
 the file, at the points or at the cells.
 """
@@ -51,22 +51,26 @@ PRINCIPAL = ("strain", "stress")
 KNOWN = ("Displacement", "Section")
 
 # the names of the components of further data by their number of columns (#659)
-VOIGT = ("xx", "yy", "zz", "xy", "yz", "xz")
-VOIGT_2D = ("xx", "yy", "xy")
-TENSOR = ("xx", "xy", "xz", "yx", "yy", "yz", "zx", "zy", "zz")
-TENSOR_2D = ("xx", "xy", "yx", "yy")
+VOIGT = results.COMPONENTS
+VOIGT_2D = ("11", "22", "12")
+TENSOR = ("11", "12", "13", "21", "22", "23", "31", "32", "33")
+TENSOR_2D = ("11", "12", "21", "22")
+
+# the strain of FElupe in Voigt notation, with the engineering shear strains γ (#720)
+ENGINEERING_STRAIN = "data:Logarithmic Strain"
 
 
-def components(columns, at, planar):
+def components(columns, at, planar, kind=None):
     """Return the components of further data of a number of columns (#659): their
     names and columns, None of a scalar or of the magnitude of a vector.
 
     A scalar has one column, a vector at the points two or three (x, y and its
     magnitude; of a 2D model without z, which meshio pads), as has a vector of a 3D
     model at the cells; three columns at the cells of a 2D model and six columns are
-    the Voigt notation of FElupe (xx, yy, zz, xy, yz, xz), four and nine columns the
-    tensors of 2D and 3D models row by row (xx, xy, …), and any other number of
-    columns is given by the index of the column.
+    the Voigt notation of FElupe (11, 22, 33, 12, 23, 13; γ12, … of the strain of
+    FElupe, :data:`ENGINEERING_STRAIN`), four and nine columns the tensors of 2D and 3D
+    models row by row (11, 12, …), and any other number of columns is given by the index
+    of the column.
 
     Examples
     --------
@@ -75,7 +79,9 @@ def components(columns, at, planar):
     >>> components(3, "point", True)
     [('magnitude', None), ('x', 0), ('y', 1)]
     >>> components(3, "cell", True)
-    [('xx', 0), ('yy', 1), ('xy', 2)]
+    [('11', 0), ('22', 1), ('12', 2)]
+    >>> components(3, "cell", True, "data:Logarithmic Strain")
+    [('11', 0), ('22', 1), ('γ12', 2)]
     >>> components(5, "cell", False)[:2]
     [('0', 0), ('1', 1)]
     """
@@ -87,12 +93,14 @@ def components(columns, at, planar):
         return [("magnitude", None)] + [(axis, i) for i, axis in enumerate(axes)]
     names = {3: VOIGT_2D, 4: TENSOR_2D, 6: VOIGT, 9: TENSOR}.get(columns)
     names = names or [str(i) for i in range(columns)]
+    if kind == ENGINEERING_STRAIN and names in (VOIGT, VOIGT_2D):
+        names = [name if name[0] == name[1] else f"γ{name}" for name in names]
     return [(name, i) for i, name in enumerate(names)]
 
 
 def data_label(quantity):
     """Return the label of a quantity of further data (#659), e.g. ``Deformation
-    Gradient xy`` of ``data:Deformation Gradient:xy``.
+    Gradient 12`` of ``data:Deformation Gradient:12``.
 
     Examples
     --------
@@ -372,7 +380,8 @@ class ResultFile:
             for kind, values in data.items():
                 if kind in results.EXPORT_NAMES:
                     continue
-                for component, column in components(values.shape[1], at, self.planar):
+                columns = values.shape[1]
+                for component, column in components(columns, at, self.planar, kind):
                     key = kind if component is None else f"{kind}:{component}"
                     self.data_quantities[key] = (kind, column, data_label(key), at)
         self.quantities += list(self.data_quantities)
