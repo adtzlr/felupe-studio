@@ -55,7 +55,7 @@ A spike (#460) ran `SolidBodyContact` in a script like the generated one. The co
 - **Friction:** `block_sliding_bodies` presses a rubber block onto a stiff base and slides it. In gross sliding, the tangential force is the friction coefficient (0.3) times the normal force within 1e-3. With a cutback, one increment of the whole slide gives the force of two increments, so the anchors are restored.
 - **Single precision:** felupe-contact 0.1.0 assembled the contact in `float64`. FElupe then estimated the round-off of the `float32` forces of the solid bodies with the epsilon of `float64`, and the residual of a steel body (or of the stiff base of the friction) in contact with rubber stalled above it, also at the default tolerance (adtzlr/felupe-contact#16). Since felupe-contact 0.1.1 assembles the contact in the precision of the field, such a model converges in single precision. The estimate of the round-off of a steel body in contact with rubber is above 1e-2 (the golden cases: 1.3e-2 to 4.9e-2, the curves deviate by 7e-5 to 2.7e-3), which the app reports like for a steel body bonded to rubber.
 - **Not supported:**
-  - results of the contact, e.g. the contact pressure;
+  - results of the contact but the contact status (#669) and the contact pressure (#719) of the points, e.g. the gap;
   - contact surfaces of tetrahedrons and triangles, and of face sets;
   - an infinite friction coefficient (`np.inf`, no sliding), since JSON has no infinity;
   - arguments that change from step to step.

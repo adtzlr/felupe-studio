@@ -541,6 +541,8 @@ export type Quantity =
    * more, else 0.
    */
   | "contact_status"
+  /** The contact pressure of the points (#719), per deformed area. */
+  | "contact_pressure"
   /**
    * Further point or cell data of a file of results (#659), e.g. `data:Damage` or
    * `data:Deformation Gradient:xy` (`felupe_studio.resultfile`).

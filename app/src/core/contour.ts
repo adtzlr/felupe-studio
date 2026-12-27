@@ -126,8 +126,8 @@ export const VALUES_METHODS: readonly {
 ];
 
 /**
- * The method of the values of a quantity (#231): the displacements and the contact
- * status (#669) are values of the points, and further data of a file are its values
+ * The method of the values of a quantity (#231): the displacements and the results of
+ * the contacts are values of the points, and further data of a file are its values
  * (#659): their scenes and ranges do not depend on the method.
  */
 export const methodOf = (
@@ -136,7 +136,7 @@ export const methodOf = (
 ): ValuesMethod =>
   quantity.startsWith("displacement") ||
   quantity.startsWith("data:") ||
-  quantity === "contact_status"
+  quantity.startsWith("contact")
     ? "cells"
     : settings.values;
 
