@@ -101,6 +101,14 @@ def test_build_solve_and_save(tmp_path):
         session.results("job_1", "stress")
     written = session.export("job_1", "vtu", "results/cube.vtu")
     assert meshio.read(written["written"]).point_data["Displacement"].shape[1] == 3
+    # the chosen data beside the displacements (#720)
+    written = session.export(
+        "job_1", "vtu", "results/tensor.vtu", data=["stress_tensor"]
+    )
+    data = meshio.read(written["written"]).cell_data
+    assert set(data) == {"Cauchy Stress Tensor", "Section"}
+    with pytest.raises(ToolError, match="Unknown data 'strains'"):
+        session.export("job_1", "vtu", "results/cube.vtu", data=["strains"])
     # an XDMF file and the HDF5 file of its data next to it, or both in a ZIP (#659)
     written = session.export("job_1", "xdmf", "results/cube.xdmf")
     assert [Path(file).name for file in written["files"]] == ["cube.h5", "cube.xdmf"]

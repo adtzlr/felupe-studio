@@ -519,6 +519,18 @@ export interface JobResult {
 /** A component of a symmetric tensor (`felupe_studio.results.COMPONENTS`). */
 export type TensorComponent = "11" | "22" | "33" | "12" | "23" | "13";
 
+/** The data of an export of the results (`felupe_studio.results.EXPORT_NAMES`). */
+export type ExportData =
+  | "strain"
+  | "stress"
+  | "mises"
+  | "plastic"
+  | "mullins"
+  | "contact"
+  | "pressure"
+  | "strain_tensor"
+  | "stress_tensor";
+
 /** A quantity of the results (`felupe_studio.results.QUANTITIES`). */
 export type Quantity =
   | "displacement"
@@ -829,6 +841,8 @@ export type ToWorker =
        * of an XDMF export, without their extensions (#659); "result" by default.
        */
       name?: string;
+      /** The data beside the displacements (#720); all but the tensors by default. */
+      data?: ExportData[];
     }
   /**
    * The results of a job of an XDMF file exported before, instead of those of the

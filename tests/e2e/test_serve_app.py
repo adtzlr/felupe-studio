@@ -1877,7 +1877,12 @@ def test_the_results_of_a_file_without_their_model(url, page):
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=120_000)
-    name, data = saved(page, lambda: export(page, re.compile("Results of the job")))
+    # with the strain tensor, which is not exported by default (#720)
+    export(page, re.compile("Results of the job"))
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_label("Strain tensor").check()
+    button = dialog.get_by_role("button", name="Export", exact=True)
+    name, data = saved(page, button.click)
     # the XDMF file and the HDF5 file of its data in a ZIP archive (#659)
     assert name.endswith("-job.xdmf.zip")
     stem = name.removesuffix(".xdmf.zip")
@@ -1898,6 +1903,10 @@ def test_the_results_of_a_file_without_their_model(url, page):
     controls = page.locator(".results-controls")
     # a 2D model: no displacement in z
     assert controls.locator("option[value=displacement_z]").count() == 0
+    # the components of the strain tensor of the file, not those of the stress (#720)
+    assert controls.locator("option[value=strain_12]").count() == 1
+    assert controls.locator("option[value=strain_23]").count() == 0
+    assert controls.locator("option[value=stress_12]").count() == 0
     controls.locator("select").filter(
         has=page.locator("option[value=stress_mises]")
     ).select_option("stress_mises")

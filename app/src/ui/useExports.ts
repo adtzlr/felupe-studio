@@ -3,13 +3,7 @@
 // format (#230). Each asks with the save dialog of the system where there is one,
 // before it is made, else it is downloaded (#400).
 import { useRef, useState } from "preact/hooks";
-import {
-  exportName,
-  mediaType,
-  RESULTS_SUFFIX,
-  resultsStem,
-  stemOf,
-} from "../core/files";
+import { exportName, mediaType, stemOf } from "../core/files";
 import {
   generateChain,
   generateSources,
@@ -38,6 +32,7 @@ import type { Workspace } from "./Ribbon";
 import type { Project } from "./useProject";
 import type { Results } from "./useResults";
 import { useReport } from "./useReport";
+import { useResultsExport } from "./useResultsExport";
 
 interface Options {
   store: ModelStore;
@@ -66,7 +61,7 @@ export function useExports({
   save,
 }: Options) {
   const { fileName, failed } = project;
-  const { run, finished, view } = results;
+  const { run, view } = results;
   // the last format of an exported mesh
   const [meshFormat, setMeshFormat] = useState<MeshFormat>("vtu");
   const captureModel = useRef<Capture>({}).current;
@@ -91,6 +86,14 @@ export function useExports({
     captureModel,
     captureResults,
     exportFile,
+  });
+
+  const resultsExport = useResultsExport({
+    client,
+    results,
+    fileName,
+    exportFile,
+    failed,
   });
 
   /** A picture of the shown view (PNG): of the results or of the model. */
@@ -204,31 +207,6 @@ export function useExports({
     });
   };
 
-  const exportResults = async (format: "vtu" | "xdmf" | "csv") => {
-    if (!client || !finished || !view) return;
-    const { job, substep } = view;
-    const values = results.contour.values;
-    const suffix =
-      format === "vtu"
-        ? `-${job}-${substep}.vtu`
-        : format === "csv"
-          ? `-${job}-points.csv`
-          : `-${job}${RESULTS_SUFFIX}`;
-    const name = exportName(fileName, suffix);
-    await exportFile(name, async (chosen) => {
-      // the strains and the stresses at the points too, as in the view (#231)
-      const data = await client.exportResults(
-        job,
-        format,
-        format === "vtu" ? substep : undefined,
-        values,
-        // the files of the ZIP archive named like it (#659)
-        format === "xdmf" ? resultsStem(chosen) : undefined,
-      );
-      return new Blob([data as BlobPart], { type: mediaType(name) });
-    });
-  };
-
   const exports: ExportItem[] = [
     {
       id: "script",
@@ -249,27 +227,21 @@ export function useExports({
     },
     {
       id: "xdmf",
-      label: "Results of the job (XDMF)",
+      label: "Results of the job (XDMF)…",
       hint: view
         ? `All substeps of ${view.job} with displacements, strains and stresses, for ParaView. XDMF and HDF5 in a ZIP.`
         : "All substeps of the job, for ParaView. XDMF and HDF5 in a ZIP.",
       blocker: results.blocker,
-      onSelect: () =>
-        void exportResults("xdmf").catch(
-          failed("The results could not be exported."),
-        ),
+      onSelect: () => resultsExport.open("xdmf"),
     },
     {
       id: "vtu",
-      label: "Results of the substep (VTU)",
+      label: "Results of the substep (VTU)…",
       hint: view
         ? `Substep ${view.substep} of ${view.job}, as shown in Results.`
         : "The substep shown in Results.",
       blocker: results.blocker,
-      onSelect: () =>
-        void exportResults("vtu").catch(
-          failed("The results could not be exported."),
-        ),
+      onSelect: () => resultsExport.open("vtu"),
     },
     ...(store.commands.some(
       (c) => c.command === "point.add" || c.command === "rigid.add",
@@ -282,10 +254,7 @@ export function useExports({
               ? `Control point displacements and forces of all substeps of ${view.job}.`
               : "Control point displacements and forces of all substeps.",
             blocker: results.blocker,
-            onSelect: () =>
-              void exportResults("csv").catch(
-                failed("The control points could not be exported."),
-              ),
+            onSelect: resultsExport.exportPoints,
           },
         ]
       : []),
@@ -316,6 +285,8 @@ export function useExports({
   return {
     exports,
     scriptExport,
+    /** The dialog of an export of the results (#720), if it is open. */
+    resultsDialog: resultsExport.dialog,
     /** The pictures of a report being taken (#631), and how to stop them. */
     reporting: report.reporting,
     stopReport: report.stop,
