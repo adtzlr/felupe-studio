@@ -78,6 +78,8 @@ describe("units of the model (#132)", () => {
     expect(resultUnit("displacement_x", units)).toBe("m");
     expect(resultUnit("strain_max", units)).toBeUndefined();
     expect(resultUnit("stress_mises", units)).toBe("Pa");
+    expect(resultUnit("strain_12", units)).toBeUndefined();
+    expect(resultUnit("stress_12", units)).toBe("Pa");
     expect(resultUnit("stress_max", undefined)).toBeUndefined();
     // a strain energy density, like a stress (#346)
     expect(resultUnit("mullins_energy", units)).toBe("Pa");

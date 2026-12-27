@@ -25,7 +25,11 @@ import {
 } from "../core/meshfiles";
 import { parameterValues } from "../core/resolve";
 import { hasTable, tableRun } from "../core/tables";
-import { type ResultView, substepsOf } from "../core/results";
+import {
+  type ResultView,
+  substepsOf,
+  TENSOR_COMPONENTS,
+} from "../core/results";
 import type { Sample } from "../core/samples";
 import type { Edit, ModelStore } from "../core/store";
 import { type Issue, nameProblem } from "../core/validate";
@@ -84,6 +88,7 @@ const QUANTITIES: readonly Quantity[] = [
   "stress_mid",
   "stress_min",
   "stress_mises",
+  ...TENSOR_COMPONENTS.flatMap((c) => [`strain_${c}`, `stress_${c}`] as const),
   "plastic_strain",
   "mullins_energy",
   "contact_status",

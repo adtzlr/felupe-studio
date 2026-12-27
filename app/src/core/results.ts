@@ -1,13 +1,23 @@
 // The view of the results of the last finished run (#28), or of a file (#414): the
 // job, its substep, the quantity of the contour, the scale of the deformation and the
 // undeformed ghost.
-import type { JobResult, Quantity } from "../worker/protocol";
+import type { JobResult, Quantity, TensorComponent } from "../worker/protocol";
 import { analysisOf, is2d } from "./analysis";
 import type { Command } from "./resolved";
 import type { JobRun } from "./jobs";
 import { hasMullins, hasPlasticity } from "./materials";
 import type { Series } from "./curve";
 import { type Units, unitsOf } from "./units";
+
+/** The components of the strain and the stress tensors (#720). */
+export const TENSOR_COMPONENTS: readonly TensorComponent[] = [
+  "11",
+  "22",
+  "33",
+  "12",
+  "23",
+  "13",
+];
 
 /** The quantities of the contour, in groups. */
 export const QUANTITY_GROUPS: {
@@ -29,6 +39,10 @@ export const QUANTITY_GROUPS: {
       { id: "strain_max", label: "Max. principal strain" },
       { id: "strain_mid", label: "Mid. principal strain" },
       { id: "strain_min", label: "Min. principal strain" },
+      ...TENSOR_COMPONENTS.map((c) => ({
+        id: `strain_${c}` as const,
+        label: `Strain ${c[0] === c[1] ? c : `γ${c}`} (material)`,
+      })),
     ],
   },
   {
@@ -38,6 +52,10 @@ export const QUANTITY_GROUPS: {
       { id: "stress_mid", label: "Mid. principal stress" },
       { id: "stress_min", label: "Min. principal stress" },
       { id: "stress_mises", label: "Von Mises stress" },
+      ...TENSOR_COMPONENTS.map((c) => ({
+        id: `stress_${c}` as const,
+        label: `Stress ${c}`,
+      })),
     ],
   },
   {
@@ -102,7 +120,13 @@ export function dataLabel(quantity: string): string {
 }
 
 /**
- * The quantities of the contour of a model: no displacement in z in 2D (#175), the
+ * The quantities that are zero in 2D: the displacement in z (#175) and the
+ * components 23 and 13 of the tensors (#720).
+ */
+const OUT_OF_PLANE = /_(z|23|13)$/;
+
+/**
+ * The quantities of the contour of a model: none that is zero in 2D (#175), the
  * equivalent plastic strain only with an elastic-plastic material (#191), the
  * maximum strain energy density only with a material with the Mullins effect (#346),
  * the contact status (#669) and the contact pressure (#719) only with contacts.
@@ -119,9 +143,7 @@ export function quantityGroups(
   return QUANTITY_GROUPS.filter((group) => offered[group.label] ?? true).map(
     (group) => ({
       ...group,
-      options: group.options.filter(
-        (o) => !planar || o.id !== "displacement_z",
-      ),
+      options: group.options.filter((o) => !planar || !OUT_OF_PLANE.test(o.id)),
     }),
   );
 }

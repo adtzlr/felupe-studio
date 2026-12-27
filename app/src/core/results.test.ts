@@ -320,15 +320,32 @@ describe("quantities of the contour", () => {
   const ids = (commands: Command[]) =>
     quantityGroups(commands).flatMap((g) => g.options.map((o) => o.id));
 
-  it("has no displacement in z in a 2D model (#175)", () => {
+  it("has only what is not zero in a 2D model (#175, #720)", () => {
     expect(ids([])).toContain("displacement_z");
     const settings = (analysis: string) =>
       [{ command: "model.settings", analysis }] as Command[];
     expect(ids(settings("3d"))).toContain("displacement_z");
     expect(ids(settings("axisymmetric"))).not.toContain("displacement_z");
     expect(ids(settings("plane-strain"))).toEqual(
-      ids([]).filter((id) => id !== "displacement_z"),
+      ids([]).filter(
+        (id) =>
+          ![
+            "displacement_z",
+            "strain_23",
+            "strain_13",
+            "stress_23",
+            "stress_13",
+          ].includes(id),
+      ),
     );
+  });
+
+  it("names the axes and the shear of the strain (#720)", () => {
+    expect(quantityLabel("strain_11")).toBe("Strain 11 (material)");
+    expect(quantityLabel("strain_12")).toBe("Strain γ12 (material)");
+    expect(quantityLabel("stress_12")).toBe("Stress 12");
+    // the principal values do not depend on the axes
+    expect(quantityLabel("strain_max")).toBe("Max. principal strain");
   });
 
   it("has the equivalent plastic strain with plasticity (#191)", () => {
