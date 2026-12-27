@@ -903,8 +903,8 @@ describe("menus of the header", () => {
       "Save project as…",
       "Rename project…",
       "Python script",
-      "Results of the job (XDMF)",
-      "Results of the substep (VTU)",
+      "Results of the job (XDMF)…",
+      "Results of the substep (VTU)…",
       "Report (HTML)",
       "Picture of the view",
     ]);
@@ -1814,6 +1814,20 @@ describe("solve", () => {
     );
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(exportItem(/Results of the substep/));
+    // the data to export (#720): the tensors only if they are chosen, and nothing
+    // that the model does not have
+    const dialog = () => screen.getByRole("dialog", { name: /Export results/ });
+    const box = (name: string) =>
+      within(dialog()).getByLabelText(name, {
+        exact: false,
+      }) as HTMLInputElement;
+    const exportButton = () =>
+      within(dialog()).getByRole("button", { name: "Export" });
+    expect(dialog().textContent).toContain("Substep 4 of job_1");
+    expect(box("Principal strains").checked).toBe(true);
+    expect(box("Strain tensor").checked).toBe(false);
+    expect(within(dialog()).queryByLabelText("Contact pressure")).toBeNull();
+    fireEvent.click(exportButton());
     await waitFor(() =>
       expect(download).toHaveBeenCalledWith(
         "untitled-job_1-4.vtu",
@@ -1821,6 +1835,9 @@ describe("solve", () => {
       ),
     );
     fireEvent.click(exportItem(/Results of the job/));
+    fireEvent.click(box("Von Mises stress"));
+    fireEvent.click(box("Strain tensor"));
+    fireEvent.click(exportButton());
     await waitFor(() =>
       expect(download).toHaveBeenCalledWith(
         "untitled-job_1.xdmf.zip",
@@ -1830,9 +1847,22 @@ describe("solve", () => {
     // (the strains and the stresses at the cells, as in the view, #231; the XDMF
     // and the HDF5 file in the ZIP named like it, #659)
     expect(exportResults.mock.calls).toEqual([
-      ["job_1", "vtu", 4, "cells", undefined],
-      ["job_1", "xdmf", undefined, "cells", "untitled-job_1"],
+      ["job_1", "vtu", 4, "cells", undefined, ["strain", "stress", "mises"]],
+      [
+        "job_1",
+        "xdmf",
+        undefined,
+        "cells",
+        "untitled-job_1",
+        ["strain", "stress", "strain_tensor"],
+      ],
     ]);
+    // the next export starts with the last choice
+    fireEvent.click(exportItem(/Results of the job/));
+    expect(box("Von Mises stress").checked).toBe(false);
+    expect(box("Strain tensor").checked).toBe(true);
+    fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
+    expect(exportResults).toHaveBeenCalledTimes(2);
 
     // the substeps with the keyboard (#129), not while the focus is in the tree
     const key = (k: string) => fireEvent.keyDown(document.body, { key: k });
@@ -2595,6 +2625,12 @@ describe("solve", () => {
         { name: /Results of the substep/ },
       ),
     );
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: /Export results/ })).getByRole(
+        "button",
+        { name: "Export" },
+      ),
+    );
     await waitFor(() =>
       expect(exportResults).toHaveBeenCalledWith(
         "job_1",
@@ -2602,6 +2638,7 @@ describe("solve", () => {
         0,
         "project",
         undefined,
+        ["strain", "stress", "mises"],
       ),
     );
     // kept in the browser, and for the live scenes of the next run

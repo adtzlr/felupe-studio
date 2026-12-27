@@ -107,17 +107,6 @@ def data_label(quantity):
     return f"{name} (magnitude)" if component == "magnitude" else f"{name} {component}"
 
 
-# the names of the data of the exports by kind
-NAMES = {
-    kind: name
-    for name, kind in {
-        **results.EXPORTED,
-        **results.EXPORTED_STATE,
-        **results.EXPORTED_CONTACT,
-    }.items()
-}
-
-
 def load(name, data, files=None):
     """Read the results of an XDMF file and show them instead of the results of the
     last run (:func:`felupe_studio.results.show`).
@@ -246,9 +235,12 @@ def _numeric(values):
     return np.issubdtype(np.asarray(values).dtype, np.number)
 
 
-def _columns(values):
-    """Return values with a component per column, also of scalars."""
+def _columns(values, kind=None):
+    """Return values with a component per column, also of scalars, and of the tensors
+    of an export the components of the contours (#720)."""
     values = np.asarray(values)
+    if kind in results.TENSORS:
+        return results.tensor_components(kind, values)
     return values.reshape(len(values), -1)
 
 
@@ -343,10 +335,10 @@ class ResultFile:
         self.current = self.steps[-1]
         # the strains and the stresses at the points, if they were exported there
         self.at_points = any(
-            kind in NAMES and kind not in results.AT_POINTS
+            kind in results.EXPORT_NAMES and kind not in results.AT_POINTS
             for kind in self.current["points"]
         )
-        kinds = {kind for kind in self.current["cells"] if kind in NAMES}
+        kinds = {kind for kind in self.current["cells"] if kind in results.EXPORT_NAMES}
         if self.has_displacement:
             kinds.add("displacement")
         # the results of the contacts of a model with contacts
@@ -366,6 +358,8 @@ class ResultFile:
             for quantity, (kind, component, _) in results.QUANTITIES.items()
             if kind in kinds
             and not (self.planar and kind == "displacement" and component == 2)
+            # the components 23 and 13 of a tensor are zero in 2D
+            and not (self.planar and kind in results.TENSORS and component > 3)
             and not (kind in in_plane and component == 1)
         ]
         # the further data of the file (#659): key, kind, component and label, and
@@ -376,7 +370,7 @@ class ResultFile:
             ("cell", self.current["cells"]),
         ):
             for kind, values in data.items():
-                if kind in NAMES:
+                if kind in results.EXPORT_NAMES:
                     continue
                 for component, column in components(values.shape[1], at, self.planar):
                     key = kind if component is None else f"{kind}:{component}"
@@ -395,16 +389,16 @@ class ResultFile:
         further data as the kind ``data:<name>`` (#659; of cell data with the name
         of point data ``data:<name> (cells)``)."""
         points = {
-            kind: _columns(point_data[name])
-            for kind, name in NAMES.items()
+            kind: _columns(point_data[name], kind)
+            for kind, name in results.EXPORT_NAMES.items()
             if name in point_data
         }
         cells = {
-            kind: _columns(np.concatenate(cell_data[name]))
-            for kind, name in NAMES.items()
+            kind: _columns(np.concatenate(cell_data[name]), kind)
+            for kind, name in results.EXPORT_NAMES.items()
             if name in cell_data
         }
-        known = (*KNOWN, *NAMES.values())
+        known = (*KNOWN, *results.EXPORT_NAMES.values())
         for name, values in point_data.items():
             if name not in known and _numeric(values):
                 points[f"data:{name}"] = _columns(values)
@@ -487,7 +481,7 @@ class ResultFile:
         at = "cells" if method == "cells" else "points"
         data = self.current[at].get(kind)
         if data is None:
-            name = NAMES.get(kind, kind.removeprefix("data:"))
+            name = results.EXPORT_NAMES.get(kind, kind.removeprefix("data:"))
             raise KeyError(f"{self.name} has no {name} at the {at} of this substep.")
         if at == "cells":
             return data[self.blocks[section][2]]

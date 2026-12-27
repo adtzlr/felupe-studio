@@ -11,6 +11,7 @@ import type { CommandType } from "../core/validate";
 import { AboutDialog } from "./AboutDialog";
 import { CreateDialog } from "./CreateDialog";
 import { ExportMeshDialog } from "./ExportMeshDialog";
+import { ExportResultsDialog } from "./ExportResultsDialog";
 import type { Runtime } from "./hooks";
 import { ImportMeshDialog } from "./ImportMeshDialog";
 import { NewProjectDialog } from "./NewProjectDialog";
@@ -137,6 +138,9 @@ export function Dialogs({
           }}
           onClose={() => dialogs.setExportingMesh(undefined)}
         />
+      )}
+      {exports.resultsDialog && (
+        <ExportResultsDialog {...exports.resultsDialog} />
       )}
       {opening && (
         <NewProjectDialog

@@ -24,6 +24,7 @@ import type {
   FitResult,
   LoadTimings,
   CurvesOptions,
+  ExportData,
   MaterialCurves,
   MaterialInfo,
   MeasurementInfo,
@@ -282,7 +283,7 @@ export class RuntimeClient {
   /**
    * The results of a job of the last run as a file: VTU of a substep (the last one
    * by default) or XDMF of all substeps, with the HDF5 file of its data in a ZIP
-   * archive, both named `name` (#659).
+   * archive, both named `name` (#659), with the chosen data (#720).
    */
   async exportResults(
     job: string,
@@ -290,9 +291,10 @@ export class RuntimeClient {
     substep?: number,
     method?: ValuesMethod,
     name?: string,
+    data?: ExportData[],
   ): Promise<Uint8Array> {
     const message = await this.request(
-      { type: "export-results", job, format, substep, method, name },
+      { type: "export-results", job, format, substep, method, name, data },
       "bytes",
     );
     return new Uint8Array(

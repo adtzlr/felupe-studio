@@ -10,6 +10,8 @@ import {
   type Finished,
   formatValue,
   nextSubstep,
+  EXPORT_DEFAULT,
+  exportChoices,
   quantityGroups,
   quantityLabel,
   resultFiles,
@@ -338,6 +340,32 @@ describe("quantities of the contour", () => {
           ].includes(id),
       ),
     );
+  });
+
+  it("gives the data of an export to choose from (#720)", () => {
+    const choices = (commands: Command[]) =>
+      exportChoices(quantityGroups(commands)).map((c) => c.id);
+    const stresses = ["strain", "stress", "mises"];
+    expect(choices([])).toEqual([
+      ...stresses,
+      "strain_tensor",
+      "stress_tensor",
+    ]);
+    const material = {
+      command: "material.add",
+      name: "m",
+      model: "LinearElasticPlasticIsotropicHardening",
+      parameters: {},
+    } as unknown as Command;
+    expect(choices([material])).toContain("plastic");
+    // the tensors only if they are chosen
+    expect(EXPORT_DEFAULT).toEqual([
+      ...stresses,
+      "plastic",
+      "mullins",
+      "contact",
+      "pressure",
+    ]);
   });
 
   it("names the axes and the shear of the strain (#720)", () => {

@@ -759,6 +759,29 @@ def _at(values, section, method):
     return data
 
 
+def _shear(kind):
+    """Return the factors of the components of a kind of :data:`TENSORS`."""
+    return [1, 1, 1, *[TENSORS[kind][1]] * 3]
+
+
+def tensor_components(kind, tensors):
+    """Return the components (:data:`COMPONENTS`) of a kind of :data:`TENSORS` from
+    the tensors of an export, with the nine components of a tensor per row."""
+    return tensors.reshape(-1, 3, 3)[:, *UPPER] * _shear(kind)
+
+
+def _export_values(kind, section, method):
+    """Return the values of a kind for an export: those of the contours, of the
+    tensors the nine components row by row, so that ParaView evaluates the invariants
+    of a tensor (with the strain ε, not the engineering shear strain γ)."""
+    if kind not in TENSORS:
+        return _data(kind, section, method)
+    data = _tensor_data(TENSORS[kind][0], section, method)
+    tensors = np.empty((len(data), 3, 3))
+    tensors[:, *UPPER] = tensors[:, *UPPER[::-1]] = data
+    return tensors.reshape(-1, 9)
+
+
 def _data(kind, section, method="cells"):
     """Return the data of a section of the current values of the fields: at the
     points (displacements, or strains and stresses of a point method, #231) or at the
@@ -771,8 +794,7 @@ def _data(kind, section, method="cells"):
             raise KeyError("The model has no contacts, and so no results of them.")
         return _state["contact"][kind].astype(float)[:, None]
     if kind in TENSORS:
-        tensor, shear = TENSORS[kind]
-        return _tensor_data(tensor, section, method) * [1, 1, 1, shear, shear, shear]
+        return _tensor_data(TENSORS[kind][0], section, method) * _shear(kind)
     if method != "cells":
         return _point_data(kind, section, method)
     return _reduce(_quadrature_data(kind, section), section, method)
@@ -1152,6 +1174,23 @@ EXPORTED_STATE = {
 # (#669) and the contact pressure (#719) of the points
 EXPORTED_CONTACT = {"Contact Status": "contact", "Contact Pressure": "pressure"}
 
+# the tensors of the exports by kind, written only if they are chosen (#720)
+EXPORTED_TENSORS = {
+    "Logarithmic Strain Tensor": "strain_tensor",
+    "Cauchy Stress Tensor": "stress_tensor",
+}
+
+# the names of all data of the exports by kind, to choose from (#720)
+EXPORT_NAMES = {
+    kind: name
+    for name, kind in {
+        **EXPORTED,
+        **EXPORTED_STATE,
+        **EXPORTED_CONTACT,
+        **EXPORTED_TENSORS,
+    }.items()
+}
+
 # the name of the information of an XDMF export (#414): the names of the sections, the
 # units of the model and the node of the model of every point, for an import of the
 # file
@@ -1181,30 +1220,44 @@ def _export_mesh(apart=False):
     return _3d(points[nodes]), cells, nodes, parts
 
 
-def _export_data(nodes, parts, method="cells"):
-    """Return the point data and the cell data of the current values of the fields.
+def _export_kinds(data=None):
+    """Return the kinds of the data of an export that the model has: the chosen ones
+    (#720), by default all but the tensors."""
+    unknown = set(data or ()) - set(EXPORT_NAMES)
+    if unknown:
+        raise ValueError(
+            f"Unknown data '{min(unknown)}', expected some of {tuple(EXPORT_NAMES)}."
+        )
+    chosen = set(EXPORT_NAMES) - set(TENSORS) if data is None else set(data)
+    if _state.get("contact") is None:
+        chosen -= set(CONTACT)
+    for kind in EXPORTED_STATE.values():
+        if not any(_has(kind, section) for section in _state["sections"]):
+            chosen.discard(kind)
+    return [kind for kind in EXPORT_NAMES if kind in chosen]
+
+
+def _export_data(nodes, parts, method="cells", kinds=()):
+    """Return the point data and the cell data of the current values of the fields:
+    the displacements and the data of the kinds.
     A point method of the strains and the stresses (#231) adds them as point data of
     the points of every section (``parts``, the sections apart)."""
     field = _state["namespace"]["field"]
     point_data = {"Displacement": _3d(field[0].values[nodes])}
-    exported = dict(EXPORTED)
-    for name, kind in EXPORTED_STATE.items():
-        if any(_has(kind, section) for section in _state["sections"]):
-            exported[name] = kind
+    exported = {EXPORT_NAMES[kind]: kind for kind in kinds if kind not in CONTACT}
     cell_data = {name: [] for name in exported}
     at_points = {name: [] for name in exported}
     for section, part in zip(_state["sections"], parts, strict=True):
         for name, kind in exported.items():
-            values = _quadrature_data(kind, section)
-            cell_data[name].append(_reduce(values, section, "cells"))
+            cell_data[name].append(_export_values(kind, section, "cells"))
             if method != "cells":
-                at_points[name].append(_point_data(kind, section, method)[part])
+                at_points[name].append(_export_values(kind, section, method)[part])
     if method != "cells":
         point_data.update({name: np.concatenate(at_points[name]) for name in exported})
     # the results of the contacts of a model with contacts, of the nodes of the points
-    if _state.get("contact") is not None:
-        for name, kind in EXPORTED_CONTACT.items():
-            point_data[name] = _state["contact"][kind][nodes]
+    for kind in kinds:
+        if kind in CONTACT:
+            point_data[EXPORT_NAMES[kind]] = _state["contact"][kind][nodes]
     cell_data["Section"] = [
         np.full(len(_cells(section)[1]), i)
         for i, section in enumerate(_state["sections"])
@@ -1212,7 +1265,7 @@ def _export_data(nodes, parts, method="cells"):
     return point_data, cell_data
 
 
-def export(job, file_format, substep=None, method="cells", name="result"):
+def export(job, file_format, substep=None, method="cells", name="result", data=None):
     """Return the results of a job as the bytes of a file.
 
     Parameters
@@ -1235,18 +1288,24 @@ def export(job, file_format, substep=None, method="cells", name="result"):
     name : str, optional
         The name of the files of an XDMF time series in the ZIP archive, without
         their extensions: ``<name>.xdmf`` and ``<name>.h5``, which it refers to.
+    data : list of str or None, optional
+        The kinds of the data beside the displacements (#720), keys of
+        :data:`EXPORT_NAMES`. By default all but the tensors. Those that the model
+        does not have, e.g. of contacts, are left out.
     """
-    files = export_files(job, file_format, substep, method, name)
+    files = export_files(job, file_format, substep, method, name, data)
     if file_format != "xdmf":
         return next(iter(files.values()))
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for filename, data in files.items():
-            archive.writestr(filename, data)
+        for filename, content in files.items():
+            archive.writestr(filename, content)
     return buffer.getvalue()
 
 
-def export_files(job, file_format, substep=None, method="cells", name="result"):
+def export_files(
+    job, file_format, substep=None, method="cells", name="result", data=None
+):
     """Return the files of the results of a job, their bytes by their names: the
     file ``<name>.vtu`` or ``<name>.csv``, or the XDMF time series ``<name>.xdmf``
     with its data in ``<name>.h5`` (HDF5, #659), see :func:`export`.
@@ -1261,7 +1320,9 @@ def export_files(job, file_format, substep=None, method="cells", name="result"):
     :class:`felupe.ViewSolid`), the equivalent plastic strain of a model with
     plasticity (#191), the maximum strain energy density of a model with the Mullins
     effect (#346) and the index of the section, and the contact status (#669) and the
-    contact pressure (#719) of a model with contacts as point data. With a method at
+    contact pressure (#719) of a model with contacts as point data. The tensors of the
+    logarithmic strain and of the Cauchy stress are cell data only if they are chosen
+    (``data``, #720). With a method at
     the points, the strains and the stresses are point data too, per section as in the
     view: every section has its own points then, and a point of two sections is in the
     file twice, with the values of each section (#414). An XDMF file has the names
@@ -1278,17 +1339,18 @@ def export_files(job, file_format, substep=None, method="cells", name="result"):
     if file_format not in ("vtu", "xdmf"):
         raise ValueError(f"Unknown file format '{file_format}'.")
     method = method_of(method)
+    kinds = _export_kinds(data)
     points, cells, nodes, parts = _export_mesh(apart=method != "cells")
     with tempfile.TemporaryDirectory() as folder:
         filename = os.path.join(folder, f"{name}.{file_format}")
         if file_format == "vtu":
             _restore(job, substeps(job) - 1 if substep is None else substep)
-            point_data, cell_data = _export_data(nodes, parts, method)
+            point_data, cell_data = _export_data(nodes, parts, method, kinds)
             meshio.Mesh(
                 points, cells, point_data=point_data, cell_data=cell_data
             ).write(filename)
         else:
-            _write_xdmf(filename, job, points, cells, nodes, parts, method)
+            _write_xdmf(filename, job, points, cells, nodes, parts, method, kinds)
         files = {}
         for file in sorted(os.listdir(folder)):
             with open(os.path.join(folder, file), "rb") as stream:
@@ -1296,7 +1358,7 @@ def export_files(job, file_format, substep=None, method="cells", name="result"):
         return files
 
 
-def _write_xdmf(filename, job, points, cells, nodes, parts, method):
+def _write_xdmf(filename, job, points, cells, nodes, parts, method, kinds):
     """Write the XDMF time series of a job, with its data in the HDF5 file next to
     it, which meshio writes into the current folder."""
     import meshio
@@ -1311,7 +1373,7 @@ def _write_xdmf(filename, job, points, cells, nodes, parts, method):
             values = times(job) or [float(k) for k in range(substeps(job))]
             for substep, time in enumerate(values):
                 _restore(job, substep)
-                point_data, cell_data = _export_data(nodes, parts, method)
+                point_data, cell_data = _export_data(nodes, parts, method, kinds)
                 writer.write_data(time, point_data, cell_data)
             # the names of the sections, the units and the nodes, for an import
             information = {

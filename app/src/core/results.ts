@@ -1,7 +1,12 @@
 // The view of the results of the last finished run (#28), or of a file (#414): the
 // job, its substep, the quantity of the contour, the scale of the deformation and the
 // undeformed ghost.
-import type { JobResult, Quantity, TensorComponent } from "../worker/protocol";
+import type {
+  ExportData,
+  JobResult,
+  Quantity,
+  TensorComponent,
+} from "../worker/protocol";
 import { analysisOf, is2d } from "./analysis";
 import type { Command } from "./resolved";
 import type { JobRun } from "./jobs";
@@ -147,6 +152,51 @@ export function quantityGroups(
     }),
   );
 }
+
+/** Data of an export of the results to choose (#720). */
+export interface ExportChoice {
+  id: ExportData;
+  label: string;
+  hint?: string;
+  /** A quantity of the contour of the data: a model without it has no such data. */
+  quantity: Quantity;
+}
+
+const EXPORT_CHOICES: readonly ExportChoice[] = [
+  { id: "strain", label: "Principal strains", quantity: "strain_max" },
+  { id: "stress", label: "Principal stresses", quantity: "stress_max" },
+  { id: "mises", label: "Von Mises stress", quantity: "stress_mises" },
+  {
+    id: "plastic",
+    label: "Equivalent plastic strain",
+    quantity: "plastic_strain",
+  },
+  {
+    id: "mullins",
+    label: "Max. strain energy density",
+    quantity: "mullins_energy",
+  },
+  { id: "contact", label: "Contact status", quantity: "contact_status" },
+  { id: "pressure", label: "Contact pressure", quantity: "contact_pressure" },
+  {
+    id: "strain_tensor",
+    label: "Strain tensor (material)",
+    hint: "Shear components ε, not γ = 2 ε",
+    quantity: "strain_11",
+  },
+  { id: "stress_tensor", label: "Stress tensor", quantity: "stress_11" },
+];
+
+/** The data that an export of the results of a model has by default (#720). */
+export const EXPORT_DEFAULT: readonly ExportData[] = EXPORT_CHOICES.map(
+  (c) => c.id,
+).filter((id) => !id.endsWith("_tensor"));
+
+/** The data of an export to choose from, of the quantities of a model (#720). */
+export const exportChoices = (groups: typeof QUANTITY_GROUPS): ExportChoice[] =>
+  EXPORT_CHOICES.filter((choice) =>
+    groups.some((g) => g.options.some((o) => o.id === choice.quantity)),
+  );
 
 /**
  * What the results have of their model: its sections, whether it is 2D, its units
