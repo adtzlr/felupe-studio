@@ -1,7 +1,5 @@
-// The setting **Fit while playing** of the toolbar of the results (#495, in the menu
-// Camera, #530): the view is fitted to the model with every substep (the default),
-// or off, the camera stays while the substeps change. A setting of the view kept in
-// the browser, not of the project.
+// The setting *Fit while playing* of the results: the view is fitted to the model with
+// every substep, or the camera stays. Kept in the browser, not a part of the project.
 import { createSetting } from "./useSetting";
 import type { CameraSetting } from "./ViewTools";
 
@@ -13,7 +11,7 @@ export const useFitFrames = setting.use;
 /** Forget the choice of the page, e.g. in tests. */
 export const resetFitFrames = setting.reset;
 
-/** Fit while playing, a setting of the menu Camera of the results (#530). */
+/** Fit while playing, a setting of the menu Camera of the results. */
 export const fitFramesSetting = (
   on: boolean,
   toggle: () => void,

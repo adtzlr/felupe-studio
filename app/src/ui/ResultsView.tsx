@@ -58,7 +58,7 @@ const NO_SUBSTEPS: readonly number[] = [];
 
 /**
  * What the view takes of the run of its results: the commands for the constraints
- * (#99), the units (#132) and whether the model is 2D, also of a file (#414).
+ *, the units and whether the model is 2D, also of a file.
  */
 function modelOf(run: Finished | undefined): {
   commands: readonly Command[];
@@ -86,37 +86,37 @@ interface Props {
   /** Set to a function that returns a PNG of the view (none without a view). */
   capture?: Capture;
   /**
-   * The run of the results: its command list, for the constraints (#99), the units
-   * and 2D models; or the results of a file (#414).
+   * The run of the results: its command list, for the constraints, the units
+   * and 2D models; or the results of a file.
    */
   run?: Finished;
-  /** Show the nodes of the result (#91); without, the view keeps its own. */
+  /** Show the nodes of the result; without, the view keeps its own. */
   showNodes?: boolean;
   onShowNodes?: (show: boolean) => void;
-  /** The settings of the contour (#139). */
+  /** The settings of the contour. */
   contour?: ContourSettings;
   /** The range of the values of the shown substep, e.g. for a manual range. */
   onRange?: (range: readonly [number, number] | undefined) => void;
-  /** The values of the shown scene can be shifted to the points (#231). */
+  /** The values of the shown scene can be shifted to the points. */
   onShift?: (shift: boolean | undefined) => void;
-  /** Substeps of the job to load ahead, e.g. while playing (#141). */
+  /** Substeps of the job to load ahead, e.g. while playing. */
   ahead?: readonly number[];
-  /** The scene of the view is shown, or it failed (e.g. to play on, #141). */
+  /** The scene of the view is shown, or it failed (e.g. to play on). */
   onShown?: (view: ResultView, ok: boolean) => void;
   /**
-   * The live results of a run (#207): the last scene of a job (none yet, or without
+   * The live results of a run: the last scene of a job (none yet, or without
    * live scenes), its view and its status. They replace the loaded scenes.
    */
   live?: { scene?: ResultScene; view: ResultView; status: string };
-  /** The theme of the app (#375), for the colors of the view; dark by default. */
+  /** The theme of the app, for the colors of the view; dark by default. */
   theme?: Theme;
   /**
-   * The compact layout of a phone (#378): the card of the control points is off by
+   * The compact layout of a phone: the card of the control points is off by
    * default, like the curve, so that it does not take the view.
    */
   compact?: boolean;
   /**
-   * The cut of the view (#395), shared with the Model workspace; the live scenes
+   * The cut of the view, shared with the Model workspace; the live scenes
    * keep the cut of the start of their run.
    */
   cut?: Cut;
@@ -207,17 +207,17 @@ function ResultsToolbar({
   cut,
 }: {
   viewer: { current: Viewer | null };
-  /** The view turns (#585). */
+  /** The view turns. */
   turning: boolean;
   nodes: Toggle;
   edges: Toggle;
-  /** The constraints and the control points, if the model has them (#335). */
+  /** The constraints and the control points, if the model has them. */
   constraints?: Toggle;
-  /** The minimum and the maximum, if the scene has them (#140). */
+  /** The minimum and the maximum, if the scene has them. */
   extremes?: Toggle;
-  /** The card of the control points, if the scene has them (#101). */
+  /** The card of the control points, if the scene has them. */
   points?: Toggle;
-  /** The cut of the view (#395), if the app offers it. */
+  /** The cut of the view, if the app offers it. */
   cut?: ComponentProps<typeof CutControls>;
 }) {
   const [perspective, togglePerspective] = usePerspective();
@@ -227,7 +227,7 @@ function ResultsToolbar({
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
-      {/* Fit, the views and the camera, then the parts of the view as icons (#530) */}
+      {/* Fit, the views and the camera, then the parts of the view as icons */}
       <FitButton viewer={viewer} />
       <ViewsMenu viewer={viewer} />
       <TurnButton viewer={viewer} turning={turning} />
@@ -289,7 +289,7 @@ function ResultsToolbar({
 }
 
 /**
- * The lines of the constraints and the control points (#335): shown by default, and
+ * The lines of the constraints and the control points: shown by default, and
  * a toggle only in a model with constraints or control points.
  */
 function useConstraints(commands: readonly Command[]) {
@@ -302,10 +302,9 @@ function useConstraints(commands: readonly Command[]) {
 }
 
 /**
- * The cut of the results (#395): the plane of the cut of the shown scene, for what
- * is drawn with it, and *Cut* of the toolbar over the bounds of the undeformed
- * model. A scene arrives with its cut, so a loaded scene of the cut before and a
- * live scene of the cut of the start of the run are drawn with their own.
+ * The cut of the results: the plane of the cut of the shown scene, for what is drawn
+ * with it, and *Cut* of the toolbar. A scene arrives with its cut, which may differ
+ * from the chosen one.
  */
 function useResultCut(
   scene: ResultScene | undefined,
@@ -327,8 +326,8 @@ function useResultCut(
 }
 
 /**
- * The status of the live results (#207), and whether a changed cut of the view
- * applies after the run: the live scenes keep the cut of its start (#395).
+ * The status of the live results, and whether a changed cut of the view
+ * applies after the run: the live scenes keep the cut of its start.
  */
 function LiveStatus({
   live,
@@ -374,7 +373,7 @@ function messageOf({
 }
 
 /**
- * The view of the results (#312): the scene of the shown substep, loaded with
+ * The view of the results: the scene of the shown substep, loaded with
  * `useResultScene`, drawn by `drawResults`, with the value under the pointer and
  * the cards of `ResultsCards`.
  */
@@ -401,7 +400,7 @@ export function ResultsView({
   cut,
   onCut,
 }: Props) {
-  // the live results replace the view of the loaded results (#207)
+  // the live results replace the view of the loaded results
   const view = live ? live.view : loadedView;
   const [nodesShown, toggleNodes] = useShowNodes(showNodes, onShowNodes);
   const [perspective] = usePerspective();
@@ -410,21 +409,21 @@ export function ResultsView({
   useEffect(() => viewer.current?.setFitFrames(fitFrames), [fitFrames]);
   const [inertia] = useInertia();
   useEffect(() => viewer.current?.setInertia(inertia), [inertia]);
-  // the table of the control points of the substep (#101)
+  // the table of the control points of the substep
   const [pointsShown, setPointsShown] = useState(!compact);
-  // the edges of the cells on the deformed shape (#233), kept for the next run
+  // the edges of the cells on the deformed shape, kept for the next run
   const [edgesShown, setEdgesShown] = useState(true);
-  // the minimum and the maximum of the contour, one of them selected (#140)
+  // the minimum and the maximum of the contour, one of them selected
   const [extremesShown, setExtremesShown] = useState(false);
-  // the units of the model, and a 2D model is not cut by z (#395)
+  // the units of the model, and a 2D model is not cut by z
   const { commands, units, planar } = modelOf(run);
   const constraints = useConstraints(commands);
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   useViewKeys(active, viewer, toggleNodes, constraints.toggle?.[1]);
-  // the turntable of the view (#585), also while the substeps play
+  // the turntable of the view, also while the substeps play
   const turn = useTurning(viewer, active);
-  // what the view shows and whether it is drawn, for the pictures of a report (#631)
+  // what the view shows and whether it is drawn, for the pictures of a report
   const drawn = useRef<Shown>({ ready: false });
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
@@ -432,9 +431,9 @@ export function ResultsView({
     capture.shown = () => drawn.current;
   }
   const [available, setAvailable] = useState(true);
-  // the values of the strains and the stresses at the cells or the points (#231)
+  // the values of the strains and the stresses at the cells or the points
   const method = view ? methodOf(view.quantity, contour) : "cells";
-  // a cut of the view (#395), not by z of a 2D model
+  // a cut of the view, not by z of a 2D model
   const shownCutOf = shownCut(cut, planar);
   // scenes are loaded only while the view is shown, not during a run
   const loads = {
@@ -449,7 +448,7 @@ export function ResultsView({
     wanted,
     wanted.key ? ahead.map((substep) => wantedOf(view, substep, loads)) : [],
   );
-  // the contour (#139), with the range of chosen sections (#377)
+  // the contour, with the range of chosen sections
   const { scene, look, range, pending } = useContourLook({
     source,
     scene: sceneOf(live, view, loaded, generation),
@@ -468,7 +467,7 @@ export function ResultsView({
     () => scene && unit && { ...scene, label: withUnit(scene.label, unit) },
     [scene, unit],
   );
-  // the short title of the scalar bar of a narrow view (#535)
+  // the short title of the scalar bar of a narrow view
   const short = quantity ? withUnit(quantityLabel(quantity), unit) : undefined;
 
   // the start of a manual range: the range of the substep, of the chosen sections
@@ -538,7 +537,7 @@ export function ResultsView({
 
   usePinnedPick(viewer, extremesShown, scene, pin);
 
-  // the scene of the view is shown (or failed), e.g. to play on (#141)
+  // the scene of the view is shown (or failed), e.g. to play on
   useEffect(() => {
     if (!view || !loaded || loaded.key !== wanted.key) return;
     onShown?.(view, "scene" in loaded);
@@ -553,7 +552,7 @@ export function ResultsView({
   );
 
   const hover = useHover(host, viewer, scene, view?.scale);
-  // a touch screen has no hover: a long press reads the value (#476)
+  // a touch screen has no hover: a long press reads the value
   const coarse = useMedia("(pointer: coarse)");
   const [probeTip, hideProbeTip] = useProbeTip(coarse, !!hover?.touch);
   const message = messageOf({ live, running, view, error, loading, scene });
@@ -585,7 +584,7 @@ export function ResultsView({
         />
       )}
       {message && <p class="viewport-message muted">{message}</p>}
-      {/* the cards of the results in one column on the right (#128) */}
+      {/* the cards of the results in one column on the right */}
       <div class="overlay-side">
         {view && (!running || live) && children}
         {pointsShown && points && (

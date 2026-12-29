@@ -99,7 +99,7 @@ export const fitting = (material: MaterialCommand): Formulation | undefined =>
 /**
  * The first other formulation of the menu of a formulation (`x-group`) that takes a
  * material, e.g. the three-field variation of a nearly incompressible formulation
- * for a material with a volumetric part (like `sibling` in Python, #420).
+ * for a material with a volumetric part (like `sibling` in Python).
  */
 export const sibling = (
   formulation: Formulation,
@@ -110,7 +110,7 @@ export const sibling = (
       f.group === formulation.group && f !== formulation && fits(f, material),
   )?.name;
 
-/** True if a formulation takes cells of a type (#420). */
+/** True if a formulation takes cells of a type. */
 export const takes = (formulation: Formulation, cellType: string): boolean =>
   !formulation.cells || formulation.cells.includes(cellType);
 
@@ -123,10 +123,8 @@ const CELLS: Record<string, string> = {
 };
 
 /**
- * Why the formulation of a section does not take its cells, and the formulations of
- * its menu that take its material and the cells (like `cell_problem` in Python,
- * #420), e.g. *Condensed per cell (u-p-J-condensed) takes hexahedrons and quads,
- * not the tetra cells of 'rubber'. Use 'u-p-J' or 'u-p-J-mixed'.*
+ * Why the formulation of a section does not take its cells, and the formulations of its
+ * menu that take its material and the cells. Like `cell_problem` in Python.
  */
 export function cellProblem(
   section: string,

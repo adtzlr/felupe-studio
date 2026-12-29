@@ -1,7 +1,6 @@
-// The turntable of the views (#585): the button *Turn* of the toolbars of both
-// workspaces turns the camera slowly about an axis, the vertical of the view or an
-// axis of the model, which is a setting of the menu *Camera* that the browser keeps.
-// Each view turns on its own, and whether it turns is not kept.
+// The turntable of the views: the button *Turn* turns the camera about the vertical of
+// the view or an axis of the model (menu *Camera*). The browser keeps the axis, not
+// whether a view turns.
 import { useEffect, useState } from "preact/hooks";
 import { withHint } from "../core/shortcuts";
 import type { TurnAxis } from "../viewer/turntable";
@@ -96,9 +95,8 @@ export function TurnButton({
 }
 
 /**
- * Whether the view turns, and the watch of a new viewer, e.g. `watch(viewer)` after
- * its creation. A view that is no longer shown, e.g. of the other workspace, stops
- * turning.
+ * Whether the view turns, and `watch(viewer)` for a new viewer. A view that is not
+ * shown stops turning.
  */
 export function useTurning(
   viewer: { current: Viewer | null },

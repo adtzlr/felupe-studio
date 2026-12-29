@@ -1,4 +1,4 @@
-// The surfaces of a contact between bodies in the viewport (#462): the faces of the
+// The surfaces of a contact between bodies in the viewport: the faces of the
 // boundary of its section (the secondary surface) and of its primary section, within
 // the point sets that limit them, like the masks of felupe_contact.SolidBodyContact.
 import type { Command } from "../core/resolved";

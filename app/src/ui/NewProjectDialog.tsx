@@ -2,7 +2,7 @@ import { Dialog } from "./Dialog";
 
 interface Props {
   fileName: string;
-  /** The project to open instead of a new one, e.g. `bar.felupe.zip` (#149). */
+  /** The project to open instead of a new one, e.g. `bar.felupe.zip`. */
   opening?: string;
   onConfirm: () => void;
   onClose: () => void;

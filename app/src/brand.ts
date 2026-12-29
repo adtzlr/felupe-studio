@@ -1,17 +1,15 @@
-// The brand of the app (#321, ADR 0020): its name, its links, its welcome text and
-// its defaults. The build writes it into index.html as a JSON block, the one source
-// of the brand in the app; without a page (the tests in Node), the brand of the
-// build (`__BRAND__`). The default brand is FElupe Studio itself (app/brand).
+// The brand of the app (ADR 0020): its name, links, welcome text and defaults. The
+// build writes it into index.html as a JSON block; tests in Node take `__BRAND__`.
 //
-// The identity of FElupe Studio is no brand: the upstream project, its license and
-// the header of the generated script are constants of the code (app.ts).
+// The upstream project, its license and the header of the script are not part of a
+// brand (app.ts).
 
 export interface Brand {
   brand_version: 1;
   name: string;
   short_name: string;
   /**
-   * The command of the wheel of the brand beside `felupe-studio` (#606), e.g.
+   * The command of the wheel of the brand beside `felupe-studio`, e.g.
    * `example-lab-fem`; the app does not use it.
    */
   command?: string;
@@ -24,7 +22,7 @@ export interface Brand {
   /** The accent color of the dark theme, `#rrggbb` (the build sets the variables). */
   accent?: string;
   /**
-   * The accent color of the light theme (#375), `#rrggbb`; without it, a darker shade
+   * The accent color of the light theme, `#rrggbb`; without it, a darker shade
    * of `accent` with a contrast of 4.5:1 on the light surfaces.
    */
   accent_light?: string;
@@ -42,11 +40,11 @@ export interface Brand {
   /** Pyodide from the CDN (the default), or copied into the build (src/pyodide.ts). */
   pyodide?: "cdn" | "self-hosted";
   defaults?: {
-    /** The units of the model settings of a new model (#132). */
+    /** The units of the model settings of a new model. */
     units?: { length: "mm" | "m"; force: "N" | "kN" };
-    /** The theme without a stored choice (#375); FElupe Studio is dark. */
+    /** The theme without a stored choice; FElupe Studio is dark. */
     theme?: "dark" | "light" | "system";
-    /** The color map of the contours without a stored choice (#596); turbo. */
+    /** The color map of the contours without a stored choice; turbo. */
     colormap?: "turbo" | "viridis" | "coolwarm" | "grayscale";
   };
 }

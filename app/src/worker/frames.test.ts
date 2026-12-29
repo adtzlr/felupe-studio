@@ -2,7 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { decodeFrame, encodeFrame } from "./frames";
 
-// the frames of both sides (#240): made by Python (tests/test_serve.py) and by the
+// the frames of both sides: made by Python (tests/test_serve.py) and by the
 // app; each side decodes those of the other
 const FRAMES = new URL("../../../tests/data/frames/", import.meta.url);
 

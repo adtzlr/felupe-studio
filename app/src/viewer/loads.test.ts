@@ -41,7 +41,7 @@ describe("point loads in the viewport (#100)", () => {
       color: VIEW_COLORS.dark.highlight,
       width: 3,
     });
-    // in the colors of the light theme (#375)
+    // in the colors of the light theme
     const light = loadLines(commands, nodes, {
       size: 10,
       colors: VIEW_COLORS.light,

@@ -1,8 +1,6 @@
-// The tables of the ramps of the steps (#684, ADR 0031): a CSV file next to the
-// project, like a mesh file or a measurement, whose columns are the values of the
-// ramped items of a step, one substep per row. Python reads the file with the step
-// (felupe_studio.tables), with the rules of the measurements; the app keeps what it
-// read by the step and the file, so a table is read once.
+// The tables of the ramps of the steps (ADR 0031): CSV files next to the project, one
+// substep per row, read by felupe_studio.tables. Kept by the step and the file, so each
+// is read once.
 import type { Command, StepAdd } from "./commands";
 import { type MeshFiles, resolvedOf, type TableState } from "./meshfiles";
 import type { TableInfo } from "../worker/protocol";
@@ -20,7 +18,7 @@ export type TableStep = StepAdd & {
 export interface TableRun {
   /** The key of the read: its file, its format and its used columns. */
   key: string;
-  /** The step with the values of its expressions (#242). */
+  /** The step with the values of its expressions. */
   step: Record<string, unknown>;
 }
 
@@ -50,9 +48,8 @@ export function usedColumns(step: TableStep): number[] {
 }
 
 /**
- * The read of the table of a step: the step with the values of its expressions.
- * The key is its file, its format and its used columns, so a renamed step or a new
- * factor keeps what was read.
+ * The read of the table of a step. The key is its file, its format and its used
+ * columns, so a renamed step or a new factor keeps what was read.
  */
 export function tableRun(
   step: TableStep,
@@ -100,10 +97,8 @@ export function inspectTables(
 }
 
 /**
- * The errors of the reads of the tables of the steps, e.g. a column that is not in
- * the table: notes that block Solve, like those of a mesh file, since the script
- * would fail. A table that is not loaded or not a CSV file is a note of
- * `fileNotes()`.
+ * The errors of the reads of the tables, e.g. a missing column: notes that block Solve,
+ * since the script would fail. `fileNotes()` has those of files that are not loaded.
  */
 export function tableNotes(
   commands: readonly Command[],
@@ -133,9 +128,8 @@ function lastRow(
 }
 
 /**
- * The values of the items of columns of tables at the end of their steps, times
- * their factors, by step and target, e.g. for the arrows of the ramped boundaries:
- * a number, or one per component of an item of several columns.
+ * The values of the ramped items of tables at the end of their steps, by step and
+ * target: a number, or one per component.
  */
 export function tableEnds(
   commands: readonly Command[],
@@ -179,9 +173,8 @@ export interface TableChart {
 }
 
 /**
- * The chart of a read table of a step: the values of the columns of its items times
- * their factors, over its time column, or over the substeps, a row each (the first
- * row is the start of the step). The step has the values of its expressions.
+ * The chart of a read table: the values of its items times their factors, over its time
+ * column or over the substeps (the first row is the start of the step).
  */
 export function tableChart(
   step: StepAdd,

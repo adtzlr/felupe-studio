@@ -45,7 +45,7 @@ export interface Markers {
   size?: number;
 }
 
-/** The nodes of a mesh or of a result, displaced in a result (#91). */
+/** The nodes of a mesh or of a result, displaced in a result. */
 export interface NodePoints {
   /** Three coordinates per node. */
   positions: Float32Array;
@@ -70,7 +70,7 @@ export interface Lines {
   positions: Float32Array;
   color: string;
   width?: number;
-  /** Below 1 for faded lines, e.g. of what is off in a selected step (#393). */
+  /** Below 1 for faded lines, e.g. of what is off in a selected step. */
   opacity?: number;
 }
 
@@ -94,16 +94,16 @@ export interface ResultContent {
   scale: number;
   /** Show the undeformed surfaces as a transparent ghost. */
   undeformed: boolean;
-  /** Show the edges of the cells on the deformed surfaces (default, #233). */
+  /** Show the edges of the cells on the deformed surfaces (default). */
   edges?: boolean;
   /**
-   * The look of the contour (#139): its lookup table, bands and range; the app
+   * The look of the contour: its lookup table, bands and range; the app
    * draws its scalar bar. Without it, the viewer draws turbo over the range of the
    * scene with its own scalar bar.
    */
   look?: ContourLook;
   /**
-   * The short title of the scalar bar of a narrow view (#535): the label of the
+   * The short title of the scalar bar of a narrow view: the label of the
    * quantity of the select of the contour with its unit, e.g. "Von Mises stress
    * [MPa]"; the label of the scene is the full one.
    */
@@ -120,7 +120,7 @@ export interface SceneContent {
   lines?: readonly Lines[];
   /** The legend; by default the names of the meshes, if there is more than one. */
   legend?: readonly LegendEntry[] | null;
-  /** The colors of the view in its theme (#375), by default of the dark theme. */
+  /** The colors of the view in its theme, by default of the dark theme. */
   colors?: ViewColors;
 }
 
@@ -279,7 +279,7 @@ export function meshNodes(layer: MeshLayer): NodePoints {
 
 /**
  * The nodes of the drawn surfaces of a result, displaced like the surfaces: not of
- * hidden sections (#396).
+ * hidden sections.
  */
 export function resultNodes(result: ResultContent): NodePoints[] {
   const hidden = hiddenSections(result);
@@ -388,21 +388,20 @@ export function arrowObject(
   };
 }
 
-/** The sections of a result that are not drawn (#396). */
+/** The sections of a result that are not drawn. */
 export function hiddenSections(result: ResultContent): ReadonlySet<string> {
   const others = result.look?.others;
   return new Set(others?.mode === "hidden" ? others.names : []);
 }
 
-/** The sections of a result in one color instead of the contour (#396). */
+/** The sections of a result in one color instead of the contour. */
 const oneColor = (others: OtherSections | undefined) =>
   new Set(others?.mode === "color" ? others.names : []);
 
 /**
  * The surface objects of a result: the undeformed ghosts (optional) and the deformed
- * surfaces of the sections with the values in a common range (one scalar bar). The
- * other sections of a range of chosen sections may be drawn in one color, without
- * their values, or not at all, also not as ghosts (#396).
+ * surfaces with their values in a common range. The sections outside of a range of
+ * chosen sections may be drawn in one color or not at all.
  */
 export function resultObjects(
   result: ResultContent,
@@ -440,7 +439,7 @@ export function resultObjects(
     factor: scale,
     triangles: u4(s.triangles),
     ...(s.faces ? { faceIds: u4(s.faces) } : {}),
-    // the edges of the cells, unless the contour is shown without them (#233)
+    // the edges of the cells, unless the contour is shown without them
     ...(edges
       ? { edges: u4(s.edges), edgeColor: EDGE_COLOR, lineWidth: 1 }
       : {}),
@@ -504,7 +503,7 @@ export function buildScene(content: SceneContent): Scene {
 
 /**
  * The view in which the viewer opens: onto the xy-plane for meshes in the xy-plane
- * (the 2D models, #175), like the plots of FElupe, otherwise the default view. The
+ * (the 2D models), like the plots of FElupe, otherwise the default view. The
  * markers and arrows (with a thickness in z) do not count.
  */
 export function sceneView(content: SceneContent): "xy" | "default" {

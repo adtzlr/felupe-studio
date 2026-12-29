@@ -24,9 +24,9 @@ export { type Issue, nameProblem } from "./rules";
 
 /**
  * Notes about a command list that are not errors, like `notes()` of
- * felupe_studio.commands: repeated symmetry planes (#186), curves of jobs that are
- * off in some of their steps (#393), and steps without a duration of a
- * time-dependent material (#683).
+ * felupe_studio.commands: repeated symmetry planes, curves of jobs that are
+ * off in some of their steps, and steps without a duration of a
+ * time-dependent material.
  */
 export function notes(commands: readonly ResolvedCommand[]): Issue[] {
   return [
@@ -56,11 +56,9 @@ export function references(
 }
 
 /**
- * The commands in an order in which every reference points to an object before
- * (a stable topological order): a command that references a later object moves
- * behind it, with the commands that depend on it; all other commands keep their
- * order. References to names that do not exist do not move a command (the
- * validation reports them).
+ * The commands in an order in which every reference points to an object before: a
+ * command that references a later one moves behind it with those that depend on it, all
+ * others keep their order. Unknown names do not move a command.
  */
 export function order(commands: readonly Command[]): Command[] {
   const names = new Set(commands.map((c) => c.name));
@@ -109,12 +107,12 @@ export function renameReferences(
   if (command.command === "step.add" && ramp) {
     for (const item of ramp.items) if (item.target === from) item.target = to;
   }
-  // the expressions of a renamed parameter (#242)
+  // the expressions of a renamed parameter
   return renameParameter(copy as unknown as Command, from, to);
 }
 
 /**
- * Validate a command list: first the expressions of the parameters (#242), then,
+ * Validate a command list: first the expressions of the parameters, then,
  * with their values, the references between the commands, like `errors()` in
  * Python.
  */

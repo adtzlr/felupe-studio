@@ -300,7 +300,7 @@ describe("results", () => {
       color: VIEW_COLORS.dark.ghost,
       opacity: 0.2,
     });
-    // in the light theme (#375), and so are the markers and arrows without a color
+    // in the light theme, and so are the markers and arrows without a color
     const light = buildScene({
       meshes: [],
       result: { scene, scale: 2, undeformed: true },
@@ -330,7 +330,7 @@ describe("results", () => {
 
     const plain = resultObjects({ scene, scale: 1, undeformed: false });
     expect(plain).toHaveLength(2);
-    // the contour without the edges of the cells (#233)
+    // the contour without the edges of the cells
     expect(plain[0].edges).toBeDefined();
     const bare = resultObjects({
       scene,
@@ -353,7 +353,7 @@ describe("results", () => {
     });
     expect(empty[0].range).toEqual([0, 1]);
 
-    // the look of the contour (#139): its lookup table, bands and range, and the
+    // the look of the contour: its lookup table, bands and range, and the
     // scalar bar of the app instead of the one of the viewer
     const manual = { ...DEFAULT_CONTOUR, range: "manual" as const, bands: 6 };
     const look = contourLook(manual, [0, 6], [0, 9]);

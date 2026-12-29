@@ -37,10 +37,10 @@ describe("units of the model (#132)", () => {
     expect(unitOf("force", units)).toBe("N");
     expect(unitOf("stress", units)).toBe("MPa");
     expect(unitOf("moment", units)).toBe("N mm");
-    // the time and the viscosity of time-dependent materials (#683)
+    // the time and the viscosity of time-dependent materials
     expect(unitOf("time", units)).toBe("s");
     expect(unitOf("viscosity", units)).toBe("MPa s");
-    // the acceleration and the density of a body force (#700): the mass of the
+    // the acceleration and the density of a body force: the mass of the
     // units is a force times s² per length
     expect(unitOf("acceleration", units)).toBe("mm/s²");
     expect(unitOf("density", units)).toBe("t/mm³");
@@ -81,7 +81,7 @@ describe("units of the model (#132)", () => {
     expect(resultUnit("strain_12", units)).toBeUndefined();
     expect(resultUnit("stress_12", units)).toBe("Pa");
     expect(resultUnit("stress_max", undefined)).toBeUndefined();
-    // a strain energy density, like a stress (#346)
+    // a strain energy density, like a stress
     expect(resultUnit("mullins_energy", units)).toBe("Pa");
     expect(resultUnit("mullins_energy", { length: "mm", force: "N" })).toBe(
       "MPa",

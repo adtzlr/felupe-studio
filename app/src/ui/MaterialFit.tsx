@@ -1,8 +1,6 @@
-// The fit of the parameters of a hyperelastic material on the measurements of the
-// project (#646, ADR 0029): a checkbox per parameter, fitted or held, and per
-// measurement, absolute or relative residuals, and the fitted values with their
-// standard deviations, applied to the material or discarded. The curves of the
-// fitted values are dashed in the chart until then.
+// The fit of the parameters of a hyperelastic material on the measurements (ADR 0029).
+// The chart shows the curves of the fitted values dashed until they are applied or
+// discarded.
 import { LOAD_CASE_LABELS } from "../core/materialcurves";
 import {
   type FitParameter,
@@ -19,9 +17,8 @@ export type FitState =
   | { state: "error"; message: string };
 
 /**
- * What is chosen for a fit: the checked or unchecked parameters and measurements by
- * their key and name, the others as by default, so a new measurement or a model of
- * other parameters is checked as by default.
+ * The parameters and measurements that the user checked or unchecked, by key and name.
+ * The others are as by default, so new ones are too.
  */
 export interface FitChoice {
   parameters: Readonly<Record<string, boolean>>;

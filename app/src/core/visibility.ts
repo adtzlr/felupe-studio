@@ -1,14 +1,11 @@
-// The visibility of the objects in the viewport (#473): by their own eye in the
+// The visibility of the objects in the viewport: by their own eye in the
 // browser, or by the eye of their group.
 import { groupIdOf } from "./tree";
 
 /**
- * The objects that the viewport does not draw (#473): the hidden objects, and
- * the objects of a hidden group of the tree, except the selected one, so that
- * selecting an object in the tree still shows it; a selected point set is drawn
- * even with its own eye off, as point sets are hidden by default (#636). `hidden` are the
- * objects hidden by their own eye (see `hiddenObjects` of `meshtools`), `groups`
- * the hidden groups (`group:<kind>`).
+ * The objects that the viewport does not draw: those hidden by their own eye (`hidden`,
+ * see `hiddenObjects`) or by a hidden group (`group:<kind>`). The selected object is
+ * drawn, except one hidden by its own eye that is not a point set.
  */
 export function hiddenInViewport(
   commands: readonly { command: string; name: string }[],

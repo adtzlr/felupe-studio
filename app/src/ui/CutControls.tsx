@@ -1,7 +1,6 @@
-// The cut of the view toolbars (#395, ADR 0022): a plane normal to x, y or z (not z
-// of a 2D model) at a coordinate, with the hidden half. The slider spans the bounds
-// of the model and asks for a new cut when it stops; the coordinate is typed in its
-// field. A setting of the view, shared by the workspaces, not of the project.
+// The cut of the view toolbars (ADR 0022): a plane normal to an axis at a coordinate,
+// with the hidden half. The slider asks for a new cut when it stops. A setting of the
+// view, not of the project.
 import { useEffect, useState } from "preact/hooks";
 import { CUT_AXES, type Plane, planeOf } from "../viewer/cut";
 import type { Cut } from "../worker/protocol";

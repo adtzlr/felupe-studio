@@ -1,9 +1,6 @@
-// The measurements of the load cases of the materials (#646, ADR 0029): a CSV file
-// next to the project, like a mesh file, with a command `measurement.import` that
-// says how to read it. Python reads the file with the command and converts its
-// data to the stretches and the normal forces per undeformed area of its load case
-// (felupe_studio.measurements); the app keeps what it read by the command and the
-// file, so a measurement is read once.
+// The measurements of the materials (ADR 0029): CSV files next to the project, read by
+// felupe_studio.measurements into stretches and normal forces per undeformed area. Kept
+// by the command and the file, so each is read once.
 import type { Command, MeasurementImport } from "./commands";
 import { type MeasurementState, type MeshFiles, resolvedOf } from "./meshfiles";
 import type { LoadCase, MeasurementInfo } from "../worker/protocol";
@@ -14,7 +11,7 @@ export type { MeasurementInfo, MeasurementState };
 export interface MeasurementRun {
   /** The key of the read: its file and the values of its command. */
   key: string;
-  /** The command with the values of its expressions (#242). */
+  /** The command with the values of its expressions. */
   measurement: Record<string, unknown>;
 }
 
@@ -27,9 +24,9 @@ export const measurementsOf = (
   );
 
 /**
- * The read of the CSV file of a measurement: its command with the values of its
- * expressions, e.g. a gauge length of a parameter. The key is its file and these
- * values, without its name, so a renamed measurement keeps what was read.
+ * The read of the CSV file of a measurement. The key is the file and the command with
+ * the values of its expressions, without its name, so a renamed measurement keeps what
+ * was read.
  */
 export function measurementRun(
   measurement: MeasurementImport,
@@ -111,7 +108,7 @@ export interface MeasuredPoints {
   load_case: LoadCase;
   stretch: number[];
   stress: number[];
-  /** The command with the values of its expressions, to fit on (#646). */
+  /** The command with the values of its expressions, to fit on. */
   measurement?: Record<string, unknown>;
 }
 

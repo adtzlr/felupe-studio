@@ -1,16 +1,9 @@
-// Mesh files of the project, kept in the browser. A project file only references
-// mesh files by name; their content is loaded here and written into the file system
-// of the Python worker, which reads them with meshio (felupe_studio.meshes) and
-// triangulates their outer surface for the viewer (felupe_studio.scene). Python
-// scripts that make meshes (#182) are kept and written the same way; the meshes
-// they make with the parameters of the model are kept by their file, item and
-// parameter values. The meshes of the tools (ADR 0019) are kept by their chain and
-// the meshes of files and scripts that they take (#438). The scripts of
-// user-defined materials (ADR 0025) are kept and written like those of meshes; they
-// are run once with the parameters of the model (#423), so their errors are notes
-// before a job, and the jobs run them again. A strain energy function of a file
-// (#424) is run with the values of its material, and its run gives the functions of
-// the file with their arguments, the fields of the material.
+// The files of the project: meshes, scripts, measurements and tables. A project names
+// its files only; their content is loaded here and written into the file system of the
+// Python worker. What Python makes of them is kept by the file, the item and the values
+// of the parameters, the meshes of the tools (ADR 0019) by their chain.
+//
+// Scripts of materials (ADR 0025) run once here, to show their errors before a job.
 import { analysisOf, CELLS_2D, is2d } from "./analysis";
 import { cellProblem, formulationOf } from "./formulations";
 import type {
@@ -47,7 +40,7 @@ import { projectFileNames } from "./kinds";
 
 export type FileState =
   | { state: "reading" }
-  /** A Python script that makes meshes (#182), written into the worker. */
+  /** A Python script that makes meshes, written into the worker. */
   | { state: "script" }
   /** A CSV file of a measurement (ADR 0029), written into the worker. */
   | { state: "data" }
@@ -61,7 +54,7 @@ export type FileState =
 
 /**
  * The state of the script of a material (ADR 0025), run once with the parameters
- * of the model (#423): what it made, or its error with the traceback of the script.
+ * of the model: what it made, or its error with the traceback of the script.
  */
 export type MaterialState =
   | { state: "reading" }
@@ -70,14 +63,13 @@ export type MaterialState =
       state: "error";
       message: string;
       traceback?: string;
-      /** The functions of a file that runs, with an error of its material (#424). */
+      /** The functions of a file that runs, with an error of its material. */
       functions?: Record<string, Signature>;
     };
 
 /**
- * The state of a measurement (ADR 0029), its CSV file read with its command: the
- * format of the file and its points, or its error, with the format of the file if
- * it was read, e.g. of a column that is not in the file.
+ * The state of a measurement (ADR 0029): the format of its file and its points, or its
+ * error, with the format if the file was read.
  */
 export type MeasurementState =
   | { state: "reading" }
@@ -90,9 +82,8 @@ export type MeasurementState =
     };
 
 /**
- * The state of the table of the ramp of a step (#684), its CSV file read with the
- * step: its format and the values of its used columns, or its error, with the
- * format of the file if it was read.
+ * The state of the table of the ramp of a step: its format and the values of its used
+ * columns, or its error, with the format if the file was read.
  */
 export type TableState =
   | { state: "reading" }
@@ -124,7 +115,7 @@ export type Writer = (name: string, data: Uint8Array) => Promise<void>;
 
 /**
  * Runs a script of the project directory with parameters and inspects its mesh, or
- * the item of a dict of meshes (#182).
+ * the item of a dict of meshes.
  */
 export type Maker = (
   file: string,
@@ -134,12 +125,12 @@ export type Maker = (
 
 /**
  * Runs the script of a material of the project directory once with parameters
- * (ADR 0025, #423).
+ * (ADR 0025).
  */
 export type MaterialInspector = (
   file: string,
   parameters: Record<string, number>,
-  /** The command of a strain energy function, with its values (#424). */
+  /** The command of a strain energy function, with its values. */
   material?: Record<string, unknown>,
 ) => Promise<MaterialInfo>;
 
@@ -152,7 +143,7 @@ export type MeasurementInspector = (
 ) => Promise<MeasurementInfo>;
 
 /**
- * Reads the table of the ramp of a step of the project directory (#684): the step
+ * Reads the table of the ramp of a step of the project directory: the step
  * with the values of its expressions.
  */
 export type TableInspector = (
@@ -162,7 +153,7 @@ export type TableInspector = (
 /**
  * Makes a mesh with the tools of FElupe (ADR 0019): the commands of the tools that
  * make it, with the values of their expressions, its name and the meshes of files
- * and scripts that they take (#438).
+ * and scripts that they take.
  */
 export type Generator = (
   commands: readonly unknown[],
@@ -171,7 +162,7 @@ export type Generator = (
 ) => Promise<Inspection>;
 
 /**
- * Cuts a mesh (#395): the outer surfaces of the kept cells of the mesh of a request,
+ * Cuts a mesh: the outer surfaces of the kept cells of the mesh of a request,
  * cut by the plane of a cut of the view.
  */
 export type Cutter = (
@@ -180,7 +171,7 @@ export type Cutter = (
 ) => Promise<Record<string, MeshSurface>>;
 
 /**
- * The cut of a drawn mesh (#395): the name of the mesh object, the request that
+ * The cut of a drawn mesh: the name of the mesh object, the request that
  * made its mesh and the cut in the coordinates of its file.
  */
 export interface MeshCut {
@@ -189,7 +180,7 @@ export interface MeshCut {
   cut: Cut;
 }
 
-/** The cut surfaces of a mesh (#395): the wanted cut, the one asked for, the latest. */
+/** The cut surfaces of a mesh: the wanted cut, the one asked for, the latest. */
 interface CutEntry {
   wanted: { key: string } & MeshCut;
   /** The key of the cut that is being made. */
@@ -217,7 +208,7 @@ export const isMeshObject = <C extends Command>(
   c: C,
 ): c is Extract<C, MeshObject> => isMesh(c) || c.command === "mesh.generate";
 
-/** A Python script of the project, by its name (#182). */
+/** A Python script of the project, by its name. */
 export const isScript = (name: string) => name.toLowerCase().endsWith(".py");
 
 /** True if a file is the data of a measurement (ADR 0029), e.g. a CSV file. */
@@ -251,7 +242,7 @@ const meshState = ({ info, surfaces = {} }: Inspection): FileState =>
 
 /**
  * The final state of the script of a material: what it made, or its error, with the
- * functions of a file that runs (#424).
+ * functions of a file that runs.
  */
 const materialState = (info: MaterialInfo): MaterialState =>
   info.error
@@ -274,13 +265,13 @@ export class MeshFiles {
   // the meshes made by scripts (scriptKey) and by tools (generateKey), by their key,
   // with the files that they read
   private made: Kept<FileState> = new Map();
-  // the scripts of materials run with parameters (materialKey, #423)
+  // the scripts of materials run with parameters (materialKey)
   private materials: Kept<MaterialState> = new Map();
   // the measurements read with their commands (measurementRun, ADR 0029)
   private measurements: Kept<MeasurementState> = new Map();
-  // the tables of the ramps of steps read with their steps (tableRun, #684)
+  // the tables of the ramps of steps read with their steps (tableRun)
   private tables: Kept<TableState> = new Map();
-  // the cut surfaces of the drawn meshes (#395), by their mesh (meshCutKey)
+  // the cut surfaces of the drawn meshes, by their mesh (meshCutKey)
   private cuts = new Map<string, CutEntry>();
   private listeners = new Set<() => void>();
   private version = 0;
@@ -292,13 +283,13 @@ export class MeshFiles {
       write?: Writer;
       make?: Maker;
       generate?: Generator;
-      /** Cuts the kept cells of a mesh (#395). */
+      /** Cuts the kept cells of a mesh. */
       cut?: Cutter;
-      /** Runs the script of a material once (#423). */
+      /** Runs the script of a material once. */
       inspect?: MaterialInspector;
       /** Reads the CSV file of a measurement (ADR 0029). */
       measure?: MeasurementInspector;
-      /** Reads the table of the ramp of a step (#684). */
+      /** Reads the table of the ramp of a step. */
       table?: TableInspector;
     } = {},
   ) {}
@@ -333,16 +324,14 @@ export class MeshFiles {
     this.notify();
   }
 
-  /** Changes with every cut surface that arrives (#395), for re-rendering. */
+  /** Changes with every cut surface that arrives, for re-rendering. */
   get cutRevision(): number {
     return this.cutVersion;
   }
 
   /**
-   * Cut the drawn meshes (#395), each with its cut (in the coordinates of its file):
-   * the latest cut of a mesh is asked for once the one being made has arrived, and
-   * the cuts of other meshes are forgotten (all of them without one). Two meshes of
-   * one file are cut each, also with different scales of their imports (#442).
+   * Cut the drawn meshes, each in the coordinates of its file. Only the latest cut of a
+   * mesh is asked for while one is being made; cuts of other meshes are forgotten.
    */
   cutMeshes(wanted: readonly MeshCut[]): void {
     const keys = new Set(wanted.map(meshCutKey));
@@ -361,7 +350,7 @@ export class MeshFiles {
   }
 
   /**
-   * The latest cut surfaces of a drawn mesh by cell type (#395), also of an older
+   * The latest cut surfaces of a drawn mesh by cell type, also of an older
    * cut while the wanted one is being made, or after an error; undefined before the
    * first.
    */
@@ -372,7 +361,7 @@ export class MeshFiles {
   }
 
   /**
-   * The error of the latest cut of a drawn mesh (#442), with the traceback of
+   * The error of the latest cut of a drawn mesh, with the traceback of
    * Python; undefined once a cut of it arrives.
    */
   cutError(mesh: Omit<MeshCut, "cut">): string | undefined {
@@ -431,10 +420,9 @@ export class MeshFiles {
   }
 
   /**
-   * Make the mesh of tools (ADR 0019), once per key (`generateKey`), of the meshes
-   * of files and scripts that they take (#438): resolves with its final state; an
-   * error of FElupe is part of it. A new version of one of their files makes it
-   * again.
+   * Make the mesh of tools (ADR 0019), once per key (`generateKey`). Resolves with its
+   * final state; an error of FElupe is part of it. A new version of one of their files
+   * makes it again.
    */
   async generate(
     key: string,
@@ -459,7 +447,7 @@ export class MeshFiles {
 
   /**
    * The functions of a file of strain energy functions with their signatures
-   * (#424), of its latest run that has them, or undefined.
+   *, of its latest run that has them, or undefined.
    */
   functionsOf(file: string): Record<string, Signature> | undefined {
     let functions: Record<string, Signature> | undefined;
@@ -477,10 +465,9 @@ export class MeshFiles {
   }
 
   /**
-   * Run the script of a material once per key (`materialRun`) with parameters
-   * (#423), or a strain energy function of a file with the values of its material
-   * (#424): resolves with its final state; errors of the script (with their
-   * traceback) are part of it. A new version of the file runs it again.
+   * Run the script of a material once per key (`materialRun`), a function of a file
+   * with the values of its material. Resolves with its final state; errors of the
+   * script are part of it. A new version of the file runs it again.
    */
   async inspectMaterial(
     key: string,
@@ -522,14 +509,14 @@ export class MeshFiles {
     );
   }
 
-  /** The state of the table of a step read with the step, by its key (#684). */
+  /** The state of the table of a step read with the step, by its key. */
   tableStatus(key: string): TableState | undefined {
     return this.tables.get(key)?.status;
   }
 
   /**
-   * Read the table of the ramp of a step with the step once per key (`tableRun`,
-   * #684): resolves with its final state. A new version of the file reads it
+   * Read the table of the ramp of a step with the step once per key (`tableRun`)
+   *: resolves with its final state. A new version of the file reads it
    * again.
    */
   async inspectTable(
@@ -584,7 +571,7 @@ export class MeshFiles {
     this.keep(this.made, keys);
   }
 
-  /** Forget the runs of the scripts of materials of other keys (#423). */
+  /** Forget the runs of the scripts of materials of other keys. */
   keepMaterials(keys: ReadonlySet<string>): void {
     this.keep(this.materials, keys);
   }
@@ -594,7 +581,7 @@ export class MeshFiles {
     this.keep(this.measurements, keys);
   }
 
-  /** Forget the tables of other keys, e.g. of an old step (#684). */
+  /** Forget the tables of other keys, e.g. of an old step. */
   keepTables(keys: ReadonlySet<string>): void {
     this.keep(this.tables, keys);
   }
@@ -630,11 +617,9 @@ export class MeshFiles {
       return file;
     };
     set({ state: "reading" });
-    // the kept cells of Python are forgotten, and with them the cuts (#395)
+    // the kept cells of Python are forgotten, and with them the cuts
     this.cuts.clear();
-    // the meshes of a replaced script are made again, the meshes of tools that take
-    // a mesh of the file (#438), a replaced script of a material is run again, and
-    // a replaced file of a measurement or of a table is read again (ADR 0029, #684)
+    // everything that Python made of a replaced file is made or read again
     for (const kept of [
       this.made,
       this.materials,
@@ -708,9 +693,9 @@ export class MeshFiles {
 }
 
 /**
- * The cell types whose faces have a boundary region in FElupe 12.5 (#142, #664):
+ * The cell types whose faces have a boundary region in FElupe 12.5:
  * linear and quadratic hexahedrons and tetrahedrons, and the edges of the quads and
- * triangles of 2D models (#175).
+ * triangles of 2D models.
  */
 export const FACE_CELL_TYPES = [
   "hexahedron",
@@ -760,10 +745,9 @@ export function sectionCellType(
 }
 
 /**
- * The volume of the cells of a section (#429), the area of 2D cells, if its mesh is
- * read or made: of all solid cells of its mesh, or of those of its tag value, with
- * the scale of an imported mesh. A section of one degenerate cell, e.g. an empty
- * part of a mesh script (#418), has the volume 0.
+ * The volume (or the area of 2D cells) of the cells of a section, if its mesh is read
+ * or made, with the scale of an imported mesh. An empty part of a mesh script has one
+ * degenerate cell of the volume 0.
  */
 export function sectionVolume(
   commands: readonly Command[],
@@ -773,7 +757,7 @@ export function sectionVolume(
   const found = sectionSolid(commands, section, files);
   if (!found) return undefined;
   const { solid, set, mesh } = found;
-  // the cell tag of its mesh, also of a mesh made by tools (#438)
+  // the cell tag of its mesh, also of a mesh made by tools
   const tag = tagNames(commands).get(mesh.name);
   const volume =
     set.command === "cellset.from_file"
@@ -782,7 +766,7 @@ export function sectionVolume(
           .find((t) => t.name === tag)
           ?.values.find((v) => v.value === set.value)?.volume;
   if (volume === undefined) return undefined;
-  // the value of the scale, also of an expression (#242)
+  // the value of the scale, also of an expression
   const resolved = resolvedOf(commands).find((c) => c.name === mesh.name);
   const scale =
     resolved?.command === "mesh.import" && typeof resolved.scale === "number"
@@ -792,7 +776,7 @@ export function sectionVolume(
 }
 
 /**
- * The sections without volume that are off in every step (#429): of a model with
+ * The sections without volume that are off in every step: of a model with
  * meshes of scripts, whose script leaves out their solid bodies when it runs. The
  * steps keep them as they are.
  */
@@ -814,7 +798,7 @@ export const cellTypeOf = (mesh: MeshObject): string | undefined =>
   mesh.command === "mesh.generate" ? undefined : mesh.cell_type;
 
 /**
- * Problems of face sets that need the mesh files (#142): the faces of cells without
+ * Problems of face sets that need the mesh files: the faces of cells without
  * a boundary region in FElupe, e.g. wedges. Those of the MINI element have boundary
  * regions since FElupe 12.6 (`tetra5`, `triangle4` of `BOUNDARY_REGIONS`).
  */
@@ -836,7 +820,7 @@ export function faceSetNotes(
 }
 
 /**
- * The cells whose faces are a contact surface of felupe-contact (#462, #664): it
+ * The cells whose faces are a contact surface of felupe-contact: it
  * has the boundary regions of linear and quadratic hexahedrons, tetrahedrons, quads
  * and triangles, also of those of the MINI element (felupe-contact 0.4), like
  * `CONTACT_CELLS` of felupe_studio.checks.
@@ -844,11 +828,9 @@ export function faceSetNotes(
 const CONTACT_CELL_TYPES = FACE_CELL_TYPES;
 
 /**
- * Problems of contacts between bodies that need the mesh data (#462): a section of
- * cells without a contact surface in felupe-contact, e.g. wedges. Those of the MINI
- * element have one since felupe-contact 0.4 (#664). Like `formulationNotes()`, an
- * issue of the model that blocks Solve, with the message of `contact_problem()` of
- * felupe_studio.checks.
+ * Problems of contacts between bodies that need the mesh data: a section of cells
+ * without a contact surface, e.g. wedges. Issues that block Solve, like
+ * `contact_problem()` of felupe_studio.checks.
  */
 export function contactNotes(
   commands: readonly Command[],
@@ -874,10 +856,8 @@ export function contactNotes(
 }
 
 /**
- * Problems of the formulations of sections that need the mesh data (#420): a
- * formulation that takes some cell types only, e.g. condensed per cell of
- * hexahedrons and quads, and a section of other cells. Like `faceSetNotes()`, an
- * issue of the model that blocks Solve.
+ * Problems of the formulations of sections that need the mesh data: a formulation that
+ * does not take the cells. Issues that block Solve.
  */
 export function formulationNotes(
   commands: readonly Command[],
@@ -897,7 +877,7 @@ export function formulationNotes(
 
 /**
  * The number of the cells of a section and of its reversed and distorted cells
- * (#594), if its mesh is read or made: of all solid cells of its mesh, or of those
+ *, if its mesh is read or made: of all solid cells of its mesh, or of those
  * of its tag value.
  */
 export function sectionOrientations(
@@ -908,7 +888,7 @@ export function sectionOrientations(
   const found = sectionSolid(commands, section, files);
   if (!found) return undefined;
   const { solid, set, mesh } = found;
-  // the cell tag of its mesh, also of a mesh made by tools (#438)
+  // the cell tag of its mesh, also of a mesh made by tools
   const tag = tagNames(commands).get(mesh.name);
   const entry =
     set.command === "cellset.from_file"
@@ -925,12 +905,9 @@ export function sectionOrientations(
 }
 
 /**
- * The orientations of the cells of the sections (#594), with the messages of
- * `orientation_messages()` of felupe_studio.checks: `issues` of the distorted cells,
- * negative or zero at some of their quadrature points, which no reordering of their
- * points fixes, an issue of the model that blocks Solve like `formulationNotes()`;
- * `notes` of the reversed cells, whose points the script reorders, which do not
- * block Solve. A section without volume (#429) has neither.
+ * The orientations of the cells of the sections, like `orientation_messages()` of
+ * felupe_studio.checks: `issues` of distorted cells, which block Solve, and `notes` of
+ * reversed cells, whose points the script reorders.
  */
 export function orientationNotes(
   commands: readonly Command[],
@@ -960,19 +937,19 @@ export function orientationNotes(
 
 /**
  * The names of the files next to the project that a model uses, once each: of its
- * meshes (`file` of `mesh.import` and of `mesh.script`, #182) and of its
+ * meshes (`file` of `mesh.import` and of `mesh.script`) and of its
  * user-defined materials (`material.script`, ADR 0025).
  */
 export { projectFileNames };
 
 /**
- * The values of the parameters of the model (#180), an int or a float each, also of
+ * The values of the parameters of the model, an int or a float each, also of
  * the derived parameters (ADR 0021).
  */
 export { parameterValues };
 
 /**
- * The parameters of a script of a mesh (#182) or of a constitutive model of a file
+ * The parameters of a script of a mesh or of a constitutive model of a file
  * (ADR 0025): the listed ones, or all parameters of the model.
  */
 export function scriptParameters(
@@ -1000,7 +977,7 @@ export function scriptKey(
 
 /**
  * The commands with other values of their free parameters, e.g. of a run of a tool
- * of an agent (#423): a value of a derived parameter makes it free.
+ * of an agent: a value of a derived parameter makes it free.
  */
 export function withParameters(
   commands: readonly Command[],
@@ -1013,7 +990,7 @@ export function withParameters(
   );
 }
 
-/** The run of the file of a material before a job (#423, #424). */
+/** The run of the file of a material before a job. */
 export interface MaterialRun {
   /** The key of the run: its file and what it runs with. */
   key: string;
@@ -1024,9 +1001,8 @@ export interface MaterialRun {
 }
 
 /**
- * The run of the file of a material before a job: a constitutive model of a file
- * with the values of its parameters (#423), a strain energy function of a file with
- * the values of its material (#424). The key is its file and these values.
+ * The run of the file of a material before a job. The key is the file with the values
+ * of the parameters, or of the material for a function of a file.
  */
 export function materialRun(
   material: MaterialScript,
@@ -1045,7 +1021,7 @@ export function materialRun(
 }
 
 /**
- * The state of the script of a material (#423): of its file, or of its run with the
+ * The state of the script of a material: of its file, or of its run with the
  * parameters of the model (undefined if the file is not loaded or the run is not
  * asked for yet).
  */
@@ -1066,7 +1042,7 @@ export function materialStatus(
 // the commands with the values of their expressions, once per command list
 const RESOLVED = new WeakMap<readonly Command[], readonly Command[]>();
 
-/** The commands with the values of their expressions (#242), by the schema. */
+/** The commands with the values of their expressions, by the schema. */
 export function resolvedOf(commands: readonly Command[]): readonly Command[] {
   let resolved = RESOLVED.get(commands);
   if (!resolved) {
@@ -1077,9 +1053,9 @@ export function resolvedOf(commands: readonly Command[]): readonly Command[] {
 }
 
 /**
- * The mesh objects that make a mesh of tools (ADR 0019), with the values of their
- * expressions: the mesh and the meshes that it takes, recursively, in the order of
- * the model, up to the meshes of files and scripts (#438).
+ * The mesh objects that make a mesh of tools (ADR 0019): the mesh and those that it
+ * takes, recursively, in the order of the model, up to the meshes of files and scripts.
+ * Their expressions have values.
  */
 function chainOf(mesh: MeshGenerate, commands: readonly Command[]) {
   const resolved = resolvedOf(commands);
@@ -1108,9 +1084,8 @@ function chainOf(mesh: MeshGenerate, commands: readonly Command[]) {
 }
 
 /**
- * The commands of the tools that make a mesh (ADR 0019), with the values of their
- * expressions: the mesh and the meshes made by tools that it takes, recursively, in
- * the order of the model; none if an expression of them has a problem.
+ * The commands of the tools that make a mesh (ADR 0019), recursively, in the order of
+ * the model, with the values of their expressions; none if an expression has a problem.
  */
 export function generateChain(
   mesh: MeshGenerate,
@@ -1121,7 +1096,7 @@ export function generateChain(
 }
 
 /**
- * A mesh of a file or of a script as the tools take it (#438), like the script: the
+ * A mesh of a file or of a script as the tools take it, like the script: the
  * arguments of `volume_cells()` or `run_mesh_script()`, with the values of their
  * expressions.
  */
@@ -1150,9 +1125,8 @@ function sourceMesh(
 }
 
 /**
- * The meshes of files and scripts that the tools of a mesh take (#438), which the
- * worker takes as the script does; undefined until each of them is read or made and
- * fits the model (no file note), and their cells fit the tools (`readProblems()`).
+ * The meshes of files and scripts that the tools of a mesh take; undefined until each
+ * of them is read or made, fits the model and fits the tools (`readProblems()`).
  */
 export function generateSources(
   mesh: MeshGenerate,
@@ -1172,7 +1146,7 @@ export function generateSources(
 
 /**
  * The dimensions of the meshes of files and scripts of the model that are read
- * (#438): of the type of their solid cells.
+ *: of the type of their solid cells.
  */
 function readDimensions(
   commands: readonly Command[],
@@ -1194,8 +1168,8 @@ function readDimensions(
 
 /**
  * The dimensions and cell types of the meshes of the model, also of the read meshes
- * of files and scripts (#438), e.g. for the cell types that a mesh converts to in
- * the form (#661).
+ * of files and scripts, e.g. for the cell types that a mesh converts to in
+ * the form.
  */
 export const meshDimensions = (
   commands: readonly Command[],
@@ -1204,10 +1178,9 @@ export const meshDimensions = (
   dimensions(commands, readDimensions(commands, files));
 
 /**
- * Why the inputs of a tool do not fit it by the cell types of the read meshes of
- * files and scripts (#438), e.g. a stack of an imported mesh of tetrahedrons and a
- * cube: the rules of the commands do not know them (`inputProblems()` without the
- * problems of the commands alone).
+ * Why the inputs of a tool do not fit it by the cell types of the read meshes, which
+ * the rules of the commands do not know, e.g. a stack of imported tetrahedrons and a
+ * cube.
  */
 export function readProblems(
   mesh: MeshGenerate,
@@ -1228,7 +1201,7 @@ export const inputsOf = (mesh: MeshGenerate): readonly string[] =>
 
 /**
  * The key of the mesh of tools: its name, its chain with values and the meshes of
- * files and scripts that it takes (#438).
+ * files and scripts that it takes.
  */
 export function generateKey(
   mesh: MeshGenerate,
@@ -1245,9 +1218,8 @@ export function generateKey(
 }
 
 /**
- * The state of the mesh of a mesh object: the read file of an import, the mesh a
- * script made with the parameters of the model, or the mesh of tools (undefined if
- * the file is not loaded or the mesh is not asked for yet).
+ * The state of the mesh of a mesh object: read, made by a script or made by tools.
+ * Undefined if the file is not loaded or the mesh is not asked for yet.
  */
 export function meshStatus(
   mesh: MeshObject,
@@ -1262,21 +1234,19 @@ export function meshStatus(
   return files.madeStatus(scriptKey(mesh, commands));
 }
 
-/** The key of a cut (#395). */
+/** The key of a cut. */
 export const cutKey = (cut: Cut) =>
   JSON.stringify([cut.axis, cut.value, cut.half]);
 
 /**
- * The key of the cut of a drawn mesh (#395): its name and the request that made its
- * mesh. So a mesh made anew is drawn whole until its first cut arrives, and two
- * meshes of one source get a cut each, e.g. imports of a file with different scales
- * (#442).
+ * The key of the cut of a drawn mesh: its name and the request that made it. So a new
+ * mesh is drawn whole until its cut arrives, and two meshes of one file get a cut each.
  */
 const meshCutKey = ({ name, source }: Omit<MeshCut, "cut">) =>
   JSON.stringify([name, source]);
 
 /**
- * The request that made the mesh of a mesh object (#395): the read of its file, the
+ * The request that made the mesh of a mesh object: the read of its file, the
  * run of its script with the parameters of the model, or its tools; undefined if
  * its file is not loaded.
  */
@@ -1308,7 +1278,7 @@ export function meshSource(
 }
 
 /**
- * Make the meshes of the scripts (#182) and of the tools (ADR 0019) of a model that
+ * Make the meshes of the scripts and of the tools (ADR 0019) of a model that
  * are not made yet.
  */
 export function makeMeshes(
@@ -1319,7 +1289,7 @@ export function makeMeshes(
   for (const mesh of commands) {
     if (mesh.command === "mesh.generate") {
       const chain = generateChain(mesh, commands);
-      // once the meshes of files and scripts that it takes are read (#438)
+      // once the meshes of files and scripts that it takes are read
       const sources = generateSources(mesh, commands, files);
       if (!chain.length || !sources) continue;
       const key = generateKey(mesh, commands);
@@ -1342,7 +1312,7 @@ export function makeMeshes(
 }
 
 /**
- * Run the scripts of the materials of a model (#423) that are not run yet with the
+ * Run the scripts of the materials of a model that are not run yet with the
  * parameters of the model, so their errors are notes before a job.
  */
 export function inspectMaterials(
@@ -1391,7 +1361,7 @@ export function fileNotes(
 }
 
 /**
- * Why the table of the ramp of a step (#684) is not usable: it is not loaded, or it
+ * Why the table of the ramp of a step is not usable: it is not loaded, or it
  * is not a CSV file. A note that blocks Solve, like a mesh file.
  */
 function tableNote(command: StepAdd, files: MeshFiles): string | undefined {
@@ -1407,7 +1377,7 @@ function tableNote(command: StepAdd, files: MeshFiles): string | undefined {
 
 /**
  * Why the script of a material (ADR 0025) is not loaded or not usable: the error of
- * its run with the parameters of the model (#423).
+ * its run with the parameters of the model.
  */
 function scriptNote(
   command: MaterialScript,
@@ -1424,7 +1394,7 @@ function scriptNote(
 
 /**
  * An error of FElupe in the tool of a made mesh (ADR 0019), or an input that does
- * not fit it by the cell type of its read file or script (#438).
+ * not fit it by the cell type of its read file or script.
  */
 function toolNote(
   command: MeshGenerate,
@@ -1473,8 +1443,8 @@ function cellsNote(
     command.command === "mesh.script"
       ? `The mesh of '${command.file}'${command.item ? ` ['${command.item}']` : ""}`
       : `The file '${command.file}'`;
-  // the cells of the type of the analysis (#175); the 2D cells of a 3D model, given
-  // by their cell type, are a construction mesh (#438)
+  // the cells of the type of the analysis; the 2D cells of a 3D model, given
+  // by their cell type, are a construction mesh
   const cellType = choice.solid.cell_type;
   const planar = CELLS_2D.includes(cellType);
   if (planar !== is2d(analysisOf(commands)) && !(planar && command.cell_type))

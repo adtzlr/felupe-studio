@@ -12,10 +12,10 @@ import {
   thumbnailUrl,
 } from "./samples";
 
-// the samples of app/samples, read like the build does (#350)
+// the samples of app/samples, read like the build does
 const SAMPLES = readSamples(join(__dirname, "../../samples"));
 
-// the samples of app/samples, which describe themselves (#350)
+// the samples of app/samples, which describe themselves
 const folder = (sample: Sample) =>
   new URL(`../../samples/${sample.folder}/`, import.meta.url);
 
@@ -28,8 +28,8 @@ describe("samples", () => {
         "utf8",
       );
       const document = parse(text);
-      // the files of imported meshes, of scripts that make meshes (#182) and of
-      // measurements (#679)
+      // the files of imported meshes, of scripts that make meshes and of
+      // measurements
       expect(projectFileNames(document.commands).sort()).toEqual(sample.files);
       for (const file of sample.files) {
         expect(existsSync(new URL(file, folder(sample)))).toBe(true);
@@ -91,7 +91,7 @@ describe("samples", () => {
     expect(await files[2].text()).toBe(
       `content of https://example.org/app/samples/${sample.folder}/tension.csv`,
     );
-    // a list that names a file which the project no longer uses: not loaded
+    // a list that names a file which the project does not use: not loaded
     get.mockClear();
     await sampleFiles(
       { ...sample, files: ["old.vtu"] },

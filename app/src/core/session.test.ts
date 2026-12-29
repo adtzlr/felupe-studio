@@ -45,7 +45,7 @@ describe("session", () => {
       ]),
     );
 
-    // a file that is not in the session any more is removed, a changed one written
+    // a file that is not in the session is removed, a changed one written
     await storage.save({
       ...session([{ name: "bar.vtu", data: bytes(9) }]),
       modified: false,

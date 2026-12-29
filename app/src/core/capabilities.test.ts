@@ -65,7 +65,7 @@ describe("the linear solvers of the runtime (#308)", () => {
         field: "solver.precision",
       },
     ]);
-    // a model in single precision (#297): the matrix is in float32 anyway
+    // a model in single precision: the matrix is in float32 anyway
     const model = [settings("single"), job({ type: "pardiso" })];
     expect(capabilityIssues(model, pardiso(false))[0].field).toBe(
       "solver.type",

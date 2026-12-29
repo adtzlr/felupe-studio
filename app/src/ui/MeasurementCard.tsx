@@ -1,6 +1,5 @@
-// A measurement in its properties (ADR 0029): the detected format of its CSV file,
-// the names of its columns, the chosen ones marked, and the chart of its points,
-// the stretches and the normal forces per undeformed area of its load case.
+// A measurement in its properties (ADR 0029): the detected format of its CSV file, its
+// columns with the used ones marked, and the chart of its points.
 import type { Command, MeasurementImport } from "../core/commands";
 import { LOAD_CASE_LABELS } from "../core/materialcurves";
 import { measurementStatus } from "../core/measurements";

@@ -34,7 +34,7 @@ function setup(overrides: Partial<AgentHost> = {}) {
     files,
     notes: () => [{ name: "right", message: "A note." }],
     modified: () => false,
-    // the samples of app/samples (#350)
+    // the samples of app/samples
     samples: async () => readSamples(join(__dirname, "../../samples")),
     openSample: vi.fn(async () => {}),
     solveBlocker: () => undefined,
@@ -266,7 +266,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       expect.objectContaining({ parameters: { C10: 0.5, C01: 0.1 } }),
       { ranges: { ux: [1, 3] } },
     );
-    // the loading of a time-dependent material (#683), of the given keys
+    // the loading of a time-dependent material, of the given keys
     await call("material_curves", {
       material: "rubber",
       rate: 2,
@@ -454,7 +454,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       error: "NameError: name 'bulk' is not defined",
       traceback: "…",
     });
-    // a strain energy function with the values of its material (#424)
+    // a strain energy function with the values of its material
     store.update("own", {
       command: "material.script",
       name: "own",
@@ -504,7 +504,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       label: "Displacement",
       at: "point",
       range: [0, 1],
-      // the range of every section is the app's (#377), not the agent's
+      // the range of every section is the app's, not the agent's
       sections: { body: { range: [0, 1], extremes: null } },
       surfaces: [{}],
     };
@@ -537,7 +537,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       "stress_mises",
       "cells",
     );
-    // counted from 0 (#656)
+    // counted from 0
     await expect(call("results", { job: "job_1", substep: 6 })).rejects.toThrow(
       "Job 'job_1' has the substeps 0 to 5.",
     );
@@ -603,7 +603,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
       [1, 2, "job_1: 1 of 2 substeps"],
       [2, 2, "job_1: 2 of 2 substeps"],
     ]);
-    // a job runs with the jobs that it starts from, in the app (#574)
+    // a job runs with the jobs that it starts from, in the app
     const chosen: (string | undefined)[] = [];
     const one = setup({
       jobs,
@@ -615,7 +615,7 @@ describe("the tools of the agent bridge in the app (#258)", () => {
     await one.call("solve", { job: "job_1" });
     await one.call("solve");
     expect(chosen).toEqual(["job_1", undefined]);
-    // the jobs that did not run again, from their kept end states (#576)
+    // the jobs that did not run again, from their kept end states
     kept = ["assembly"];
     expect(await one.call("solve", { job: "job_1" })).toMatchObject({
       kept: ["assembly"],

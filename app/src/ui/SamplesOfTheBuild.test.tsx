@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The samples of an app are its list samples/index.json (#350), e.g. of a build with
+// The samples of an app are its list samples/index.json, e.g. of a build with
 // SAMPLES_DIR: one list in the welcome panel, the dialog and the agent, and without
 // any samples, no section and no menu item.
 import {

@@ -1,8 +1,6 @@
-// The tools of the agent bridge in the app (#258, ADR 0015): the answers of the open
-// model to the tool calls of an agent, with the names and answers of the MCP server
-// of project folders (`felupe_studio.mcp`). A change is an undo step of the open
-// model and answers with the issues of the app; an error is an Error whose message
-// the agent gets.
+// The tools of the agent bridge in the app (ADR 0015), with the names and answers of
+// `felupe_studio.mcp`. A change is one undo step and answers with the issues of the
+// app; the agent gets the message of a thrown Error.
 import type { Command, MaterialAdd, MeasurementImport } from "../core/commands";
 import {
   curvesMaterial,
@@ -50,14 +48,14 @@ export interface AgentHost {
   notes(): readonly Pick<Issue, "name" | "message">[];
   /** The open model has changes that are not saved. */
   modified(): boolean;
-  /** The samples of the app (#350), once they are loaded. */
+  /** The samples of the app, once they are loaded. */
   samples(): Promise<readonly Sample[]>;
   openSample(sample: Sample): Promise<void>;
   /** Why the model cannot be solved now, if it cannot. */
   solveBlocker(): string | undefined;
   /**
    * Solve the model like the button Solve, with the live results of the app: all
-   * jobs, or a job with the jobs that it starts from (#574).
+   * jobs, or a job with the jobs that it starts from.
    */
   solve(job?: string): Promise<void>;
   selection(): { selected: string[]; workspace: Workspace; view?: ResultView };
@@ -132,7 +130,7 @@ async function base64(blob: Blob): Promise<string> {
 }
 
 /** The answers of the open model to the tools of an agent. */
-// eslint-disable-next-line max-lines-per-function -- the tools are its nested handlers, each of them small (#313)
+// eslint-disable-next-line max-lines-per-function -- the tools are its nested handlers, each of them small
 export function agentTools(host: AgentHost): Handler {
   const { store, files } = host;
 
@@ -187,7 +185,7 @@ export function agentTools(host: AgentHost): Handler {
     return command;
   };
 
-  /** The material with the values of its expressions (#242). */
+  /** The material with the values of its expressions. */
   const resolvedMaterial = (name: string) => {
     const resolved = curvesMaterial(name, store.commands);
     if (!resolved)
@@ -227,13 +225,13 @@ export function agentTools(host: AgentHost): Handler {
   const isExpression = (command: MaterialAdd, key: string) =>
     !!fitParameters(command).find((p) => p.key === key)?.expression;
 
-  /** The jobs of a finished run: all jobs, or a job with its starts (#574). */
+  /** The jobs of a finished run: all jobs, or a job with its starts. */
   const solved = (run: Extract<JobRun, { state: "finished" }>) => {
     const jobs = run.progress.jobs.length
       ? run.progress.jobs
       : Object.keys(run.results);
     // the jobs that did not run, as the chosen job starts from their kept end
-    // states (#576)
+    // states
     const kept = run.progress.kept.length ? { kept: run.progress.kept } : {};
     const results = Object.fromEntries(
       jobs.map((name) => {
@@ -397,7 +395,7 @@ export function agentTools(host: AgentHost): Handler {
     },
 
     // the file of a material of the model run once, like inspect_material of the
-    // MCP server (#423, #424): with the parameters of the model, changed by
+    // MCP server: with the parameters of the model, changed by
     // `parameters`
     inspect_material: async (args) => {
       const name = string(args, "material");
@@ -441,14 +439,14 @@ export function agentTools(host: AgentHost): Handler {
       throw new Error(`The script '${file}' did not run.`);
     },
 
-    // the force-stretch curves of a hyperelastic material (#644), over the
-    // stretches of the measurements of the model, like the chart (#650)
+    // the force-stretch curves of a hyperelastic material, over the
+    // stretches of the measurements of the model, like the chart
     material_curves: async (args) => {
       const name = string(args, "material");
       material(name);
       const resolved = resolvedMaterial(name);
       const ranges = stretchRanges(measuredPoints(store.commands, files));
-      // a time-dependent material in the cycles of its loading (#683)
+      // a time-dependent material in the cycles of its loading
       const keys = ["rate", "amplitude", "minimum", "maximum"] as const;
       const given = keys.filter((k) => optional(args, k) !== undefined);
       const loading = given.length
@@ -464,7 +462,7 @@ export function agentTools(host: AgentHost): Handler {
         });
     },
 
-    // the CSV file of a measurement read with its command (ADR 0029, #650)
+    // the CSV file of a measurement read with its command (ADR 0029)
     inspect_measurement: async (args) => {
       const [measurement] = measurementsNamed([string(args, "measurement")]);
       const state = await readMeasurement(measurement);
@@ -475,7 +473,7 @@ export function agentTools(host: AgentHost): Handler {
     },
 
     // the table of the ramp of a step read with the step, the read of its card
-    // (#684, #693)
+    //
     inspect_table: async (args) => {
       const name = string(args, "step");
       const step = find(name);
@@ -497,7 +495,7 @@ export function agentTools(host: AgentHost): Handler {
       throw new Error(`The file '${file}' was not read.`);
     },
 
-    // the fit of the parameters of a material on measurements (#646, #650)
+    // the fit of the parameters of a material on measurements
     fit_material: async (args) => {
       const name = string(args, "material");
       const command = material(name);
@@ -609,7 +607,7 @@ export function agentTools(host: AgentHost): Handler {
         quantity,
         method,
       );
-      // the range of all sections; that of chosen sections is the app's (#377)
+      // the range of all sections; that of chosen sections is the app's
       const meta = Object.fromEntries(
         Object.entries(scene).filter(
           ([key]) => key !== "surfaces" && key !== "sections",

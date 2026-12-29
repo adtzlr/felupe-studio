@@ -50,7 +50,7 @@ describe("rigid surfaces (#219)", () => {
     expect(Math.max(...xs)).toBeCloseTo(0.5 + half, 5);
     expect([...faces[0].triangles]).toEqual([0, 1, 2, 0, 2, 3]);
     expect(faces[0]).toMatchObject({ color: colors.rigid, opacity: 0.22 });
-    // in the color of the light theme (#375)
+    // in the color of the light theme
     const light = rigidShapes([plate], cube, { colors: VIEW_COLORS.light });
     expect(light.faces[0].color).toBe(VIEW_COLORS.light.rigid);
     expect(light.lines[0].color).toBe(VIEW_COLORS.light.rigid);
@@ -59,7 +59,7 @@ describe("rigid surfaces (#219)", () => {
     expect(outline.positions).toHaveLength(4 * 6);
     expect(Array.from(arrow.positions.slice(0, 3))).toEqual([5, 5, 2]);
     expect(arrow.positions[5]).toBeLessThan(2);
-    // faded if its contacts are off in the selected step (#393)
+    // faded if its contacts are off in the selected step
     const faded = rigidShapes([plate], cube, {
       colors,
       faded: new Set(["plate"]),

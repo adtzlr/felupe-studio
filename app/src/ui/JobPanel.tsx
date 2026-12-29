@@ -20,14 +20,14 @@ interface Props {
   onDismiss: () => void;
   /** Show the results (switches to the Results workspace), if offered. */
   onShowResults?: () => void;
-  /** Show the live results of a running job (#207), if offered. */
+  /** Show the live results of a running job, if offered. */
   onShowLive?: () => void;
 }
 
 const seconds = (time: number) => `${time.toFixed(time < 10 ? 2 : 1)} s`;
 
 /**
- * Whether a job retries substeps with a cutback: by default (#653). Without a
+ * Whether a job retries substeps with a cutback: by default. Without a
  * job, e.g. before the first one started, whether all jobs do.
  */
 const cutbackOf = (commands: readonly Command[], job: string | undefined) =>
@@ -36,18 +36,18 @@ const cutbackOf = (commands: readonly Command[], job: string | undefined) =>
     .every((c) => c.command === "job.add" && c.cutback !== false);
 
 /**
- * The default maximum number of Newton iterations of a substep (#653): fewer than
+ * The default maximum number of Newton iterations of a substep: fewer than
  * the 16 of FElupe, as the cutback retries a substep with a smaller increment.
  */
 const MAXITER = 8;
 
-/** The linear solver of a job, if it is not the default (#203). */
+/** The linear solver of a job, if it is not the default. */
 const solverOf = (commands: readonly Command[], job: string | undefined) => {
   const cmd = commands.find((c) => c.command === "job.add" && c.name === job);
   return cmd?.command === "job.add" ? describeSolver(cmd) : undefined;
 };
 
-/** The maximum number of Newton iterations of a job (#133). */
+/** The maximum number of Newton iterations of a job. */
 const maxiterOf = (commands: readonly Command[], job: string | undefined) => {
   const cmd = commands.find((c) => c.command === "job.add" && c.name === job);
   return (cmd?.command === "job.add" && cmd.maxiter) || MAXITER;
@@ -61,9 +61,9 @@ const Line = ({ text, class: name }: { text: string; class?: string }) => (
 );
 
 /**
- * The progress of the running job in a fixed number of lines (#108): the position,
+ * The progress of the running job in a fixed number of lines: the position,
  * the Newton iteration (empty between iterations) and, once a cutback retried a
- * substep, its retries (#653).
+ * substep, its retries.
  */
 function Running({
   progress,
@@ -73,11 +73,11 @@ function Running({
   progress: JobProgress;
   /** The maximum number of Newton iterations of the running job. */
   maxiter: number;
-  /** The linear solver of the running job, if it is not the default (#203). */
+  /** The linear solver of the running job, if it is not the default. */
   solver?: string;
 }) {
   const percent = Math.round(fraction(progress) * 100);
-  // the load factor that a cutback reached in the running substep (#647)
+  // the load factor that a cutback reached in the running substep
   const reached = Math.max(fraction(progress, true) * 100 - percent, 0);
   const { job, jobs, failed } = progress;
   const position = job
@@ -133,10 +133,8 @@ export function incrementText(increment: number): string {
 }
 
 /**
- * The progress of a substep that a cutback recovers (#647), in the line of the
- * cutback: the load factor that its increments reached. A warning when at most one
- * cutback is left down to the smallest increment; the increment of the attempt and
- * the cutbacks so far and left are in its title.
+ * The progress of a substep that a cutback recovers: the load factor that its
+ * increments reached. A warning when at most one cutback is left.
  */
 function Recovery({
   progress,
@@ -160,7 +158,7 @@ function Recovery({
 
 /**
  * The warnings of the run, e.g. of a contact between bodies that detects no contact
- * (#462): notes, not errors, while it runs and after it.
+ *: notes, not errors, while it runs and after it.
  */
 function Warnings({ progress }: { progress: JobProgress }) {
   return (
@@ -176,7 +174,7 @@ function Warnings({ progress }: { progress: JobProgress }) {
 
 /**
  * The jobs that did not run again, as the chosen job starts from their end states
- * kept from a run before (#576).
+ * kept from a run before.
  */
 function Kept({ progress }: { progress: JobProgress }) {
   if (!progress.kept.length) return null;
@@ -202,7 +200,7 @@ function Cutbacks({ progress }: { progress: JobProgress }) {
 
 /**
  * Publish the height of the panel as `--job-panel-height` on its parent, so that the
- * overlays of the viewports stay above it where it spans the width (#128).
+ * overlays of the viewports stay above it where it spans the width.
  */
 function useHeightOnParent(ref: RefObject<HTMLElement | null>, shown: boolean) {
   useEffect(() => {
@@ -237,7 +235,7 @@ export function JobPanel({
   const ref = useRef<HTMLElement>(null);
   useHeightOnParent(ref, run.state !== "idle");
   if (run.state === "idle") return null;
-  // a job that runs as the start of the chosen one (#574)
+  // a job that runs as the start of the chosen one
   const chosen = run.state === "running" ? run.chosen : undefined;
   const asStart =
     chosen && run.progress.job && run.progress.job !== chosen
@@ -290,7 +288,7 @@ export function JobPanel({
             {Object.entries(run.results).map(([name, result]) => {
               const q = curveQuantities(run.commands, name);
               // of a constraint in local coordinates, its first constrained
-              // direction that moves (#421, #422)
+              // direction that moves
               const preferred = q.preferred?.[1];
               const point = curvePoint(
                 result,

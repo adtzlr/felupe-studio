@@ -1,11 +1,7 @@
-// Face sets (#142, ADR 0008): the faces of the boundary of a section on the drawn
-// surfaces of the meshes, like `boundary_faces()` of the generated script. A face is
-// a group of triangles of one face of a cell (`faces` of linear cells, `curvedFaces`
-// of quadratic cells); its center is the mean of its points, from the exact
-// coordinates of the nodes. A face of two cells of the section (an interface of cell
-// tags inside the section) is not on its boundary. The faces of the 2D cells of 2D
-// models (#175) are the sides of the cells, a group of segments of the outline of a
-// cell from corner to corner, like the boundary regions of quads.
+// Face sets (ADR 0008): the faces of the boundary of a section on the drawn surfaces,
+// like `boundary_faces()` of the script. A face is a group of triangles of one face of
+// a cell; one of two cells of the section is inside. In a 2D model, the faces are the
+// sides of the cells, groups of segments from corner to corner.
 import type {
   CellSetFromFile,
   CellSetFromTag,
@@ -28,7 +24,7 @@ import { cellMask } from "./layers";
 import type { Vec3 } from "./picking";
 import { ATOL, AXES, isClose } from "./pointsets";
 
-/** A mesh object with the values of its expressions (#242). */
+/** A mesh object with the values of its expressions. */
 type MeshCommand = Extract<
   Command,
   { command: "mesh.import" | "mesh.script" | "mesh.generate" }
@@ -37,7 +33,7 @@ type MeshCommand = Extract<
 export interface Face {
   /** The triangles of the face in the surface of its mesh (none of a side). */
   triangles: number[];
-  /** The segments of a side of a 2D cell, two points of the surface each (#175). */
+  /** The segments of a side of a 2D cell, two points of the surface each. */
   segments?: number[];
   /** The cell of a side of a 2D cell. */
   owner?: number;
@@ -61,11 +57,11 @@ export interface SectionFaces {
   ofTriangle: Int32Array;
   /** The diagonal of the bounds of the section, for the default tolerance. */
   size: number;
-  /** The faces are the sides of the 2D cells of a 2D model (#175). */
+  /** The faces are the sides of the 2D cells of a 2D model. */
   planar?: boolean;
   /**
    * The nodes of the cells of the section on the surface of its mesh, scaled (three
-   * coordinates each): of a 2D model all of them, for point sets of a section (#241).
+   * coordinates each): of a 2D model all of them, for point sets of a section.
    */
   nodes?: Float64Array;
 }
@@ -115,10 +111,8 @@ function exactNodes(raw: MeshSurface): Map<string, Vec3> {
 }
 
 /**
- * The sides of the 2D cells of a section on its boundary (#175): the segments of
- * the outline of every cell (the edges of its triangles that are used once in the
- * cell), split at the corners of the cell. A side of two cells of the section is
- * inside. The normal of a side is in the xy-plane, away from its cell.
+ * The sides of the 2D cells of a section on its boundary: the outline of every cell,
+ * split at its corners. The normals are in the xy-plane, away from the cells.
  */
 function computeSides(
   section: string,
@@ -352,7 +346,7 @@ function sectionSource(
   const cellType = "solid" in choice ? choice.solid.cell_type : undefined;
   const raw = cellType ? status.surfaces[cellType] : undefined;
   if (!cellType || !raw) return undefined;
-  // the cell tag of its mesh, also of a mesh made by tools (#438)
+  // the cell tag of its mesh, also of a mesh made by tools
   const tag = tagNames(commands).get(mesh.name);
   const mask = cellMask(set, tag, raw);
   if (!mask) return undefined;
@@ -381,7 +375,7 @@ export function sectionFaces(
     if (!cached) CACHE.set(raw, (cached = new Map()));
     let faces = cached.get(key);
     if (!faces) {
-      // the sides of the 2D cells of a 2D model (#175)
+      // the sides of the 2D cells of a 2D model
       const planar = CELLS_2D.includes(cellType);
       faces = (planar ? computeSides : compute)(
         sec.name,
@@ -448,7 +442,7 @@ export function missingCenters(
 }
 
 /**
- * The side of a 2D cell at a picked point of a triangle of the cell (#175): the
+ * The side of a 2D cell at a picked point of a triangle of the cell: the
  * nearest side of the cell on the boundary of the section, or -1.
  */
 export function sideAt(
@@ -491,7 +485,7 @@ function segmentDistance(
 }
 
 /**
- * The sides of 2D cells as ribbons for a highlight of the viewer (#175): a strip of
+ * The sides of 2D cells as ribbons for a highlight of the viewer: a strip of
  * the given width along every segment, inside the cell.
  */
 export function sideRibbons(

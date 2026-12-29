@@ -13,12 +13,12 @@ interface DefinitionNode {
   description: string;
   "x-label": string;
   "x-group"?: string;
-  /** How FElupe creates it: a strain-based model has a `strain` function (#191). */
+  /** How FElupe creates it: a strain-based model has a `strain` function. */
   "x-felupe": {
     strain?: string;
     statevars?: string;
     time_dependent?: boolean;
-    /** A stress-based material of tensortrax (#688), e.g. MORPH. */
+    /** A stress-based material of tensortrax, e.g. MORPH. */
     material?: string;
     history?: boolean;
     unsymmetric?: boolean;
@@ -45,7 +45,7 @@ export interface MaterialParameter {
 export interface MaterialModel {
   name: string;
   label: string;
-  /** The menu of the ribbon, e.g. `Polynomial` (#136). */
+  /** The menu of the ribbon, e.g. `Polynomial`. */
   group?: string;
   description: string;
   parameters: MaterialParameter[];
@@ -53,23 +53,23 @@ export interface MaterialModel {
   optionalBulk: boolean;
   /** Lists of values that need the same number of values (`x-same-length`). */
   sameLength: string[];
-  /** Strain-based (`fem.MaterialStrain`, #191): needs the formulation u. */
+  /** Strain-based (`fem.MaterialStrain`): needs the formulation u. */
   strain: boolean;
   /**
-   * Elastic-plastic (#191): its first state variable is the equivalent plastic
+   * Elastic-plastic: its first state variable is the equivalent plastic
    * strain, a quantity of the results. Not the state variables of a Prony series.
    */
   plastic: boolean;
-  /** Time-dependent (#683): it takes the time increments of the steps. */
+  /** Time-dependent: it takes the time increments of the steps. */
   timeDependent: boolean;
   /**
-   * Its response depends on the load history (#683, #688): time-dependent, or
+   * Its response depends on the load history: time-dependent, or
    * inelastic like MORPH. Its curves are cycles, and it is not fitted.
    */
   history: boolean;
-  /** Its tangent may be unsymmetric (#688), e.g. of MORPH. */
+  /** Its tangent may be unsymmetric, e.g. of MORPH. */
   unsymmetric: boolean;
-  /** A stress-based material of tensortrax (#688): its curves are isochoric. */
+  /** A stress-based material of tensortrax: its curves are isochoric. */
   stressBased: boolean;
 }
 
@@ -131,13 +131,9 @@ export const isMaterial = (c: Command): c is MaterialCommand =>
   c.command === "material.add" || c.command === "material.script";
 
 /**
- * True if a material has a volumetric part of its own (#417): its bulk modulus is
- * given, or its model has no optional bulk modulus (a compressible or a strain-based
- * model). The u-p-J formulation adds the volumetric part of the section, so it takes
- * a material without one (like `has_volumetric` of felupe_studio.materials). A
- * material of a file says so with `volumetric` (ADR 0025, by default it has one), a
- * strain energy function of a file with its bulk modulus (#424); a strain-based
- * function of a file has one (#425).
+ * True if a material has a volumetric part of its own, like `has_volumetric` of
+ * felupe_studio.materials. The u-p-J formulation adds that of the section, so it takes
+ * a material without one. A material of a file says so with `volumetric`.
  */
 export const hasVolumetric = (material: MaterialCommand): boolean => {
   if (material.command === "material.add") return !needsBulk(material);
@@ -149,34 +145,34 @@ export const hasVolumetric = (material: MaterialCommand): boolean => {
 /**
  * The kinds of user-defined materials that are a function of a file, with the name
  * of their function by default (like `FUNCTIONS` of felupe_studio.materials): a
- * strain energy function (#424) and a strain-based function (#425).
+ * strain energy function and a strain-based function.
  */
 export const FUNCTIONS = {
   hyperelastic: "strain_energy",
   strain: "material",
 } as const;
 
-/** A function of a file: a strain energy function (#424) or a strain-based one (#425). */
+/** A function of a file: a strain energy function or a strain-based one. */
 export type MaterialFunction = Extract<
   MaterialCommand,
   { command: "material.script"; kind: keyof typeof FUNCTIONS }
 >;
 
-/** True if a material is a function of a file (#424, #425). */
+/** True if a material is a function of a file. */
 export const isFunction = (material: Command): material is MaterialFunction =>
   material.command === "material.script" && material.kind in FUNCTIONS;
 
-/** The name of the function of a material of a file (#424, #425). */
+/** The name of the function of a material of a file. */
 export const functionName = (material: MaterialFunction): string =>
   material.function ?? FUNCTIONS[material.kind];
 
-/** The parameters of the Mullins effect, arguments of fem.ogden_roxburgh (#346). */
+/** The parameters of the Mullins effect, arguments of fem.ogden_roxburgh. */
 export const MULLINS = ["r", "m", "beta"] as const;
 
 /**
- * True if a material is strain-based (#191): a strain-based model, or a
- * strain-based function of a file (#425). It needs the formulation u, or the
- * three-field variation (#420). A constitutive model of a file is not (ADR 0025).
+ * True if a material is strain-based: a strain-based model, or a
+ * strain-based function of a file. It needs the formulation u, or the
+ * three-field variation. A constitutive model of a file is not (ADR 0025).
  */
 export const strainBased = (material: MaterialCommand): boolean =>
   material.command === "material.add"
@@ -184,9 +180,9 @@ export const strainBased = (material: MaterialCommand): boolean =>
     : material.kind === "strain";
 
 /**
- * True if a command list has an elastic-plastic material (#191), with the
+ * True if a command list has an elastic-plastic material, with the
  * equivalent plastic strain; not a material with other state variables, e.g. of a
- * Prony series (#683).
+ * Prony series.
  */
 export const hasPlasticity = (commands: readonly Command[]): boolean =>
   commands.some(
@@ -196,8 +192,8 @@ export const hasPlasticity = (commands: readonly Command[]): boolean =>
   );
 
 /**
- * True if a command list has a material with the Mullins effect (#346): of the
- * registry, or a strain energy function of a file (#424).
+ * True if a command list has a material with the Mullins effect: of the
+ * registry, or a strain energy function of a file.
  */
 export const hasMullins = (commands: readonly Command[]): boolean =>
   commands.some(

@@ -1,16 +1,12 @@
-// The scalar bar of a contour (#139), drawn by the app into the root of the viewer
-// with the classes of the scalar bars of the viewer (so the picture export takes
-// it): the map in its bands over the shown range, and the outside color below and
-// above it if values are outside of the range. A note below the title names the
-// sections of a range of chosen sections (#377). A discrete quantity, e.g. the
-// contact status (#669), lists its categories with their colors instead.
+// The scalar bar of a contour, with the classes of the vendored viewer so that the
+// picture export takes it. A discrete quantity lists its categories instead.
 import { colorMap, lookupTable } from "../core/colormaps";
 import type { ContourLook } from "../core/contour";
 
 export interface ScalarBar {
   label: string;
   /**
-   * The short title of a narrow view (#535), e.g. "Von Mises stress [MPa]"; the
+   * The short title of a narrow view, e.g. "Von Mises stress [MPa]"; the
    * picture export has the full label.
    */
   short?: string;
@@ -56,7 +52,7 @@ function strip(colors: Uint8Array, className: string): HTMLCanvasElement {
 }
 
 /**
- * The title of a scalar bar, and the short title of a narrow view (#535) if it is
+ * The title of a scalar bar, and the short title of a narrow view if it is
  * another one.
  */
 function titles(label: string, short?: string): HTMLElement[] {
@@ -72,12 +68,12 @@ function titles(label: string, short?: string): HTMLElement[] {
   return [title, brief];
 }
 
-/** The list of the categories of a discrete quantity (#669), with their colors. */
+/** The list of the categories of a discrete quantity, with their colors. */
 function categories(look: ContourLook): HTMLElement {
   const list = document.createElement("div");
   list.className = "scalar-categories";
   for (const { label, color } of look.categories ?? []) {
-    // a canvas, which the picture export draws (#30)
+    // a canvas, which the picture export draws
     const swatch = strip(Uint8Array.from(color), "scalar-category");
     const text = document.createElement("span");
     text.textContent = label;

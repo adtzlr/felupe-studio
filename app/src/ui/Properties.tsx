@@ -29,13 +29,13 @@ interface Props {
   notes: Map<string, string[]>;
   selected?: string;
   onSelect: (id: string) => void;
-  /** Saves a file, e.g. the template of the script of a material (#423). */
+  /** Saves a file, e.g. the template of the script of a material. */
   save: Save;
-  /** Solve the job with the jobs that it starts from (#574). */
+  /** Solve the job with the jobs that it starts from. */
   solveJob?: SolveJob;
-  /** The force-stretch curves of the hyperelastic materials (#644). */
+  /** The force-stretch curves of the hyperelastic materials. */
   curves?: CurvesCache;
-  /** Fits the parameters of a material on the measurements (#646). */
+  /** Fits the parameters of a material on the measurements. */
   fitMaterial?: FitMaterial;
 }
 
@@ -55,7 +55,7 @@ export function Properties({
 
   const kind = KINDS[command.command];
   const own = store.issues.filter((i) => i.name === command.name);
-  // an issue of a field is shown at the field (#137), the others below the form
+  // an issue of a field is shown at the field, the others below the form
   const fieldIssues: Record<string, string> = {};
   for (const issue of own) {
     if (issue.field && !(issue.field in fieldIssues))
@@ -71,14 +71,14 @@ export function Properties({
     .filter((message) => !message.includes("is not loaded"))
     .map(withoutIndex);
   const dependents = store.dependents(command.name);
-  // the sections without volume, off in every step (#429)
+  // the sections without volume, off in every step
   const withoutVolume = sectionsWithoutVolume(store.commands, files);
   const volume =
     command.command === "section.add"
       ? sectionVolume(store.commands, command.name, files)
       : undefined;
-  // a control point is a point set of one point, with a label of its own (#95), and
-  // so are a rigid surface (#219) and the contacts (#220, #462)
+  // a control point is a point set of one point, with a label of its own, and
+  // so are a rigid surface and the contacts
   const head: { icon: IconName; label: string } | undefined =
     command.command === "point.add"
       ? { icon: "point", label: "Control point" }
@@ -88,7 +88,7 @@ export function Properties({
             command.command === "bodycontact.add"
           ? { icon: "contact", label: REGISTRY[command.command].label }
           : undefined;
-  // the values of a rotation point are rotations (#98)
+  // the values of a rotation point are rotations
   const point =
     command.command === "boundary.add"
       ? command.pointset
@@ -130,9 +130,9 @@ export function Properties({
           commands: store.commands,
           editing: command.name,
           withoutVolume,
-          // the cell types of the read meshes, e.g. of a conversion (#661)
+          // the cell types of the read meshes, e.g. of a conversion
           meshes: meshDimensions(store.commands, files),
-          // the arguments of a strain energy function of a file (#424)
+          // the arguments of a strain energy function of a file
           keys: argumentFields(files),
         }}
         submitLabel="Apply"
@@ -188,7 +188,7 @@ export function Properties({
         commands={store.commands}
         files={files}
       />
-      {/* the table of the ramp of a step (#684) */}
+      {/* the table of the ramp of a step */}
       <TableCard command={command} commands={store.commands} files={files} />
       {rotated && (
         <p class="muted note">
@@ -232,7 +232,7 @@ export function Properties({
 }
 
 /** A message without the index of its command, e.g. `commands/3: `. */
-/** A message at its field without the field, e.g. of an expression (#242). */
+/** A message at its field without the field, e.g. of an expression. */
 const withoutField = (message: string) =>
   message.replace(/^'[\w.]+' of '\w+': /, "");
 

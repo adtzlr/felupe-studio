@@ -1,9 +1,6 @@
-// The file name of a wheel of PyPI (#40), with the name of the package normalized
-// like in the file names of wheels: felupe-contact 0.1.0 is
-// felupe_contact-0.1.0-py3-none-any.whl (#461). A pure-Python wheel by default, or
-// the wheel of a tag, e.g. the wheel of felupe-faer for Pyodide (#617). The names of
-// the files in public/wheels, of the URLs of the worker and of the cache of
-// public/sw.js.
+// The file name of a wheel of PyPI: pure Python by default, or of a tag, e.g. of
+// felupe-faer for Pyodide. The name of the package is normalized: felupe-contact 0.1.0
+// is felupe_contact-0.1.0-py3-none-any.whl.
 
 /**
  * @param {string} name The name of the package in config.wheels, e.g. felupe-contact.

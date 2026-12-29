@@ -1,4 +1,4 @@
-// The samples of the app (#350): its list `samples/index.json`, loaded once when
+// The samples of the app: its list `samples/index.json`, loaded once when
 // the app starts.
 import { useEffect, useState } from "preact/hooks";
 import { loadSamples, type Sample } from "../core/samples";

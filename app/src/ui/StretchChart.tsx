@@ -1,7 +1,6 @@
-// The chart of the force per undeformed area over the stretch: the curves of a
-// material (#644, ADR 0028) as lines and the measurements of the load cases (ADR
-// 0029) as points, both in the color of their load case, and the curves of the
-// fitted parameters (#646) as dashed lines.
+// The chart of the force per undeformed area over the stretch: curves as lines (ADR
+// 0028), measurements as points (ADR 0029), both in the color of their load case, and
+// the curves of the fitted parameters dashed.
 import { linePath, niceTicks, scale } from "../core/curve";
 import { seriesDomain } from "../core/materialcurves";
 import type { MeasuredPoints } from "../core/measurements";
@@ -21,7 +20,7 @@ interface Props {
   curves?: readonly LoadCaseCurve[];
   /** The measurements, drawn as points. */
   measured?: readonly MeasuredPoints[];
-  /** The curves of the fitted parameters (#646), drawn as dashed lines. */
+  /** The curves of the fitted parameters, drawn as dashed lines. */
   preview?: readonly LoadCaseCurve[];
   /** The unit of the stress of the model settings. */
   unit: string | undefined;

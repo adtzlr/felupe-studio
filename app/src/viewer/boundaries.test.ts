@@ -199,7 +199,7 @@ describe("boundary symbols", () => {
       owner: "tension",
       values: [0.5],
     });
-    // a column of a table (#684): its last row, once the table is read
+    // a column of a table: its last row, once the table is read
     const table = [
       ...commands,
       {
@@ -221,7 +221,7 @@ describe("boundary symbols", () => {
     // point sets of point ids are not drawn
     expect(symbols.find((s) => s.name === "by_ids")).toBeUndefined();
     expect(boundarySymbols(commands, [])).toEqual([]);
-    // a boundary of a control point is drawn at the control point (#95)
+    // a boundary of a control point is drawn at the control point
     const control = boundarySymbols(
       [
         ...commands,
@@ -324,7 +324,7 @@ describe("boundary symbols", () => {
     expect(direction({ ...pulled, components: [0], values: [-1] })).toEqual([
       -1, 0, 0,
     ]);
-    // a value per constrained component (#225): the direction of the sum
+    // a value per constrained component: the direction of the sum
     const diagonal = direction({
       ...pulled,
       components: [0, 2],
@@ -354,7 +354,7 @@ describe("boundary symbols", () => {
       const lines = boundaryLines(symbols, { size: 10, colors: view });
       const colors = lines.map((l) => l.color);
       // strokes of fixed components in the colors of the axes (in both themes),
-      // arrows in the color of the markers of the theme (#375)
+      // arrows in the color of the markers of the theme
       expect(colors).toEqual(
         expect.arrayContaining([...AXIS_COLORS, view.marker]),
       );

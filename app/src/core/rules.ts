@@ -1,12 +1,8 @@
-// The rules of the validation of a command list beyond its JSON schema (#310),
-// like felupe_studio.rules with the same names; both are tested with
-// tests/data/validation_cases.json, so the messages are identical.
+// The rules of the validation beyond the JSON schema, like felupe_studio.rules. Both
+// are tested with tests/data/validation_cases.json, so the messages are identical.
 //
-// A rule is a function `(model, command) => problems` of a command and the `Model`
-// of the command list: the type of its analysis, the rotation points of its
-// constraints, and the objects of the commands before. Every command is checked by
-// the rules of all commands (its type of analysis, its references, and its name)
-// and by the rules of its command type (`RULES`), in this order.
+// A rule is a function `(model, command) => problems`. A command is checked by the
+// rules of all commands, then by those of its type (`RULES`).
 import {
   dimensions,
   inputProblems,
@@ -70,7 +66,7 @@ import {
   RESERVED_PREFIXES,
 } from "./schema";
 
-/** A problem of a command, with the field of the command that has it (#137). */
+/** A problem of a command, with the field of the command that has it. */
 export interface Problem {
   message: string;
   field?: string;
@@ -83,7 +79,7 @@ export interface Issue {
   name: string;
   /** Message, prefixed with `commands/<index>: ` like in Python. */
   message: string;
-  /** The field of the command that has the issue, e.g. `material` (#137). */
+  /** The field of the command that has the issue, e.g. `material`. */
   field?: string;
 }
 
@@ -97,9 +93,8 @@ const countOf = (count: number, word: string) =>
 
 /**
  * Whether a point set by a coordinate, on a cylinder or by nodes selects the
- * coordinates of a point, like the script: also a control point or the reference
- * point of a rigid surface, e.g. on the plane of a bonded face (#222). Point sets at
- * a bound, on the surface, of a section or by ids select no such point.
+ * coordinates of a point, like the script. Other point sets select no control point or
+ * reference point.
  */
 function selectsPoint(
   select: PointSetAdd["select"],
@@ -145,7 +140,7 @@ export function nameProblem(name: string): string | undefined {
 
 /**
  * A command list and the values that the rules use: the type of its analysis
- * (#175) with its axes, the rotation points, and the objects of
+ * with its axes, the rotation points, and the objects of
  * the commands before the checked one (`defined`).
  */
 export class Model {
@@ -172,7 +167,7 @@ export class Model {
 
   /**
    * The names of the cell tags of the meshes with cell tags, also of those made by
-   * tools (#438).
+   * tools.
    */
   get tagNames(): Map<string, string> {
     this.tags ??= tagNames(this.commands);
@@ -228,7 +223,7 @@ const references: Rule = (model, cmd) => {
     const text =
       REFERENCE_NAMES[`${cmd.command} ${field}`] ??
       kinds.map(kindName).join(" or ");
-    // a name once, also one that a list repeats, e.g. a step of a job (#331)
+    // a name once, also one that a list repeats, e.g. a step of a job
     for (const ref of isList ? new Set(value as string[]) : [value as string]) {
       const other = model.kindOf(ref);
       if (other === undefined) {
@@ -283,7 +278,7 @@ const CONSTRAINTS: Partial<Record<CommandType, string>> = {
   "bodycontact.add": "contact between bodies",
 };
 
-/** What a step ramps, and what a curve is of, in the messages (#421, #422). */
+/** What a step ramps, and what a curve is of, in the messages. */
 const RAMPS =
   "a boundary, a load case, a Cartesian or cylindrical constraint, a point load, a pressure, a surface load or a body force";
 const CURVES =
@@ -291,7 +286,7 @@ const CURVES =
 
 /**
  * Whether an object is a boundary, a load or a pressure, or a constraint that a
- * step ramps and that is the curve of a job (#421, #422).
+ * step ramps and that is the curve of a job.
  */
 function moved(model: Model, name: string): boolean {
   const command = model.before(name);
@@ -332,13 +327,13 @@ const rampTwice: Rule<CommandOf<"step.add">> = (_, cmd) => {
 
 /**
  * A ramp ramps items, or it has a duration: a step that holds its boundaries over a
- * time (#683).
+ * time.
  */
 const rampEmpty: Rule<CommandOf<"step.add">> = (_, cmd) =>
   cmd.ramp &&
   cmd.ramp.items.length === 0 &&
   cmd.ramp.duration === undefined &&
-  // the time column of a table is a duration (#684)
+  // the time column of a table is a duration
   cmd.ramp.table?.time_column === undefined
     ? [
         {
@@ -350,7 +345,7 @@ const rampEmpty: Rule<CommandOf<"step.add">> = (_, cmd) =>
 
 /**
  * An item of a column of a table is ramped by a step with a table, and a table is
- * used by an item or by its time column (#684).
+ * used by an item or by its time column.
  */
 const rampTable: Rule<CommandOf<"step.add">> = (_, cmd) => {
   const columns = (cmd.ramp?.items ?? []).filter((i) => i.column !== undefined);
@@ -377,7 +372,7 @@ const rampTable: Rule<CommandOf<"step.add">> = (_, cmd) => {
 
 /**
  * The commands that ramp one value per constrained component or direction, with
- * their names in the messages (#225, #421, #422).
+ * their names in the messages.
  */
 const PER_COMPONENT: Partial<Record<CommandType, [string, string]>> = {
   "boundary.add": ["boundary", "component"],
@@ -386,14 +381,14 @@ const PER_COMPONENT: Partial<Record<CommandType, [string, string]>> = {
 };
 
 /**
- * The ramp of a boundary with one value per constrained component (#225), or of a
+ * The ramp of a boundary with one value per constrained component, or of a
  * Cartesian or cylindrical constraint with one value per constrained direction
- * (#421, #422), also with one column of a table per component (#684).
+ *, also with one column of a table per component.
  */
 const rampValues: Rule<CommandOf<"step.add">> = (model, cmd) => {
   const problems: Problem[] = [];
   for (const item of cmd.ramp?.items ?? []) {
-    // the values of the start and the end, or the columns of a table (#684)
+    // the values of the start and the end, or the columns of a table
     const noun = item.column !== undefined ? "column" : "value";
     const given =
       item.column !== undefined ? [item.column] : [item.start ?? 0, item.end];
@@ -425,7 +420,7 @@ const rampValues: Rule<CommandOf<"step.add">> = (model, cmd) => {
   return problems;
 };
 
-/** The field of a step that chooses the objects of a kind (#393). */
+/** The field of a step that chooses the objects of a kind. */
 const CHOSEN: Partial<Record<Kind, "boundaries" | "constraints">> = {
   boundary: "boundaries",
   constraint: "constraints",
@@ -433,7 +428,7 @@ const CHOSEN: Partial<Record<Kind, "boundaries" | "constraints">> = {
 
 /**
  * A step ramps no boundary, load case or constraint in local coordinates that is
- * off in it (#393, #421, #422).
+ * off in it.
  */
 const rampOff: Rule<CommandOf<"step.add">> = (model, cmd) =>
   (cmd.ramp?.items ?? [])
@@ -450,7 +445,7 @@ const rampOff: Rule<CommandOf<"step.add">> = (model, cmd) =>
 
 /**
  * The curve of a job is a boundary, a load case, a point load or a Cartesian or
- * cylindrical constraint, not another constraint (#421, #422).
+ * cylindrical constraint, not another constraint.
  */
 const curveKind: Rule<CommandOf<"job.add">> = (model, cmd) => {
   const target = cmd.curve === undefined ? undefined : model.before(cmd.curve);
@@ -464,7 +459,7 @@ const curveKind: Rule<CommandOf<"job.add">> = (model, cmd) => {
   ];
 };
 
-/** A boundary with a value per constrained component (#225). */
+/** A boundary with a value per constrained component. */
 const boundaryValues: Rule<CommandOf<"boundary.add">> = (_, cmd) => {
   const constrained = cmd.constrained.length;
   if (!Array.isArray(cmd.value) || cmd.value.length === constrained) return [];
@@ -478,7 +473,7 @@ const boundaryValues: Rule<CommandOf<"boundary.add">> = (_, cmd) => {
 
 /**
  * The base vectors of a Cartesian constraint have a length and are orthogonal
- * (#421); e2 of a 2D model is e1 turned by 90° (a rule of the analysis).
+ *; e2 of a 2D model is e1 turned by 90° (a rule of the analysis).
  */
 const cartesianVectors: Rule<CommandOf<"cartesian.add">> = (model, cmd) => {
   const [e1, e2] = vectors(cmd);
@@ -505,7 +500,7 @@ const cartesianVectors: Rule<CommandOf<"cartesian.add">> = (model, cmd) => {
 
 /**
  * A Cartesian or cylindrical constraint with a value per constrained direction
- * (#421, #422).
+ *.
  */
 const directionValues: Rule<CommandOf<"cartesian.add" | "cylindrical.add">> = (
   _,
@@ -521,7 +516,7 @@ const directionValues: Rule<CommandOf<"cartesian.add" | "cylindrical.add">> = (
   ];
 };
 
-/** The axis of a cylindrical constraint has a length (#422). */
+/** The axis of a cylindrical constraint has a length. */
 const cylindricalAxis: Rule<CommandOf<"cylindrical.add">> = (_, cmd) =>
   hasAxis(cmd)
     ? []
@@ -534,7 +529,7 @@ const cylindricalAxis: Rule<CommandOf<"cylindrical.add">> = (_, cmd) =>
 
 /**
  * A cell set from tags needs a mesh with cell tags: of a file or a script imported
- * with a tag, or made by a tool of such meshes, which keeps their tags (#438). A
+ * with a tag, or made by a tool of such meshes, which keeps their tags. A
  * primitive of the tools has none.
  */
 const cellsetTag: Rule<CommandOf<"cellset.from_tag">> = (model, cmd) => {
@@ -558,7 +553,7 @@ const cellsetTag: Rule<CommandOf<"cellset.from_tag">> = (model, cmd) => {
 /**
  * A cell set needs a mesh of the model: its points and its cells have the dimension
  * of the model; a lower one is a construction mesh (ADR 0019), also of a file or a
- * script with 2D cells in a 3D model (#438).
+ * script with 2D cells in a 3D model.
  */
 const cellsetModelMesh: Rule<
   CommandOf<"cellset.from_tag" | "cellset.from_file">
@@ -584,10 +579,9 @@ const meshTool: Rule<CommandOf<"mesh.generate">> = (_, cmd) =>
   }));
 
 /**
- * The inputs of an operation of the mesh tools are meshes of the model before, made
- * by tools, of files or of scripts (#438), whose dimensions fit the operation (ADR
- * 0019). A rule of the cell type of a mesh of a file or a script that is not given
- * is checked with its read (`readProblems()`).
+ * The inputs of an operation of the mesh tools are meshes of the model before it whose
+ * dimensions fit (ADR 0019). An unknown cell type of a file or a script is checked with
+ * its read (`readProblems()`).
  */
 const meshInputs: Rule<CommandOf<"mesh.generate">> = (model, cmd) => {
   const problems = inputProblems(cmd, model.dimensions);
@@ -645,12 +639,10 @@ const volumetricOnes = (other: string | undefined): string =>
     .join(" or ");
 
 /**
- * Why a formulation does not take a material, and the formulations that do: of a
- * material with a volumetric part of its own (`u`, the three-field variation of
- * #420), the isochoric part of a strain energy (`u-p-J`, #417, #191) or without a
- * volumetric part (`u-isochoric`, #241). A formulation of the same menu that takes
- * the material is named too, e.g. the three-field variation of a nearly
- * incompressible one (#420).
+ * Why a formulation does not take a material, and the formulations that do: `u` needs a
+ * volumetric part of the material, `u-p-J` the isochoric part of a strain energy,
+ * `u-isochoric` no volumetric part. A formulation of the same menu that takes the
+ * material is named too.
  */
 function misfit(formulation: Formulation, material: MaterialCommand): string {
   if (material.command === "material.script")
@@ -700,11 +692,9 @@ function misfit(formulation: Formulation, material: MaterialCommand): string {
 }
 
 /**
- * Why a formulation does not take a material of a file (ADR 0025), by whether it
- * has a volumetric part of its own (`volumetric` of a constitutive model, the bulk
- * modulus of a strain energy function, #424, always of a strain-based function,
- * #425), and the formulations that take it, like `misfit()` (like `script_misfit` in
- * Python).
+ * Why a formulation does not take a material of a file (ADR 0025), by whether it has a
+ * volumetric part of its own, and the formulations that do. Like `script_misfit` in
+ * Python.
  */
 function scriptMisfit(
   formulation: Formulation,
@@ -723,7 +713,7 @@ function scriptMisfit(
       `the ${name} formulation with ${what} without a volumetric part. Use ` +
       `'${other}' for a material without a volumetric part, or ${umat}.`
     );
-  // the displacement formulation, or the three-field variation (#420)
+  // the displacement formulation, or the three-field variation
   if (formulation.material === "volumetric")
     return (
       `${other ? `the ${name} formulation` : "the displacement formulation"} ` +
@@ -731,7 +721,7 @@ function scriptMisfit(
       `'${other ?? first("isochoric")}' with the bulk modulus of the section, ` +
       `or ${umat}.`
     );
-  // a strain-based function has a volumetric part, like a strain-based model (#425)
+  // a strain-based function has a volumetric part, like a strain-based model
   const strain = strainBased(material);
   const remedy = strain
     ? ""
@@ -754,10 +744,9 @@ function scriptMisfit(
   );
 }
 
-// the arguments that the material of a function of a file gives it or takes itself,
-// and the message, by its kind: fem.Hyperelastic of a strain energy function (#424)
-// and fem.MaterialStrain of a strain-based function (#425) (like `GIVEN` of
-// felupe_studio.rules); and the arguments of the Mullins effect (#346)
+// the arguments that the material of a function of a file gives it or takes itself, and
+// the message, by its kind (like `GIVEN` of felupe_studio.rules), and those of the
+// Mullins effect
 const GIVEN: Record<
   MaterialFunction["kind"],
   { names: readonly string[]; message: string }
@@ -787,10 +776,9 @@ const GIVEN: Record<
 const SOFTENING: readonly string[] = [...MULLINS, "material"];
 
 /**
- * The arguments of a function of a file (#424, #425): not those that its material
- * (fem.Hyperelastic or fem.MaterialStrain) gives or takes itself, nor a keyword of
- * Python, nor those of fem.ogden_roxburgh with the Mullins effect, which has a state
- * variable of its own, so the function has none.
+ * The arguments of a function of a file: not those that its material gives or takes
+ * itself, nor a keyword of Python, nor those of fem.ogden_roxburgh with the Mullins
+ * effect.
  */
 const functionArguments: Rule<CommandOf<"material.script">> = (_, cmd) => {
   if (!isFunction(cmd)) return [];
@@ -839,7 +827,7 @@ const loadcase: Rule<CommandOf<"loadcase.add">> = (_, cmd) => {
 };
 
 /**
- * Control points (and reference points of rigid surfaces, #219) at the same
+ * Control points (and reference points of rigid surfaces) at the same
  * coordinates are merged by the script.
  */
 const vertexCoordinates: Rule<CommandOf<Vertex>> = (model, cmd) => {
@@ -858,7 +846,7 @@ const vertexCoordinates: Rule<CommandOf<Vertex>> = (model, cmd) => {
   return [];
 };
 
-/** The points of a contact are points of the sections (#220). */
+/** The points of a contact are points of the sections. */
 const contactPoints: Rule<CommandOf<"contact.add">> = (model, cmd) => {
   const other = model.before(cmd.points);
   return other?.command === "point.add"
@@ -871,14 +859,14 @@ const contactPoints: Rule<CommandOf<"contact.add">> = (model, cmd) => {
     : [];
 };
 
-/** The sections of a contact between bodies, its section first (#462). */
+/** The sections of a contact between bodies, its section first. */
 const bodycontactNames = (cmd: CommandOf<"bodycontact.add">) => [
   ...new Set([cmd.section, cmd.primary ?? cmd.section]),
 ];
 
 /**
  * The point sets of a contact between bodies limit the faces of its sections, so
- * they are points of the sections (#462).
+ * they are points of the sections.
  */
 const bodycontactPoints: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
   (["points", "points_primary"] as const).flatMap((key) => {
@@ -895,7 +883,7 @@ const bodycontactPoints: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
   });
 
 /**
- * A section of the third medium is no surface of a contact between bodies (#462):
+ * A section of the third medium is no surface of a contact between bodies:
  * the third medium fills the gap between bodies instead of a contact.
  */
 const bodycontactSections: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
@@ -913,10 +901,10 @@ const bodycontactSections: Rule<CommandOf<"bodycontact.add">> = (model, cmd) =>
 
 /**
  * The tangential penalty of the friction of a contact between bodies replaces its
- * elastic slip, so they are not both given (#463), of the penalty method.
+ * elastic slip, so they are not both given, of the penalty method.
  */
 const bodycontactSlip: Rule<CommandOf<"bodycontact.add">> = (_, cmd) =>
-  // the stress-based contact has no elastic slip (#670)
+  // the stress-based contact has no elastic slip
   cmd.method !== "nitsche" &&
   cmd.elastic_slip !== undefined &&
   cmd.penalty_tangential !== undefined
@@ -930,13 +918,13 @@ const bodycontactSlip: Rule<CommandOf<"bodycontact.add">> = (_, cmd) =>
 
 type Contact = CommandOf<"contact.add"> | CommandOf<"bodycontact.add">;
 
-/** Whether a contact between bodies is stress-based: Nitsche's method (#670). */
+/** Whether a contact between bodies is stress-based: Nitsche's method. */
 const stressBased = (contact: Contact) =>
   contact.command === "bodycontact.add" && contact.method === "nitsche";
 
 /**
  * The contacts of a step: of its constraints, by default all contacts, without the
- * contacts between bodies of a section that it leaves out (#462).
+ * contacts between bodies of a section that it leaves out.
  */
 function contactsOf(model: Model, step: CommandOf<"step.add">): Contact[] {
   const contacts = new Map<string, Contact>();
@@ -956,19 +944,19 @@ function contactsOf(model: Model, step: CommandOf<"step.add">): Contact[] {
 
 /**
  * Whether the stiffness of a contact is not symmetric: of its friction, unless the
- * symmetric part of the friction of a contact between bodies (#463), and of a
- * stress-based contact always, also without friction (#670).
+ * symmetric part of the friction of a contact between bodies, and of a
+ * stress-based contact always, also without friction.
  */
 const unsymmetric = (contact: Contact) =>
   stressBased(contact) ||
   ((contact.friction ?? 0) > 0 &&
     !(contact.command === "bodycontact.add" && contact.symmetric));
 
-/** The iterative methods of symmetric matrices (#203). */
+/** The iterative methods of symmetric matrices. */
 const SYMMETRIC_METHODS: readonly string[] = ["minres", "cg"];
 
 /**
- * The materials of the sections of steps whose tangent is not symmetric (#688), e.g.
+ * The materials of the sections of steps whose tangent is not symmetric, e.g.
  * of MORPH, in the order of the sections (like `unsymmetric_materials` of Python).
  */
 function unsymmetricMaterials(
@@ -998,7 +986,7 @@ function unsymmetricMaterials(
 
 /**
  * The iterative methods minres and cg need a symmetric matrix, which the friction of
- * a contact does not have (#463), nor a material like MORPH (#688).
+ * a contact does not have, nor a material like MORPH.
  */
 const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
   const method = cmd.solver?.method;
@@ -1015,7 +1003,7 @@ const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
     field: "solver.method",
   }));
   const friction = [...contacts.values()].filter(unsymmetric).map((contact) => {
-    // the stiffness of the stresses of a stress-based contact (#670)
+    // the stiffness of the stresses of a stress-based contact
     if (stressBased(contact))
       return {
         message: `job '${cmd.name}' solves with ${method}, which needs a symmetric matrix, but the stiffness of the stress-based contact '${contact.name}' is not symmetric: take ${solvers}, or the penalty method.`,
@@ -1034,7 +1022,7 @@ const solverSymmetry: Rule<CommandOf<"job.add">> = (model, cmd) => {
 };
 
 /**
- * A step that leaves out a section has no contact between bodies of it (#462): the
+ * A step that leaves out a section has no contact between bodies of it: the
  * contact acts on both of its sections.
  */
 const stepContacts: Rule<CommandOf<"step.add">> = (model, cmd) => {
@@ -1077,7 +1065,7 @@ const rigidShape: Rule<CommandOf<"rigid.add">> = (_, cmd) => {
 
 /**
  * A rotation point needs all components of the center point (x and y of a 2D
- * model, #175).
+ * model).
  */
 const rotationComponents: Rule<CommandOf<"mpc.add">> = (model, cmd) => {
   const { axes } = model;
@@ -1103,7 +1091,7 @@ const material: Rule<CommandOf<"material.add">> = (_, cmd) =>
     field: problem.field,
   }));
 
-/** The value and the range of a parameter of the model (#180). */
+/** The value and the range of a parameter of the model. */
 const parameter: Rule<CommandOf<"parameter.add">> = (_, cmd) =>
   parameterProblems(cmd).map((problem) => ({
     message: `parameter '${cmd.name}': ${problem.message}`,
@@ -1131,10 +1119,9 @@ function heldRotations(model: Model, rigid: CommandOf<"rigid.add">): string[] {
 }
 
 /**
- * The components of a control point with a boundary (also of a point set that
- * selects it, e.g. of a plane through it, #222), a constraint (as the center point,
- * or all of them as the rotation point) or the contacts of a rigid surface (as its
- * rotation point).
+ * The components of a control point with a boundary (also of another point set that
+ * selects it), a constraint (as the center or the rotation point) or the contacts of a
+ * rigid surface (as its rotation point).
  */
 function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
   const fixed = new Set<string>();
@@ -1153,7 +1140,7 @@ function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
       if (c.rotation === vertex.name)
         heldRotations(model, c).forEach((a) => fixed.add(a));
     } else if (isLocal(c) && c.points === vertex.name) {
-      // a constraint in local coordinates (#421, #422) of all directions of the
+      // a constraint in local coordinates of all directions of the
       // model: all components
       const constrained: readonly string[] = c.constrained;
       const all = directionsOf(c, model.axes.length);
@@ -1166,7 +1153,7 @@ function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
 
 /**
  * A control point has no stiffness of its own: its components need a boundary or
- * a constraint; the reference point of a rigid surface needs boundaries (#219).
+ * a constraint; the reference point of a rigid surface needs boundaries.
  * Checked after all commands.
  */
 const vertexStiffness: Rule<CommandOf<Vertex>> = (model, cmd) => {

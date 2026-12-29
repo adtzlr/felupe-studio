@@ -1,4 +1,4 @@
-// The view of the results of the last finished run (#28), or of a file (#414): the
+// The view of the results of the last finished run, or of a file: the
 // job, its substep, the quantity of the contour, the scale of the deformation and the
 // undeformed ghost.
 import type {
@@ -14,7 +14,7 @@ import { hasMullins, hasPlasticity } from "./materials";
 import type { Series } from "./curve";
 import { type Units, unitsOf } from "./units";
 
-/** The components of the strain and the stress tensors (#720). */
+/** The components of the strain and the stress tensors. */
 export const TENSOR_COMPONENTS: readonly TensorComponent[] = [
   "11",
   "22",
@@ -81,7 +81,7 @@ export const QUANTITY_GROUPS: {
 ];
 
 /**
- * The categories of the discrete quantities (#669), the labels of their values 0,
+ * The categories of the discrete quantities, the labels of their values 0,
  * 1, …: the contact status of the points, of all contacts.
  */
 export const CATEGORIES: Partial<Record<Quantity, readonly string[]>> = {
@@ -89,8 +89,8 @@ export const CATEGORIES: Partial<Record<Quantity, readonly string[]>> = {
 };
 
 /**
- * Whether a model has contacts, and so a contact status (#669) and a contact
- * pressure (#719): contacts between bodies (#462) or with rigid surfaces (#220).
+ * Whether a model has contacts, and so a contact status and a contact
+ * pressure: contacts between bodies or with rigid surfaces.
  */
 export const hasContacts = (commands: readonly Command[]): boolean =>
   commands.some(
@@ -105,12 +105,12 @@ export const quantityLabel = (quantity: string): string =>
         (option) => option.id === quantity,
       )?.label ?? quantity);
 
-/** Whether a quantity is further data of a file of results (#659). */
+/** Whether a quantity is further data of a file of results. */
 export const isFileData = (quantity: string): quantity is `data:${string}` =>
   quantity.startsWith("data:");
 
 /**
- * The label of further data of a file (#659), like `data_label()` of
+ * The label of further data of a file, like `data_label()` of
  * `felupe_studio.resultfile`: e.g. "Damage", "Deformation Gradient 12" or
  * "Velocity (magnitude)".
  */
@@ -125,16 +125,14 @@ export function dataLabel(quantity: string): string {
 }
 
 /**
- * The quantities that are zero in 2D: the displacement in z (#175) and the
- * components 23 and 13 of the tensors (#720).
+ * The quantities that are zero in 2D: the displacement in z and the
+ * components 23 and 13 of the tensors.
  */
 const OUT_OF_PLANE = /_(z|23|13)$/;
 
 /**
- * The quantities of the contour of a model: none that is zero in 2D (#175), the
- * equivalent plastic strain only with an elastic-plastic material (#191), the
- * maximum strain energy density only with a material with the Mullins effect (#346),
- * the contact status (#669) and the contact pressure (#719) only with contacts.
+ * The quantities of the contour of a model: only those that its analysis, its materials
+ * and its contacts give.
  */
 export function quantityGroups(
   commands: readonly Command[],
@@ -153,7 +151,7 @@ export function quantityGroups(
   );
 }
 
-/** Data of an export of the results to choose (#720). */
+/** Data of an export of the results to choose. */
 export interface ExportChoice {
   id: ExportData;
   label: string;
@@ -187,12 +185,12 @@ const EXPORT_CHOICES: readonly ExportChoice[] = [
   { id: "stress_tensor", label: "Stress tensor", quantity: "stress_11" },
 ];
 
-/** The data that an export of the results of a model has by default (#720). */
+/** The data that an export of the results of a model has by default. */
 export const EXPORT_DEFAULT: readonly ExportData[] = EXPORT_CHOICES.map(
   (c) => c.id,
 ).filter((id) => !id.endsWith("_tensor"));
 
-/** The data of an export to choose from, of the quantities of a model (#720). */
+/** The data of an export to choose from, of the quantities of a model. */
 export const exportChoices = (groups: typeof QUANTITY_GROUPS): ExportChoice[] =>
   EXPORT_CHOICES.filter((choice) =>
     groups.some((g) => g.options.some((o) => o.id === choice.quantity)),
@@ -211,7 +209,7 @@ export interface ResultModel {
 
 /**
  * What the results of a run have of their model, from its commands, or the results
- * of a file (#414) from the file.
+ * of a file from the file.
  */
 export function resultModel(run: Finished): ResultModel {
   const file = run.imported;
@@ -225,7 +223,7 @@ export function resultModel(run: Finished): ResultModel {
           ...group,
           options: group.options.filter((o) => file.quantities.includes(o.id)),
         })),
-        // the further point and cell data of the file (#659)
+        // the further point and cell data of the file
         {
           label: "Data of the file",
           options: file.quantities
@@ -245,7 +243,7 @@ export function resultModel(run: Finished): ResultModel {
 
 export interface ResultView {
   job: string;
-  /** The substep, counted from 0 over all steps of the job (#656). */
+  /** The substep, counted from 0 over all steps of the job. */
   substep: number;
   quantity: Quantity;
   /** The scale of the displacements of the deformed shape. */
@@ -255,18 +253,18 @@ export interface ResultView {
   /** Show the force-displacement curve (of a job with a curve boundary). */
   curve: boolean;
   /**
-   * The quantities of the axes of the curve (#197), by default the force over the
+   * The quantities of the axes of the curve, by default the force over the
    * displacement of the component with the largest displacement.
    */
   curveX?: Series;
   curveY?: Series;
   /**
-   * The control point whose curve the curve shows (#472); by default the curve
+   * The control point whose curve the curve shows; by default the curve
    * boundary of the job, else its first control point.
    */
   curveOf?: string;
   /**
-   * The sections whose values give the automatic range of the contour (#377); none
+   * The sections whose values give the automatic range of the contour; none
    * or empty for all sections. A part of the view, not of the stored settings of
    * the contour: the names belong to a project.
    */
@@ -280,9 +278,7 @@ export const substepsOf = (run: Finished, job: string): number =>
   run.results[job]?.substeps ?? 0;
 
 /**
- * How the substeps are played (#141): in a loop (after the last substep the first
- * one) or back and forth (after the last substep the one before, after the first
- * substep the second one; the ends are shown once).
+ * How the substeps are played: in a loop, or back and forth with the ends shown once.
  */
 export type PlayMode = "loop" | "bounce";
 
@@ -308,7 +304,7 @@ export function advance(
   return [substep + turned, turned];
 }
 
-/** The substep after a substep of a job with a number of substeps, looping (#141). */
+/** The substep after a substep of a job with a number of substeps, looping. */
 export const nextSubstep = (substep: number, total: number): number =>
   advance(substep, total)[0];
 
@@ -334,11 +330,8 @@ export function substepsAhead(
 }
 
 /**
- * The view of a finished run: the choices of a previous view are kept, the substep
- * is the last one of the job (the final state). Without a previous view, the given
- * choices are those of the first one (e.g. without the curve on a phone, #378). A
- * quantity that the results do not have, e.g. of a file (#414), is the first one
- * they have: the displacement, or e.g. a strain of a file without it (#659).
+ * The view of a finished run: the choices of the previous view, if any, at the last
+ * substep. A quantity that the results do not have is replaced by their first one.
  */
 export function viewOf(
   run: Finished,
@@ -363,7 +356,7 @@ export function viewOf(
     group.options.some((o) => o.id === view.quantity),
   );
   if (!offered) view.quantity = groups[0]?.options[0]?.id ?? "displacement";
-  // a removed or renamed section leaves the sections of the range (#377)
+  // a removed or renamed section leaves the sections of the range
   if (view.rangeSections) {
     const kept = view.rangeSections.filter((s) => sections.includes(s));
     if (kept.length) view.rangeSections = kept;
@@ -377,8 +370,8 @@ export const sectionsOf = (commands: readonly Command[]): string[] =>
   commands.flatMap((c) => (c.command === "section.add" ? [c.name] : []));
 
 /**
- * The step (its name, counted from 1) and the substep in the step (counted from 0,
- * #656) of a substep of the job.
+ * The step (its name, counted from 1) and the substep in the step (counted from 0)
+ * of a substep of the job.
  */
 export function stepOf(
   run: Finished,
@@ -406,12 +399,9 @@ export function stepOf(
 }
 
 /**
- * The component of a curve whose displacement changes most over the substeps of the
- * job (its range), e.g. x of a job that moves there and back in x after an earlier
- * job moved it in y (FElupe ex07, the last displacement is 0 in x); of a curve of one
- * substep its largest displacement. Of equal displacements the one with the largest
- * force of the last substep, e.g. the axial force of a spring that is compressed and
- * then sheared by as much.
+ * The component of a curve with the largest range of the displacement over the
+ * substeps, since the last displacement of a cycle may be 0. Of equal ones, that with
+ * the largest force of the last substep.
  */
 export function largestAxis(result: JobResult): number {
   const rows = result.x ?? [];
@@ -460,9 +450,8 @@ export const formatValue = (value: number) =>
     : String(Number(value.toPrecision(4)));
 
 /**
- * The XDMF file of the results of a job among the chosen files and the others,
- * those of its data, e.g. of HDF5 (#659); or a ZIP archive of them, as exported.
- * Throws without exactly one XDMF file or archive.
+ * The XDMF file of results among the chosen files and the files of its data, or a ZIP
+ * archive of them, as exported. Throws without exactly one of them.
  */
 export function resultFiles<T extends { name: string }>(
   files: T[],

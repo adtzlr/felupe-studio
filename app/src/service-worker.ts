@@ -1,9 +1,9 @@
-// Register the service worker that caches Pyodide and the wheels (#40).
+// Register the service worker that caches Pyodide and the wheels.
 import { storagePrefix, UPSTREAM_STORAGE } from "./brand";
 
 /**
  * The URL of public/sw.js: with the storage prefix of a brand (ADR 0020), whose cache
- * has its own name; FElupe Studio registers it without one, as before.
+ * has its own name; FElupe Studio registers it without one.
  */
 export function workerUrl(base: string, prefix = storagePrefix()): string {
   const url = new URL("sw.js", base);

@@ -54,7 +54,7 @@ describe("the options of the save dialog (#400)", () => {
         accept: { "application/xml": [".vtu"] },
       },
     ]);
-    // the results of a job, XDMF and HDF5 in a ZIP archive (#659)
+    // the results of a job, XDMF and HDF5 in a ZIP archive
     expect(pickerOptions("bushing-job.xdmf.zip", "export").types).toEqual([
       {
         description: "XDMF results with HDF5 data (ZIP)",
@@ -257,7 +257,7 @@ describe("a save dialog that the browser refuses (#439)", () => {
 });
 
 describe("the file of an earlier save (#439)", () => {
-  /** A file of an earlier save with the permission of the browser to write. */
+  /** A saved file with the permission of the browser to write. */
   function earlier(
     permission: "granted" | "prompt",
     asked: "granted" | "denied",

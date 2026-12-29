@@ -48,9 +48,8 @@ export function loadcaseProblems(loadcase: Loadcase): string[] {
 }
 
 /**
- * The normals of the symmetry planes of a load case, at the zero coordinates: x, y
- * and z of a uniaxial, biaxial or planar load case, the third axis of a shear load
- * case (none without symmetry), like `symmetry_planes()` in Python (#186).
+ * The normals of the symmetry planes of a load case, at the zero coordinates, like
+ * `symmetry_planes()` in Python: x, y and z, or the third axis of a shear load case.
  */
 export function loadcasePlanes(loadcase: Loadcase): ("x" | "y" | "z")[] {
   if (!value(loadcase, "symmetry")) return [];

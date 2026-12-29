@@ -1,5 +1,5 @@
-// The pointer over the results (#312): the value under the pointer (#101, #140),
-// and the minimum or the maximum that a click selects (#140).
+// The pointer over the results: the value under the pointer,
+// and the minimum or the maximum that a click selects.
 import {
   type Dispatch,
   type StateUpdater,
@@ -19,7 +19,7 @@ type ViewerRef = { current: Viewer | null };
 
 /**
  * The selected minimum or maximum: a click on its marker selects it, a click
- * elsewhere into the view or Esc unselects it (#140). After the effect that makes
+ * elsewhere into the view or Esc unselects it. After the effect that makes
  * the viewer.
  */
 export function usePinnedPick(
@@ -58,7 +58,7 @@ export function usePinnedPick(
 const PROBE_TIP = storageKey("tip.probe");
 
 /**
- * The tip about reading values on a touch screen (#476): shown until it is
+ * The tip about reading values on a touch screen: shown until it is
  * dismissed or the first value was read, once per browser.
  */
 export function useProbeTip(
@@ -112,7 +112,7 @@ function clearOutline(viewer: Viewer | null) {
 /** The cell that is outlined in a viewer, to draw the same outline only once. */
 const outlined = new WeakMap<Viewer, string>();
 
-/** Outline the cell of the hit triangle on the drawn surface, or none (#475). */
+/** Outline the cell of the hit triangle on the drawn surface, or none. */
 function outlineCell(
   viewer: Viewer,
   scene: ResultScene,
@@ -135,8 +135,8 @@ function outlineCell(
 }
 
 /**
- * The value under the pointer: of the minimum or the maximum (#140), of a control
- * point (#101) or of the surface, with the ring of its point.
+ * The value under the pointer: of the minimum or the maximum, of a control
+ * point or of the surface, with the ring of its point.
  */
 function hoverAt(
   viewer: Viewer,
@@ -224,7 +224,7 @@ export function useHover(
       frame ||= requestAnimationFrame(update);
     };
     // the value under a finger after a long press, which stays after the finger
-    // is lifted, until the next tap into the view (#476)
+    // is lifted, until the next tap into the view
     const off = viewer.current?.onProbe((point) => {
       const rect = element.getBoundingClientRect();
       last = { x: point.x - rect.left, y: point.y - rect.top };
@@ -232,7 +232,7 @@ export function useHover(
       frame ||= requestAnimationFrame(update);
     });
     element.addEventListener("pointermove", move);
-    // a finger leaves the view when it is lifted: the value stays then (#476)
+    // a finger leaves the view when it is lifted: the value stays then
     const leave = (event: PointerEvent) => {
       if (event.pointerType !== "touch") clear();
     };

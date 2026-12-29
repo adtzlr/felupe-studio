@@ -1,7 +1,6 @@
-// The connection of a tab to the agent bridge of `felupe-studio serve --agent`
-// (#258, ADR 0015): a WebSocket to `/agent` on which the server forwards the tool
-// calls of an agent, and the tab answers them with the tools of the app. The tab
-// says hello with the version of the protocol; a newly connected tab replaces it.
+// The connection of a tab to the agent bridge of `felupe-studio serve --agent` (ADR
+// 0015): a WebSocket on which the tab answers the tool calls of an agent. A newly
+// connected tab replaces it.
 import { RUNTIME_META, TOKEN_KEY } from "../worker/local";
 
 /** The version of the protocol of the bridge (`felupe_studio.bridge.VERSION`). */

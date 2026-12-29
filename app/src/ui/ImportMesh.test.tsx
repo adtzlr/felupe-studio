@@ -119,7 +119,7 @@ const INFO: Record<string, MeshInfo> = {
     file: "surface.vtu",
     error: "The file needs solid cells (tetra, …); found quad.",
   },
-  // a profile of quads with z = 0, e.g. to revolve (#438)
+  // a profile of quads with z = 0, e.g. to revolve
   "profile.vtu": {
     file: "profile.vtu",
     points: 21,

@@ -1,4 +1,4 @@
-// The colors of the viewer are in its palette (#375), so that the drawing of the
+// The colors of the viewer are in its palette, so that the drawing of the
 // view follows the theme of the app: no other module of the viewer or of the UI
 // has a color of its own.
 import { readdirSync, readFileSync } from "node:fs";

@@ -1,4 +1,4 @@
-// The color maps of the contours of results (#139): lookup tables of 256 RGB colors,
+// The color maps of the contours of results: lookup tables of 256 RGB colors,
 // like the `lut` of a surface of the FElupe viewer, and an extra color for values
 // outside of the range.
 
@@ -16,8 +16,8 @@ export interface ColorMap {
 export type RGB = [number, number, number];
 
 /**
- * A color #rrggbb (the pattern of the schema), of an object (#336, #376) or of the
- * other sections of a contour (#396).
+ * A color #rrggbb (the pattern of the schema), of an object or of the
+ * other sections of a contour.
  */
 export const isColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);

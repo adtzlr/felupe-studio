@@ -1,6 +1,5 @@
-// Multi-point constraints in the viewport (#99): lines from the center point to the
-// connected points, in the model and displaced in the results, and the points of a
-// constraint that a boundary of the same components prescribes as well.
+// Multi-point constraints in the viewport: lines from the center point to the connected
+// points, and the connected points that a boundary prescribes as well.
 import { TOLERANCE } from "../core/cartesian";
 import { ON_AXIS, radiusAt } from "../core/cylindrical";
 import type { Command, MpcAdd } from "../core/resolved";
@@ -21,7 +20,7 @@ export interface ConstraintShape {
 
 const isConstraint = (c: Command): c is MpcAdd => c.command === "mpc.add";
 
-/** The points of a point set or of a control point (#94). */
+/** The points of a point set or of a control point. */
 function pointsOf(
   name: string,
   commands: readonly Command[],
@@ -55,12 +54,9 @@ export function constraintShapes(
 }
 
 /**
- * The lines of the constraints: from the center point to every connected point
- * (thinned out for many points, like the symbols of the boundaries); the selected
- * one is highlighted, and those that are off in a selected step are faded (#393).
- * `place` moves a point, e.g. by the displacement of a result, and `clip` gives the
- * visible part of a line of the undeformed model (#395), from 0 at the center
- * point to 1 at the connected point, none if it is hidden.
+ * The lines of the constraints from the center point to the connected points, thinned
+ * out if there are many. `place` moves a point, e.g. by a displacement; `clip` gives
+ * the visible part of a line of the undeformed model, from 0 at the center point to 1.
  */
 export function constraintLines(
   shapes: readonly ConstraintShape[],
@@ -74,9 +70,9 @@ export function constraintLines(
   }: {
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
     place?: (point: Point3) => Point3;
     clip?: (a: Point3, b: Point3) => readonly [number, number] | undefined;
@@ -135,7 +131,7 @@ export function overConstrained(
     [];
   for (const symbol of symbols) {
     // the components of a constraint in local coordinates are its directions
-    // (#421, #422)
+    //
     if (isLocal(symbol)) continue;
     const components = symbol.components
       .map((k) => AXES[k])
@@ -150,10 +146,9 @@ export function overConstrained(
 }
 
 /**
- * The nodes of the surfaces of a result (exact enough to select point sets) and a
- * function that moves a point by the scaled displacement of the nearest node; the
- * control points move with their own displacement. Of a cut scene, the nodes of the
- * whole outer surfaces (#395).
+ * The nodes of the surfaces of a result and a function that moves a point by the scaled
+ * displacement of the nearest node, or of its control point. A cut scene has the nodes
+ * of the whole outer surfaces.
  */
 export function resultPlacement(
   scene: ResultScene,
@@ -209,10 +204,9 @@ export function resultPlacement(
 }
 
 /**
- * The coordinate system of the selected Cartesian constraint (#421): arrows of its
- * base vectors e1, e2 and e3 from the center of its points, in the colors of the
- * axes x, y and z (of a 2D model e1 and e2); of a cylindrical constraint (#422) its
- * axis. None for another object.
+ * The coordinate system of the selected Cartesian constraint: arrows of its base
+ * vectors from the center of its points, in the colors of the axes; of a cylindrical
+ * constraint its axis.
  */
 export function frameLines(
   symbols: readonly BoundarySymbol[],
@@ -239,10 +233,9 @@ export function frameLines(
 }
 
 /**
- * The axis of the selected cylindrical constraint (#422): an arrow along the axial
- * extent of its points (at least their mean radius), like FElupe plots it, in the
- * color of the axis z; of a 2D model, whose axis is normal to the view, a cross at
- * the center.
+ * The axis of the selected cylindrical constraint: an arrow along the axial extent of
+ * its points, at least their mean radius, like FElupe plots it; in a 2D model a cross
+ * at the center.
  */
 function axisLines(symbol: BoundarySymbol, size: number, dim: number): Lines[] {
   const { center, axis } = symbol.cylinder!;
@@ -286,11 +279,9 @@ function axisLines(symbol: BoundarySymbol, size: number, dim: number): Lines[] {
 }
 
 /**
- * The points of a constraint in local coordinates (#421, #422) that a boundary, a
- * load case or a symmetry plane prescribes in a component that is not normal to
- * the constrained directions at the point (over-constrained): per boundary, the
- * number of points and the components, like `overConstrained()` of a multi-point
- * constraint.
+ * The points of a constraint in local coordinates that a boundary, a load case or a
+ * symmetry plane prescribes in a constrained direction as well: per boundary, their
+ * number and the components, like `overConstrained()`.
  */
 export function localOverlaps(
   constraint: string,
@@ -333,7 +324,7 @@ export function localOverlaps(
 }
 
 /**
- * The number of points of the selected cylindrical constraint (#422) on its axis
+ * The number of points of the selected cylindrical constraint on its axis
  * that it holds radially or around it, which FElupe cannot (its script raises an
  * error); 0 for another object.
  */

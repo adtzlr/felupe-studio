@@ -237,7 +237,7 @@ describe("the curves of a time-dependent material (#683)", () => {
       />,
     );
     await screen.findByRole("img");
-    // uniaxial by default (#704)
+    // uniaxial by default
     const options = { ranges: { ux: [1, 2] }, load_cases: ["ux"] };
     expect(evaluate).toHaveBeenCalledWith(viscoelastic[1], {
       ...options,

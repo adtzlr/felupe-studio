@@ -1,7 +1,5 @@
-// Web Worker that runs Pyodide and FElupe (ADR 0005). It loads Pyodide, the wheels
-// and the package felupe_studio, keeps the bytecode cache (ADR 0017) and loads the
-// lazy wheels; the requests are answered by felupe_studio.requests (#311), like in
-// the local runtime of `felupe-studio serve`, and their arrays are transferred.
+// Web Worker that runs Pyodide and FElupe (ADR 0005), with the bytecode cache (ADR
+// 0017). felupe_studio.requests answers the requests, like in the local runtime.
 import type { PyodideInterface } from "pyodide";
 import type { PyCallable, PyProxy } from "pyodide/ffi";
 import { isZip } from "../core/files";
@@ -35,7 +33,7 @@ let persistTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * The package felupe_studio, written into the file system of Pyodide, without its
- * MCP server (#239) and its local runtime (#240), which are local processes.
+ * MCP server and its local runtime, which are local processes.
  */
 const SOURCES = import.meta.glob(
   [
@@ -86,7 +84,7 @@ async function init(
   await py.loadPackage(PACKAGES);
   const cache: CacheState = await opened;
 
-  // the pure-Python wheels (FElupe, meshio) are served by the app itself (#40)
+  // the pure-Python wheels (FElupe, meshio) are served by the app itself
   const t2 = performance.now();
   await py.loadPackage(wheels);
   py.FS.mkdirTree(`${HOME}/felupe_studio`);
@@ -102,7 +100,7 @@ async function init(
     persist = persister(fs);
   }
 
-  // the parts of the FElupe step (#49): the first imports compile the sources,
+  // the parts of the FElupe step: the first imports compile the sources,
   // without the bytecode of the cache
   const t3 = performance.now();
   py.runPython("import numpy, scipy.sparse, scipy.sparse.linalg");
@@ -120,7 +118,7 @@ async function init(
     ),
   ) as Omit<Versions, "pyodide">;
 
-  // the linear solvers of Pyodide: no PARDISO (#308)
+  // the linear solvers of Pyodide: no PARDISO
   const capabilities = JSON.parse(
     py.runPython(
       "import json\n" +
@@ -164,11 +162,9 @@ function schedulePersist(delay = 2000) {
 }
 
 /**
- * Load the wheels of a request that are loaded only when they are needed: of a run,
- * those that its command list needs (`runner.lazy_wheels()`: tensortrax for its
- * models, felupe-contact for the contact between bodies, #461); of the script of a
- * material (ADR 0025) tensortrax, since it may use `fem.Hyperelastic`, and so do
- * the force-stretch curves of a material (#644) and its fit (#646).
+ * Load the wheels that a request needs: of a run those of its command list
+ * (`runner.lazy_wheels()`); of the script of a material (ADR 0025), the curves and the
+ * fit tensortrax, for `fem.Hyperelastic`.
  */
 async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
   const lazy = ["run", "inspect-material", "material-curves", "fit-material"];
@@ -193,9 +189,8 @@ async function loadLazyWheels(message: Exclude<ToWorker, { type: "init" }>) {
 }
 
 /**
- * Load the packages of Pyodide that a request needs (ON_DEMAND_PACKAGES): h5py for
- * the results of a file with the HDF5 files of its data, in the files of the
- * request or in its ZIP archive, and for the XDMF export with them (#659).
+ * Load the packages of Pyodide that a request needs (ON_DEMAND_PACKAGES): h5py for the
+ * HDF5 files of XDMF results.
  */
 async function loadOnDemand(message: Exclude<ToWorker, { type: "init" }>) {
   const needed =

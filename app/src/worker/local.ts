@@ -1,8 +1,6 @@
-// The local Python runtime of `felupe-studio serve` (#240, ADR 0014): a channel to
-// it over a WebSocket that looks like the Pyodide worker to the client. One
-// connection is one Python process; closing it ends the process, e.g. a running job.
-// The arrays of surfaces and scenes arrive as bytes, like in the Pyodide worker, and
-// become the typed arrays of the worker (`messages.ts`).
+// The local Python runtime of `felupe-studio serve` (ADR 0014): a WebSocket that looks
+// like the Pyodide worker to the client. One connection is one Python process, which
+// ends with it.
 import { storageKey } from "../brand";
 import { decodeFrame, encodeFrame } from "./frames";
 import { toWorkerMessage } from "./messages";

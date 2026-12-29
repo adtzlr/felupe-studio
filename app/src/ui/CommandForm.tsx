@@ -22,17 +22,17 @@ interface Props {
   children?: ComponentChildren;
   /**
    * Issues of the validation of the stored command by field key, shown at their
-   * field while it is unchanged (#137).
+   * field while it is unchanged.
    */
   issues?: Readonly<Record<string, string>>;
   /**
    * A prefix of the ids of the fields, so that the labels of a form in a dialog
-   * point to its own fields while the properties show another form (#181).
+   * point to its own fields while the properties show another form.
    */
   idPrefix?: string;
   /**
    * The actions of the hints of fields by their key, e.g. *Download template* of the
-   * script of a material (#453).
+   * script of a material.
    */
   actions?: Readonly<Record<string, FieldAction>>;
 }
@@ -81,7 +81,7 @@ export function CommandForm({
       noValidate
       onSubmit={form.submit}
       onKeyDown={(event) => {
-        // Esc resets a changed form of an object (#137); in a dialog it closes it
+        // Esc resets a changed form of an object; in a dialog it closes it
         if (event.key !== "Escape" || !requireChange || !changed) return;
         event.preventDefault();
         event.stopPropagation();
@@ -91,7 +91,7 @@ export function CommandForm({
     >
       {form.specs.map((spec) => rowOf(form, spec))}
       <div class="actions">
-        {/* editing: Apply and Reset only after a change (#137) */}
+        {/* editing: Apply and Reset only after a change */}
         {(!requireChange || changed) && (
           <button type="submit" class="button primary" title="Enter">
             {submitLabel}

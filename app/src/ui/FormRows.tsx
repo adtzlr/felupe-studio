@@ -1,4 +1,4 @@
-// The rows of a command form (#312): a field with its label, control, value,
+// The rows of a command form: a field with its label, control, value,
 // hint and message, a boolean, an optional object (a toggle) and a table of rows.
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
@@ -59,7 +59,7 @@ const Hint = ({ id, hint }: { id: string; hint?: string }) =>
 
 /**
  * The hint of a field whose words of its action are a link that runs it, e.g.
- * *Download template* of the script of a material (#453), with its error below.
+ * *Download template* of the script of a material, with its error below.
  */
 function ActionHint({ form, spec, id }: FieldProps & { id: string }) {
   const [error, setError] = useState<string>();
@@ -96,7 +96,7 @@ function ActionHint({ form, spec, id }: FieldProps & { id: string }) {
 
 /**
  * The class of the row of a field: nested in an object, or grayed out without the
- * value of another field (#463).
+ * value of another field.
  */
 const rowClass = (spec: FieldSpec) =>
   [
@@ -137,7 +137,7 @@ export function BooleanField({ form, spec }: FieldProps) {
 
 /**
  * An optional object: on with its defaults, or off. The cutback of a job is on
- * without a value and off with `false` (#653).
+ * without a value and off with `false`.
  */
 export function ToggleField({ form, spec }: FieldProps) {
   const id = form.idOf(spec.key);
@@ -176,7 +176,7 @@ function CellMessages({
   row: number;
 }) {
   const message = form.errorOf(cell.key);
-  // an issue of the stored command at the cell, e.g. of an expression (#242)
+  // an issue of the stored command at the cell, e.g. of an expression
   const issue = form.issueOf(cell);
   const shown = !message && form.valueHint(cell);
   const id = form.idOf(cell.key);
@@ -318,7 +318,7 @@ export function FieldRow({ form, spec }: FieldProps) {
             {hint}
           </small>
         )}
-        {/* a field without an effect says why instead of its hint (#463) */}
+        {/* a field without an effect says why instead of its hint */}
         {spec.off ? (
           <Hint id={id} hint={spec.off} />
         ) : (

@@ -1,4 +1,4 @@
-// The welcome panel of an empty model (#127): how to start, and the samples with
+// The welcome panel of an empty model: how to start, and the samples with
 // their pictures.
 import { APP_NAME, BRAND, LINKS } from "../app";
 import type { Sample } from "../core/samples";
@@ -10,9 +10,9 @@ interface Props {
   onImportMesh: () => void;
   onOpen: () => void;
   onOpenSample: (sample: Sample) => Promise<void>;
-  /** The samples of the app (#350). */
+  /** The samples of the app. */
   samples: readonly Sample[];
-  /** Python runs on this computer (`felupe-studio serve`, #240). */
+  /** Python runs on this computer (`felupe-studio serve`). */
   local?: boolean;
 }
 
@@ -45,7 +45,7 @@ export function Welcome({
         </button>
         <span class="muted">or drop mesh or project files here</span>
       </div>
-      {/* without samples in the build, no section (#279, #350) */}
+      {/* without samples in the build, no section */}
       {samples.length > 0 && (
         <>
           <h3 class="welcome-heading">Start from a sample</h3>

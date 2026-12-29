@@ -66,7 +66,7 @@ interface Props {
     name: string;
     select: PointSetAdd["select"];
   }) => void;
-  /** Create a face set of a plane or of picked faces (opens the dialog, #142). */
+  /** Create a face set of a plane or of picked faces (opens the dialog). */
   onCreateFaceSet?: (preset: {
     name: string;
     section: string;
@@ -83,25 +83,25 @@ interface Props {
     name: string;
     coordinates: [number, number, number];
   }) => void;
-  /** Select an object, e.g. a control point picked in the viewport (#95). */
+  /** Select an object, e.g. a control point picked in the viewport. */
   onSelect?: (name: string) => void;
-  /** Show the nodes of the meshes (#91); without, the viewport keeps its own. */
+  /** Show the nodes of the meshes; without, the viewport keeps its own. */
   showNodes?: boolean;
   onShowNodes?: (show: boolean) => void;
-  /** Import a mesh, the next step of a view of a model without a mesh (#526). */
+  /** Import a mesh, the next step of a view of a model without a mesh. */
   onImportMesh?: () => void;
   /** Shown instead of the message of an empty view, e.g. the welcome panel. */
   empty?: ComponentChildren;
-  /** The theme of the app (#375), for the colors of the view; dark by default. */
+  /** The theme of the app, for the colors of the view; dark by default. */
   theme?: Theme;
-  /** The cut of the view (#395), shared by the workspaces. */
+  /** The cut of the view, shared by the workspaces. */
   cut?: Cut;
   /** Set the cut of the view; without, the toolbar has no *Cut*. */
   onCut?: (cut: Cut | undefined) => void;
 }
 
 /**
- * The viewport of the model (#312): it draws the meshes with the overlays of the
+ * The viewport of the model: it draws the meshes with the overlays of the
  * objects (`useOverlays`), picks faces, surfaces and nodes (`usePicking`) and shows
  * the panels of the picks (`ViewportPanels`).
  */
@@ -134,7 +134,7 @@ export function Viewport({
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<Viewer | null>(null);
   useViewKeys(active, viewer, toggleNodes);
-  // the turntable of the view (#585)
+  // the turntable of the view
   const turn = useTurning(viewer, active);
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
@@ -144,7 +144,7 @@ export function Viewport({
   const [available, setAvailable] = useState(true);
   // chosen by the user, else sections, cell sets or meshes, as the model has them
   const [chosen, setChosen] = useState<ColorBy | undefined>();
-  // with the values of the expressions of the parameters (#242)
+  // with the values of the expressions of the parameters
   const commands = store.resolved;
   const colorBy = chosen ?? defaultColorBy(commands);
   const revision = files.revision;
@@ -153,7 +153,7 @@ export function Viewport({
     // the files change in place, their revision tells when
     [commands, files, revision, hidden, colorBy, colors],
   );
-  // the faces of the boundaries of the sections, for face sets (#142)
+  // the faces of the boundaries of the sections, for face sets
   const sections = useMemo(
     () => sectionFaces(commands, files, scaledSurface),
     [commands, files, revision],
@@ -165,7 +165,7 @@ export function Viewport({
     [content],
   );
   // the points on the outer surface of the drawn meshes, of 2D models on the
-  // outline, for point sets on the surface (#222)
+  // outline, for point sets on the surface
   const planar = is2d(analysisOf(commands));
   const cutView = useCutView(content, files, nodes, {
     cut: wanted,
@@ -181,7 +181,7 @@ export function Viewport({
     [content, planar],
   );
   // the words of the hints: taps and long presses on a touch screen, where a long
-  // press picks like Shift+click (#273)
+  // press picks like Shift+click
   const coarse = useMedia("(pointer: coarse)");
   const [tap, more] = coarse ? ["tap", "long-press"] : ["click", "Shift+click"];
   const picking = usePicking({
@@ -208,7 +208,7 @@ export function Viewport({
       colors,
     });
 
-  // a pick of a cut mesh is a pick of its outer surface (#395)
+  // a pick of a cut mesh is a pick of its outer surface
   const { meshes, construction, plane } = cutView;
   const latest = useRef({ onPick: picking.onPick, meshes });
   latest.current = { onPick: picking.onPick, meshes };
@@ -216,7 +216,7 @@ export function Viewport({
   // the viewer (and its WebGL context) is created when there is a mesh to show
   useEffect(() => {
     // the meshes of the model, and the construction meshes of tools (ADR 0019),
-    // both cut by the cut of the view (#395) like everything else that is drawn
+    // both cut by the cut of the view like everything else that is drawn
     const drawn = [...meshes, ...construction];
     if (!viewer.current) {
       if (drawn.length + content.vertices.length === 0 || !host.current) return;
@@ -315,7 +315,7 @@ export function Viewport({
           />
         ))}
       {/* the panels and messages at the bottom, stacked between the axes and the
-          job panel (#128) */}
+          job panel */}
       <div class="overlay-bottom">
         {shown && selectedSet && picking.idle && create.controlAt && (
           <SelectedSetPanel set={selectedSet} onControlAt={create.controlAt} />
@@ -375,11 +375,9 @@ export function Viewport({
 }
 
 /**
- * The cut of the view (#395): the bounds of the drawn meshes for its slider, its
- * plane, and the meshes and the construction meshes to draw. The meshes are cut in
- * Python (`MeshFiles.cutMeshes`) and drawn whole until their first cut arrives; the
- * construction meshes are clipped here. The meshes whose cut failed are told
- * (#442).
+ * The cut of the view: the bounds of the drawn meshes, its plane and the meshes to
+ * draw. Python cuts the meshes (`MeshFiles.cutMeshes`), which are drawn whole until
+ * their first cut arrives; construction meshes are clipped here.
  */
 function useCutView(
   content: ReturnType<typeof viewportContent>,

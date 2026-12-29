@@ -1,10 +1,5 @@
-// The force-stretch curves of a hyperelastic material in its properties (#644, ADR
-// 0028): the normal force per undeformed area over the stretch of the load cases
-// uniaxial, planar shear and biaxial, like `plot()` of FElupe, evaluated by Python,
-// with the measurements of the project as points (ADR 0029), over their stretches
-// too, and the fit of its parameters on them (#646). A time-dependent material (#683)
-// is loaded and unloaded in cycles at a stretch rate, chosen here, and is not fitted.
-// The load cases and the resolution of the stretches are chosen too (#704).
+// The force-stretch curves of a material in its properties (ADR 0028), with the
+// measurements of the project as points and the fit of its parameters (ADR 0029).
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Command, MaterialAdd } from "../core/commands";
 import {
@@ -52,7 +47,7 @@ interface Props {
   curves?: CurvesCache;
   /** The read measurements of the project, shown as points (ADR 0029). */
   measured?: readonly MeasuredPoints[];
-  /** Fits the parameters on the measurements (#646); without it, no fit. */
+  /** Fits the parameters on the measurements; without it, no fit. */
   fit?: FitMaterial;
   /** Apply the fitted values: the material with them, as one undo step. */
   onApply?: (command: Command) => void;
@@ -79,7 +74,7 @@ export function MaterialCurvesCard({
   // curves
   const material = curves && curvesMaterial(name, commands);
   const command = commands.find((c) => c.name === name) as MaterialAdd;
-  // a time-dependent (#683) or inelastic material (#688) in the cycles of its
+  // a time-dependent or inelastic material in the cycles of its
   // loading, not fitted
   const timed = command !== undefined && !fittable(command);
   const [chosen, setLoading] = useState<Loading>(LOADING);
@@ -141,7 +136,7 @@ export function MaterialCurvesCard({
         <LoadingFields
           loading={chosen}
           onLoading={setLoading}
-          // the stretch rate of a time-dependent material, not of MORPH (#688)
+          // the stretch rate of a time-dependent material, not of MORPH
           time={hasRate(command) ? (unitOf("time", units) ?? "") : undefined}
         />
       )}
@@ -179,7 +174,7 @@ export function MaterialCurvesCard({
 }
 
 /**
- * The chosen load cases of the curves of a material (#704), its default load cases
+ * The chosen load cases of the curves of a material, its default load cases
  * again when they change, e.g. with its model.
  */
 function useLoadCases(command: MaterialAdd | undefined) {
@@ -193,7 +188,7 @@ function useLoadCases(command: MaterialAdd | undefined) {
 }
 
 /**
- * The load cases of the curves (#704), at least one of them, and the resolution of
+ * The load cases of the curves, at least one of them, and the resolution of
  * their stretches: coarser by default, fine like `plot()` of FElupe.
  */
 function CurveOptions({
@@ -272,11 +267,9 @@ const LOADING_NUMBERS: {
 ];
 
 /**
- * The loading of the curves of a time-dependent material (#683) or of an inelastic
- * one (#688): three cycles from the undeformed state of the same or of increasing
- * amplitudes (and the last one again, #710), the least and the largest stretch (biaxial half of them) and, with a
- * `time` (its unit, or "" without units), the stretch rate per unit time. A value
- * that makes no loading is not taken.
+ * The loading of the curves of a time-dependent or an inelastic material: its cycles,
+ * the least and the largest stretch and, with a `time` (its unit, or "" without units),
+ * the stretch rate. A value that makes no loading is not taken.
  */
 function LoadingFields({
   loading,

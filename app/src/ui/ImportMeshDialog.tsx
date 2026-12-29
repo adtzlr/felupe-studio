@@ -85,9 +85,8 @@ function Summary({ info }: { info: MeshInfo }) {
 }
 
 /**
- * The choice of the cell sets of an imported mesh: one per value of a cell tag, one
- * with all cells, or none. A construction mesh (#438) has no cell sets: it keeps
- * its cell tag, or none, for the body that a tool makes of it.
+ * The cell sets of an imported mesh: one per value of a cell tag, one with all cells,
+ * or none. A construction mesh has none and may keep its cell tag.
  */
 function CellSetChoices({
   tags,
@@ -176,7 +175,7 @@ export function ImportMeshDialog({
   const [mode, setMode] = useState<CellSetMode>({ mode: "all" });
   const [scaleText, setScaleText] = useState("1");
   // a file of 2D cells in a 3D model: a construction mesh, e.g. a profile to
-  // revolve, or a mesh of a 2D model (#438)
+  // revolve, or a mesh of a 2D model
   const [construction, setConstruction] = useState(true);
   const [defaultsFor, setDefaultsFor] = useState<string | undefined>();
 
@@ -219,7 +218,7 @@ export function ImportMeshDialog({
     ? "Required."
     : (nameProblem(name) ??
       (store.get(name) ? `The name '${name}' is already used.` : undefined));
-  // the scale of the coordinates (#135), suggested for a mesh in other units
+  // the scale of the coordinates, suggested for a mesh in other units
   const scale = Number(scaleText.trim());
   const scaleError =
     scaleText.trim() === "" || !Number.isFinite(scale)

@@ -6,8 +6,8 @@ import { pyodide } from "./src/vite/pyodide";
 import { samples } from "./src/vite/samples";
 import { wheelFile } from "./scripts/wheels.js";
 
-// wheels served from public/wheels (#40), pure-Python or of a tag (felupe-faer for
-// WebAssembly, #617); the versions of FElupe, felupe-contact and felupe-faer must
+// wheels served from public/wheels, pure-Python or of a tag (felupe-faer for
+// WebAssembly); the versions of FElupe, felupe-contact and felupe-faer must
 // match FELUPE_VERSION, FELUPE_CONTACT_VERSION and FELUPE_FAER_VERSION in
 // .github/workflows/ci.yml
 const wheel = (name: string, w: Wheel) =>
@@ -15,7 +15,7 @@ const wheel = (name: string, w: Wheel) =>
 type Wheel = { version: string; lazy?: boolean; tag?: string };
 const entries = Object.entries(pkg.config.wheels as Record<string, Wheel>);
 // loaded at startup, and loaded when needed (tensortrax for its material models,
-// felupe-contact for the contact between bodies, #461)
+// felupe-contact for the contact between bodies)
 const WHEELS = entries
   .filter(([, w]) => !w.lazy)
   .map(([name, w]) => wheel(name, w));
@@ -47,7 +47,7 @@ export default defineConfig({
     __BRAND__: JSON.stringify(pageBrand(BRAND.brand)),
   },
   plugins: [
-    // the brand in the pages (ADR 0020), and its samples or SAMPLES_DIR (#350)
+    // the brand in the pages (ADR 0020), and its samples or SAMPLES_DIR
     brand(BRAND),
     samples(BRAND.samples),
     // Pyodide of the CDN, or copied into the build (ADR 0020)

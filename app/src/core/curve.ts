@@ -1,5 +1,5 @@
-// The force-displacement curve of a job with a curve boundary (#29): the quantities of
-// its axes (#197), the scales and ticks of the chart and the values as CSV.
+// The force-displacement curve of a job with a curve boundary: the quantities of
+// its axes, the scales and ticks of the chart and the values as CSV.
 import { storageKey } from "../brand";
 import type { JobResult } from "../worker/protocol";
 import { analysisOf, is2d } from "./analysis";
@@ -16,7 +16,7 @@ export const AXES = ["x", "y", "z"] as const;
 /** What a curve shows, with the symbols and the units of its axes. */
 export interface CurveQuantities {
   title: string;
-  /** The moment over the rotation of a rotation point (#98). */
+  /** The moment over the rotation of a rotation point. */
   moment: boolean;
   /** The quantity and the symbol of the horizontal axis, e.g. Displacement u. */
   x: string;
@@ -24,19 +24,19 @@ export interface CurveQuantities {
   /** The quantity and the symbol of the vertical axis, e.g. Force F. */
   y: string;
   f: string;
-  /** The units of the axes, if the model has units (#132); rotations are in rad. */
+  /** The units of the axes, if the model has units; rotations are in rad. */
   uUnit?: string;
   fUnit?: string;
   /**
    * The names of the components: x, y and z, of a Cartesian constraint the
-   * directions 1, 2 and 3 of its coordinate system (#421), of a cylindrical
-   * constraint r, θ and z (#422).
+   * directions 1, 2 and 3 of its coordinate system, of a cylindrical
+   * constraint r, θ and z.
    */
   components: readonly string[];
   /**
    * The series of the axes by default, if not the largest displacement: of a
    * constraint in local coordinates its first constrained direction that moves, or
-   * its first constrained direction over the substeps (#421, #422).
+   * its first constrained direction over the substeps.
    */
   preferred?: [Series, Series];
 }
@@ -60,7 +60,7 @@ const MOMENT = {
 } as const;
 
 /**
- * The series of a constraint in local coordinates by default (#421, #422): the
+ * The series of a constraint in local coordinates by default: the
  * force over the displacement of its first constrained direction that its value
  * or a ramp moves, else of its first constrained direction over the substeps.
  */
@@ -75,7 +75,7 @@ function localSeries(
 }
 
 /**
- * The curve that the curve card shows (#472): the curve boundary of a job or the
+ * The curve that the curve card shows: the curve boundary of a job or the
  * curve of one of its control points.
  */
 export interface SelectedCurve {
@@ -83,7 +83,7 @@ export interface SelectedCurve {
   result: JobResult;
   /** The name of the control point; none for the curve boundary. */
   point?: string;
-  /** The moment over the rotation of a rotation point (#98). */
+  /** The moment over the rotation of a rotation point. */
   rotation: boolean;
   /** A control point without a force, e.g. of a load: its displacement only. */
   forceless: boolean;
@@ -100,9 +100,8 @@ const withoutForce = (rows: readonly (number | null)[][]): boolean =>
   rows.every((row) => row.every((value) => !value));
 
 /**
- * The curve of a job to show (#472): the control point `of`, or by default the
- * curve boundary of the job, else its first control point. A name that is not a
- * control point of the job is the default.
+ * The curve of a job to show: the control point `of`, by default the curve boundary of
+ * the job, else its first control point.
  */
 export function selectCurve(
   result: JobResult | undefined,
@@ -135,9 +134,8 @@ export interface CurveChoice {
 }
 
 /**
- * The curves of a job to choose from (#472): its curve boundary, if it has one,
- * and every control point by its name. A control point without a force, e.g. one of
- * a load, has its displacement over the substeps only, and the label says so.
+ * The curves of a job to choose from: its curve boundary, if any, and every control
+ * point. The label of one without a force says that it has displacements only.
  */
 export function curveChoices(
   commands: readonly Command[],
@@ -152,7 +150,7 @@ export function curveChoices(
     result?.x?.length && curve ? [{ value: "", label: curve }] : [];
   for (const name of pointNames(result)) {
     const forceless = withoutForce(result?.points?.[name]?.y ?? []);
-    // a body of a contact between bodies (#494) has its mean displacement and the
+    // a body of a contact between bodies has its mean displacement and the
     // resultant contact force
     const kind = result?.points?.[name]?.body ? " (body)" : "";
     choices.push({
@@ -166,13 +164,10 @@ export function curveChoices(
 }
 
 /**
- * What the curve of a job shows: the force over the displacement, or the moment
- * over the rotation for a boundary of a rotation point of a constraint (#98), with
- * the units of the model (#132); of a Cartesian constraint in the directions 1, 2
- * and 3 of its coordinate system (#421), of a cylindrical constraint in r, θ and z
- * (#422). Of a control point (#472) the force over the displacement of the point,
- * the moment over its rotation if it is a rotation point, or its displacement over
- * the substep if no force acts at it.
+ * What the curve of a job shows, with the units of the model: the force over the
+ * displacement, or the moment over the rotation of a rotation point. A Cartesian
+ * constraint has the directions 1, 2 and 3, a cylindrical one r, θ and z. A control
+ * point without a force shows its displacement over the substep.
  */
 export function curveQuantities(
   commands: readonly Command[],
@@ -209,7 +204,7 @@ export function curveQuantities(
 }
 
 /**
- * What the curve of a control point shows (#472): the components are x, y and z, as
+ * What the curve of a control point shows: the components are x, y and z, as
  * the control points are in global coordinates.
  */
 function pointQuantities(
@@ -243,7 +238,7 @@ export const hasCurve = (result: JobResult | undefined): boolean =>
   (!!result?.x?.length && !!result.y?.length) || pointNames(result).length > 0;
 
 /**
- * A quantity of an axis of the curve (#197): a component of the displacement (or of
+ * A quantity of an axis of the curve: a component of the displacement (or of
  * the rotation) or of the reaction force (or of the moment) of the curve boundary,
  * or the substep.
  */
@@ -261,7 +256,7 @@ export const SERIES: readonly Series[] = [
 
 /**
  * The series of the curve of a job: the components of its displacements and
- * forces (two in a 2D model, #175) and the substep.
+ * forces (two in a 2D model) and the substep.
  */
 export function seriesOf(result: JobResult | undefined): Series[] {
   const count = result?.x?.[0]?.length ?? 3;
@@ -317,7 +312,7 @@ export function seriesValue(
 /**
  * The quantities of the axes by default: the force over the displacement of the
  * component with the largest displacement of the last substep, or the preferred
- * ones of the curve, e.g. of a Cartesian constraint (#421).
+ * ones of the curve, e.g. of a Cartesian constraint.
  */
 export function defaultSeries(
   result: JobResult,
@@ -330,7 +325,7 @@ export function defaultSeries(
 
 /**
  * The values of the quantities of the axes of the curve at a substep (counted from
- * 0, #656), without the substep itself, e.g. ux and Fx for the results panel.
+ * 0), without the substep itself, e.g. ux and Fx for the results panel.
  */
 export function seriesValues(
   result: JobResult | undefined,
@@ -349,7 +344,7 @@ export function seriesValues(
 
 /** A point of the curve per substep (null for a non-finite value). */
 export interface CurvePoint {
-  /** Counted from 0 over all steps of the job (#656). */
+  /** Counted from 0 over all steps of the job. */
   substep: number;
   /** The value of the horizontal axis. */
   u: number | null;
@@ -366,13 +361,13 @@ export function curveOf(result: JobResult, x: Series, y: Series): CurvePoint[] {
   }));
 }
 
-/** The options of an axis of the curve (#197). */
+/** The options of an axis of the curve. */
 export interface CurveAxis {
   scale: "linear" | "log";
   /** Plot the negative values, e.g. a compression as positive values. */
   negate: boolean;
   /**
-   * A factor of the values (#628), e.g. 2 for a half of a part by symmetry or 0.001
+   * A factor of the values, e.g. 2 for a half of a part by symmetry or 0.001
    * for kN of N; 1 if not given.
    */
   factor?: number;
@@ -401,7 +396,7 @@ export function fixedRange(axis: CurveAxis): [number, number] | undefined {
   return [min, max];
 }
 
-/** The factor of an axis (#628): a finite number other than zero, else 1. */
+/** The factor of an axis: a finite number other than zero, else 1. */
 export const factorOf = (axis: CurveAxis): number =>
   typeof axis.factor === "number" &&
   Number.isFinite(axis.factor) &&
@@ -416,7 +411,7 @@ export function factorText(axis: CurveAxis): string {
 }
 
 /**
- * A value of an axis: times its factor (#628) and negated, as the table, the hover
+ * A value of an axis: times its factor and negated, as the table, the hover
  * and the plot show it.
  */
 export function axisValue(value: number, axis: CurveAxis): number {
@@ -509,7 +504,7 @@ function axisOf(value: unknown): CurveAxis {
 }
 
 /**
- * The options of the axes kept in the browser (#197, #472): those of every curve by
+ * The options of the axes kept in the browser: those of every curve by
  * its name, the name of its control point or of its curve boundary, and the
  * defaults of the curves that have none yet.
  */
@@ -673,9 +668,8 @@ export function nearest(
 
 /**
  * The curve of a job as CSV: substep, step and all components (empty if non-finite),
- * with the units of the model in the header (#132). The columns are separated by
- * `separator`, a tab for the clipboard (#500), which a spreadsheet pastes into cells:
- * then a tab or a line break in the name of a step is a space.
+ * with the units in the header. `separator` is a tab for the clipboard; tabs and line
+ * breaks in the name of a step are then spaces.
  */
 export function curveCsv(
   run: Finished,
@@ -687,8 +681,8 @@ export function curveCsv(
   const result = selected?.result;
   const q = curveQuantities(run.commands, job, selected);
   const [u, f] = q.moment ? ["phi", "M"] : ["u", "F"];
-  // two components in a 2D model (#175), of a constraint in local coordinates its
-  // directions (#421, #422), in ASCII like phi
+  // two components in a 2D model, of a constraint in local coordinates its
+  // directions, in ASCII like phi
   const axes = q.components
     .slice(0, result?.x?.[0]?.length ?? 3)
     .map((a) => (a === "θ" ? "theta" : a));

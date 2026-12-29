@@ -66,7 +66,7 @@ describe("deriveTree", () => {
     );
     // the label of the material model of the registry
     expect(find(tree, "umat_soft")!.detail).toBe("Neo-Hooke");
-    // and the Mullins effect (#346)
+    // and the Mullins effect
     const mullins = commands.map((c) =>
       c.name === "umat_soft"
         ? { ...c, mullins: { r: 2, m: 0.05, beta: 0.1 } }
@@ -97,7 +97,7 @@ describe("deriveTree", () => {
     expect(find(tree, "move")!.detail).toBe("right · x");
     expect(find(tree, "step_1")!.detail).toBe("move: 0 to 0.5 (5)");
     expect(find(tree, "job_1")!.detail).toBe("step_1 · curve move");
-    // the boundaries that are off in a step (#393)
+    // the boundaries that are off in a step
     const released = commands.map((c) =>
       c.command === "step.add" ? { ...c, boundaries: ["fixed"] } : c,
     ) as Command[];
@@ -127,7 +127,7 @@ describe("deriveTree", () => {
     expect(find(deriveTree(chosen), "step_2")!.detail).toBe(
       "no ramp · off: move, pull",
     );
-    // one value per constrained component (#225)
+    // one value per constrained component
     const values = commands.map((c) =>
       c.name === "move"
         ? { ...c, constrained: ["x", "z"], value: [0.1, -0.2] }
@@ -144,7 +144,7 @@ describe("deriveTree", () => {
     expect(find(deriveTree(values), "step_1")!.detail).toBe(
       "move: 0 to (0.1, -0.2) (5)",
     );
-    // the columns of a table (#684), with the time column and the file
+    // the columns of a table, with the time column and the file
     const table = commands.map((c) =>
       c.command === "step.add"
         ? {
@@ -171,7 +171,7 @@ describe("deriveTree", () => {
           }
         : c,
     ) as Command[];
-    // a job from the end of another one (#572), or from the undeformed model
+    // a job from the end of another one, or from the undeformed model
     const second = [
       ...commands,
       { command: "job.add", name: "job_2", start: "job_1", steps: ["step_1"] },
@@ -184,11 +184,11 @@ describe("deriveTree", () => {
       "step_1 · from end of job_1",
     );
     expect(find(deriveTree(second), "job_3")!.detail).toBe("step_1");
-    // with the linear solver (#203)
+    // with the linear solver
     expect(find(deriveTree(jobs), "job_1")!.detail).toBe(
       "step_1 · minres, rtol 5e-4 · tol 0.05 · maxiter 30",
     );
-    // the cutback is on by default (#653), a job without it says so
+    // the cutback is on by default, a job without it says so
     const off = jobs.map((c) =>
       c.command === "job.add" ? { ...c, cutback: false } : c,
     ) as Command[];
@@ -232,7 +232,7 @@ describe("deriveTree", () => {
     const tree = deriveTree([settings, ...commands]);
     expect(tree[0]).toMatchObject({ label: "Settings", count: 1 });
     expect(find(tree, "settings")!.detail).toBe("mm · N · MPa");
-    // the analysis of a 2D model (#175)
+    // the analysis of a 2D model
     const planar = deriveTree([
       { ...settings, analysis: "plane-strain" } as Command,
       ...commands,
@@ -247,7 +247,7 @@ describe("deriveTree", () => {
         "settings",
       )!.detail,
     ).toBe("axisymmetric · no units");
-    // the scale of a mesh (#135)
+    // the scale of a mesh
     const scaled = commands.map((c) =>
       c.command === "mesh.import" ? { ...c, scale: 1000 } : c,
     ) as Command[];
@@ -255,7 +255,7 @@ describe("deriveTree", () => {
       "specimen.vtu · tag material · × 1000",
     );
     expect(find(tree, "left")!.detail).toBe("x == 0 mm");
-    // point sets at a bound and on a cylinder (#181), on the surface (#222)
+    // point sets at a bound and on a cylinder, on the surface
     const sets = [
       { bound: "max", axis: "z" },
       { radius: 25, axis: "x" },
@@ -276,7 +276,7 @@ describe("deriveTree", () => {
       "of body",
     ]);
     expect(find(tree, "step_1")!.detail).toBe("move: 0 to 0.5 mm (5)");
-    // the duration of a step (#683), also of one without ramped items
+    // the duration of a step, also of one without ramped items
     const timed = (ramp: object) =>
       deriveTree([
         settings,
@@ -300,7 +300,7 @@ describe("deriveTree", () => {
     expect(find(deriveTree([settings, load]), "pull")!.detail).toBe(
       "right · (1, 0, 0) N",
     );
-    // a body force (#700): its section, its acceleration and its density
+    // a body force: its section, its acceleration and its density
     const gravity = {
       command: "bodyforce.add",
       name: "gravity",
@@ -313,7 +313,7 @@ describe("deriveTree", () => {
       "rubber · (0, 0, -9810) mm/s² · ρ = 1.2e-9 t/mm³",
     );
     expect(withGravity.map((n) => n.label)).toContain("Body Forces");
-    // a surface load (#702): its face set and its traction
+    // a surface load: its face set and its traction
     const surface = {
       command: "surfaceload.add",
       name: "pull",
@@ -322,7 +322,7 @@ describe("deriveTree", () => {
     } as Command;
     const withSurface = deriveTree([settings, surface]);
     expect(find(withSurface, "pull")!.detail).toBe("end · (0.5, 0, 0) MPa");
-    // a total force (#702)
+    // a total force
     const total = { ...surface, load: [1000, 0, 0], total: true } as Command;
     expect(find(deriveTree([settings, total]), "pull")!.detail).toBe(
       "end · (1000, 0, 0) N · total",
@@ -542,7 +542,7 @@ describe("deriveTree", () => {
       )!.detail,
     ).toBe("right to plate");
     expect(find(deriveTree(commands), "group:constraint")).toBeUndefined();
-    // a cylindrical constraint (#422): its directions about its axis
+    // a cylindrical constraint: its directions about its axis
     const twist = {
       command: "cylindrical.add",
       name: "twist",

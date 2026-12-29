@@ -38,7 +38,7 @@ describe("material registry", () => {
         false,
       ],
     ]);
-    // the menus of the ribbon (#136), by the kind of material (#259)
+    // the menus of the ribbon, by the kind of material
     expect(MATERIAL_MODELS.map((m) => m.group)).toEqual([
       ...Array(2).fill("Linear elasticity"),
       ...Array(8).fill("Hyperelasticity"),
@@ -46,8 +46,8 @@ describe("material registry", () => {
       "Inelasticity",
       ...Array(2).fill("Strain-based elasticity"),
     ]);
-    // strain-based models (#191), the elastic-plastic one with the equivalent
-    // plastic strain, and time-dependent ones (#683)
+    // strain-based models, the elastic-plastic one with the equivalent
+    // plastic strain, and time-dependent ones
     expect(
       MATERIAL_MODELS.filter((m) => m.strain).map((m) => [
         m.name,
@@ -102,7 +102,7 @@ describe("material registry", () => {
     expect(
       needsBulk(material("NeoHookeCompressible", { mu: 1, lmbda: 2 })),
     ).toBe(false);
-    // the materials that the u-p-J formulation does not take (#417)
+    // the materials that the u-p-J formulation does not take
     expect(hasVolumetric(material("NeoHooke", { mu: 1 }))).toBe(false);
     expect(hasVolumetric(material("NeoHooke", { mu: 1, bulk: 5 }))).toBe(true);
     expect(
@@ -148,7 +148,7 @@ describe("material registry", () => {
     expect(draft).toMatchObject({ parameters: { C10: 0.4, C01: 0.1 } });
     expect(validate([draft as never])).toEqual([]);
     const specs = fieldSpecs("material.add", draft);
-    // the key of a symbol is in the tooltip of the label, not in the hint (#137)
+    // the key of a symbol is in the tooltip of the label, not in the hint
     expect(
       specs.map((s) => [s.label, s.symbolOf, s.hint, s.placeholder]).slice(2),
     ).toEqual([
@@ -160,7 +160,7 @@ describe("material registry", () => {
         "Bulk modulus. Without it, the material is incompressible and needs the u-p-J formulation.",
         "none",
       ],
-      // the option of the Mullins effect (#346)
+      // the option of the Mullins effect
       [
         "Mullins effect",
         undefined,

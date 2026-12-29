@@ -1,9 +1,6 @@
-// State of the file of a mesh or a material in the properties panel, with a button
-// to choose it: a mesh file, a script that makes a mesh with the parameters of the
-// model and its error with the traceback of the script (#182), or the script of a
-// material (ADR 0025): what it made with the parameters of the model, or its error
-// (#423), and its template to download, the CSV file of a measurement (ADR 0029),
-// or the CSV file of the table of the ramp of a step (#684).
+// The state of the file of a mesh, a material, a measurement or a table in the
+// properties, with a button to choose it, and the errors of scripts with their
+// traceback.
 import { useRef, useState } from "preact/hooks";
 import type {
   Command,
@@ -27,7 +24,7 @@ import { Icon } from "./icons";
 
 /**
  * What the script of a material made, e.g. `umat: NeoHooke · no state variables`,
- * and whether it is time-dependent (#683).
+ * and whether it is time-dependent.
  */
 export function madeMaterial({
   type,
@@ -55,7 +52,7 @@ type FileCommand = MeshCommand | MaterialScript | MeasurementImport | TableStep;
 
 /**
  * True if a command has a file next to the project (FILE_COMMANDS), or is a step
- * with a table of its ramp (#684).
+ * with a table of its ramp.
  */
 export const hasFile = (command: Command): command is FileCommand =>
   FILE_COMMANDS.includes(command.command) || hasTable(command);
@@ -95,13 +92,13 @@ export function FileStatus({
   command: FileCommand;
   commands: readonly Command[];
   files: MeshFiles;
-  /** Saves the template of the script of a material (#423). */
+  /** Saves the template of the script of a material. */
   save: Save;
 }) {
   useMeshFiles(files);
   const input = useRef<HTMLInputElement>(null);
   const [saveError, setSaveError] = useState<string>();
-  // the name of the chosen file, if it differs from the name it is stored under (#493)
+  // the name of the chosen file, if it differs from the name it is stored under
   const [chosenName, setChosenName] = useState<{
     file: string;
     name: string;
@@ -118,7 +115,7 @@ export function FileStatus({
   const read = mesh?.state === "ready" ? mesh.info : undefined;
   const made = run?.state === "ready" ? run.info : undefined;
 
-  // the template under the name of the file, to edit and choose it (#423)
+  // the template under the name of the file, to edit and choose it
   const downloadTemplate = async (material: MaterialScript) => {
     setSaveError(undefined);
     try {
@@ -199,7 +196,7 @@ export function FileStatus({
           const chosen = event.currentTarget.files?.[0];
           event.currentTarget.value = "";
           // the file is stored under the name the mesh references; a note says so
-          // when the chosen file has another name (#493)
+          // when the chosen file has another name
           if (chosen) {
             setChosenName(
               chosen.name === name

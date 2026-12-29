@@ -1,6 +1,5 @@
-// Export the results of a job or of a substep (#720): the data of the file beside the
-// displacements, of those that the model has. The tensors make the file larger, so
-// they are chosen here and not written by default.
+// Export the results of a job or of a substep, with the data beside the displacements.
+// The tensors make the file larger, so they are off by default.
 import { useState } from "preact/hooks";
 import type { ExportChoice } from "../core/results";
 import type { ExportData } from "../worker/protocol";

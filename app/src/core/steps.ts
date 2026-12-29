@@ -1,12 +1,11 @@
-// The boundaries of the steps (#393): a step has all boundaries, load cases and
-// symmetry planes by default, or those that it names. A boundary that a step does
-// not have is off in it: its points are free. Like felupe_studio.commands.off_curves()
-// in Python, a job whose curve is off in some of its steps gets a note.
+// The boundaries of the steps: all by default, or those that a step names. A boundary
+// that is off leaves its points free. A job whose curve is off in one of its steps gets
+// a note, like felupe_studio.commands.off_curves().
 import { MATERIAL_MODELS } from "./materials";
 import type { Command as ResolvedCommand } from "./resolved";
 import type { Issue } from "./rules";
 
-/** A step with the values of its expressions (#242). */
+/** A step with the values of its expressions. */
 export type Step = Extract<ResolvedCommand, { command: "step.add" }>;
 
 /** Whether a boundary, load case or symmetry plane is on in a step. */
@@ -14,7 +13,7 @@ export function isOn(step: Pick<Step, "boundaries">, name: string): boolean {
   return step.boundaries?.includes(name) ?? true;
 }
 
-// the items that a step chooses, by the field of the step (#393): the commands of a
+// the items that a step chooses, by the field of the step: the commands of a
 // field that the step does not name are off in it
 type Chosen = "boundaries" | "constraints" | "loads";
 const CHOSEN: readonly [Chosen, readonly string[]][] = [
@@ -41,7 +40,7 @@ type Item = {
 };
 
 /**
- * Whether a contact between bodies (#462) or a body force (#700) is off in a step
+ * Whether a contact between bodies or a body force is off in a step
  * that leaves out one of its sections: not a default constraint or load of the
  * step.
  */
@@ -57,11 +56,9 @@ function withoutSections(step: Pick<Step, "sections">, c: Item): boolean {
 }
 
 /**
- * The boundaries, load cases, symmetry planes, constraints, contacts, point loads,
- * pressures, surface loads and body forces that are off in a step, in the order of the model
- * (#393), and the contacts between bodies (#462) and the body forces (#700) of the
- * sections that it leaves out. The sections are not among them: they are cells of
- * the meshes.
+ * The objects that are off in a step, in the order of the model, also the contacts
+ * between bodies and the body forces of the sections that it leaves out. The sections
+ * are not among them: they are cells of the meshes.
  */
 export function offIn(
   step: Pick<Step, Chosen | "sections">,
@@ -82,7 +79,7 @@ export function offIn(
 }
 
 /**
- * What the viewport fades with a step selected (#393): what is off in it, and the
+ * What the viewport fades with a step selected: what is off in it, and the
  * rigid surfaces whose contacts are all off in it.
  */
 export function fadedIn(
@@ -146,7 +143,7 @@ export function curveNotes(commands: readonly ResolvedCommand[]): Issue[] {
 
 /**
  * Notes about the steps without a duration that have a section of a time-dependent
- * material of the registry (#683, ADR 0030): the step takes no time, so the
+ * material of the registry (ADR 0030): the step takes no time, so the
  * material responds instantaneously in it (messages like in Python).
  */
 export function timeNotes(commands: readonly ResolvedCommand[]): Issue[] {

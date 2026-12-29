@@ -1,6 +1,6 @@
-// The contact between bodies in the app (felupe-contact, #462): the tree, a new
+// The contact between bodies in the app (felupe-contact): the tree, a new
 // contact, the steps that leave out its sections and the warnings of a run; the
-// fields of its friction (#463).
+// fields of its friction.
 import { describe, expect, it } from "vitest";
 import fixture from "../../../tests/data/two_sections.json";
 import type { Command, CommandList } from "./commands";
@@ -39,7 +39,7 @@ describe("a contact between bodies", () => {
   });
 
   it("has the fields of the slip off without friction (#463)", () => {
-    // the parameters of the friction (#242)
+    // the parameters of the friction
     const parameters = [
       { command: "parameter.add", name: "mu", value: 0.3 },
       { command: "parameter.add", name: "smooth", value: 0 },
@@ -52,7 +52,7 @@ describe("a contact between bodies", () => {
       )
         .filter((spec) => spec.off)
         .map((spec) => [spec.key, spec.off]);
-    // the maximum gap of the stress-based method (#670) is off at the penalty one
+    // the maximum gap of the stress-based method is off at the penalty one
     const gap = ["max_gap", "Only with the stress-based method"];
     const slip = [
       gap,

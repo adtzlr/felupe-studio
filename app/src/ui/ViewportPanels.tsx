@@ -1,8 +1,5 @@
-// The toolbar and the panels of the viewport (#312): the selected point set, the
-// tip about picking, a picked face, picked surfaces and picked nodes, the warnings
-// about the selected object, what is off in the selected step (#393) and the cuts
-// that failed (#442), stacked between the axes and the job panel (#128), and the
-// message of an empty view with its next step (#526).
+// The toolbar and the panels over the viewport: selections, picked faces and nodes,
+// warnings, and the message of an empty view with its next step.
 import type { ComponentProps } from "preact";
 import { toName } from "../core/importmesh";
 import type { Command, FaceSetAdd, PointSetAdd } from "../core/resolved";
@@ -29,7 +26,7 @@ export const formatNumber = (value: number) => String(+value.toPrecision(6));
 export interface Create {
   /** A point set, e.g. of a picked face or nodes. */
   pointSet?: (preset: { name: string; select: PointSetAdd["select"] }) => void;
-  /** A face set of a plane or of picked faces (#142). */
+  /** A face set of a plane or of picked faces. */
   faceSet?: (preset: {
     name: string;
     section: string;
@@ -61,11 +58,11 @@ interface ToolbarProps {
   viewer: { current: Viewer | null };
   nodesShown: boolean;
   onToggleNodes: () => void;
-  /** The view turns (#585). */
+  /** The view turns. */
   turning: boolean;
   colorBy: ColorBy;
   onColorBy: (colorBy: ColorBy) => void;
-  /** The cut of the view (#395), if the app offers it. */
+  /** The cut of the view, if the app offers it. */
   cut?: ComponentProps<typeof CutControls>;
 }
 
@@ -85,7 +82,7 @@ export function ViewToolbar({
   const row = useScrollEdges<HTMLDivElement>();
   return (
     <div ref={row} class="view-toolbar" role="toolbar" aria-label="View">
-      {/* Fit, the views and the camera, then the parts of the view (#530) */}
+      {/* Fit, the views and the camera, then the parts of the view */}
       <FitButton viewer={viewer} />
       <ViewsMenu viewer={viewer} />
       <TurnButton viewer={viewer} turning={turning} />
@@ -121,7 +118,7 @@ export function ViewToolbar({
   );
 }
 
-/** The selected point set, with a control point at its center (#96). */
+/** The selected point set, with a control point at its center. */
 export function SelectedSetPanel({
   set,
   onControlAt,
@@ -174,7 +171,7 @@ export function PickTip({
   );
 }
 
-/** The tip about reading values on a touch screen, until the first one or dismissed (#476). */
+/** The tip about reading values on a touch screen, until the first one or dismissed. */
 export function ProbeTip({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div class="pick-panel tip" role="note" aria-label="Tip">
@@ -191,13 +188,13 @@ interface PickedProps {
   picking: Picking;
   model: Model;
   create: Create;
-  /** The word of more picks, Shift+click or long-press (#273). */
+  /** The word of more picks, Shift+click or long-press. */
   more: string;
 }
 
 /**
  * A picked face: its plane, normal to x, y or z, and what it creates. Only a face of a
- * section picks its surface by an angle (#189), so without one the panel says so (#654).
+ * section picks its surface by an angle, so without one the panel says so.
  */
 export function PickedFacePanel({ picking, model, create, more }: PickedProps) {
   const { picked, pickedBound, preview, planeFaces } = picking;
@@ -310,7 +307,7 @@ function shapeTitle(surface: Surface): string {
 }
 
 /**
- * The counts of picked patches and faces (#195), e.g. "3 patches · 1 excluded · 54
+ * The counts of picked patches and faces, e.g. "3 patches · 1 excluded · 54
  * faces of body"; the patches are counted if there are several or excluded ones.
  */
 function pickedSummary(
@@ -334,7 +331,7 @@ function pickedSummary(
   return parts.join(" · ");
 }
 
-/** The point set of a picked surface: a plane, a cylinder or its nodes (#189). */
+/** The point set of a picked surface: a plane, a cylinder or its nodes. */
 function surfacePointSet(
   surface: Surface,
   { commands, nodes }: Model,
@@ -389,7 +386,7 @@ function faceSetBlocker(sections: number): string | undefined {
   return sections === 0 ? "No faces picked" : undefined;
 }
 
-/** The picked surfaces (#189, #195), their feature angle and what they create. */
+/** The picked surfaces, their feature angle and what they create. */
 export function PickedFacesPanel({
   picking,
   model,
@@ -486,7 +483,7 @@ export function PickedFacesPanel({
   );
 }
 
-/** The bound of a picked plane, if it is at a bound of the meshes (#181). */
+/** The bound of a picked plane, if it is at a bound of the meshes. */
 function Bound({
   plane,
   nodes,
@@ -498,7 +495,7 @@ function Bound({
   return "bound" in at ? <span class="muted"> ({at.bound})</span> : null;
 }
 
-/** The picked nodes (#93): copied, added to a point set or a new one. */
+/** The picked nodes: copied, added to a point set or a new one. */
 export function PickedNodesPanel({
   picking,
   model,
@@ -566,7 +563,7 @@ const listed = (points: readonly (readonly number[])[]) =>
     .map((p) => `(${p.map(formatNumber).join(", ")})`)
     .join(", ") + (points.length > 3 ? ` and ${points.length - 3} more` : "");
 
-/** What is off in the selected step, and faded in the viewport (#393). */
+/** What is off in the selected step, and faded in the viewport. */
 export function OffInStep({
   off,
 }: {
@@ -580,7 +577,7 @@ export function OffInStep({
   );
 }
 
-/** The meshes whose cut failed (#442), by the exception of Python. */
+/** The meshes whose cut failed, by the exception of Python. */
 export function FailedCuts({
   failed,
 }: {
@@ -651,9 +648,8 @@ export function WarningsOf({
 }
 
 /**
- * The message of an empty view (#526): with the next step, an icon, the sentence and
- * a button, e.g. *Import mesh* in a model without a mesh, or *Choose mesh files*,
- * which selects the first mesh without its file, whose properties choose it.
+ * The message of an empty view with a button of the next step: *Import mesh*, or
+ * *Choose mesh files* of the first mesh without its file.
  */
 export function EmptyView({
   message,

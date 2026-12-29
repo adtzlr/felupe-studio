@@ -18,7 +18,7 @@ function Toggle({ label }: { label: string }) {
   );
 }
 
-/** The item Perspective of a menu Camera, opened (#530). */
+/** The item Perspective of a menu Camera, opened. */
 function item(index = 0) {
   fireEvent.click(screen.getAllByRole("button", { name: "Camera" })[index]);
   return screen.getByRole("menuitemcheckbox", { name: /Perspective/ });

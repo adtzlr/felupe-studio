@@ -1,7 +1,6 @@
-// Play the substeps of a job (#141): the next substep is shown once the current one
-// is shown and its time is over, so a slow scene delays the play instead of skipping
-// substeps; after the last substep the first one follows, or, back and forth, the
-// one before it. The scenes ahead are loaded while playing (`ahead`).
+// Play the substeps of a job: the next one is shown once the current one is drawn and
+// its time is over, so a slow scene delays the play instead of skipping substeps. The
+// scenes ahead are loaded meanwhile (`ahead`).
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   advance,

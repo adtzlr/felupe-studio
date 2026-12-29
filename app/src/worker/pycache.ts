@@ -1,8 +1,6 @@
-// The bytecode cache of the Pyodide worker (ADR 0017): Python writes the bytecode of
-// the imported modules below a folder of IndexedDB (IDBFS) and reads it on the next
-// start, instead of compiling the sources of NumPy, SciPy, FElupe, meshio and
-// felupe_studio again. The cache is optional: without IndexedDB or with an error of
-// it, the worker starts without it.
+// The bytecode cache of the Pyodide worker (ADR 0017): Python keeps the bytecode of the
+// imported modules in IndexedDB (IDBFS), for a faster start. Without IndexedDB, the
+// worker starts without the cache.
 
 /**
  * The folder of the cache in the file system of Pyodide, mounted from IndexedDB, of
@@ -45,9 +43,8 @@ function hash(text: string): string {
 }
 
 /**
- * The key of the bytecode: the version of Pyodide, the wheels (their URLs with the
- * versions) and the sources of felupe_studio. Another version of any of them gets
- * another folder, so a `.pyc` file never belongs to another source.
+ * The key of the bytecode: the versions of Pyodide and of the wheels, and the sources
+ * of felupe_studio. So a `.pyc` file never belongs to another source.
  */
 export function cacheKey(
   pyodide: string,

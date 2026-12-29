@@ -1,7 +1,5 @@
-// Saving files (#400, #439): with the save dialog of the system where the browser
-// has one and allows it, else as downloads. A browser that refuses the dialog, by
-// its site setting *File editing* or a policy, gets downloads for the rest of the
-// session, after a note once.
+// Saving files: with the save dialog of the system, else as downloads. A browser that
+// refuses the dialog gets downloads for the rest of the session, after one note.
 import { useRef, useState } from "preact/hooks";
 import {
   type FileData,
@@ -11,7 +9,7 @@ import {
 } from "../core/save";
 import type { Banner } from "./useProject";
 
-/** The note of a browser that refuses the save dialog (#439). */
+/** The note of a browser that refuses the save dialog. */
 export const REFUSED: Banner = {
   title:
     "This browser does not allow choosing a save location, so files are downloaded.",

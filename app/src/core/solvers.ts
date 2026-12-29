@@ -1,15 +1,13 @@
-// The linear solver of a job (#203): without one faer of felupe-faer (#623); SuperLU
-// of FElupe, spsolve of SciPy, PARDISO of Intel oneMKL in Python on the computer
-// (#308), faer of felupe-faer (#617), all four also in single precision (ADR 0016;
-// faer refines in double precision), or an iterative method of SciPy, like
-// felupe_studio.codegen.solver_source().
+// The linear solver of a job, like felupe_studio.codegen.solver_source(): faer by
+// default, SuperLU, spsolve of SciPy or PARDISO, also in single precision (ADR 0016),
+// or an iterative method of SciPy.
 import type { Command } from "./commands";
 import type { Command as ResolvedCommand } from "./resolved";
 
 type Job = Extract<Command, { command: "job.add" }>;
 type ResolvedJob = Extract<ResolvedCommand, { command: "job.add" }>;
 
-/** The default tolerance of a job (#176), like `TOL` of the code generator. */
+/** The default tolerance of a job, like `TOL` of the code generator. */
 export const TOL = 0.01;
 
 /**
@@ -29,7 +27,7 @@ const exponential = (value: number) => value.toExponential().replace("e+", "e");
  * A short description of the linear solver of a job, e.g. `minres, rtol 1e-4` or
  * `SuperLU, single precision`
  * (undefined without a solver: the default of FElupe); an expression of the
- * parameters as written (#242).
+ * parameters as written.
  */
 export function describeSolver(job: Job): string | undefined {
   const solver = job.solver;
@@ -56,14 +54,13 @@ export function describeSolver(job: Job): string | undefined {
 }
 
 /**
- * The estimate of the round-off of the forces of a model in single precision
- * (#297), relative to the reaction forces, of `felupe_studio.runner.RoundOff`: the
- * curves deviate from double precision by about a tenth of it. From 1e-2 on, the
- * job panel warns.
+ * The round-off of the forces in single precision relative to the reaction forces,
+ * `felupe_studio.runner.RoundOff`. The curves deviate by about a tenth of it; from 1e-2
+ * on, the job panel warns.
  */
 export const ROUNDOFF_WARNING = 1e-2;
 
-/** The note of the round-off of a job of a model in single precision (#297). */
+/** The note of the round-off of a job of a model in single precision. */
 export function roundoffNote(
   estimate: number | null | undefined,
 ): { text: string; warning: boolean } | undefined {

@@ -1,4 +1,4 @@
-/* Design tokens (#125): every color, font size, weight, spacing, radius, shadow and
+/* Design tokens: every color, font size, weight, spacing, radius, shadow and
    stacking level of the app is one of these. Components use the tokens only; the
    colors of the 3D content are in app/src/viewer/palette.ts. */
 :root {
@@ -29,10 +29,10 @@
   --color-on-accent: #0b1220;
 
   --color-warning: #f5a524;
-  /* the minimum and the maximum of a contour (#140), like EXTREME_COLORS */
+  /* the minimum and the maximum of a contour, like EXTREME_COLORS */
   --color-min: #8ab4ff;
   --color-max: #ff8a80;
-  /* the load cases of the force-stretch curves of a material (#644) */
+  /* the load cases of the force-stretch curves of a material */
   --color-series-ux: #6cb4ff;
   --color-series-ps: #f5a35c;
   --color-series-bx: #5fd08a;
@@ -42,7 +42,7 @@
   --color-info-surface: #1f2d40;
   --color-info-border: #2f4a6b;
 
-  /* the syntax of the script view (#130) */
+  /* the syntax of the script view */
   --color-code-keyword: #c39af5;
   --color-code-string: #e5b36f;
   --color-code-number: #8fd3a7;
@@ -53,7 +53,7 @@
   /* typography */
   --font-sans: Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  /* four steps of type (#536): captions and the status, the body (the tree,
+  /* four steps of type: captions and the status, the body (the tree,
      the forms, the ribbon), the titles of panels and dialogs, the welcome */
   --text-sm: 11px;
   --text-md: 13px;
@@ -65,8 +65,8 @@
   --weight-semibold: 600;
   --leading-tight: 1.25;
 
-  /* the ribbon (#474): a button has room for the icon and one line of its label
-     (#578), so every tab has the same height */
+  /* the ribbon: a button has room for the icon and one line of its label,
+    so every tab has the same height */
   --ribbon-icon: 22px;
   --ribbon-label-lines: 1;
   --ribbon-label-height: calc(
@@ -88,7 +88,7 @@
   --space-16: 16px;
   --space-24: 24px;
   --space-32: 32px;
-  /* the safe areas of a phone (#378): its notch and its home indicator, with
+  /* the safe areas of a phone: its notch and its home indicator, with
      viewport-fit=cover of index.html */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -105,7 +105,7 @@
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.45);
   --shadow-outline: 0 0 0 1px rgba(0, 0, 0, 0.6);
-  /* the active segment of a segmented control, e.g. of the workspaces (#528) */
+  /* the active segment of a segmented control, e.g. of the workspaces */
   --shadow-segment:
     0 0 0 1px var(--color-border-strong), 0 1px 2px rgba(0, 0, 0, 0.4);
   /* a bar at the start of a selected line, e.g. of the script view */
@@ -117,7 +117,7 @@
   --control-height-sm: 28px;
   --control-height-xs: 24px;
 
-  /* the overlays of the viewports (#128): the space of the view toolbar at the
+  /* the overlays of the viewports: the space of the view toolbar at the
      top, of the axes at the bottom left and of the scalar bars at the bottom */
   --overlay-inset: 8px;
   --toolbar-space: 52px;
@@ -135,9 +135,8 @@
   --z-menu: 20;
 }
 
-/* The light theme (#375): a light value of every color of the dark theme above,
-   with the same contrast of the text (WCAG AA, tokens.test.ts). The theme is the
-   attribute data-theme of the page (src/theme.ts), set before the first paint. */
+/* the light theme (data-theme, set before the first paint): a value of every color of
+   the dark theme above, with the same contrast of the text (WCAG AA, tokens.test.ts) */
 :root[data-theme="light"] {
   color-scheme: light;
 
@@ -192,7 +191,7 @@
     0 0 0 1px var(--color-border-strong), 0 1px 2px rgba(16, 22, 32, 0.12);
 }
 
-/* the height of the window without the bars of a phone's browser (#378) */
+/* the height of the window without the bars of a phone's browser */
 html,
 body,
 #app {
@@ -202,7 +201,7 @@ body,
   padding: 0;
 }
 
-/* within the safe areas of a phone (#378): the shell at the sides, the header at
+/* within the safe areas of a phone: the shell at the sides, the header at
    the top and the history bar at the bottom */
 .shell {
   box-sizing: border-box;
@@ -385,7 +384,7 @@ button {
   cursor: not-allowed;
 }
 
-/* a split button (#574): the primary button and the icon button of its menu */
+/* a split button: the primary button and the icon button of its menu */
 .split-button {
   display: inline-flex;
   align-items: stretch;
@@ -460,7 +459,7 @@ button {
   font-size: var(--text-lg);
 }
 
-/* the logo of the brand (ADR 0020), the toggle of the browser (#579) */
+/* the logo of the brand (ADR 0020), the toggle of the browser */
 .brand-logo {
   display: block;
   width: 20px;
@@ -472,7 +471,7 @@ button {
   background: var(--color-selected);
 }
 
-/* the browser of a wide window hidden (#579): the views take its column */
+/* the browser of a wide window hidden: the views take its column */
 .shell > .body.browser-hidden {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -500,7 +499,7 @@ button {
   color: var(--color-text);
 }
 
-/* the field to rename the project (#205), also in narrow windows */
+/* the field to rename the project, also in narrow windows */
 .project-rename {
   position: relative;
   display: flex;
@@ -558,8 +557,7 @@ button {
 }
 
 /* ribbon: the workspaces as a segmented control before the tabs, and the commands of
-   the tab below both, from the left edge (#528). With the header one band of the
-   bar, set apart from the panels below by their surface, without a line (#532) */
+   the tab below; one band with the header */
 .ribbon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -573,7 +571,7 @@ button {
   display: contents;
 }
 
-/* both workspaces on one surface, the active one raised (#528, #532) */
+/* both workspaces on one surface, the active one raised */
 .workspace {
   display: flex;
   gap: var(--space-2);
@@ -607,7 +605,7 @@ button {
   box-shadow: var(--shadow-segment);
 }
 
-/* the accent marks a state only (#520): the icon of the active workspace */
+/* the accent marks a state only: the icon of the active workspace */
 .segment.active .icon {
   color: var(--color-accent);
 }
@@ -626,7 +624,7 @@ button {
 
 /* the tabs of the ribbon scroll sideways in a narrow window, e.g. on a phone, with
    their scrollbar hidden, and an edge fades while there are more tabs behind it
-   (#521, useScrollEdges, like the toolbar of the view) */
+   (useScrollEdges, like the toolbar of the view) */
 .ribbon-tablist {
   scrollbar-width: none;
 }
@@ -661,14 +659,14 @@ button {
   padding: var(--space-4) var(--space-4) 0;
 }
 
-/* the closed commands of a compact ribbon (#378) */
+/* the closed commands of a compact ribbon */
 .ribbon-panel[hidden] {
   display: none;
 }
 
 /* the buttons stay in one row, however wide their labels are (the font differs
    between systems): the ribbon scrolls sideways instead of getting a second row
-   (#474) */
+   */
 .ribbon-panel:has(.ribbon-commands) {
   overflow-x: auto;
   scrollbar-width: none;
@@ -681,7 +679,7 @@ button {
 }
 
 /* a group keeps the width of its buttons, so that a narrow ribbon scrolls instead
-   of laying the labels over the next group (#523) */
+   of laying the labels over the next group */
 .ribbon-group {
   display: flex;
   flex-shrink: 0;
@@ -718,12 +716,12 @@ button {
   cursor: pointer;
 }
 
-/* neutral icons, the accent is for states (#520) */
+/* neutral icons, the accent is for states */
 .ribbon-button .icon {
   color: var(--color-text-secondary);
 }
 
-/* a label takes one line (#578); its full text is the title of the button */
+/* a label takes one line; its full text is the title of the button */
 .ribbon-button > span {
   display: -webkit-box;
   overflow: hidden;
@@ -809,7 +807,7 @@ button {
   min-height: 0;
 }
 
-/* the properties panel on the right of the viewport (#83) */
+/* the properties panel on the right of the viewport */
 .shell > .body.inspecting {
   grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(
       300px,
@@ -875,7 +873,7 @@ button {
   margin: 0;
 }
 
-/* the close button of a drawer, in narrow windows only (#131) */
+/* the close button of a drawer, in narrow windows only */
 .drawer-close {
   display: none;
 }
@@ -887,7 +885,7 @@ button {
   font-weight: var(--weight-semibold);
 }
 
-/* browser tree; its width is the measure of the column of the details (#524) */
+/* browser tree; its width is the measure of the column of the details */
 .tree {
   margin: 0;
   padding: 0;
@@ -921,9 +919,8 @@ button {
   font-weight: var(--weight-semibold);
 }
 
-/* the opacity of a hidden object is inherited from its row: a rule for the label of a
-   row with the class (.hidden-object .tree-label) was not always applied by Chromium
-   when a row was reused for another object of the same name */
+/* the opacity of a hidden object is inherited from its row: Chromium did not always
+   apply a rule for the label (.hidden-object .tree-label) when a row was reused */
 .tree-row.hidden-object {
   --row-opacity: 0.45;
 }
@@ -961,12 +958,12 @@ button {
   color: var(--color-text-secondary);
 }
 
-/* the accent marks a state only (#520): the icon of the selected object */
+/* the accent marks a state only: the icon of the selected object */
 .tree-row.selected .tree-icon {
   color: var(--color-accent);
 }
 
-/* the name gets its room first, and is cut at its end only when it is long (#524) */
+/* the name gets its room first, and is cut at its end only when it is long */
 .tree-label {
   flex: 0 0 auto;
   max-width: 45cqi;
@@ -976,7 +973,7 @@ button {
 }
 
 /* the detail in a column at the right edge of the tree, the same for all rows,
-   right-aligned and cut at its end; it gives way to the name (#524) */
+   right-aligned and cut at its end; it gives way to the name */
 .tree-detail {
   flex: 0 1 auto;
   min-width: 0;
@@ -986,7 +983,7 @@ button {
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  /* the values and counts of the rows line up (#522) */
+  /* the values and counts of the rows line up */
   font-variant-numeric: tabular-nums;
   text-align: right;
   text-overflow: ellipsis;
@@ -1002,7 +999,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* the ⋯ button of the context menu of an object (#138): on hover, at the selected
+/* the ⋯ button of the context menu of an object: on hover, at the selected
    or focused object, and always on touch screens */
 .tree-more {
   display: inline-flex;
@@ -1040,9 +1037,8 @@ button {
   }
 }
 
-/* on the desktop, the eye of a shown object appears on hover, at the focused or the
-   selected object; the crossed eye of a hidden object and the eyes of the groups stay,
-   and the hidden eye keeps its room, so the columns stay aligned (#524) */
+/* on the desktop, the eye of a shown object appears on hover, focus or selection; it
+   keeps its room, so the columns stay aligned */
 @media (hover: hover) {
   .tree-row.item:not(:hover, :focus-visible, .selected)
     .tree-eye[aria-pressed="true"] {
@@ -1068,7 +1064,7 @@ button {
   color: var(--color-text-secondary);
 }
 
-/* the command of the object, quiet at the right edge, not a second title (#525) */
+/* the command of the object, quiet at the right edge, not a second title */
 .properties-head code {
   margin-left: auto;
   font-size: var(--text-sm);
@@ -1096,7 +1092,7 @@ button {
 }
 
 /* a field without an effect without the value of another one, e.g. the elastic slip
-   without friction (#463): grayed out, and as usual while it is edited */
+   without friction: grayed out, and as usual while it is edited */
 .form-row.off > * {
   opacity: 0.55;
 }
@@ -1123,7 +1119,7 @@ button {
   width: 100%;
 }
 
-/* an own color of a mesh (#336), a cell set or a section (#376): the picker, its
+/* an own color of a mesh, a cell set or a section: the picker, its
    hex value and Automatic */
 .color-field {
   display: flex;
@@ -1156,12 +1152,12 @@ button {
   color: var(--color-error);
 }
 
-/* an issue of the stored object at its field (#137) */
+/* an issue of the stored object at its field */
 .field-issue {
   color: var(--color-warning);
 }
 
-/* numbers are right-aligned, with digits of equal width (#137) */
+/* numbers are right-aligned, with digits of equal width */
 .command-form input[inputmode="decimal"],
 .command-form input[inputmode="numeric"],
 .command-form input.number-field {
@@ -1169,7 +1165,7 @@ button {
   text-align: right;
 }
 
-/* an expression of the parameters reads from the left (#242) */
+/* an expression of the parameters reads from the left */
 .command-form input.number-field.expression {
   text-align: left;
 }
@@ -1187,7 +1183,7 @@ button {
   gap: var(--space-4);
 }
 
-/* references in order that may repeat one, e.g. the steps of a job (#331) */
+/* references in order that may repeat one, e.g. the steps of a job */
 .sequence {
   display: grid;
   gap: var(--space-4);
@@ -1212,7 +1208,7 @@ button {
   cursor: pointer;
 }
 
-/* All of a list of a step (#563): a line of its own above the objects, which are
+/* All of a list of a step: a line of its own above the objects, which are
    checked and muted while it is checked */
 .check.all {
   flex-basis: 100%;
@@ -1224,7 +1220,7 @@ button {
   cursor: default;
 }
 
-/* a section without volume, off in every step (#429): grayed out with its hint */
+/* a section without volume, off in every step: grayed out with its hint */
 .check.off {
   color: var(--color-text-muted);
 }
@@ -1287,7 +1283,7 @@ button {
   min-width: 0;
 }
 
-/* the unit of a value in a row, e.g. of a ramped item (#132) */
+/* the unit of a value in a row, e.g. of a ramped item */
 .rows-cell:has(> .unit) {
   display: flex;
   align-items: center;
@@ -1392,7 +1388,7 @@ button {
   --fv-rule: var(--color-border-strong);
 }
 
-/* an empty view with its next step (#526): an icon, the sentence and a button; only
+/* an empty view with its next step: an icon, the sentence and a button; only
    the button takes the pointer, the view behind stays usable */
 .viewport-empty {
   position: relative;
@@ -1432,10 +1428,10 @@ button {
   pointer-events: none;
 }
 
-/* the status of the live results of a running job (#207) */
+/* the status of the live results of a running job */
 .live-status {
   align-self: center;
-  /* the counts of a running job do not shift sideways (#522) */
+  /* the counts of a running job do not shift sideways */
   font-variant-numeric: tabular-nums;
   padding: var(--space-4) var(--space-12);
   border-radius: var(--radius-md);
@@ -1463,7 +1459,7 @@ button {
   gap: var(--space-2);
   max-width: calc(100% - 2 * var(--overlay-inset));
   /* a toolbar that wraps into many rows scrolls in itself instead of being cut off
-     at the bottom of the view (#502) */
+     at the bottom of the view */
   max-height: calc(100% - 2 * var(--overlay-inset));
   overflow-y: auto;
   box-sizing: border-box;
@@ -1475,7 +1471,7 @@ button {
 }
 
 /* with cards beside it, e.g. the curve of the results, the toolbar wraps before
-   them, e.g. with the cut of the view (#395) */
+   them, e.g. with the cut of the view */
 .shell:not(.compact) .viewport:has(> .overlay-side > *) > .view-toolbar {
   max-width: max(
     40%,
@@ -1483,7 +1479,7 @@ button {
   );
 }
 
-/* the buttons are icons with their names in their tooltips (#530), a menu with a
+/* the buttons are icons with their names in their tooltips, a menu with a
    small chevron after its icon; the items of its menu keep their own style */
 .view-toolbar button:not(.menu-item) {
   display: inline-flex;
@@ -1553,7 +1549,7 @@ button {
   font-size: var(--text-md);
 }
 
-/* the feature angle of a picked surface (#189): a compact select with its label */
+/* the feature angle of a picked surface: a compact select with its label */
 .pick-angle {
   display: inline-flex;
   align-items: center;
@@ -1571,7 +1567,7 @@ button {
 }
 
 /* the panels and messages at the bottom of a viewport, stacked between the axes and
-   the job panel; they never overlap (#128) */
+   the job panel; they never overlap */
 .overlay-bottom {
   position: absolute;
   right: var(--overlay-inset);
@@ -1629,7 +1625,7 @@ button {
   background: var(--color-border-strong);
 }
 
-/* the cut of the view (#395): the axis, the hidden half, the coordinate and its
+/* the cut of the view: the axis, the hidden half, the coordinate and its
    slider, kept together when the toolbar wraps */
 .view-toolbar .cut-controls {
   display: flex;
@@ -1654,7 +1650,7 @@ button {
   background: var(--color-bar);
 }
 
-/* the command line above the history bar, behind its button and Ctrl+K (#527) */
+/* the command line above the history bar, behind its button and Ctrl+K */
 .command-line {
   display: flex;
   align-items: center;
@@ -1760,7 +1756,7 @@ button {
   white-space: normal;
 }
 
-/* the status at the right end of the history bar (#527); the chips give way */
+/* the status at the right end of the history bar; the chips give way */
 .status {
   flex: 0 0 auto;
   display: flex;
@@ -1772,7 +1768,7 @@ button {
   white-space: nowrap;
   color: var(--color-text-muted);
   font-size: var(--text-sm);
-  /* counts and times that change do not shift sideways (#522) */
+  /* counts and times that change do not shift sideways */
   font-variant-numeric: tabular-nums;
 }
 
@@ -1787,14 +1783,14 @@ button {
   font-size: var(--text-md);
 }
 
-/* the open command line (#378, #527) and the open sheet of the commands, like an
+/* the open command line and the open sheet of the commands, like an
    open drawer */
 .history .icon-button[aria-expanded="true"] {
   background: var(--color-selected);
   color: var(--color-accent);
 }
 
-/* the buttons keep their size, the chips give way (#527) */
+/* the buttons keep their size, the chips give way */
 .history > .icon-button,
 .history-separator {
   flex-shrink: 0;
@@ -1824,7 +1820,7 @@ button {
   gap: var(--space-6);
   min-height: var(--control-height-sm);
   padding: 0 var(--space-8);
-  /* a frame only for the selected command (#532) */
+  /* a frame only for the selected command */
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--color-raised);
@@ -1845,7 +1841,7 @@ button {
   background: var(--color-active);
 }
 
-/* the accent marks a state only (#520): the icon of the selected command */
+/* the accent marks a state only: the icon of the selected command */
 .history-item[aria-pressed="true"] .icon {
   color: var(--color-accent);
 }
@@ -1855,7 +1851,7 @@ button {
   color: var(--color-warning);
 }
 
-/* the commands of a compact layout in a sheet over the view (#527): chips in rows,
+/* the commands of a compact layout in a sheet over the view: chips in rows,
    large enough for a finger, scrolled when they are many */
 .history-sheet {
   position: absolute;
@@ -1880,7 +1876,7 @@ button {
   min-height: var(--control-height);
 }
 
-/* narrow windows (#131): the browser and the properties are drawers over the
+/* narrow windows: the browser and the properties are drawers over the
    views, the ribbon is one row that scrolls, the header keeps one line */
 @media (max-width: 1000px) {
   .shell > .body,
@@ -1917,7 +1913,7 @@ button {
     display: inline-flex;
   }
 
-  /* the logo marks an open drawer, and not a closed one (#131, #579) */
+  /* the logo marks an open drawer, and not a closed one */
   .brand-toggle[aria-expanded="false"] {
     background: transparent;
   }
@@ -1947,15 +1943,13 @@ button {
   }
 }
 
-/* the handle of the sheet of the properties, on a phone in portrait only (#534) */
+/* the handle of the sheet of the properties, on a phone in portrait only */
 .sheet-handle {
   display: none;
 }
 
-/* a phone in portrait (#534): the properties are a sheet from the bottom over the
-   whole width, at half the height so that the view with the selected object shows
-   above it, and at the full height by its handle; the fields of a form are below
-   their labels, in one column of the whole width, also in the dialog Create */
+/* a phone in portrait: the properties are a sheet from the bottom, at half the height
+   or, by its handle, at the full height; the labels of a form are above their fields */
 @media (max-width: 600px) {
   /* the view gives the sheet its half, so the model is drawn above it */
   .shell > .body.inspecting {
@@ -2037,7 +2031,7 @@ button {
   }
 }
 
-/* the compact layout of phones and short windows (#378; COMPACT of App.tsx): the
+/* the compact layout of phones and short windows (COMPACT of App.tsx): the
    rows above and below the viewport take one line each, so that the view gets most
    of the height, and the page does not scroll */
 .shell.compact .header {
@@ -2054,7 +2048,7 @@ button {
   display: none;
 }
 
-/* the one menu of the header holds Help and the theme too (#533): it scrolls when
+/* the one menu of the header holds Help and the theme too: it scrolls when
    it is higher than the window below its button, e.g. of a phone in landscape */
 .shell.compact .header .menu {
   max-height: calc(100dvh - var(--safe-top) - 56px);
@@ -2063,7 +2057,7 @@ button {
 }
 
 /* the workspaces as icons beside the tabs, the commands of a tab below them; the
-   icons stay single buttons, without the frame of the segmented control (#528) */
+   icons stay single buttons, without the frame of the segmented control */
 .shell.compact .ribbon {
   gap: 0 var(--space-8);
   padding: var(--space-4) var(--space-8);
@@ -2147,7 +2141,7 @@ button {
   min-width: 0;
 }
 
-/* the text gives way, Details stays (#526, #527) */
+/* the text gives way, Details stays */
 .shell.compact .status-text {
   min-width: 0;
   overflow: hidden;
@@ -2252,7 +2246,7 @@ button {
 }
 
 /* the row can be panned sideways by a finger, whatever is behind it, and its edge
-   fades while there is more behind it (#502, useScrollEdges) */
+   fades while there is more behind it (useScrollEdges) */
 .shell.compact .view-toolbar {
   touch-action: pan-x;
   overflow-y: hidden;
@@ -2282,7 +2276,7 @@ button {
   );
 }
 
-/* an open menu of the toolbar (#530) is not hidden by the fading edges of its row */
+/* an open menu of the toolbar is not hidden by the fading edges of its row */
 .shell.compact
   .view-toolbar:is([data-more-start], [data-more-end]):has(
     [aria-haspopup="menu"][aria-expanded="true"]
@@ -2330,7 +2324,7 @@ button {
   border-top: 1px solid var(--color-border);
 }
 
-/* the panel of a job across narrow views (#128): the view and the sheet end above
+/* the panel of a job across narrow views: the view and the sheet end above
    it, with the scalar bars and the axes at the bottom of the view, not lifted */
 @container views (max-width: 760px) {
   .shell.compact .views:has(> .job-panel) > .viewport:has(> .overlay-side > *) {
@@ -2499,7 +2493,7 @@ button {
   width: 100%;
 }
 
-/* a scale for a mesh in other units than the model (#135) */
+/* a scale for a mesh in other units than the model */
 .scale-suggestion {
   margin: 0;
   font-size: var(--text-sm);
@@ -2525,7 +2519,7 @@ button {
   padding-left: var(--space-24);
 }
 
-/* save a project as a file or an archive (#150) */
+/* save a project as a file or an archive */
 .save-as {
   display: flex;
   flex-direction: column;
@@ -2568,7 +2562,7 @@ button {
   padding-left: var(--space-16);
 }
 
-/* problems of expressions with the typed values of parameters (#242) */
+/* problems of expressions with the typed values of parameters */
 .plan.warning-plan {
   border-left-color: var(--color-warning);
 }
@@ -2589,14 +2583,14 @@ button {
   background: var(--color-bar);
 }
 
-/* Choose file… and, of the script of a material, Download template (#423) */
+/* Choose file… and, of the script of a material, Download template */
 .file-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
 
-/* the parameters of a project (#183): a row per parameter with a slider */
+/* the parameters of a project: a row per parameter with a slider */
 .parameters-dialog {
   display: flex;
   flex-direction: column;
@@ -2659,7 +2653,7 @@ button {
   font: var(--text-sm) var(--font-mono);
 }
 
-/* the traceback of a script that makes a mesh (#182) */
+/* the traceback of a script that makes a mesh */
 .traceback {
   align-self: stretch;
   font-size: var(--text-md);
@@ -2699,7 +2693,7 @@ button {
   margin: var(--space-6) 0 0;
 }
 
-/* lines of a running job: no wrapping, so the panel keeps its size (#108) */
+/* lines of a running job: no wrapping, so the panel keeps its size */
 .job-panel .job-line {
   overflow: hidden;
   font-variant-numeric: tabular-nums;
@@ -2742,7 +2736,7 @@ button {
   transition: width 0.2s;
 }
 
-/* the load factor that a cutback reached in the running substep (#647): gray, not
+/* the load factor that a cutback reached in the running substep: gray, not
    yet converged as a substep */
 .job-panel .progress > .reached {
   background: var(--color-text-muted);
@@ -2780,9 +2774,8 @@ button {
   white-space: pre;
 }
 
-/* the controls of the results in the ribbon, in one style (#529): a small label
-   above a field or a readout, toggle buttons, all of one height and on one line at
-   their bottom, with one gap between them */
+/* the controls of the results in the ribbon: a small label above a field or a readout,
+   and toggle buttons, all of one height */
 .results-controls {
   display: flex;
   flex-wrap: wrap;
@@ -2816,19 +2809,19 @@ button {
   width: 160px;
 }
 
-/* the substep while it plays, and the status of a running job (#522) */
+/* the substep while it plays, and the status of a running job */
 .substep {
   font-variant-numeric: tabular-nums;
 }
 
-/* the contour with the button of its settings (#139) */
+/* the contour with the button of its settings */
 .field-with-button {
   display: flex;
   align-items: flex-end;
   gap: var(--space-4);
 }
 
-/* play and pause the substeps (#141), and back and forth */
+/* play and pause the substeps, and back and forth */
 .play-button {
   width: var(--control-height-sm);
   height: var(--control-height-sm);
@@ -2931,7 +2924,7 @@ button {
   font-size: var(--text-sm);
 }
 
-/* the factor of the values of an axis of the curve (#628) */
+/* the factor of the values of an axis of the curve */
 .curve-factor {
   display: grid;
   gap: var(--space-2);
@@ -2955,14 +2948,14 @@ button {
   font-size: var(--text-sm);
 }
 
-/* a note below the field of a row (#231) */
+/* a note below the field of a row */
 .popover-note {
   grid-column: 2;
   margin-top: -4px;
   font-size: var(--text-sm);
 }
 
-/* the sections of an automatic range (#377): a list that scrolls in a model of
+/* the sections of an automatic range: a list that scrolls in a model of
    many sections */
 .range-sections .popover-choices {
   max-height: 168px;
@@ -2973,7 +2966,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-/* the color of the other sections of chosen sections (#396), below their choices */
+/* the color of the other sections of chosen sections, below their choices */
 .popover-color {
   grid-column: 2;
 }
@@ -2989,7 +2982,7 @@ button {
   justify-content: flex-end;
 }
 
-/* a long press, which picks like Shift+click (#273): a ring at the pointer that
+/* a long press, which picks like Shift+click: a ring at the pointer that
    fades out */
 .fv-press {
   position: absolute;
@@ -3019,7 +3012,7 @@ button {
   }
 }
 
-/* labels at points of the view (#140), e.g. of the minimum and the maximum: the
+/* labels at points of the view, e.g. of the minimum and the maximum: the
    box starts a little right of and above its point */
 .fv-labels {
   position: absolute;
@@ -3073,7 +3066,7 @@ button {
   color: var(--color-text-muted);
 }
 
-/* the scalar bar of a contour, drawn by the app (#139): the map with the outside
+/* the scalar bar of a contour, drawn by the app: the map with the outside
    color below and above it, the ticks under the map */
 .app-scalar-bar .scalar-scale {
   display: grid;
@@ -3086,7 +3079,7 @@ button {
   width: 14px;
 }
 
-/* the sections of a range of chosen sections (#377), below the title */
+/* the sections of a range of chosen sections, below the title */
 .app-scalar-bar .fv-bar-note {
   text-align: center;
   font-size: var(--text-sm);
@@ -3097,7 +3090,7 @@ button {
   grid-column: 2;
 }
 
-/* the categories of a discrete quantity (#669), e.g. the contact status: a swatch
+/* the categories of a discrete quantity, e.g. the contact status: a swatch
    and a label per value */
 .app-scalar-bar .scalar-categories {
   display: grid;
@@ -3114,12 +3107,12 @@ button {
   height: 10px;
 }
 
-/* the short title of a narrow view (#535), e.g. "Von Mises stress [MPa]" */
+/* the short title of a narrow view, e.g. "Von Mises stress [MPa]" */
 .app-scalar-bar .fv-bar-short {
   display: none;
 }
 
-/* a narrow view (#535): the scalar bar takes the short title in one line and a
+/* a narrow view: the scalar bar takes the short title in one line and a
    smaller font, between the axes and the right edge; the picture export keeps the
    full title (fv-exporting of snapshot.ts) */
 @container views (max-width: 600px) {
@@ -3147,11 +3140,11 @@ button {
   width: 72px;
 }
 
-/* a switch of the results, like a toggle of the toolbar of the view (#529) */
+/* a switch of the results, like a toggle of the toolbar of the view */
 .toggle-button {
   height: var(--control-height-sm);
   padding: 0 var(--space-10);
-  /* filled, without a frame, like a toggle of the toolbar of the view (#532) */
+  /* filled, without a frame, like a toggle of the toolbar of the view */
   border: none;
   border-radius: var(--radius-md);
   background: var(--color-raised);
@@ -3177,7 +3170,7 @@ button {
   gap: var(--space-4);
 }
 
-/* the step and the values of the curve as readouts (#529) */
+/* the step and the values of the curve as readouts */
 .results-info {
   display: flex;
   align-items: flex-end;
@@ -3194,7 +3187,7 @@ button {
   white-space: nowrap;
 }
 
-/* the longest text of a readout over all substeps (#577), hidden in the same cell,
+/* the longest text of a readout over all substeps, hidden in the same cell,
    gives it a width of its own: the controls after it do not move while the
    substeps are played */
 .readout output > span,
@@ -3222,7 +3215,7 @@ button {
 }
 
 /* the force-displacement curve over the results */
-/* the control points of a substep (#101), below the toolbar of the results */
+/* the control points of a substep, below the toolbar of the results */
 .points-card {
   padding: var(--space-8) var(--space-12) var(--space-10);
   border: 1px solid var(--color-border-strong);
@@ -3237,7 +3230,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* a wide force scrolls inside the card, the names of the points stay (#511) */
+/* a wide force scrolls inside the card, the names of the points stay */
 .points-scroll {
   overflow-x: auto;
 }
@@ -3293,9 +3286,9 @@ button {
   padding: 0 var(--space-4);
 }
 
-/* the quantities of the axes and their options (#197): one line, where a long name
+/* the quantities of the axes and their options: one line, where a long name
    of the curve is cut first; they wrap only where even its short name does not fit,
-   e.g. on a phone (#628) */
+   e.g. on a phone */
 .curve-axes {
   display: flex;
   flex-wrap: wrap;
@@ -3325,7 +3318,7 @@ button {
   white-space: nowrap;
 }
 
-/* a long name is cut by the select, not by the card (#511) */
+/* a long name is cut by the select, not by the card */
 .curve-axis select {
   min-width: 0;
   max-width: 100%;
@@ -3422,7 +3415,7 @@ button {
   fill: var(--color-text);
 }
 
-/* the force-stretch curves of a material (#644) */
+/* the force-stretch curves of a material */
 .material-curves {
   margin-top: var(--space-10);
   padding: var(--space-8) var(--space-10);
@@ -3442,7 +3435,7 @@ button {
   gap: var(--space-8);
 }
 
-/* the load cases and the resolution of the curves (#704) */
+/* the load cases and the resolution of the curves */
 .material-curves-options {
   display: flex;
   flex-wrap: wrap;
@@ -3465,7 +3458,7 @@ button {
   min-height: var(--control-height-sm);
 }
 
-/* the loading of a time-dependent material (#683) */
+/* the loading of a time-dependent material */
 .material-curves-loading {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3545,7 +3538,7 @@ button {
   color: var(--color-series-bx);
 }
 
-/* the curves of the fitted parameters of a material (#646): dashed */
+/* the curves of the fitted parameters of a material: dashed */
 .curve-plot .curve.preview {
   stroke-dasharray: 5 3;
   stroke-width: 1.5;
@@ -3567,7 +3560,7 @@ button {
   background: none;
 }
 
-/* the fit of the parameters of a material on the measurements (#646) */
+/* the fit of the parameters of a material on the measurements */
 .material-fit {
   margin-top: var(--space-10);
   padding-top: var(--space-8);
@@ -3681,7 +3674,7 @@ button {
   background: var(--color-accent-soft);
 }
 
-/* the script view (#130): the script of the model instead of the viewport */
+/* the script view: the script of the model instead of the viewport */
 .views > .script-view {
   grid-area: 1 / 1;
 }
@@ -3795,7 +3788,7 @@ button {
   line-height: var(--leading-normal);
 }
 
-/* the menus of the header: File, Help and Export (#126) */
+/* the menus of the header: File, Help and Export */
 .menubar {
   display: flex;
   align-items: center;
@@ -3838,7 +3831,7 @@ button {
   box-sizing: border-box;
   width: max-content;
   min-width: 220px;
-  /* no menu is wider than the window, e.g. of a phone (#402); its hints wrap */
+  /* no menu is wider than the window, e.g. of a phone; its hints wrap */
   max-width: min(340px, 100vw - 16px);
   padding: var(--space-4);
   border: 1px solid var(--color-border-strong);
@@ -3847,12 +3840,12 @@ button {
   box-shadow: var(--shadow-md);
 }
 
-/* a menu of the ribbon (#136): placed in the window, the ribbon may scroll */
+/* a menu of the ribbon: placed in the window, the ribbon may scroll */
 .menu-fixed {
   position: fixed;
 }
 
-/* the chevron of a menu of the ribbon (#523), after its label */
+/* the chevron of a menu of the ribbon, after its label */
 .ribbon-caret {
   display: inline-flex;
   margin-left: var(--space-2);
@@ -3913,7 +3906,7 @@ button {
   font-size: var(--text-sm);
 }
 
-/* the shortcut of an item, right of its label (#129) */
+/* the shortcut of an item, right of its label */
 .menu-shortcut {
   grid-row: 1;
   grid-column: 2;
@@ -3924,7 +3917,7 @@ button {
   font-size: var(--text-sm);
 }
 
-/* the chosen item of a choice, e.g. of the theme (#375), right of its label */
+/* the chosen item of a choice, e.g. of the theme, right of its label */
 .menu-check {
   display: flex;
   grid-row: 1;
@@ -3933,7 +3926,7 @@ button {
   color: var(--color-accent);
 }
 
-/* a menu at the right of the header opens to the left (#375) */
+/* a menu at the right of the header opens to the left */
 .menu-end {
   right: 0;
   left: auto;
@@ -3964,7 +3957,7 @@ button {
   line-height: var(--leading-normal);
 }
 
-/* the whole message of Python that could not be loaded (#526); a long URL breaks */
+/* the whole message of Python that could not be loaded; a long URL breaks */
 .about-error {
   display: flex;
   flex-direction: column;
@@ -4031,7 +4024,7 @@ kbd {
   font-size: var(--text-sm);
 }
 
-/* the sample models: cards with a picture (#127), in a list (dialog) or a grid */
+/* the sample models: cards with a picture, in a list (dialog) or a grid */
 .samples,
 .sample-grid {
   margin: 0;
@@ -4044,7 +4037,7 @@ kbd {
   gap: var(--space-8);
 }
 
-/* the built-in samples and the extra ones of the build (#255), scrolled together */
+/* the built-in samples and the extra ones of the build, scrolled together */
 .samples-scroll {
   max-height: min(70vh, 600px);
   overflow: auto;
@@ -4062,7 +4055,7 @@ kbd {
   flex-direction: column;
   gap: var(--space-8);
   padding: var(--space-8);
-  /* set apart by their surface, without a frame (#532) */
+  /* set apart by their surface, without a frame */
   border-radius: var(--radius-lg);
   background: var(--color-bg);
 }
@@ -4078,7 +4071,7 @@ kbd {
   background: var(--color-hover);
 }
 
-/* the whole card opens the sample (#531): a button over it, with the focus ring of
+/* the whole card opens the sample: a button over it, with the focus ring of
    the card */
 .sample-open {
   position: absolute;
@@ -4175,7 +4168,7 @@ kbd {
   width: min(640px, 100%);
 }
 
-/* the welcome panel of an empty model (#127), over the viewport */
+/* the welcome panel of an empty model, over the viewport */
 .welcome {
   position: relative;
   box-sizing: border-box;
@@ -4222,7 +4215,7 @@ kbd {
   color: var(--color-accent);
 }
 
-/* the value under the pointer in the results (#85) */
+/* the value under the pointer in the results */
 .probe-tooltip {
   position: absolute;
   z-index: var(--z-tooltip);
@@ -4238,7 +4231,7 @@ kbd {
   pointer-events: none;
 }
 
-/* above a finger, which would hide it (#476) */
+/* above a finger, which would hide it */
 .probe-tooltip.touch {
   transform: translateY(calc(-100% - var(--space-12) - 28px));
 }
@@ -4255,7 +4248,7 @@ kbd {
   pointer-events: none;
 }
 
-/* last, so that it overrides the overlays above (#128) */
+/* last, so that it overrides the overlays above */
 /* narrow views: the job panel spans the width at the bottom, the other overlays stay
    above it; the legend and the cards go below the view toolbar */
 @container views (max-width: 760px) {
@@ -4296,9 +4289,8 @@ kbd {
   }
 }
 
-/* the fields of a touch screen in 16 px, so that iOS does not zoom into them
-   when they get the focus (#536); at the end, so it wins over a component, but
-   not in the toolbar of the view, which keeps its small controls */
+/* 16 px, so that iOS does not zoom into a field on focus; last, so it wins over a
+   component, except the small controls of the view toolbar */
 @media (pointer: coarse) {
   .shell
     input:not(

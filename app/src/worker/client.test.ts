@@ -51,13 +51,13 @@ describe("RuntimeClient", () => {
         wheels: [
           `https://example.org/app/wheels/felupe-${__FELUPE_VERSION__}-py3-none-any.whl`,
           "https://example.org/app/wheels/meshio-5.3.5-py3-none-any.whl",
-          // a wheel for WebAssembly, with its tag (#617)
+          // a wheel for WebAssembly, with its tag
           "https://example.org/app/wheels/felupe_faer-0.3.0-cp311-abi3-pyemscripten_2026_0_wasm32.whl",
         ],
         lazyWheels: {
           tensortrax:
             "https://example.org/app/wheels/tensortrax-0.30.0-py3-none-any.whl",
-          // the file name of a wheel has the normalized name (#461)
+          // the file name of a wheel has the normalized name
           "felupe-contact":
             "https://example.org/app/wheels/felupe_contact-0.6.1-py3-none-any.whl",
         },
@@ -72,7 +72,7 @@ describe("RuntimeClient", () => {
     worker.reply(ready);
     await expect(client.ready).resolves.toMatchObject({
       versions: { felupe: "12.0.0" },
-      // the linear solvers of the runtime (#308)
+      // the linear solvers of the runtime
       capabilities: { runtime: "pyodide" },
     });
 
@@ -191,7 +191,7 @@ describe("jobs", () => {
     worker.reply({ type: "job-result", id: 1, results });
     await expect(run).resolves.toEqual(results);
     expect(onEvent).toHaveBeenCalledWith(event);
-    // with the settings of the live scenes (#207)
+    // with the settings of the live scenes
     void client.run("{}", onEvent, { quantity: "stress_mises", interval: 2 });
     await vi.waitFor(() => expect(worker.sent).toHaveLength(3));
     expect(worker.sent[2]).toEqual({

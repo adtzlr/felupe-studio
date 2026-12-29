@@ -128,7 +128,7 @@ describe("formulation registry (ADR 0024)", () => {
     ]);
     expect(formulationOf("u-p-J")).toBe(FORMULATIONS[1]);
     expect(formulationOf("u-p-J-automatic")).toBeUndefined();
-    // every formulation says when to use it (#420)
+    // every formulation says when to use it
     expect(FORMULATIONS.every((f) => f.hint.length > 0)).toBe(true);
     expect(formulationOf("u-p-J-three-field")!.hint).toMatch(/the slowest$/);
   });
@@ -145,7 +145,7 @@ describe("formulation registry (ADR 0024)", () => {
       "u-p-J",
       "u-isochoric",
     ]);
-    // a new section of a material keeps the automatic u-p-J (#420)
+    // a new section of a material keeps the automatic u-p-J
     expect(KINDS.map(([, m]) => fitting(m)?.name)).toEqual([
       "u-p-J",
       "u",

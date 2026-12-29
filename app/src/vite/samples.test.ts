@@ -107,7 +107,7 @@ describe("the plugin of the samples (#350)", () => {
     const { call, emitted } = driver();
     call(plugin.buildStart);
     call(plugin.generateBundle);
-    // the list of the samples, which the app loads at runtime (#350)
+    // the list of the samples, which the app loads at runtime
     expect(emitted[0].fileName).toBe("samples/index.json");
     const list = JSON.parse(String(emitted[0].source));
     expect(list.map((s: { id: string }) => s.id)).toEqual(["ring", "plate"]);

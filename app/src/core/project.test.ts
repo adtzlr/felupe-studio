@@ -165,7 +165,7 @@ describe("migrations", () => {
       (c) => c.command === "job.add",
     );
     expect(job1).toMatchObject({ cutback: {} });
-    // without a cutback, also from version 5 on (#653)
+    // without a cutback, also from version 5 on
     expect(job2).toMatchObject({ cutback: false });
   });
 

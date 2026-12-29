@@ -1,17 +1,13 @@
-// The mesh tools (ADR 0019, #193): the registry of the tools of `mesh.generate` in
-// the command schema, with the dimensions of the points and the cells of the meshes
-// they make, like felupe_studio.meshtools in Python. Their inputs are meshes of the
-// model before: made by tools, of files or of scripts (#438). A mesh whose points
-// and cells have the dimension of the model is a model mesh with cell sets; a lower
-// one is a construction mesh. A tool keeps the cell tags of the meshes it takes
-// (`tagNames()`, #438).
+// The mesh tools (ADR 0019): the registry of the tools of `mesh.generate`, with the
+// dimensions of the meshes they make, like felupe_studio.meshtools. A mesh with the
+// dimension of the model has cell sets, a lower one is a construction mesh.
 import { type Analysis, analysisOf, is2d } from "./analysis";
 import type { Command } from "./resolved";
 import { schema } from "./schema";
 
 /**
  * The dimensions of a mesh and its cell type (`x-dimension`). The cell type of a
- * mesh of a file or a script is unknown before its read, unless it is given (#438).
+ * mesh of a file or a script is unknown before its read, unless it is given.
  */
 export interface MeshDimension {
   points: number;
@@ -20,22 +16,19 @@ export interface MeshDimension {
 }
 
 /**
- * The rule of the dimensions of an operation (`x-dimension`): the number of its
- * inputs (`list` for two or more, stacked into one, `sweep` for a section, a path and
- * an optional end section, extruded #516), the cell type of its mesh by the cell type
- * of its input (or the same), and the dimensions that its points gain. The cell tags
- * of its mesh are repeated per layer of cells, or, with `tags: "cells"`, once per cell
- * for the cells it makes of it (the triangles of a quad, #516). A boolean parameter of
- * `cell_type_with` that is true takes its cell types instead (#605), e.g.
- * `hexahedron27` of a conversion with `midfaces`. A conversion of cells takes the cell
- * type of a parameter (#661).
+ * The rule of the dimensions of an operation (`x-dimension` of the schema): the number
+ * of its inputs (`list`: two or more, `sweep`: a section, a path and optionally an end
+ * section), the cell type of its mesh by that of its input, and the gained dimensions
+ * of the points. Cell tags are repeated per layer of cells, or with `tags: "cells"` per
+ * cell. `cell_type_with` has the cell types with a boolean parameter that is true, e.g.
+ * `midfaces`.
  */
 export interface OperationRule {
   inputs: number | "list" | "sweep";
   cell_type: Record<string, string> | "same";
   cell_type_with?: Record<string, Record<string, string>>;
   /**
-   * A conversion of cells (#661): the parameter of the cell type to convert to, and
+   * A conversion of cells: the parameter of the cell type to convert to, and
    * the cell types that each cell type converts to; its `cell_type` follows from
    * them (`ruleOf()`).
    */
@@ -56,7 +49,7 @@ interface ToolNode {
 
 /**
  * The dimension of the cells of a cell type: of the tools, and of the solid cells of
- * files and scripts (#438).
+ * files and scripts.
  */
 const CELLS: Record<string, number> = {
   vertex: 0,
@@ -112,7 +105,7 @@ type MeshGenerate = Extract<Command, { command: "mesh.generate" }>;
 
 /**
  * The command of a tool for the rules of its inputs: its values resolved, or with
- * expressions, whose vectors have their lengths (#438).
+ * expressions, whose vectors have their lengths.
  */
 interface ToolCommand {
   tool: string;
@@ -125,7 +118,7 @@ const isOperation = (
 
 /**
  * The boolean parameter of `cell_type_with` of an operation that is true for the
- * values of a command and so chose its cell types (#605), e.g. `midfaces`, like
+ * values of a command and so chose its cell types, e.g. `midfaces`, like
  * `_with()` in Python.
  */
 function withKey(rule: OperationRule, parameters: unknown): string | undefined {
@@ -138,7 +131,7 @@ function withKey(rule: OperationRule, parameters: unknown): string | undefined {
 /**
  * The rule of the dimensions of a tool for the values of a command (like `rule_of()`
  * in Python): the cell types of `cell_type_with` of a boolean parameter that is true
- * (#605), else those of `cell_type`.
+ *, else those of `cell_type`.
  */
 function ruleOf(
   rule: MeshDimension | OperationRule,
@@ -154,7 +147,7 @@ function ruleOf(
 }
 
 /**
- * The cell types of a conversion of cells (#661) by those that convert to the cell
+ * The cell types of a conversion of cells by those that convert to the cell
  * type of its parameter (`cell_type_of`), e.g. `hexahedron` and `hexahedron20` to
  * `hexahedron27` (like `_converted()` in Python).
  */
@@ -172,11 +165,11 @@ function converted(
   );
 }
 
-/** The tool of the conversions of cells (#661). */
+/** The tool of the conversions of cells. */
 export const CONVERT_CELLS = "convert_cells";
 
 /**
- * The cell types that a conversion of cells takes a cell type to (#661), none of a
+ * The cell types that a conversion of cells takes a cell type to, none of a
  * cell type that it does not take (like `conversions()` in Python).
  */
 export function conversions(cellType: string | undefined): string[] {
@@ -196,11 +189,9 @@ function madeOf(rule: OperationRule, type: string): [number, number] {
 }
 
 /**
- * The dimensions of the mesh of an operation from those of its input, or
- * undefined if the input does not fit (like `output()` in Python). An input of an
- * unknown cell type (of a file before its read, #438) is taken as the cell type of
- * its dimension that the operation takes, if there is one; the app checks it with
- * the read (`readProblems()`).
+ * The dimensions of the mesh of an operation, or undefined if its input does not fit,
+ * like `output()` in Python. An input of an unknown cell type (a file before its read)
+ * is taken as one that fits; `readProblems()` checks it later.
  */
 function output(
   rule: OperationRule,
@@ -213,14 +204,14 @@ function output(
       (t) => CELLS[t] === dimension.cells,
     );
     // several cell types fit, but the dimensions of the mesh are the same for all of
-    // them, e.g. of a subdivision of quads or triangles (#516)
+    // them, e.g. of a subdivision of quads or triangles
     if (
       fitting.length > 1 &&
       new Set(fitting.map((t) => madeOf(rule, t).join(" "))).size === 1
     ) {
       const alike = output(rule, { ...dimension, cell_type: fitting[0] })!;
       // the cell type of the mesh if all of them make the same one, e.g. of a
-      // conversion to hexahedron27 (#661)
+      // conversion to hexahedron27
       const made = new Set(fitting.map((t) => types[t]));
       return made.size === 1
         ? alike
@@ -241,10 +232,9 @@ function output(
 }
 
 /**
- * The dimensions of a mesh of a file or of a script (#438), from its command: the
- * points and the cells of the model of dimension `dim`, which it reads, or of the
- * dimension of its cell type, which is unknown before the read unless it is given
- * (like `source_dimension()` in Python).
+ * The dimensions of a mesh of a file or of a script, from its command, like
+ * `source_dimension()` in Python: those of the model (`dim`), or of its given cell
+ * type.
  */
 function sourceDimension(
   command: { cell_type?: string },
@@ -274,11 +264,8 @@ function same(inputs: readonly MeshDimension[]): MeshDimension | undefined {
 }
 
 /**
- * The dimensions of the mesh of an extrusion from those of its section, its path
- * and, optionally, its end section, or undefined if they do not fit (like `swept()`
- * in Python): a section of line or quad cells, a path of line cells, and an end
- * section of the cells and points of the section. The points are 2D for a line in a
- * plane (a section and a path of 2D points), else 3D (#516).
+ * The dimensions of the mesh of an extrusion, or undefined if its inputs do not fit,
+ * like `swept()` in Python. The points are 2D for a line in a plane, else 3D.
  */
 function swept(
   rule: OperationRule,
@@ -296,17 +283,14 @@ function swept(
 
 /**
  * The cells of a mesh in a message: its cell type, or the dimension of its cells if
- * the cell type is unknown before the read (#438).
+ * the cell type is unknown before the read.
  */
 const cellsOf = (dimension: MeshDimension) =>
   dimension.cell_type ?? `${dimension.cells}D`;
 
 /**
- * The dimensions of the points and of the cells and the cell type of every mesh of
- * the model, by its name, from the commands alone (like Python): of a mesh of a
- * file or a script from the model (#438) unless it is `known` (e.g. of its read),
- * of a primitive from its tool, of an operation from its input (none if it does not
- * fit).
+ * The dimensions of the points and the cells and the cell type of every mesh, from the
+ * commands alone, like Python. `known` has those of read files and scripts.
  */
 export function dimensions(
   commands: readonly {
@@ -402,7 +386,7 @@ const either = (names: readonly string[]) =>
     : names.join("");
 
 /**
- * Why a conversion of cells (#661) does not take a mesh: its cell type does not
+ * Why a conversion of cells does not take a mesh: its cell type does not
  * convert to the one of the command, or it is no cell type that converts (like
  * `_conversion_problem()` in Python).
  */
@@ -428,11 +412,9 @@ function conversionProblem(
 }
 
 /**
- * The inputs of an extrusion (#516, like `_sweep_problems()` in Python): a section of
- * line or quad cells, a path of line cells, and an end section of the cells and
- * points of the section. A section and a path need as many dimensions of the points
- * as the cells they make: the path of a quad section would lie in its plane
- * otherwise.
+ * The inputs of an extrusion, like `_sweep_problems()` in Python. A section and a path
+ * need as many dimensions of the points as the cells they make: otherwise the path of a
+ * quad section would lie in its plane.
  */
 function sweepProblems(
   rule: OperationRule,
@@ -467,7 +449,7 @@ function sweepProblems(
 
 /**
  * The inputs of an operation of several meshes have the same cell type (where it is
- * known, #438) and the same dimension of their points.
+ * known) and the same dimension of their points.
  */
 function sameInputs(
   tool: string,
@@ -534,11 +516,8 @@ function axisProblems(
 }
 
 /**
- * The inputs of an operation whose cell tags its mesh takes (#438), like
- * `tag_inputs()` in Python: all meshes of a stack, whose tags are concatenated like
- * their cells, else the first mesh, whose tags are repeated per layer of cells, e.g.
- * of an expand, a revolve or a fill between two meshes, or kept by a tool that
- * moves the points. A primitive has none.
+ * The inputs of an operation whose cell tags its mesh takes, like `tag_inputs()` in
+ * Python: all meshes of a stack, else the first one.
  */
 export function tagInputs(command: {
   tool?: string;
@@ -551,10 +530,8 @@ export function tagInputs(command: {
 }
 
 /**
- * The name of the cell tag of every mesh with cell tags, by the name of the mesh
- * (#438), like `tag_names()` in Python: of a mesh of a file or a script imported
- * with a tag, and of a mesh made by an operation whose inputs of tags
- * (`tagInputs()`) all have them, with the name of the tag of the first one.
+ * The name of the cell tag of every mesh that has one, like `tag_names()` in Python: an
+ * operation takes it if all of its inputs of tags (`tagInputs()`) have one.
  */
 export function tagNames(
   commands: readonly {
@@ -583,7 +560,7 @@ export const modelMesh = (dimension: MeshDimension, dim: number): boolean =>
 
 /**
  * Whether a mesh is a construction mesh below the dimension of the model: made by a
- * tool (ADR 0019), or of a file or a script with 2D cells in a 3D model (#438).
+ * tool (ADR 0019), or of a file or a script with 2D cells in a 3D model.
  */
 export function isConstruction(
   name: string,
@@ -603,10 +580,9 @@ const axesText = (axes: string[]) =>
     : `${axes.slice(0, -1).join(", ")} and ${axes.at(-1)}`;
 
 /**
- * What is wrong with the values of a tool beyond the schema, like Python: the
- * corner `b` (the end of a line) is larger than `a` in every axis, the corners of
- * a triangle go around counterclockwise, and the quarters of a circle do not
- * overlap.
+ * What is wrong with the values of a tool beyond the schema, like Python: the corner
+ * `b` is not larger than `a` in every axis, the corners of a triangle go clockwise, or
+ * the quarters of a circle overlap.
  */
 export function toolProblems(command: MeshGenerate): string[] {
   const parameters = command.parameters as Record<string, unknown>;
@@ -663,9 +639,8 @@ function cornerProblems(parameters: Record<string, unknown>): string[] {
 }
 
 /**
- * The meshes that the operations of the mesh tools take, with the meshes that take
- * them (ADR 0019): a mesh that another tool uses is hidden by default, and shown
- * below the mesh that uses it in the browser.
+ * The meshes that other mesh tools take, with these tools (ADR 0019). They are hidden
+ * by default and shown below them in the browser.
  */
 export function usersOf(
   commands: readonly { command: string; name: string; inputs?: unknown }[],
@@ -680,11 +655,9 @@ export function usersOf(
 }
 
 /**
- * The hidden objects: those that the user hid, and the objects hidden by default
- * unless the user showed them: the meshes that another tool uses (like the history
- * of a CAD model, ADR 0019) and the point sets, whose markers would cover the model,
- * e.g. of a point set of the whole surface (the selected one is drawn anyway, see
- * `hiddenInViewport`). `toggled` are the objects whose visibility the user changed.
+ * The hidden objects. Meshes that another tool uses and point sets, whose markers would
+ * cover the model, are hidden by default. `toggled` are the objects whose visibility
+ * the user changed.
  */
 export function hiddenObjects(
   commands: readonly { command: string; name: string; inputs?: unknown }[],

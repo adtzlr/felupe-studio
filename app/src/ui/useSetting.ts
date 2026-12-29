@@ -1,4 +1,4 @@
-// A setting of the views that the browser keeps (#497, #495): shared by every
+// A setting of the views that the browser keeps: shared by every
 // component that uses it, e.g. by the Model and the Results workspace, and not a part
 // of the project.
 import { useEffect, useState } from "preact/hooks";
@@ -68,7 +68,7 @@ export interface Choice<T extends string> {
 
 /**
  * A choice of one of `values`, kept under the key `name` of the browser (with the
- * prefix of the brand), e.g. the axis of the turntable (#585). `initial` is the
+ * prefix of the brand), e.g. the axis of the turntable. `initial` is the
  * value if nothing valid is kept.
  */
 export function createChoice<T extends string>(

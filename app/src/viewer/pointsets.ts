@@ -1,7 +1,5 @@
-// Point sets in the viewport: the points a point set selects by a coordinate, at a
-// bound of the meshes, on a cylinder, on the outer surface or by the coordinates of
-// nodes (a preview on the nodes of the drawn meshes, like `np.isclose` in the
-// generated script), and the point set of a picked face normal to x, y or z.
+// Point sets in the viewport: the points that a point set selects on the nodes of the
+// drawn meshes, like the script, and the point set of a picked face.
 import type { Command, PointSetAdd } from "../core/resolved";
 import type { MeshSurface } from "../worker/protocol";
 import { toName } from "../core/importmesh";
@@ -18,7 +16,7 @@ export interface CoordinateSelect {
   atol?: number;
 }
 
-/** The points at the smallest or largest coordinate of the meshes (#181). */
+/** The points at the smallest or largest coordinate of the meshes. */
 export interface BoundSelect {
   bound: "min" | "max";
   axis: Axis;
@@ -41,10 +39,9 @@ const atPoint = (
 ) => [0, 1, 2].every((k) => isClose(array[p + k], point[k], atol));
 
 /**
- * The points of a point set by nodes, sorted along the axis of their largest spread,
- * to find the points at a node by a binary search within the tolerance (#552): the
- * nodes times the logarithm of the points, instead of the nodes times the points,
- * with the same result as `atPoint` of every point (like `np.isclose`).
+ * The points of a point set by nodes, sorted along the axis of their largest spread, so
+ * that the points at a node are found by a binary search. The same result as `atPoint`
+ * of every point (like `np.isclose`).
  */
 function pointLookup(points: readonly (readonly number[])[], atol: number) {
   // loops, not Math.max(...): a set may have more points than a call has arguments
@@ -109,10 +106,9 @@ export function missingPoints(
 }
 
 /**
- * The points on the outer surface of the drawn meshes (#222), three coordinates each:
- * the nodes of their surfaces, or of the outline of the 2D cells of a 2D model (the
- * edges of the triangles of a surface which belong to one triangle). Like the faces
- * of the script, but every mesh (and region of tags) has its own closed surface.
+ * The points on the outer surface of the drawn meshes (of a 2D model on their outline),
+ * three coordinates each. Every mesh and region of tags has a closed surface of its
+ * own, other than in the script.
  */
 export function outerPoints(
   surfaces: readonly MeshSurface[],
@@ -149,10 +145,9 @@ export function outerPoints(
 }
 
 /**
- * The points of the nodes (three coordinates each, without duplicates) that a point
- * set selects; on the outer surface, the points of the surfaces (`outerPoints`); of
- * a section, its nodes (`ofSection`, #241). Point ids refer to the merged mesh of the
- * script and are not shown.
+ * The points of the nodes (three coordinates each, without duplicates) that a point set
+ * selects, of the outer surface (`outerPoints`) or of a section (`ofSection`). Point
+ * ids refer to the merged mesh of the script and are not shown.
  */
 export function selectedPoints(
   select: PointSetAdd["select"],
@@ -164,7 +159,7 @@ export function selectedPoints(
   const section = "section" in select ? ofSection(select.section) : undefined;
   if ("section" in select && !section) return new Float64Array();
   const arrays = section ? [section] : "surface" in select ? surface : nodes;
-  // the same selection of the same arrays has the same points (#552)
+  // the same selection of the same arrays has the same points
   const bySelect = KEPT.get(select) ?? new WeakMap();
   KEPT.set(select, bySelect);
   const byNodes = bySelect.get(nodes) ?? new WeakMap();
@@ -178,11 +173,8 @@ export function selectedPoints(
 }
 
 /**
- * The points of the selections of point sets, by the selection, the nodes of the
- * meshes and the arrays they were found in (the nodes, the outer surface or the
- * nodes of a section): a click in the tree finds the points of every shown point
- * set again, which may take long for many points by nodes (#552). The points of a
- * selection are not changed by the users.
+ * The points of point sets, by the selection and the arrays they were found in, since
+ * the tree asks for them at every click. Callers must not change them.
  */
 const KEPT = new WeakMap<
   object,
@@ -231,13 +223,13 @@ function selector(
   if ("value" in select)
     return (array, p) => isClose(array[p + k], select.value, atol);
   if ("bound" in select) {
-    // the bounds of the drawn meshes, which are those of the sections (#181)
+    // the bounds of the drawn meshes, which are those of the sections
     const [min, max] = range(nodes, k);
     if (!Number.isFinite(min)) return undefined;
     const value = select.bound === "min" ? min : max;
     return (array, p) => isClose(array[p + k], value, atol);
   }
-  // on a cylinder: the distance to its axis in the plane normal to it (#181)
+  // on a cylinder: the distance to its axis in the plane normal to it
   const [i, j] = [0, 1, 2].filter((n) => n !== k);
   const center = select.center ?? [0, 0, 0];
   return (array, p) =>
@@ -266,7 +258,7 @@ export const selectsNothing = (
 
 /**
  * The selection of a picked plane at the bound of the meshes, e.g. `z == max`
- * instead of `z == 25`, so that it follows a mesh whose size changes (#181); other
+ * instead of `z == 25`, so that it follows a mesh whose size changes; other
  * planes as they are.
  */
 export function boundOf(
@@ -387,7 +379,7 @@ export function outlined(
 
 /**
  * The exact coordinates (of the nodes of the meshes) of a picked node: the drawn
- * nodes have float32 coordinates (#93).
+ * nodes have float32 coordinates.
  */
 export function exactNode(
   point: readonly number[],
@@ -417,7 +409,7 @@ export function nodesName(count: number, commands: readonly Command[]): string {
   return toName(count === 1 ? "node" : "nodes", names, "points");
 }
 
-/** The center of the bounding box of points (three coordinates each), #96. */
+/** The center of the bounding box of points (three coordinates each). */
 export function centerOf(points: ArrayLike<number>): [number, number, number] {
   const center: [number, number, number] = [0, 0, 0];
   for (const k of [0, 1, 2]) {

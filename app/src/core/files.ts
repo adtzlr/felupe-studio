@@ -1,12 +1,12 @@
 /** File name suffix of project files. */
 export const SUFFIX = ".felupe.json";
 
-/** File name suffix of project archives: the project with its mesh files (#148). */
+/** File name suffix of project archives: the project with its mesh files. */
 export const ARCHIVE_SUFFIX = ".felupe.zip";
 
 /**
  * File name suffix of the results of a job: the XDMF file and the HDF5 file of its
- * data in a ZIP archive (#659), e.g. `bushing-job.xdmf.zip`.
+ * data in a ZIP archive, e.g. `bushing-job.xdmf.zip`.
  */
 export const RESULTS_SUFFIX = ".xdmf.zip";
 
@@ -16,7 +16,7 @@ export const resultsStem = (name: string): string =>
 
 /**
  * Whether a project of this name is saved as an archive: `.felupe.zip`, or `.zip`
- * of a name chosen in the save dialog (#400).
+ * of a name chosen in the save dialog.
  */
 export const isArchiveName = (name: string): boolean => name.endsWith(".zip");
 
@@ -43,11 +43,8 @@ export const suffixOf = (project: string): string =>
   project.slice(stemOf(project).length);
 
 /**
- * The problem of a name (the stem) of a project, if any (#205): it is not empty, has
- * none of the characters that file systems forbid and does not start with a dot.
- * With `script`, the name of the script of an archive is not the name of a script
- * of the project (`files`), e.g. `bushing` with `bushing.py` of a mesh or of a
- * material (ADR 0025).
+ * The problem of the name (the stem) of a project, if any. With `script`, the script of
+ * the archive must not have the name of a script of the project (`files`).
  */
 export function projectNameProblem(
   stem: string,

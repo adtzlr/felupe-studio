@@ -1,4 +1,4 @@
-// The sample models (#32): a list of samples, each opened like a project file with
+// The sample models: a list of samples, each opened like a project file with
 // its mesh files.
 import { useState } from "preact/hooks";
 import type { Sample } from "../core/samples";
@@ -8,7 +8,7 @@ import { SampleCard } from "./SampleCard";
 interface Props {
   /** The current model has unsaved changes, which a sample replaces. */
   modified: boolean;
-  /** The samples of the app (#350). */
+  /** The samples of the app. */
   samples: readonly Sample[];
   onOpen: (sample: Sample) => Promise<void>;
   onClose: () => void;

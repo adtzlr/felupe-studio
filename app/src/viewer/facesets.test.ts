@@ -136,7 +136,7 @@ describe("the faces of the sections (#142)", () => {
     expect(half.size).toBeCloseTo(Math.sqrt(3));
     // the triangles know their face
     expect([...half.ofTriangle].filter((f) => f >= 0)).toHaveLength(12);
-    // the nodes of the cells (on the surface), for point sets of a section (#241):
+    // the nodes of the cells (on the surface), for point sets of a section:
     // the block of two cells has 12 nodes, its left half 8
     expect(body.nodes).toHaveLength(3 * 12);
     expect(half.nodes).toHaveLength(3 * 8);
@@ -227,7 +227,7 @@ describe("the faces of the sections (#142)", () => {
       [2, 0.5, 0.5, 2.8, 0.5, 0.5].map(Math.fround),
     );
     expect([pull.color, pull.width]).toEqual([colors.highlight, 3]);
-    // in the colors of the light theme (#375)
+    // in the colors of the light theme
     const light = { ...options, colors: VIEW_COLORS.light };
     expect(pressureLines(model2(0.1), sections, light)[0].color).toBe(
       VIEW_COLORS.light.force,
@@ -239,7 +239,7 @@ describe("the faces of the sections (#142)", () => {
       }),
     ).toEqual([]);
     expect(pressureLines(model2(0), sections, options)).toEqual([]);
-    // faded if it is off in the selected step (#393)
+    // faded if it is off in the selected step
     expect(onto.opacity).toBeUndefined();
     const [faded] = pressureLines(model2(0.1), sections, {
       ...options,
@@ -289,7 +289,7 @@ describe("the faces of the sections (#142)", () => {
     expect(Array.from(shear.positions.slice(0, 6))).toEqual(
       [2, 0.5, 0.5, 2, 0.5, 1.3].map(Math.fround),
     );
-    // none without a traction or hidden; faded if off (#393)
+    // none without a traction or hidden; faded if off
     expect(surfaceLoadLines(load([0, 0, 0]), sections, options)).toEqual([]);
     expect(
       surfaceLoadLines(load([1, 0, 0]), sections, {
@@ -336,7 +336,7 @@ describe("the faces of the sections (#142)", () => {
       [2, 0.5, 0.5, 2.8, 0.5, 0.5].map(Math.fround),
     );
     expect([along.color, along.width]).toEqual([colors.highlight, 3]);
-    // none without an acceleration or a density, or hidden; faded if off (#393)
+    // none without an acceleration or a density, or hidden; faded if off
     expect(bodyForceLines(gravity([0, 0, 0]), sections, options)).toEqual([]);
     expect(bodyForceLines(gravity([0, 0, -1], 0), sections, options)).toEqual(
       [],
@@ -357,7 +357,7 @@ describe("the faces of the sections (#142)", () => {
 
 /**
  * The surface of two unit squares side by side in x (cells 0 and 1, tags 1 and 2)
- * of a 2D model (#175), region by region: linear quads (two triangles each), or
+ * of a 2D model, region by region: linear quads (two triangles each), or
  * quadratic ones subdivided into a grid of 3 x 3 points (the middle is no node of a
  * quad8, the corners are marked).
  */

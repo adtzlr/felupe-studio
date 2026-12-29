@@ -1,7 +1,5 @@
-// A sample as a card with its picture (#127), in the welcome panel and the dialog.
-// The whole card opens the sample (#531): a button over the card, named "Open" and
-// the title, with the hover and the focus ring of the card; the title stays a
-// heading, and the description and the topics stay a paragraph and a list.
+// A sample as a card with its picture. A button over the whole card opens it, so the
+// title stays a heading and the topics stay a list for screen readers.
 import { type Sample, thumbnailUrl } from "../core/samples";
 
 interface Props {

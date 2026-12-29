@@ -1,13 +1,8 @@
-// The brand of the build (#321, ADR 0020): a folder with a brand.json, given with
-// BRAND_DIR (`BRAND_DIR=~/my-brand npm run build`, also `npm run dev`), else the
-// default brand app/brand, which is FElupe Studio itself. The JSON schema
-// brand.schema.json validates it, and an invalid brand fails the build.
+// The brand of the build (ADR 0020): a folder with a brand.json, given with BRAND_DIR,
+// else app/brand. An invalid brand fails the build.
 //
-// The plugin writes the brand into index.html: the title, the accent colors of the
-// themes, the theme before the first paint and the brand as a JSON block, the one
-// source of the brand in the app (src/brand.ts). The samples of a brand are the
-// folder of its `samples` (#350). This module runs in Node (the config of Vite), not
-// in the app.
+// The plugin writes the title, the accent colors, the first theme and the brand into
+// index.html. This module runs in Node, not in the app.
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -109,8 +104,8 @@ export interface BrandOptions {
 
 /**
  * The brand of a build from the environment: BRAND_DIR, else `brand/` of the app
- * (`root`). SAMPLES_DIR beside BRAND_DIR is an error, so the brand folder is the
- * whole configuration of a deployment; with the default brand it sets the samples.
+ * (`root`). SAMPLES_DIR beside BRAND_DIR is an error, so the brand folder is the whole
+ * configuration of a deployment.
  */
 export function brandOptions(
   env: Record<string, string | undefined>,
@@ -124,7 +119,7 @@ export function brandOptions(
   const dir = env.BRAND_DIR
     ? resolve(home(env.BRAND_DIR))
     : resolve(root, "brand");
-  // the folder of another brand without brand.json, e.g. a wrong BRAND_FOLDER (#379)
+  // the folder of another brand without brand.json, e.g. a wrong BRAND_FOLDER
   if (env.BRAND_DIR && !existsSync(join(dir, BRAND_FILE)))
     throw new BrandError(
       `The brand of ${dir}: it has no ${BRAND_FILE}. BRAND_DIR is the folder ` +
@@ -147,7 +142,7 @@ export const BRAND_FOLDER = "brand";
 export const MANIFEST = "manifest.webmanifest";
 /**
  * The theme of the manifest and of the theme color of the page before its script
- * runs: of the default of the brand (#375), dark for System, as a manifest has one.
+ * runs: of the default of the brand, dark for System, as a manifest has one.
  */
 const manifestTheme = (value: Brand): Theme =>
   (value.defaults?.theme ?? DEFAULT_THEME) === "light" ? "light" : "dark";
@@ -248,9 +243,8 @@ export function onAccent(accent: string): string {
 const LIGHT_SURFACE = "#d5e3f6";
 
 /**
- * The accent of the light theme from the accent of a brand (#375): the accent itself
- * or, if it is too light, the first darker shade (towards black) with a contrast of
- * 4.5:1 on the light surfaces, e.g. a dark orange of an orange.
+ * The accent of the light theme: the accent of the brand, or if it is too light the
+ * first darker shade with a contrast of 4.5:1 on the light surfaces.
  */
 export function lightAccent(accent: string): string {
   const rgb = channels(accent);
@@ -273,10 +267,8 @@ export const UPSTREAM_ACCENTS: Readonly<
 };
 
 /**
- * The alpha of the soft tint of an accent, e.g. of a selected line: that of FElupe
- * Studio, or less, so the tint on the bar is no lighter in the dark theme and no
- * darker in the light one than that of FElupe Studio, and the text on it keeps its
- * contrast, also with a very light or a very dark accent.
+ * The alpha of the soft tint of an accent, e.g. of a selected line: limited so that the
+ * text on it keeps its contrast with a very light or a very dark accent.
  */
 export function softAlpha(accent: string, theme: Theme): number {
   const bar = THEME_COLORS[theme].bar;
@@ -372,7 +364,7 @@ function headTags(value: Brand) {
       injectTo: "head" as const,
     },
     // the theme of the stored choice, else of the brand, before the first paint,
-    // and the theme color above (#375)
+    // and the theme color above
     {
       tag: "script",
       attrs: { id: "theme" },

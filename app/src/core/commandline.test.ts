@@ -130,7 +130,7 @@ describe("createCommand", () => {
       { constrained: ["x", "x"] },
       "constrained: Each value may appear only once.",
     ],
-    // the steps of a job may repeat one (#331), the sections of a step not
+    // the steps of a job may repeat one, the sections of a step not
     [
       "step.add",
       { sections: ["section_hard", "section_hard"] },
@@ -151,13 +151,13 @@ describe("createCommand", () => {
       { file: "a.vtu", opacity: 0.5 },
       "Not part of mesh.import here: opacity.",
     ],
-    // an own color of a mesh is #rrggbb (#336)
+    // an own color of a mesh is #rrggbb
     [
       "mesh.import",
       { file: "a.vtu", color: "red" },
       "color: Enter a color as #rrggbb, e.g. #7f8c8d.",
     ],
-    // also that of a section and of a cell set (#376)
+    // also that of a section and of a cell set
     [
       "section.add",
       { cellset: "hard", material: "umat_hard", color: "#7f8c8" },
@@ -246,7 +246,7 @@ describe("complete", () => {
     expect(labels("tag")).toEqual(["cellset.from_tag"]); // contained
     expect(labels("undo")).toEqual([]); // complete already
     expect(labels("")).toHaveLength(35);
-    // the contacts with rigid surfaces and between bodies (#462)
+    // the contacts with rigid surfaces and between bodies
     expect(labels("contact")).toEqual(["contact.add", "bodycontact.add"]);
     expect(labels("gen")).toEqual(["mesh.generate"]); // the mesh tools (ADR 0019)
     expect(labels("param")).toEqual(["parameter.add"]);
@@ -260,7 +260,7 @@ describe("complete", () => {
 
   it("offers templates with the defaults, one per material model", () => {
     const items = complete("material.add ", commands).items;
-    // in the order of the menus of the ribbon (#259)
+    // in the order of the menus of the ribbon
     expect(items.map((i) => i.detail)).toEqual([
       "Linear elastic (small strain)",
       "Linear elastic (large strain)",
@@ -278,7 +278,7 @@ describe("complete", () => {
       "Linear elastic",
       "Elastic-plastic, isotropic hardening",
     ]);
-    // lists of values in the template of Ogden (#136)
+    // lists of values in the template of Ogden
     expect(items[7].value).toBe(
       '{"name":"material_1","model":"Ogden","parameters":{"mu":[1,0.2],"alpha":[1.7,-1.5]}}',
     );

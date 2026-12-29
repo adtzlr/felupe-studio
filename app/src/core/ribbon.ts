@@ -18,13 +18,13 @@ export interface RibbonItem {
   label: string;
   /** Values set before the defaults, e.g. `{ model: "NeoHooke" }`. */
   preset: Draft;
-  /** A menu of the ribbon with the items of the same group (`x-group`, #136). */
+  /** A menu of the ribbon with the items of the same group (`x-group`). */
   group?: string;
 }
 
 /**
  * Items of a ribbon group: a button, or a menu of the items of one group. The label
- * of a button is its group if it is the only item of the group (#578).
+ * of a button is its group if it is the only item of the group.
  */
 export type RibbonEntry =
   | { kind: "button"; item: RibbonItem; label: string }
@@ -32,10 +32,8 @@ export type RibbonEntry =
 
 /**
  * The entries of the items of a command: consecutive items of the same group form a
- * menu (e.g. *Polynomial* with Mooney-Rivlin, Yeoh and third-order deformation), so
- * the ribbon stays one row. A group of one item is a button with the name of the
- * group, like a menu, e.g. *Third medium* for *Isochoric part only (third medium)*:
- * the label of a ribbon button fits into one line (#578), the full name is its title.
+ * menu, so the ribbon stays one row. A group of one item is a button with the name of
+ * the group, since the label has to fit into one line; its title is the full name.
  */
 export function ribbonEntries(items: readonly RibbonItem[]): RibbonEntry[] {
   const entries: RibbonEntry[] = [];
@@ -57,7 +55,7 @@ export function ribbonEntries(items: readonly RibbonItem[]): RibbonEntry[] {
 }
 
 /**
- * The groups of purpose of the ribbon (#523), in the order of the registry: the
+ * The groups of purpose of the ribbon, in the order of the registry: the
  * ribbon draws a separator between them only, not between every two commands.
  */
 export const RIBBON_GROUPS: Record<Tab, readonly (readonly CommandType[])[]> = {
@@ -92,8 +90,8 @@ export const RIBBON_GROUPS: Record<Tab, readonly (readonly CommandType[])[]> = {
 };
 
 /**
- * Buttons of a ribbon tab, by the groups of purpose (#523); the commands of a menu
- * of the registry carry its name as their group, e.g. the constraints (#454), so
+ * Buttons of a ribbon tab, by the groups of purpose; the commands of a menu
+ * of the registry carry its name as their group, e.g. the constraints, so
  * that they form one menu.
  */
 export function ribbonGroups(tab: Tab): RibbonItem[][] {
@@ -119,7 +117,7 @@ function commandItems(type: CommandType): RibbonItem[] {
   if (!variant || variant.input.type !== "variant") {
     return [{ id: type, type, label: REGISTRY[type].label, preset: {} }];
   }
-  // not the options kept for the projects that have them, e.g. Convert (#661)
+  // not the options kept for the projects that have them, e.g. Convert
   return variant.input.options.flatMap((option) =>
     option.legacy
       ? []

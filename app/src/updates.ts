@@ -1,6 +1,5 @@
-// Newer deployments: the build of the app is written to version.json (see
-// vite.config.ts). An open app asks for it now and then, without the HTTP cache, and
-// reports a newer build once, so that the page can offer a reload.
+// Newer deployments: an open app asks for version.json of the build (vite.config.ts)
+// without the HTTP cache, and reports a newer build once.
 
 /** The build of the deployed app, or undefined if it is not known (e.g. offline). */
 export async function deployedBuild(

@@ -17,7 +17,7 @@ import {
 
 describe("the pictures of a report (#631)", () => {
   it("takes the results at the end of every step", () => {
-    // counted from 0 (#656)
+    // counted from 0
     expect(stepEnds([6, 6, 6, 3, 6], 27)).toEqual([5, 11, 17, 20, 26]);
     // a job that did not run again, or results of a file: the last substep
     expect(stepEnds(undefined, 7)).toEqual([6]);

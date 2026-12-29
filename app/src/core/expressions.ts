@@ -1,14 +1,10 @@
-// Expressions of the parameters in the values of commands (#242, ADR 0013): a
-// number field holds a number or an expression as a string, e.g.
-// "0.25 * layers * height". The grammar, the values and the messages are those of
-// felupe_studio.expressions (tests/data/expression_cases.json):
-// - numbers (also 1e-3), the names of the parameters and the constant pi;
-// - + - * / and ** (right-associative, before a unary minus on its left),
-//   parentheses;
-// - the functions sqrt exp log sin cos tan abs, round (the nearest integer, a half
-//   up: floor(x + 0.5), #599) and min max (two or more arguments), angles in
-//   radians.
-// Both parse an expression by the same recursive descent, without eval.
+// Expressions of the parameters in number fields (ADR 0013), e.g. "0.25 * layers *
+// height". Grammar, values and messages are those of felupe_studio.expressions
+// (tests/data/expression_cases.json):
+// - numbers, the names of the parameters and pi;
+// - + - * / and ** (right-associative, before a unary minus on its left), parentheses;
+// - sqrt exp log sin cos tan abs, round (a half up: floor(x + 0.5)), min and max.
+// Parsed by recursive descent, without eval.
 
 export class ExpressionError extends Error {}
 
@@ -24,7 +20,7 @@ const FUNCTIONS: Record<
   cos: [1, 1, Math.cos],
   tan: [1, 1, Math.tan],
   abs: [1, 1, Math.abs],
-  // a half up, like Python's floor(x + 0.5) of felupe_studio (#599)
+  // a half up, like Python's floor(x + 0.5) of felupe_studio
   round: [1, 1, (x) => Math.floor(x + 0.5)],
   // like min and max of Python: the first of equal values, NaN only if it is first
   min: [2, undefined, (...x) => x.reduce((a, b) => (b < a ? b : a))],
@@ -170,9 +166,8 @@ export function evaluate(
   const tree = parse(text);
   const nonfinite = () =>
     new ExpressionError(`'${text}' is not a finite number.`);
-  // like Python: a division by zero is an error, and so is a function of the math
-  // module or a power without a value (NaN of numbers, an overflow of finite
-  // numbers), also inside, e.g. 1 / (1 / 0)
+  // like Python: a division by zero and a function or power without a value are errors,
+  // also inside, e.g. 1 / (1 / 0)
   const checked = (result: number, inputs: number[]) => {
     if (
       Number.isNaN(result)

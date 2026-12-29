@@ -1,7 +1,5 @@
-// The parts of the toolbars of the views of both workspaces (#530): Fit, a menu of
-// the views onto the planes of the axes, a menu of the settings of the camera, and
-// the toggles of the parts of a view as icons, with their names as accessible names
-// and in their tooltips.
+// The parts of the view toolbars of both workspaces: Fit, the menus of the views and of
+// the camera, and the toggles as icons with accessible names.
 import { ariaKeys, hint, withHint } from "../core/shortcuts";
 import { VIEWS, type Viewer } from "../viewer/viewer";
 import { Icon, type IconName } from "./icons";
@@ -71,7 +69,7 @@ export interface CameraSetting {
 
 /**
  * The settings of the camera that are used less often, e.g. Perspective, and more
- * sections, e.g. the axis of the turntable (#585).
+ * sections, e.g. the axis of the turntable.
  */
 export function CameraMenu({
   settings,

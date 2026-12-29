@@ -1,4 +1,4 @@
-// The script view (#130): the FElupe script of the model, as the app exports it,
+// The script view: the FElupe script of the model, as the app exports it,
 // updated after every change. The lines of the selected object are highlighted, and a
 // click on a line selects its object.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";

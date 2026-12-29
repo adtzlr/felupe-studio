@@ -1,9 +1,6 @@
-// The turntable of the view (#585): the camera turns slowly and steadily about an
-// axis through its target, the center of the view, until it is stopped, e.g. to show
-// a model or a contour of the results from all sides. The vendored viewer keeps the
-// camera as its basis (the rows: right, up and back in the coordinates of the
-// model), its target and its zoom, so a turn is a rotation of the basis about the
-// axis in every animation frame, like the inertia (#513) moves it on after a drag.
+// The turntable of the view: the camera turns slowly about an axis through its target
+// until it is stopped. The rows of the basis of the camera are right, up and back in
+// the coordinates of the model.
 import type { ViewerHandle } from "../vendor/felupe-viewer/viewer.js";
 
 type Vec3 = [number, number, number];
@@ -74,10 +71,9 @@ export function turned(basis: Basis, axis: Vec3, angle: number): Basis {
 }
 
 /**
- * The basis with an axis of the model vertical in the view: up is the axis (or its
- * opposite, whichever is nearer to the up of the view), and the camera looks from
- * where it looked as far as it can, in the plane normal to the axis. Looking along
- * the axis, it tilts about its right axis instead.
+ * The basis with an axis of the model vertical in the view, with the smallest change of
+ * the direction of view. Looking along the axis, the camera tilts about its right axis
+ * instead.
  */
 export function aligned(basis: Basis, axis: Vec3): Basis {
   const up = dot(basis[1], axis) < 0 ? scale(axis, -1) : axis;
@@ -104,12 +100,9 @@ function unchanged(camera: { basis: number[][] }, basis: Basis): boolean {
 export const eased = (level: number) => level * level * (3 - 2 * level);
 
 /**
- * The turntable of a viewer: turns its camera in animation frames until it is
- * stopped. The turn starts smoothly, up to its speed within :data:`RAMP`, and a
- * smooth stop (e.g. with *Inertia* on) slows it down the same way. A press in the
- * view stops it at once (its drag and its inertia go on as before), and so does any
- * other change of the rotation of the camera, e.g. a view of *Views* or *Fit*; a
- * zoom with the wheel, a pan or a new scene keep it.
+ * The turntable of a viewer. It starts and stops smoothly within `RAMP`. A press in the
+ * view or another rotation of the camera, e.g. *Fit*, stops it at once; a zoom, a pan
+ * or a new scene keep it.
  */
 export class Turntable {
   private frame: number | undefined;

@@ -1,6 +1,5 @@
-// The options of the axes of the curve (#197) in a popover of the curve card: per
-// axis the scale (linear or log), negated values, a factor of the values (#628) and
-// a fixed range. Esc or a click outside closes it; like the contour settings (#139).
+// The options of the axes of the curve in a popover: scale (linear or log), negated
+// values, a factor and a fixed range.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   type CurveAxis,
@@ -55,7 +54,7 @@ function AxisOptions({
     )
       set({ min: a, max: b });
   };
-  /** The factor of the values (#628): kept if it is a number other than zero. */
+  /** The factor of the values: kept if it is a number other than zero. */
   const typeFactor = (text: string) => {
     setFactor(text);
     const value = Number(text.trim());

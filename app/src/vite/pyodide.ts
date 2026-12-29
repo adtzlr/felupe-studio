@@ -1,13 +1,10 @@
-// A self-hosted Pyodide (#321, ADR 0020): with `pyodide: "self-hosted"` in brand.json,
-// the build copies Pyodide into `pyodide/v<version>/` of the app (src/pyodide.ts):
+// A self-hosted Pyodide (ADR 0020): with `pyodide: "self-hosted"` in brand.json, the
+// build copies the npm package `pyodide` and the packages that the worker loads into
+// `pyodide/v<version>/`. The packages are downloaded once and checked against the
+// SHA-256 of pyodide-lock.json, so the build needs internet access, the deployment does
+// not.
 //
-// - the core of the npm package `pyodide`, which package.json pins;
-// - the packages that the worker loads (PACKAGES), also when they are needed
-//   (ON_DEMAND_PACKAGES), and their dependencies in pyodide-lock.json, downloaded from the CDN into a cache folder once and checked
-//   against the SHA-256 of the lock file.
-//
-// So the build needs internet access the first time, the deployment does not. This
-// module runs in Node (the config of Vite), not in the app.
+// This module runs in Node, not in the app.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

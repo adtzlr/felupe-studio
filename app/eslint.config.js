@@ -11,7 +11,7 @@ export default tseslint.config(
       globals: { ...globals.browser, ...globals.worker },
     },
   },
-  // the complexity of a function (#313): above the limits, a function is split, or
+  // the complexity of a function: above the limits, a function is split, or
   // explains in its eslint-disable comment why it is not
   {
     files: ["src/**/*.{ts,tsx}"],

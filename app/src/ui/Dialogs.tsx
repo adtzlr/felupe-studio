@@ -1,4 +1,4 @@
-// The dialogs of the app (#312): which one is open, and the dialogs themselves.
+// The dialogs of the app: which one is open, and the dialogs themselves.
 import { useState } from "preact/hooks";
 import { REGISTRY } from "../core/registry";
 import type { RibbonItem } from "../core/ribbon";
@@ -29,11 +29,11 @@ export function useDialogs() {
   const [help, setHelp] = useState<"about" | "shortcuts">();
   const [samplesOpen, setSamplesOpen] = useState(false);
   const [savingAs, setSavingAs] = useState(false);
-  // a mesh to export, from the context menu of the browser (#230)
+  // a mesh to export, from the context menu of the browser
   const [exportingMesh, setExportingMesh] = useState<string>();
   const [importing, setImporting] = useState<{ file?: File }>();
   const [creating, setCreating] = useState<RibbonItem | undefined>();
-  // the parameters of a project, when it is opened and from the menu (#183)
+  // the parameters of a project, when it is opened and from the menu
   const [parameters, setParameters] = useState<{
     project: string;
     opening: boolean;
@@ -71,12 +71,12 @@ interface Props {
   runtime: Runtime;
   project: Project;
   exports: Exports;
-  /** Files are saved with the save dialog of the system (#400). */
+  /** Files are saved with the save dialog of the system. */
   saveDialog?: boolean;
-  /** Saves a file of an action of a form, e.g. the template of a material (#453). */
+  /** Saves a file of an action of a form, e.g. the template of a material. */
   save: Save;
   script?: ScriptRequest;
-  /** The samples of the app (#350). */
+  /** The samples of the app. */
   samples: readonly Sample[];
   onOpenSample: (sample: Sample) => Promise<void>;
   onSelect: (name: string) => void;

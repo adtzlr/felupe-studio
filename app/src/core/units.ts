@@ -1,4 +1,4 @@
-// The units of the model (#132): FElupe has no units, but the settings of a model may
+// The units of the model: FElupe has no units, but the settings of a model may
 // say what its numbers mean. Lengths and forces give the other units; nothing is
 // converted. Rotations are always in rad.
 import { rotationPoints } from "./analysis";
@@ -12,7 +12,7 @@ export interface Units {
 /**
  * The physical quantity of a value (`x-quantity` of the schema). A "displacement"
  * is a rotation at a rotation point, a "ramped" value is that of its target, and a
- * "parameter" value is of the quantity of its parameter (#180).
+ * "parameter" value is of the quantity of its parameter.
  */
 export type Quantity =
   | "length"
@@ -26,16 +26,16 @@ export type Quantity =
   /** An angle in degrees, e.g. of an operation of the mesh tools (ADR 0019). */
   | "angle"
   | "strain"
-  /** A time, in s (#683), e.g. the duration of a step. */
+  /** A time, in s, e.g. the duration of a step. */
   | "time"
-  /** A viscosity, a stress times a time, e.g. MPa s (#683). */
+  /** A viscosity, a stress times a time, e.g. MPa s. */
   | "viscosity"
-  /** An acceleration, a length per s², e.g. of gravity (#700). */
+  /** An acceleration, a length per s², e.g. of gravity. */
   | "acceleration"
-  /** A density, the mass of the units per volume, e.g. t/mm³ (#700). */
+  /** A density, the mass of the units per volume, e.g. t/mm³. */
   | "density"
   /**
-   * The load of a surface load (#702): a traction (a stress), or with `total` a
+   * The load of a surface load: a traction (a stress), or with `total` a
    * force, decided by the form.
    */
   | "surfaceload"
@@ -43,7 +43,7 @@ export type Quantity =
   | "parameter";
 
 /**
- * The units of mass of the lengths and forces (#700): a force times s² per length,
+ * The units of mass of the lengths and forces: a force times s² per length,
  * e.g. t of mm and N.
  */
 const MASS: Record<string, string> = {
@@ -101,7 +101,7 @@ export function unitOf(
 
 /**
  * The unit of a quantity of the results, e.g. "MPa" of "stress_mises" (strains have
- * no unit). A strain energy density (#346) has the unit of a stress, e.g. MPa for
+ * no unit). A strain energy density has the unit of a stress, e.g. MPa for
  * mJ/mm³.
  */
 export function resultUnit(
@@ -154,7 +154,7 @@ export function rampedQuantity(
   const cmd = commands.find((c) => c.name === target);
   if (cmd?.command === "boundary.add")
     return boundaryQuantity(commands, cmd.pointset);
-  // a load case, or a Cartesian or cylindrical constraint (#421, #422): their
+  // a load case, or a Cartesian or cylindrical constraint: their
   // displacements
   if (
     cmd?.command === "loadcase.add" ||

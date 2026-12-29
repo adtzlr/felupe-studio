@@ -33,32 +33,32 @@ interface Props {
   results?: { run: Finished; view: ResultView };
   running: boolean;
   onChange: (view: ResultView) => void;
-  /** The settings of the contour (#139). */
+  /** The settings of the contour. */
   contour?: ContourSettingsType;
   onContour?: (settings: ContourSettingsType) => void;
   /** The range of the shown substep, as the start of a manual range. */
   currentRange?: readonly [number, number];
-  /** The values of the shown results can be shifted to the points (#231). */
+  /** The values of the shown results can be shifted to the points. */
   shift?: boolean;
-  /** The theme of the app (#375): the gray of the other sections (#396). */
+  /** The theme of the app: the gray of the other sections. */
   theme?: Theme;
-  /** Play the substeps (#141). */
+  /** Play the substeps. */
   player?: Player;
   /**
-   * The live results of a run (#207): their status and the quantity of their
+   * The live results of a run: their status and the quantity of their
    * scenes. The substep follows the run; a chosen quantity applies after it.
    */
   live?: { status: string; quantity?: Quantity };
-  /** Whether the next run shows live scenes (#207), and its switch. */
+  /** Whether the next run shows live scenes, and its switch. */
   liveOn?: boolean;
   onLiveOn?: (on: boolean) => void;
   /**
-   * The compact layout of a phone (#378): the contour and the substep in one row,
+   * The compact layout of a phone: the contour and the substep in one row,
    * the other controls behind a button.
    */
   compact?: boolean;
   /**
-   * Import the results of a file (#414): its file dialog, offered without results;
+   * Import the results of a file: its file dialog, offered without results;
    * none without Python. With results, File ▸ Import results… has it.
    */
   onImport?: () => void;
@@ -70,13 +70,13 @@ interface Shown {
   view: ResultView;
   /** The number of substeps of the shown job. */
   total: number;
-  /** The substep follows a running job (#207). */
+  /** The substep follows a running job. */
   live?: Props["live"];
   set: (change: Partial<ResultView>) => void;
 }
 
 /**
- * A switch of the results as a toggle button (#529), like the toggles of the toolbar
+ * A switch of the results as a toggle button, like the toggles of the toolbar
  * of the view: its state is `aria-pressed`, and it has the height of the other
  * controls.
  */
@@ -104,7 +104,7 @@ function Toggle({
   );
 }
 
-/** The switch of the live scenes of the next run (#207). */
+/** The switch of the live scenes of the next run. */
 function LiveSwitch({
   on,
   onChange,
@@ -124,7 +124,7 @@ function LiveSwitch({
 }
 
 /**
- * Where the results come from, if not from the model as it is: a file (#414), or a
+ * Where the results come from, if not from the model as it is: a file, or a
  * run of the model before it was changed.
  */
 function ResultsNote({ store, run, live }: { store: ModelStore } & Shown) {
@@ -166,7 +166,7 @@ function JobField({ run, view, set }: Shown) {
   );
 }
 
-/** The quantity of the live scenes, if it is not the chosen one (#207). */
+/** The quantity of the live scenes, if it is not the chosen one. */
 function LiveNote({ view, live }: Pick<Shown, "view" | "live">) {
   if (!live?.quantity || live.quantity === view.quantity) return null;
   return (
@@ -176,7 +176,7 @@ function LiveNote({ view, live }: Pick<Shown, "view" | "live">) {
   );
 }
 
-/** The contour with the button of its settings (#139). */
+/** The contour with the button of its settings. */
 function ContourField({ shown, props }: { shown: Shown; props: Props }) {
   const { run, view, set } = shown;
   const { contour, onContour, currentRange, shift, theme, compact } = props;
@@ -184,7 +184,7 @@ function ContourField({ shown, props }: { shown: Shown; props: Props }) {
   return (
     <div class="field-with-button">
       <label class="field">
-        {/* the select shows the quantity, its name stays (#378) */}
+        {/* the select shows the quantity, its name stays */}
         <span class={compact ? "visually-hidden" : undefined}>Contour</span>
         <select
           value={view.quantity}
@@ -222,7 +222,7 @@ function ContourField({ shown, props }: { shown: Shown; props: Props }) {
   );
 }
 
-/** Play and pause the substeps (#141). */
+/** Play and pause the substeps. */
 function PlayButton({
   player,
   shown: { total, live },
@@ -254,7 +254,7 @@ function PlayButton({
   );
 }
 
-/** Play back and forth, or in a loop (#141). */
+/** Play back and forth, or in a loop. */
 function BounceButton({
   player,
   shown: { total, live },
@@ -281,7 +281,7 @@ function BounceButton({
 }
 
 /**
- * The substep of the view. The compact layout (#378) shows it as a count beside the
+ * The substep of the view. The compact layout shows it as a count beside the
  * slider, and keeps the words as its name.
  */
 function SubstepField({
@@ -329,7 +329,7 @@ function SubstepField({
   );
 }
 
-/** The substeps per second while playing (#141). */
+/** The substeps per second while playing. */
 function SpeedField({
   player,
   shown: { total, live },
@@ -358,7 +358,7 @@ function SpeedField({
   );
 }
 
-/** The step of the substep, and the values of the curve at it (#98, #132, #197). */
+/** The step of the substep, and the values of the curve at it. */
 /** The values of the shown curve of a job at a substep, as labels and values. */
 function curveValues(run: Finished, view: ResultView, substep: number) {
   const result = run.results[view.job];
@@ -394,7 +394,7 @@ function readoutTexts(run: Finished, view: ResultView, substep: number) {
 }
 
 /**
- * The longest texts of the readouts over all substeps of the shown job (#577): the
+ * The longest texts of the readouts over all substeps of the shown job: the
  * readouts take their width, so that the controls after them do not move while
  * the substeps are played or the slider is dragged.
  */
@@ -414,16 +414,16 @@ export function widestReadouts(
 }
 
 function ResultsInfo({ run, view }: Shown) {
-  // the widths of the readouts over all substeps of the job (#577)
+  // the widths of the readouts over all substeps of the job
   const widest = useMemo(
     () => (run.imported ? undefined : widestReadouts(run, view)),
     [run, view.job, view.curveOf, view.curveX, view.curveY],
   );
-  // a file has neither steps nor a curve (#414)
+  // a file has neither steps nor a curve
   if (run.imported || !widest) return null;
   const step = stepOf(run, view.job, view.substep);
   const values = curveValues(run, view, view.substep);
-  // readouts with a small label, aligned with the labels of the fields (#529)
+  // readouts with a small label, aligned with the labels of the fields
   return (
     <div class="results-info" aria-live="polite">
       <div class="field readout">
@@ -495,7 +495,7 @@ function ShapeFields({ run, view, set }: Shown) {
 }
 
 /**
- * The controls of a phone (#378): the contour and the substep in one row, so that
+ * The controls of a phone: the contour and the substep in one row, so that
  * the view keeps the height; the other controls open below it from a button.
  */
 function CompactControls({

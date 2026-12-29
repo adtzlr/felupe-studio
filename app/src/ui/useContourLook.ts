@@ -1,11 +1,6 @@
-// The contour of the shown scene of the results (#139): its look, the map, the
-// bands and the range of the substep, of all substeps of the job or manual. The
-// automatic range may come from chosen sections (#377), and a manual one may be for
-// chosen sections (#627): their minimum and maximum, which the scene shows instead
-// of those of all sections; the values of the other sections outside of the range
-// take the outside color, or the other sections are drawn in one color or not at
-// all (#396). A discrete quantity, e.g. the contact status (#669), has a band per
-// value instead, whatever the range and the bands.
+// The contour of the shown scene of the results: its map, bands and range (automatic,
+// over all substeps, or manual), which may be those of chosen sections. A discrete
+// quantity, e.g. the contact status, has a band per value instead.
 import { useMemo } from "preact/hooks";
 import {
   type ContourSettings,
@@ -28,11 +23,11 @@ interface Options {
   scene?: ResultScene;
   view?: ResultView;
   contour: ContourSettings;
-  /** The values of the strains and the stresses (#231). */
+  /** The values of the strains and the stresses. */
   method: ValuesMethod;
   /** The scenes are loaded: the ranges of all substeps can be, too. */
   shown: boolean;
-  /** The results of a run (#141): a new run has other ranges. */
+  /** The results of a run: a new run has other ranges. */
   generation: number;
 }
 
@@ -103,7 +98,7 @@ export function useContourLook({
     range?.[0],
     range?.[1],
   ]);
-  // the range over all substeps is still loading (#139)
+  // the range over all substeps is still loading
   const pending =
     !!view &&
     shown &&

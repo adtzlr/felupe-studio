@@ -1,5 +1,5 @@
-// The styles use the design tokens of the :root block only (#125), with a light
-// value of every color in the block of the light theme (#375). The colors of the
+// The styles use the design tokens of the :root block only, with a light
+// value of every color in the block of the light theme. The colors of the
 // view (`VIEW_COLORS`) are checked against the background of the view of each theme.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -122,7 +122,7 @@ function expectContrast(tokens: ReadonlyMap<string, string>) {
   add(["on-accent"], opaque(["accent", "accent-hover"]));
   add(["text", "error"], opaque(["error-surface"]));
   add(["text"], opaque(["info-surface"]));
-  // the script view (#130): its lines on the bar, hovered and selected
+  // the script view: its lines on the bar, hovered and selected
   const code = [...tokens.keys()]
     .filter((name) => name.startsWith("--color-code-"))
     .map((name) => name.slice("--color-".length));
@@ -138,8 +138,8 @@ function expectContrast(tokens: ReadonlyMap<string, string>) {
     .map(([text, t, surface, s]) => [text, surface, contrast(t, s)] as const)
     .filter(([, , ratio]) => ratio < 4.5);
   expect(low).toEqual([]);
-  // the markers of the minimum and the maximum (#140) on the view, as graphics
-  // and the lines of the load cases of the curves of a material (#644)
+  // the markers of the minimum and the maximum on the view, as graphics
+  // and the lines of the load cases of the curves of a material
   for (const series of ["series-ux", "series-ps", "series-bx"])
     for (const surface of ["bar", "surface"])
       expect(contrast(color(series), color(surface))).toBeGreaterThanOrEqual(3);
@@ -190,7 +190,7 @@ describe("design tokens", () => {
       ...["top", "right", "bottom", "left"].map((side) => `${p}-${side}`),
     ]);
     // a hairline, a negative offset or a relative length is fine, and so is a
-    // safe area of a phone (#378)
+    // safe area of a phone
     const length =
       /^(0|auto|1px|-\d+px|\d+(vh|vw|%)|var\(--space-\d+\)|var\(--safe-(top|right|bottom|left)\))$/;
     for (const property of properties) {
@@ -225,7 +225,7 @@ describe("design tokens", () => {
     (_, tokens) => expectContrast(tokens),
   );
 
-  // the accent of a brand in the light theme: as it is, or a darker shade (#375)
+  // the accent of a brand in the light theme: as it is, or a darker shade
   it.each(["#ffcc00", "#f08c3a", "#5aa9ff", "#22c55e", "#0b3d91", "#e66767"])(
     "keeps the contrast of the text with the accent %s of a brand in the light theme",
     (accent) =>
@@ -280,7 +280,7 @@ describe("design tokens", () => {
         .map(([name, value]) => [name, contrast(rgba(value), view)] as const)
         .filter(([, ratio]) => ratio < 3);
       expect(low).toEqual([]);
-      // the markers of the extremes in the colors of their labels (#140)
+      // the markers of the extremes in the colors of their labels
       expect(colors.extremes).toEqual({
         min: tokens.get("--color-min"),
         max: tokens.get("--color-max"),
@@ -362,7 +362,7 @@ describe("the workspaces as a segmented control (#528)", () => {
     expect(ribbon).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\);/);
     expect(rule(".ribbon-tabs")).toMatch(/display:\s*contents;/);
     expect(rule(".ribbon-panel")).toMatch(/grid-column:\s*1 \/ -1;/);
-    // one surface without a frame (#532), and a separator before the tabs
+    // one surface without a frame, and a separator before the tabs
     expect(rule(".workspace")).not.toMatch(/border:/);
     expect(rule(".workspace")).toMatch(/background:\s*var\(--color-surface\);/);
     expect(rule(".segment")).toMatch(/border:\s*none;/);

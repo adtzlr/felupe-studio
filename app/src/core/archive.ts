@@ -1,8 +1,6 @@
-// Project archives (#148, ADR 0007): one ZIP file `<name>.felupe.zip` with the
-// project file `<name>.felupe.json` and the mesh files under the names of their
-// `mesh.import`, optionally with the FElupe script `<name>.py`, so the unpacked folder
-// runs as is. No results and no manifest: the project file is the manifest. Loaded
-// on demand (with fflate in a chunk of its own).
+// Project archives (ADR 0007): one ZIP file with the project file, its mesh files and
+// optionally the script, which runs in the unpacked folder. Loaded on demand, to keep
+// fflate in a chunk of its own.
 import { unzipSync, zipSync } from "fflate";
 import { SUFFIX } from "./files";
 import { FILE_COMMANDS } from "./kinds";
@@ -50,7 +48,7 @@ function checked(path: string): string {
 /**
  * The files next to the project of a project file: of its meshes, of its
  * materials of scripts, of its measurements (`file` of `FILE_COMMANDS`) and of the
- * tables of its steps (#684).
+ * tables of its steps.
  */
 function filesOf(text: string): Set<string> | undefined {
   try {
@@ -60,7 +58,7 @@ function filesOf(text: string): Set<string> | undefined {
       document.commands.flatMap((command: unknown) => {
         const c = command as Record<string, unknown> | null;
         // the files of imported meshes, and of the scripts that make meshes
-        // (#182) or materials (ADR 0025), and of the tables of steps (#684)
+        // or materials (ADR 0025), and of the tables of steps
         if (FILE_COMMANDS.includes(String(c?.command)))
           return typeof c?.file === "string" ? [c.file] : [];
         const ramp = c?.command === "step.add" ? c.ramp : undefined;
@@ -165,7 +163,7 @@ export function readArchive(bytes: Uint8Array): Archive {
   const used = filesOf(new TextDecoder().decode(project.data));
   const rest = entries.filter((e) => e !== project);
   // a script of the model's meshes or materials may have the name of the FElupe
-  // script (#182, ADR 0025)
+  // script (ADR 0025)
   const script = used?.has(`${name}.py`)
     ? undefined
     : rest.find(({ path }) => path === `${name}.py`);

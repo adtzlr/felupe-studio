@@ -1,6 +1,5 @@
-// Save the project as a project file or a project archive with another name (#150):
-// the format with one line about what it contains, for an archive the script and a
-// summary of the mesh files with their sizes (missing ones are listed).
+// Save the project under another name, as a project file or as an archive with the
+// script and the mesh files, whose sizes are listed.
 import { useState } from "preact/hooks";
 import type { Command } from "../core/commands";
 import {
@@ -30,7 +29,7 @@ interface Props {
   /** The script can be made (Python is ready). */
   scriptAvailable: boolean;
   /**
-   * The save dialog of the system follows (#400): it suggests the name, and the
+   * The save dialog of the system follows: it suggests the name, and the
    * folder and the name are chosen there.
    */
   saveDialog?: boolean;
@@ -68,7 +67,7 @@ export function SaveAsDialog({
   const [format, setFormat] = useState<ProjectFormat>(formatOf(fileName));
   const [script, setScript] = useState(false);
   const name = stem.trim();
-  // the script of an archive is not a script of the project (#205)
+  // the script of an archive is not a script of the project
   const nameError = projectNameProblem(name, {
     files: projectFileNames(commands),
     script: format === "archive" && script && scriptAvailable,

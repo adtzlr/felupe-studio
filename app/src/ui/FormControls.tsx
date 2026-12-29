@@ -1,4 +1,4 @@
-// The controls of the fields of a command form (#312), by the type of their input:
+// The controls of the fields of a command form, by the type of their input:
 // text, numbers, lists, coordinates, choices, variants and references.
 import type { JSX } from "preact";
 import {
@@ -33,7 +33,7 @@ export function currentVariant(spec: FieldSpec, value: unknown): string {
   const keys = value && typeof value === "object" ? Object.keys(value) : [];
   const { options, seeds } = spec.input;
   // the option whose seed (its required properties) the value has, e.g. a point
-  // set at a bound `{ bound, axis }`, not by a coordinate `{ axis, value }` (#181)
+  // set at a bound `{ bound, axis }`, not by a coordinate `{ axis, value }`
   const complete = options.find((o) => {
     const seed = seeds[o.value];
     return (
@@ -48,8 +48,8 @@ export function currentVariant(spec: FieldSpec, value: unknown): string {
 }
 
 /**
- * Consecutive options of the same group, e.g. the kinds of materials (#259); no
- * group of all options, e.g. the types of a load case of the menu *Load case* (#454).
+ * Consecutive options of the same group, e.g. the kinds of materials; no
+ * group of all options, e.g. the types of a load case of the menu *Load case*.
  */
 function optionGroups<T extends { group?: string }>(options: readonly T[]) {
   const groups: { group?: string; options: T[] }[] = [];
@@ -100,7 +100,7 @@ function TextControl({
 }
 
 /**
- * An own color of a mesh (#336), a cell set or a section (#376): a color picker, its
+ * An own color of a mesh, a cell set or a section: a color picker, its
  * hex value and back to the automatic color, which the picker shows without an own
  * one.
  */
@@ -182,7 +182,7 @@ function IntegersControl({ form, spec, common, value }: Args<"integers">) {
   );
 }
 
-/** The shapes of the state variables of a strain-based function (#425). */
+/** The shapes of the state variables of a strain-based function. */
 function ShapesControl({ form, spec, common, value }: Args<"shapes">) {
   return (
     <input
@@ -201,7 +201,7 @@ function ShapesControl({ form, spec, common, value }: Args<"shapes">) {
 }
 
 function NumbersControl({ form, spec, input, common, value }: Args<"numbers">) {
-  // one number of a number or a list of numbers is a number (#225)
+  // one number of a number or a list of numbers is a number
   const parse = (text: string) => {
     const numbers = parseValues(text, input.expressions);
     if (!input.collapse) return numbers;
@@ -276,7 +276,7 @@ function ChoiceControl({ form, spec, common, value }: Args<"choice">) {
 
 function VariantControl({ form, spec, input, common, value }: Args<"variant">) {
   const current = currentVariant(spec, value);
-  // an option kept for the projects that have it only if it is the value (#661)
+  // an option kept for the projects that have it only if it is the value
   const offered = input.options.filter((o) => !o.legacy || o.value === current);
   return (
     <select
@@ -292,7 +292,7 @@ function VariantControl({ form, spec, input, common, value }: Args<"variant">) {
             {o.label}
           </option>
         ));
-        // the groups of the menus of the ribbon, e.g. of the materials (#259)
+        // the groups of the menus of the ribbon, e.g. of the materials
         return group ? (
           <optgroup key={`group-${group}`} label={group}>
             {items}
@@ -347,10 +347,10 @@ function ReferenceControl(args: Args<"reference">) {
   const { minItems, maxItems } = args.input;
   // a list of a fixed number, in order, e.g. the two meshes of fill_between, or of a
   // number up to a maximum, e.g. the section, the path and the optional end section
-  // of an extrusion (#516)
+  // of an extrusion
   if (args.input.multiple && maxItems !== undefined && maxItems > 1)
     if (minItems <= maxItems) return <OrderedReferences {...args} />;
-  // a list in order that may repeat an object, e.g. the steps of a job (#331)
+  // a list in order that may repeat an object, e.g. the steps of a job
   if (args.input.multiple && args.input.repeats)
     return <SequenceReferences {...args} />;
   if (args.input.multiple && !one) return <ReferencesControl {...args} />;
@@ -385,9 +385,8 @@ function ReferenceControl(args: Args<"reference">) {
 }
 
 /**
- * A number of references in order: one select per item (ADR 0019), with the labels of
- * the items if the schema has them. The items after the least number are optional
- * (#516): they can be left empty, and the list ends with the last one chosen.
+ * A number of references in order: one select per item (ADR 0019). Items after the
+ * least number are optional; the list ends with the last one chosen.
  */
 function OrderedReferences({
   form,
@@ -446,9 +445,9 @@ function OrderedReferences({
 }
 
 /**
- * References in order that may repeat an object, e.g. the steps of a job (#331),
- * load, unload, load: a numbered select per item with a button that removes it, and
- * one that adds the object after the last item (`nextReference`).
+ * References in order that may repeat an object, e.g. the steps of a job: a numbered
+ * select per item with a button that removes it, and one that adds an item
+ * (`nextReference`).
  */
 function SequenceReferences({
   form,
@@ -526,11 +525,11 @@ function SequenceReferences({
   );
 }
 
-/** The hint of a section without volume in the sections of a step (#429). */
+/** The hint of a section without volume in the sections of a step. */
 export const OFF_HINT = "zero volume (V = 0), inactive in all steps";
 
 /**
- * The lists of a step whose default is all objects of the kind (#563): a checkbox
+ * The lists of a step whose default is all objects of the kind: a checkbox
  * *All* leaves the list out, so that objects added later are in the step too.
  */
 export const STEP_CHOICES: readonly string[] = [
@@ -552,13 +551,13 @@ function ReferencesControl({
   const kind = kindLabel(input.kind);
   const items = Array.isArray(value) ? (value as string[]) : [];
   const all = [...names, ...items.filter((item) => !names.includes(item))];
-  // the sections without volume of a step, off in every step (#429): grayed out,
+  // the sections without volume of a step, off in every step: grayed out,
   // their choice kept
   const off =
     form.type === "step.add" && spec.key === "sections"
       ? form.context.withoutVolume
       : undefined;
-  // a checkbox All of a list of a step (#563): checked, the list is left out (all
+  // a checkbox All of a list of a step: checked, the list is left out (all
   // objects, also those added later); unchecked, the choice is kept, also none
   const choosesAll =
     form.type === "step.add" && STEP_CHOICES.includes(spec.key);
@@ -602,7 +601,7 @@ function ReferencesControl({
               const next = all.filter((v) =>
                 v === name ? on : items.includes(v),
               );
-              // a list of a step may be empty: none of the kind (#563)
+              // a list of a step may be empty: none of the kind
               form.change(
                 spec,
                 next.length || spec.required || choosesAll ? next : undefined,

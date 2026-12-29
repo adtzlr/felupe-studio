@@ -1,4 +1,4 @@
-// A Python script of an agent (#258, ADR 0015), of a mesh or of a material (ADR
+// A Python script of an agent (ADR 0015), of a mesh or of a material (ADR
 // 0025): it runs with the rights of the user on this computer, so the user reads it
 // and runs it, or not.
 import { useState } from "preact/hooks";

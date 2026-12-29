@@ -1,8 +1,6 @@
-// The session of the app in the browser (#57): the current project (its text, file
-// name and whether it has unsaved changes) and its mesh files, kept in IndexedDB so
-// that a reload restores them. Only the last session is kept, and only in this
-// browser. A full storage must not break the app: a failed write rejects, and the
-// app keeps the project without its mesh files if they do not fit.
+// The session of the app: the current project and its mesh files, kept in IndexedDB so
+// that a reload restores them. If the storage is full, the write rejects and the
+// project is kept without its mesh files.
 import { storagePrefix } from "../brand";
 
 /** A mesh file of a session. */

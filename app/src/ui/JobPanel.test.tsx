@@ -56,11 +56,11 @@ describe("the panel of a running job", () => {
       "Step 1 of 1 · substep 3 of 4",
       "Newton iteration 2 of 8 · residuals 1.50e-7",
     ]);
-    // the maximum iterations of the job (#133)
+    // the maximum iterations of the job
     expect(
       lines({ ...substep, iteration: 2, fnorm: null }, { maxiter: 30 }),
     ).toEqual(["Step 1 of 1 · substep 3 of 4", "Newton iteration 2 of 30"]);
-    // the linear solver of the job, if it is not the default (#203)
+    // the linear solver of the job, if it is not the default
     expect(
       lines(
         { ...substep, iteration: 1, fnorm: 0.5 },

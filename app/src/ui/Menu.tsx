@@ -1,9 +1,6 @@
-// A menu of the header (#126): a button that opens a list of actions and links, in
-// sections. Keyboard: Enter, Space or ↓ open it on the first item, ↑ on the last;
-// ↑/↓, Home and End move, Esc and Tab close it. The same list is the context menu
-// of the browser (#138), at the pointer or at a row. Items with a state are a choice
-// of one, e.g. of the theme (#375), or switches, e.g. of the view (#530). Every menu
-// stays inside the window (#402).
+// A menu of the header, or a context menu at the pointer: actions, links and items with
+// a state, in sections. Keyboard: Enter, Space or ↓ open it on the first item, ↑ on the
+// last; ↑/↓, Home and End move, Esc and Tab close it.
 import { type ComponentChildren, Fragment } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Icon } from "./icons";
@@ -15,7 +12,7 @@ export interface MenuItem {
   hint?: string;
   /** Why the item cannot be used, if so; shown instead of the hint. */
   blocker?: string;
-  /** The keyboard shortcut, e.g. "Ctrl+S", and its `aria-keyshortcuts` (#129). */
+  /** The keyboard shortcut, e.g. "Ctrl+S", and its `aria-keyshortcuts`. */
   shortcut?: { text: string; aria: string };
   /** An action, or a link opened in a new tab. */
   onSelect?: () => void;
@@ -24,7 +21,7 @@ export interface MenuItem {
   checked?: boolean;
   /**
    * The item is a switch of its own (`menuitemcheckbox`), e.g. a setting of the view
-   * (#530), on when `checked`.
+   *, on when `checked`.
    */
   toggle?: boolean;
 }
@@ -44,8 +41,8 @@ interface Props {
   title?: string;
   /**
    * "text" for a menu of the menu bar, "icon" for an icon button, "ribbon" for a
-   * button of the ribbon (#136), "toolbar" for a button of the toolbar of a view
-   * (#530); the menus of the last two are placed in the window, as their rows may
+   * button of the ribbon, "toolbar" for a button of the toolbar of a view
+   *; the menus of the last two are placed in the window, as their rows may
    * scroll.
    */
   kind: "text" | "icon" | "ribbon" | "toolbar";
@@ -54,16 +51,16 @@ interface Props {
   hints?: boolean;
   /** The menu opens at the end of its button, e.g. at the right of the header. */
   end?: boolean;
-  /** A class of the root, e.g. to hide the menu in a compact header (#378). */
+  /** A class of the root, e.g. to hide the menu in a compact header. */
   class?: string;
 }
 
-/** The margin of a menu to the edges of the window (#402). */
+/** The margin of a menu to the edges of the window. */
 const MARGIN = 8;
 
 /**
  * The shift of a menu from `start` to `end` along a window of `size` that keeps it
- * inside with a margin (#402): forward if it starts outside, back if it ends
+ * inside with a margin: forward if it starts outside, back if it ends
  * outside, but not past the start of the window; 0 if it fits.
  */
 export function fitShift(start: number, end: number, size: number): number {
@@ -97,7 +94,7 @@ function MenuList({
   onClose: (focus: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
-  // every menu stays in the window (#402): a menu at a place, e.g. at a row near
+  // every menu stays in the window: a menu at a place, e.g. at a row near
   // the bottom, and a menu below its button, e.g. of the theme on a phone
   const [shift, setShift] = useState({ top: 0, left: 0 });
   const applied = useRef(shift);
@@ -377,7 +374,7 @@ export function Menu({
 }
 
 /**
- * A context menu at a place in the window (#138), e.g. at the pointer of a right
+ * A context menu at a place in the window, e.g. at the pointer of a right
  * click or below a ⋯ button; `onClose` gets whether to return the focus.
  */
 export function ContextMenu({

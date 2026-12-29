@@ -1,6 +1,6 @@
 // Messages between the main thread and the Pyodide worker (ADR 0005). Requests carry
 // an id; the worker answers with messages of the same id and ends with a final one
-// (`done`, `mesh-info`) or an `error`. `benchmark` is a spike-only message (#9).
+// (`done`, `mesh-info`) or an `error`. `benchmark` is a spike-only message.
 // The arrays of a surface are transferred, not copied.
 
 import type { Capabilities } from "../core/capabilities";
@@ -11,7 +11,7 @@ export type { Capabilities };
 
 export interface Versions {
   python: string;
-  /** Not of the local runtime (#240). */
+  /** Not of the local runtime. */
   pyodide?: string;
   felupe: string;
   numpy: string;
@@ -21,7 +21,7 @@ export interface Versions {
   /** The version of the package of the local runtime. */
   felupe_studio?: string;
   /**
-   * The version of felupe-contact of the local runtime (#461); in the browser, the
+   * The version of felupe-contact of the local runtime; in the browser, the
    * pinned wheel, loaded for the contact between bodies only.
    */
   felupe_contact?: string;
@@ -33,7 +33,7 @@ export interface LoadTimings {
   packages: number;
   felupe: number;
   total: number;
-  /** Parts of the FElupe step of the worker (#49): the wheels and the sources… */
+  /** Parts of the FElupe step of the worker: the wheels and the sources… */
   wheels?: number;
   /** …the first import of NumPy and SciPy (sparse, sparse.linalg)… */
   numpy?: number;
@@ -47,7 +47,7 @@ export interface LoadTimings {
 
 /**
  * The precision of the benchmark (ADR 0016): double, the linear equation system in
- * single precision, or the model in single precision (#297).
+ * single precision, or the model in single precision.
  */
 export type Precision = "double" | "single" | "model";
 
@@ -60,9 +60,9 @@ export interface BenchmarkResult {
   increments: number;
   /** The precision (ADR 0016). */
   precision: Precision;
-  /** The linear solver: SuperLU, faer (#617), or PARDISO in CPython (#308). */
+  /** The linear solver: SuperLU, faer, or PARDISO in CPython. */
   solver?: "superlu" | "pardiso" | "faer";
-  /** A way of u-p-J of the nearly incompressible cube (#420), or the compressible. */
+  /** A way of u-p-J of the nearly incompressible cube, or the compressible. */
   formulation?: string | null;
   setup: number;
   solve: number;
@@ -75,8 +75,8 @@ export interface BenchmarkResult {
 export interface CellTag {
   name: string;
   /**
-   * The values with their number of cells, the volume of these cells (#429) and the
-   * number of their reversed and distorted cells (#594); `label` is a Gmsh physical
+   * The values with their number of cells, the volume of these cells and the
+   * number of their reversed and distorted cells; `label` is a Gmsh physical
    * name.
    */
   values: ({
@@ -88,10 +88,9 @@ export interface CellTag {
 }
 
 /**
- * The number of the reversed and of the distorted cells (#594), by the sign of
- * det(dX/dr) at the quadrature points: a reversed cell is negative at all of them,
- * the script reorders its points; a distorted cell is negative or zero at some of
- * them, which no reordering fixes.
+ * The number of the reversed and of the distorted cells, by the sign of det(dX/dr) at
+ * the quadrature points: negative at all of them (the script reorders the points), or
+ * negative or zero at some.
  */
 export interface Orientations {
   reversed?: number;
@@ -102,7 +101,7 @@ export interface Orientations {
 export interface SolidInfo extends Orientations {
   cell_type: string;
   cells: number;
-  /** The volume of the cells (#429), the area of 2D cells. */
+  /** The volume of the cells, the area of 2D cells. */
   volume?: number;
   bounds: [number[], number[]];
   tags: CellTag[];
@@ -121,14 +120,14 @@ export interface MeshInfo {
   ignored?: string[];
   /** Why the file cannot be used. */
   error?: string;
-  /** The traceback of an error of a script that makes a mesh (#182). */
+  /** The traceback of an error of a script that makes a mesh. */
   traceback?: string;
   /** The dimensions of the points and the cells of a mesh made by tools (ADR 0019). */
   dimension?: { points: number; cells: number; cell_type: string };
 }
 
 /**
- * Result of `felupe_studio.scripts.inspect_material()` (#423): what the script of a
+ * Result of `felupe_studio.scripts.inspect_material()`: what the script of a
  * material (ADR 0025) made with the parameters of the model, or its error.
  */
 export interface MaterialInfo {
@@ -137,20 +136,20 @@ export interface MaterialInfo {
   type?: string;
   /** The number of the state variables of `umat` per quadrature point. */
   statevars?: number;
-  /** The material takes the time increments of the steps (#683). */
+  /** The material takes the time increments of the steps. */
   time_dependent?: boolean;
   /** Why the script cannot be used. */
   error?: string;
   /** The traceback of the error, with the frames of the script. */
   traceback?: string;
   /**
-   * The functions of the file of a strain energy function (#424) with their
+   * The functions of the file of a strain energy function with their
    * signatures, by name, if the file runs.
    */
   functions?: Record<string, Signature>;
 }
 
-/** A load case of the force-stretch curves of a material (#644), like `plot()` of FElupe. */
+/** A load case of the force-stretch curves of a material, like `plot()` of FElupe. */
 export type LoadCase = "ux" | "ps" | "bx";
 
 /** The curve of a load case: its stretches and forces, or its error. */
@@ -161,14 +160,14 @@ export interface LoadCaseCurve {
   stretch?: number[];
   /** The normal force per undeformed area; null where the volume ratio is not positive. */
   force?: (number | null)[];
-  /** The times of the stretches of a time-dependent material (#683). */
+  /** The times of the stretches of a time-dependent material. */
   time?: (number | null)[];
   /** Why the load case failed, e.g. that the uniaxial deformation did not converge. */
   error?: string;
 }
 
 /**
- * Result of `felupe_studio.curves.curves()` (#644): the force-stretch curves of a
+ * Result of `felupe_studio.curves.curves()`: the force-stretch curves of a
  * hyperelastic material, incompressible without a bulk modulus.
  */
 export interface MaterialCurves {
@@ -176,17 +175,16 @@ export interface MaterialCurves {
   curves: LoadCaseCurve[];
   /**
    * The loading of a material that depends on its load history, with its defaults:
-   * time-dependent (#683), or inelastic like MORPH (#688) without a stretch rate.
+   * time-dependent, or inelastic like MORPH without a stretch rate.
    */
   loading?: Omit<Loading, "rate"> & { rate?: number };
 }
 
 /**
- * The loading of the curves of a time-dependent material (#683), `LOADING` of
- * felupe_studio.curves: three consecutive cycles from the undeformed state at a
- * constant stretch rate per unit time, of the same amplitude (up to `maximum` and
- * down to `minimum`) or of increasing amplitudes and the last one again (#710),
- * biaxial with half of the stretches.
+ * The loading of the curves of a time-dependent material, `LOADING` of
+ * felupe_studio.curves: cycles from the undeformed state at a constant stretch rate
+ * between `minimum` and `maximum`, or of increasing amplitudes; biaxial with half of
+ * the stretches.
  */
 export interface Loading {
   rate: number;
@@ -200,26 +198,25 @@ export interface Loading {
 /** The stretches of the curves of a load case: from its least to its largest. */
 export type StretchRanges = Partial<Record<LoadCase, [number, number]>>;
 
-/** The stretches per unit stretch of the curves (#704), `RESOLUTIONS` of Python. */
+/** The stretches per unit stretch of the curves, `RESOLUTIONS` of Python. */
 export type Resolution = "default" | "fine";
 
 /** How the curves of a material are evaluated, the defaults without a key. */
 export interface CurvesOptions {
   /** The stretches of the measurements, to extend the curves to (ADR 0029). */
   ranges?: StretchRanges;
-  /** The loading of a time-dependent material (#683). */
+  /** The loading of a time-dependent material. */
   loading?: Partial<Loading>;
-  /** The load cases (#704), all of them by default. */
+  /** The load cases, all of them by default. */
   load_cases?: LoadCase[];
-  /** The resolution of the stretches (#704), `default` by default. */
+  /** The resolution of the stretches, `default` by default. */
   resolution?: Resolution;
 }
 
 /**
- * Result of `felupe_studio.fit.fit()` (#646, ADR 0029): the fitted values of the
- * parameters of a material and their standard deviations by key, e.g. `mu` or
- * `mullins.r`, the root mean square of the residuals, absolute in the unit of the
- * stress or relative, and the number of the fitted points by load case.
+ * Result of `felupe_studio.fit.fit()` (ADR 0029): the fitted values and their standard
+ * deviations by key, e.g. `mu` or `mullins.r`, the root mean square of the residuals,
+ * and the number of the fitted points by load case.
  */
 export interface FitResult {
   values: Record<string, number | number[]>;
@@ -232,10 +229,9 @@ export interface FitResult {
 }
 
 /**
- * Result of `felupe_studio.measurements.inspect()` (ADR 0029): the detected format
- * of the CSV file of a measurement and its reduced points, the stretches and the
- * normal forces per undeformed area of its load case, or its error, e.g. a column
- * that is not in the file.
+ * Result of `felupe_studio.measurements.inspect()` (ADR 0029): the detected format of
+ * the CSV file and its points as stretches and normal forces per undeformed area, or
+ * its error.
  */
 export interface MeasurementInfo {
   load_case: LoadCase;
@@ -254,11 +250,9 @@ export interface MeasurementInfo {
 }
 
 /**
- * The table of the ramp of a step (#684, ADR 0031), its CSV file read with the step:
- * the detected format, the names of the columns, the number of rows and of used
- * rows, the used columns of the step (of its items, then its time column) with
- * their values (of every n-th row of a long table, `sampled` gives their indices)
- * and the values of the last row, or an error with the format.
+ * The table of the ramp of a step (ADR 0031): the detected format, the names of the
+ * columns, the rows, and the values of the used columns (of every n-th row of a long
+ * table, with their indices `sampled`), or an error with the format.
  */
 export interface TableInfo {
   delimiter: MeasurementInfo["delimiter"];
@@ -278,8 +272,8 @@ export interface TableInfo {
 }
 
 /**
- * The signature of a function of a file: of a strain energy function (#424) or of a
- * strain-based function (#425).
+ * The signature of a function of a file: of a strain energy function or of a
+ * strain-based function.
  */
 export interface Signature {
   /**
@@ -327,13 +321,12 @@ export interface MeshSurface {
    */
   isNode?: Uint8Array;
   /**
-   * 1 for a point of the surface that is a corner of a cell, of quadratic 2D cells
-   * (one per point of the surface): the corners split the outline of a cell into
-   * its sides, the edges of the face sets of 2D models (#175).
+   * 1 for a point of the surface that is a corner of a quadratic 2D cell: the corners
+   * split the outline of a cell into its sides.
    */
   isCorner?: Uint8Array;
   /**
-   * The triangle of the outer surface of every triangle of a cut (#395), -1 for a
+   * The triangle of the outer surface of every triangle of a cut, -1 for a
    * triangle of the cut face, to pick the faces of the cells.
    */
   sources?: Int32Array;
@@ -342,9 +335,8 @@ export interface MeshSurface {
 }
 
 /**
- * A cut of the view through the undeformed model (#395, ADR 0022): the plane normal
- * to an axis at a coordinate, and the hidden half, `+` beyond the plane (e.g.
- * x > value) or `-` before it. A setting of the view, not of the project.
+ * A cut of the view through the undeformed model (ADR 0022): the plane normal to an
+ * axis at a coordinate, and the hidden half: `+` beyond the plane, `-` before it.
  */
 export interface Cut {
   axis: "x" | "y" | "z";
@@ -353,10 +345,9 @@ export interface Cut {
 }
 
 /**
- * A mesh of a file or of a script that the tools of a made mesh take (#438): the
- * arguments of `volume_cells()` or `run_mesh_script()` of the script, with the
- * dimension of the model. The worker takes its kept read or run, or reads or runs
- * it again (`felupe_studio.meshes.source_mesh`).
+ * A mesh of a file or of a script that the tools of a made mesh take: the arguments of
+ * `volume_cells()` or `run_mesh_script()`, with the dimension of the model. The worker
+ * keeps what it read or ran (`felupe_studio.meshes.source_mesh`).
  */
 export interface SourceMesh {
   name: string;
@@ -372,9 +363,8 @@ export interface SourceMesh {
 }
 
 /**
- * The request that made a mesh, without its id: of a file, of a script (#182) or of
- * the tools of FElupe (ADR 0019), with the meshes of files and scripts that they
- * take (#438). With a cut (#395), it cuts the kept cells.
+ * The request that made a mesh, without its id: of a file, a script or tools (ADR
+ * 0019). With a cut, it cuts the kept cells.
  */
 export type MeshSource =
   | { type: "inspect-mesh"; name: string }
@@ -400,7 +390,7 @@ export type JobEvent =
       substeps: Record<string, number[]>;
       /**
        * The jobs that do not run again, as a chosen job starts from their end
-       * states kept from a run before (#576).
+       * states kept from a run before.
        */
       kept?: string[];
     }
@@ -420,9 +410,9 @@ export type JobEvent =
     }
   | { event: "failed"; step: number; substep: number; message: string }
   /**
-   * An attempt of a cutback that recovers a substep (#647): the load factor of its
-   * last converged increment (0 … 1), the attempted increment, the cutbacks of the
-   * substep so far and those left down to the smallest increment.
+   * An attempt of a cutback that recovers a substep: the load factor of its last
+   * converged increment (0 … 1), the attempted increment, and the cutbacks so far and
+   * left.
    */
   | {
       event: "increment";
@@ -433,7 +423,7 @@ export type JobEvent =
       cutbacks: number;
       left: number;
     }
-  /** A warning of the run, e.g. of a contact between bodies (#462). */
+  /** A warning of the run, e.g. of a contact between bodies. */
   | { event: "warning"; message: string }
   | {
       event: "converged";
@@ -445,17 +435,17 @@ export type JobEvent =
     }
   | {
       /**
-       * The live results of a running job after a converged substep (#207): the
+       * The live results of a running job after a converged substep: the
        * point of the curve of a characteristic curve and, when due, the scene of
        * the current fields.
        */
       event: "live";
       job: string;
-      /** The substep, counted from 0 over all steps of the job (#656). */
+      /** The substep, counted from 0 over all steps of the job. */
       substep: number;
       x?: (number | null)[];
       y?: (number | null)[];
-      /** The point of every control point of the substep (#472), by its name. */
+      /** The point of every control point of the substep, by its name. */
       points?: Record<
         string,
         {
@@ -470,38 +460,37 @@ export type JobEvent =
   | { event: "finished"; job: string; time: number };
 
 /**
- * The settings of the live scenes of a run (#207), `live` of
+ * The settings of the live scenes of a run, `live` of
  * `felupe_studio.runner.run`: the quantity, the least time between two scenes in
  * seconds and the largest share of the time of a job spent on scenes.
  */
 export interface LiveSettings {
   quantity: Quantity;
-  /** The method of the values of the strains and the stresses (#231). */
+  /** The method of the values of the strains and the stresses. */
   method?: ValuesMethod;
-  /** The cut of the view (#395). */
+  /** The cut of the view. */
   cut?: Cut;
   interval?: number;
   budget?: number;
 }
 
 /**
- * The curve of a control point (#472): its displacements and the forces of the
- * constraints at it per substep, of a rotation point the rotations and the moments;
- * or of a body of a contact between bodies (#494): its mean displacement and the
- * resultant contact force on it.
+ * The curve of a control point: its displacements and forces per substep (of a rotation
+ * point the rotations and moments), or of a body of a contact: its mean displacement
+ * and the resultant contact force.
  */
 export interface PointCurve {
   x: (number | null)[][];
   y: (number | null)[][];
-  /** A rotation point: the moment over the rotation (#98). */
+  /** A rotation point: the moment over the rotation. */
   rotation?: boolean;
-  /** A body of a contact between bodies, not a control point (#494). */
+  /** A body of a contact between bodies, not a control point. */
   body?: boolean;
 }
 
 /**
  * Results of a job: for a characteristic curve, the displacements and forces, and
- * the curves of the control points by their names (#472).
+ * the curves of the control points by their names.
  */
 export interface JobResult {
   substeps: number;
@@ -510,7 +499,7 @@ export interface JobResult {
   y?: (number | null)[][];
   points?: Record<string, PointCurve>;
   /**
-   * Of a model in single precision (#297): the estimate of the round-off of the
+   * Of a model in single precision: the estimate of the round-off of the
    * forces relative to the reaction forces, null without reaction forces.
    */
   roundoff?: number | null;
@@ -546,36 +535,35 @@ export type Quantity =
   | "stress_mises"
   /**
    * The components of the logarithmic strain, along the material axes and with the
-   * engineering shear strains, and of the Cauchy stress, along the fixed axes (#720).
+   * engineering shear strains, and of the Cauchy stress, along the fixed axes.
    */
   | `strain_${TensorComponent}`
   | `stress_${TensorComponent}`
-  /** The equivalent plastic strain of an elastic-plastic material (#191). */
+  /** The equivalent plastic strain of an elastic-plastic material. */
   | "plastic_strain"
   /**
    * The maximum strain energy density of the load history of a material with the
-   * Mullins effect (#346).
+   * Mullins effect.
    */
   | "mullins_energy"
   /**
-   * The contact status of the points (#669): 1 in contact in one of the contacts or
+   * The contact status of the points: 1 in contact in one of the contacts or
    * more, else 0.
    */
   | "contact_status"
-  /** The contact pressure of the points (#719), per deformed area. */
+  /** The contact pressure of the points, per deformed area. */
   | "contact_pressure"
   /**
-   * Further point or cell data of a file of results (#659), e.g. `data:Damage` or
+   * Further point or cell data of a file of results, e.g. `data:Damage` or
    * `data:Deformation Gradient:12` (`felupe_studio.resultfile`).
    */
   | `data:${string}`;
 
 /**
- * The method of the values of the strains and the stresses (#231,
- * `felupe_studio.results.METHODS`): the means of the quadrature points of every
- * cell, or at the points: the means of the cells averaged at the points, an L2
- * projection (`fem.project`) or the values of the quadrature points shifted to the
- * points (`fem.topoints`).
+ * The method of the values of the strains and the stresses
+ * (`felupe_studio.results.METHODS`): the means of the cells, or at the points the
+ * averaged means of the cells, an L2 projection (`fem.project`) or the shifted values
+ * of the quadrature points (`fem.topoints`).
  */
 export type ValuesMethod = "cells" | "mean" | "project" | "topoints";
 
@@ -601,12 +589,12 @@ export interface ResultSurface {
    */
   nodes: Int32Array;
   /**
-   * Of a cut (#395): the number of the triangles of the clipped outer surface; those
+   * Of a cut: the number of the triangles of the clipped outer surface; those
    * of the cut face follow.
    */
   outer?: number;
   /**
-   * Of a cut (#395): the nodes of the whole outer surface with their displacements,
+   * Of a cut: the nodes of the whole outer surface with their displacements,
    * e.g. for the point sets of the constraints and the rigid surfaces of the view.
    */
   uncut?: { positions: Float32Array; displacement: Float32Array };
@@ -617,43 +605,43 @@ export interface ResultScene {
   label: string;
   at: "point" | "cell";
   /**
-   * The method of the values of strains and stresses (#231), not of displacements:
+   * The method of the values of strains and stresses, not of displacements:
    * `project` instead of a wanted `topoints` without `shift`.
    */
   method?: ValuesMethod;
-  /** The values of the quadrature points can be shifted to the points (#231). */
+  /** The values of the quadrature points can be shifted to the points. */
   shift?: boolean;
   /** The range of the values of all sections (null without finite values). */
   range: [number, number] | null;
-  /** The minimum and the maximum of the values (#140). */
+  /** The minimum and the maximum of the values. */
   extremes?: ResultExtremes | null;
   /**
    * The range and the extremes of every section, by name, for the range of chosen
-   * sections (#377).
+   * sections.
    */
   sections?: Record<string, ResultSection>;
-  /** The control points with their positions and displacements (#95). */
+  /** The control points with their positions and displacements. */
   points?: ResultPoint[];
-  /** The cut of the scene (#395): its surfaces are cut, with their cut faces. */
+  /** The cut of the scene: its surfaces are cut, with their cut faces. */
   cut?: Cut;
   surfaces: ResultSurface[];
 }
 
-/** The minimum and the maximum of a contour (#140). */
+/** The minimum and the maximum of a contour. */
 export interface ResultExtremes {
   min: ResultExtreme;
   max: ResultExtreme;
 }
 
-/** The range and the extremes of the values of a section (#377). */
+/** The range and the extremes of the values of a section. */
 export interface ResultSection {
   range: [number, number] | null;
   extremes: ResultExtremes | null;
 }
 
 /**
- * The ranges of a quantity of every substep of a job (#139): of all sections and
- * of every section, by name (#377); null for a substep without finite values.
+ * The ranges of a quantity of every substep of a job: of all sections and
+ * of every section, by name; null for a substep without finite values.
  */
 export interface ResultRanges {
   range: ([number, number] | null)[];
@@ -661,7 +649,7 @@ export interface ResultRanges {
 }
 
 /**
- * The results of a job of a file (#414, `felupe_studio.resultfile.load()`): an XDMF
+ * The results of a job of a file (`felupe_studio.resultfile.load()`): an XDMF
  * file exported before, shown instead of the results of the last run.
  */
 export interface ResultFile {
@@ -672,18 +660,18 @@ export interface ResultFile {
   substeps: number;
   /** The names of the sections, `Section 0`, … of a file without them. */
   sections: string[];
-  /** The model is 2D (#175): its cells are triangles or quads. */
+  /** The model is 2D: its cells are triangles or quads. */
   planar: boolean;
-  /** The units of the model (#132), if the file has them. */
+  /** The units of the model, if the file has them. */
   units: Units | null;
   /**
    * The quantities of the contour that the file has, also of its further data
-   * (`data:…`, #659).
+   * (`data:…`).
    */
   quantities: Quantity[];
 }
 
-/** The minimum or the maximum of a contour: its value, node or cell (#140). */
+/** The minimum or the maximum of a contour: its value, node or cell. */
 export interface ResultExtreme {
   value: number;
   section: string;
@@ -699,7 +687,7 @@ export interface ResultExtreme {
 
 /**
  * A control point of a result: its position, and its displacement and the force of
- * the constraints at it (of a rotation point: the rotation and the moment, #101).
+ * the constraints at it (of a rotation point: the rotation and the moment).
  */
 export interface ResultPoint {
   name: string;
@@ -728,16 +716,16 @@ export type ToWorker =
       id: number;
       sizes: number[];
       precision?: Precision;
-      /** A way of u-p-J (#420), else the compressible cube. */
+      /** A way of u-p-J, else the compressible cube. */
       formulation?: string;
     }
   | { type: "write-file"; id: number; name: string; data: ArrayBuffer }
   /**
-   * Inspect a mesh file. The mesh requests take a cut of the view (#395): the
+   * Inspect a mesh file. The mesh requests take a cut of the view: the
    * surfaces of the kept cells of their mesh are cut.
    */
   | { type: "inspect-mesh"; id: number; name: string; cut?: Cut }
-  /** Run a script with parameters and inspect its mesh, or an item (#182). */
+  /** Run a script with parameters and inspect its mesh, or an item. */
   | {
       type: "make-mesh";
       id: number;
@@ -755,12 +743,12 @@ export type ToWorker =
       id: number;
       commands: readonly unknown[];
       name: string;
-      /** The meshes of files and scripts that the tools take (#438). */
+      /** The meshes of files and scripts that the tools take. */
       sources?: readonly SourceMesh[];
       cut?: Cut;
     }
   /**
-   * Run the script of a material once with parameters (ADR 0025, #423): its
+   * Run the script of a material once with parameters (ADR 0025): its
    * `MaterialInfo` as JSON text.
    */
   | {
@@ -769,13 +757,13 @@ export type ToWorker =
       file: string;
       parameters: Record<string, number>;
       /**
-       * The command of a strain energy function of the file (#424), with the
+       * The command of a strain energy function of the file, with the
        * values of its expressions.
        */
       material?: Record<string, unknown>;
     }
   /**
-   * The force-stretch curves of a hyperelastic material (#644), the command with the
+   * The force-stretch curves of a hyperelastic material, the command with the
    * values of its expressions: its `MaterialCurves` as JSON text.
    */
   | ({
@@ -784,7 +772,7 @@ export type ToWorker =
       material: Record<string, unknown>;
     } & CurvesOptions)
   /**
-   * Fit the parameters of a material on measurements (#646): the commands with
+   * Fit the parameters of a material on measurements: the commands with
    * the values of their expressions and the keys of the fitted parameters, its
    * `FitResult` as JSON text.
    */
@@ -806,7 +794,7 @@ export type ToWorker =
       measurement: Record<string, unknown>;
     }
   /**
-   * Read the table of the ramp of a step (#684): the step with the values of its
+   * Read the table of the ramp of a step: the step with the values of its
    * expressions, answered with its `TableInfo` as JSON text.
    */
   | {
@@ -819,15 +807,15 @@ export type ToWorker =
       id: number;
       document: string;
       live?: LiveSettings;
-      /** The chosen jobs, each with the jobs that it starts from (#574); all without. */
+      /** The chosen jobs, each with the jobs that it starts from; all without. */
       jobs?: string[];
     }
   | { type: "script"; id: number; document: string }
   /** The checks of the mesh data (`felupe_studio.checks`), local runtime only. */
   | { type: "check"; id: number; document: string }
-  /** The jobs whose end states are kept from a run before (#576), as JSON text. */
+  /** The jobs whose end states are kept from a run before, as JSON text. */
   | { type: "kept"; id: number; document: string }
-  /** The script and the lines of its objects, as JSON text (#130). */
+  /** The script and the lines of its objects, as JSON text. */
   | { type: "script-view"; id: number; document: string }
   | {
       type: "export-results";
@@ -836,29 +824,29 @@ export type ToWorker =
       format: "vtu" | "xdmf" | "csv";
       /** The substep of a VTU file, counted from 0 (the last one by default). */
       substep?: number;
-      /** The strains and stresses at the points, too (#231). */
+      /** The strains and stresses at the points, too. */
       method?: ValuesMethod;
       /**
        * The name of the XDMF file and of the HDF5 file of its data in the ZIP archive
-       * of an XDMF export, without their extensions (#659); "result" by default.
+       * of an XDMF export, without their extensions; "result" by default.
        */
       name?: string;
-      /** The data beside the displacements (#720); all but the tensors by default. */
+      /** The data beside the displacements; all but the tensors by default. */
       data?: ExportData[];
     }
   /**
    * The results of a job of an XDMF file exported before, instead of those of the
-   * last run (#414): its description (`ResultFile`) as JSON text.
+   * last run: its description (`ResultFile`) as JSON text.
    */
   | {
       type: "import-results";
       id: number;
       name: string;
       data: ArrayBuffer;
-      /** The files of its data by their names, e.g. of HDF5 (#659). */
+      /** The files of its data by their names, e.g. of HDF5. */
       files?: Record<string, ArrayBuffer>;
     }
-  /** The ranges of a quantity of every substep of a job, as JSON text (#139). */
+  /** The ranges of a quantity of every substep of a job, as JSON text. */
   | {
       type: "result-ranges";
       id: number;
@@ -867,7 +855,7 @@ export type ToWorker =
       method?: ValuesMethod;
     }
   /**
-   * A mesh of the project as a file of another format (#230): a mesh file, or the
+   * A mesh of the project as a file of another format: a mesh file, or the
    * mesh of a script with parameters (and an item).
    */
   | {
@@ -887,7 +875,7 @@ export type ToWorker =
        * values of their expressions; `file` is then the name of the mesh.
        */
       commands?: readonly unknown[];
-      /** The meshes of files and scripts that the tools take (#438). */
+      /** The meshes of files and scripts that the tools take. */
       sources?: readonly SourceMesh[];
     }
   | {
@@ -897,7 +885,7 @@ export type ToWorker =
       substep: number;
       quantity: Quantity;
       method?: ValuesMethod;
-      /** The cut of the view (#395): the surfaces are cut, with the values inside. */
+      /** The cut of the view: the surfaces are cut, with the values inside. */
       cut?: Cut;
     };
 
@@ -906,7 +894,7 @@ export type FromWorker =
       type: "ready";
       versions: Versions;
       timings: LoadTimings;
-      /** The linear solvers of the runtime, e.g. PARDISO (#308). */
+      /** The linear solvers of the runtime, e.g. PARDISO. */
       capabilities?: Capabilities;
     }
   | { type: "progress"; id: number; message: string }
@@ -927,7 +915,7 @@ export type FromWorker =
   | { type: "error"; id?: number; message: string };
 
 /**
- * The formats of an exported mesh (#230), by their extension: the writers of meshio
+ * The formats of an exported mesh, by their extension: the writers of meshio
  * of ``felupe_studio.meshes.EXPORT_FORMATS``.
  */
 export const MESH_FORMATS = [

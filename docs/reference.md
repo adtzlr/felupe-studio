@@ -33,22 +33,22 @@ A number of a command (*or an expression* below) may be an expression of the par
 - [`section.add`](#sectionadd): Assign a material and a formulation to a cell set.
 - [`pointset.add`](#pointsetadd): Points of the merged mesh selected by a plane, at a bound of the meshes, on a cylinder, on the outer surface, of the cells of a section, by the coordinates of points or by point ids.
 - [`point.add`](#pointadd): A control point that is not a node of the meshes, e.g. the center point of a multi-point constraint.
-- [`rigid.add`](#rigidadd): A rigid surface (#219): a reference point with a plane or a cylinder.
+- [`rigid.add`](#rigidadd): A rigid surface: a reference point with a plane or a cylinder.
 - [`faceset.add`](#facesetadd): Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport).
 - [`boundary.add`](#boundaryadd): Prescribe displacement components of a point set (fem.Boundary).
 - [`loadcase.add`](#loadcaseadd): A load case of FElupe (fem.dof) on the merged field: the boundaries of a standard test.
 - [`symmetry.add`](#symmetryadd): Symmetry planes normal to x, y or z (fem.dof.symmetry): on a plane, the displacement component normal to it is zero and the components in the plane are free.
 - [`mpc.add`](#mpcadd): A multi-point constraint (fem.MultiPointConstraint): the points of a point set follow a center point rigidly, connected by a penalty.
-- [`cartesian.add`](#cartesianadd): A Cartesian constraint (fem.CartesianConstraint, #421): the points of a point set held or moved in the directions of a rotated coordinate system by a penalty, the other directions free, e.g. points that slide on an inclined plane.
-- [`cylindrical.add`](#cylindricaladd): A cylindrical constraint (fem.CylindricalConstraint, #422): the points of a point set held or moved radially, around and along an axis by a penalty, the other directions free, e.g. points that slide in a rigid sleeve (radially only) or the end of a bushing that is turned (around the axis).
-- [`contact.add`](#contactadd): A contact of points with a rigid surface (#220): fem.ContactRigidPlane or fem.ContactRigidCylinder, an item of the steps like the constraints.
-- [`bodycontact.add`](#bodycontactadd): A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself.
+- [`cartesian.add`](#cartesianadd): A Cartesian constraint (fem.CartesianConstraint): the points of a point set held or moved in the directions of a rotated coordinate system by a penalty, the other directions free, e.g. points that slide on an inclined plane.
+- [`cylindrical.add`](#cylindricaladd): A cylindrical constraint (fem.CylindricalConstraint): the points of a point set held or moved radially, around and along an axis by a penalty, the other directions free, e.g. points that slide in a rigid sleeve (radially only) or the end of a bushing that is turned (around the axis).
+- [`contact.add`](#contactadd): A contact of points with a rigid surface: fem.ContactRigidPlane or fem.ContactRigidCylinder, an item of the steps like the constraints.
+- [`bodycontact.add`](#bodycontactadd): A contact between the surfaces of solid bodies (felupe-contact, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself.
 - [`load.add`](#loadadd): A point load (fem.PointLoad): a force at every point of a point set or at a control point, an item of the steps.
 - [`pressure.add`](#pressureadd): A pressure on the faces of a face set (fem.SolidBodyPressure), an item of the steps: a force per deformed area, normal to the faces.
 - [`surfaceload.add`](#surfaceloadadd): A surface load on the faces of a face set (fem.SolidBodyForce on the boundary region of the face set), an item of the steps: a force per undeformed area in a given direction (a traction), or a total force spread over the undeformed area of the faces.
 - [`bodyforce.add`](#bodyforceadd): A body force on the cells of a section (fem.SolidBodyForce), an item of the steps: a force per undeformed volume, the density times an acceleration, e.g. the weight of the section under gravity.
 - [`step.add`](#stepadd): A step with its items and boundaries (all by default), optionally ramping items, each with its own values (fem.Step).
-- [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572).
+- [`job.add`](#jobadd): A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start).
 
 ### `model.settings`
 
@@ -274,7 +274,7 @@ No parameters.
 
 #### Convert (`tool: "convert"`)
 
-Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags. Kept for the projects that have it: the ribbon offers Convert cells instead (#661).
+Convert a mesh into quadratic cells (mesh.convert): points at the middle of the edges, tetrahedrons to tetra10, hexahedrons to hexahedron20, quads to quad8 and triangles to triangle6; with midfaces also at the middle of the faces and of the volume, hexahedrons to hexahedron27 and quads to quad9. The shape and the cells are the same, so are their cell tags. Kept for the projects that have it: the ribbon offers Convert cells instead.
 
 Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script.
 
@@ -284,7 +284,7 @@ Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model b
 
 #### Convert cells (`tool: "convert_cells"`)
 
-Convert the cells of a mesh into another cell type of the same shape (#661): it adds the points at the middle of the edges, of the faces and of the volume, or trims them (keeps the corners, or the corners and the middle of the edges, and drops the points no cell has any more). quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 convert into each other, triangle into triangle6 and tetra into tetra10, and back. The cells and their order are the same, so are their cell tags.
+Convert the cells of a mesh into another cell type of the same shape: it adds the points at the middle of the edges, of the faces and of the volume, or trims them (keeps the corners, or the corners and the middle of the edges, and drops the points no cell has any more). quad, quad8 and quad9, hexahedron, hexahedron20 and hexahedron27 convert into each other, triangle into triangle6 and tetra into tetra10, and back. The cells and their order are the same, so are their cell tags.
 
 Inputs (`inputs`): one mesh. The mesh that the tool takes: a mesh of the model before, made by a tool, of a file or of a script. Its cell type is the cell type to convert from.
 
@@ -488,7 +488,7 @@ FElupe: `fem.extended_tube`
 
 #### Finite strain viscoelastic (`model: "FiniteStrainViscoelastic"`)
 
-Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps (#683). Without a bulk modulus it needs the u-p-J formulation.
+Isotropic finite strain viscoelastic material of Shutov et al. (fem.Hyperelastic with fem.finite_strain_viscoelastic): a Maxwell element of a Neo-Hookean spring and a dashpot, with the inelastic right Cauchy-Green tensor as state variables. It is time-dependent: the time increments come from the durations of the steps. Without a bulk modulus it needs the u-p-J formulation.
 
 FElupe: `fem.finite_strain_viscoelastic`
 
@@ -500,7 +500,7 @@ FElupe: `fem.finite_strain_viscoelastic`
 
 #### Linear elastic viscoelastic (Prony series) (`model: "LinearElasticViscoelastic"`)
 
-Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps (#683). It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
+Linear-elastic viscoelastic material in terms of a strain (fem.MaterialStrain with fem.linear_elastic_viscoelastic) in a framework: a long-term linear-elastic part of E and ν and a Prony series of deviatoric viscoelastic terms, each a Maxwell element of a shear modulus Gi and a time constant τi. Its state variables are the viscoelastic stresses of the terms. It is time-dependent: the time increments come from the durations of the steps. It needs the displacement formulation u, or the three-field variation u-p-J-three-field.
 
 FElupe: `fem.MaterialStrain` of `fem.linear_elastic_viscoelastic`, state variables `(({terms}, 3, 3),)`
 
@@ -828,7 +828,7 @@ A control point that is not a node of the meshes, e.g. the center point of a mul
 
 ### `rigid.add`
 
-A rigid surface (#219): a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface. With a rotation point, it also rotates about the reference point. Contacts connect points of the model to it.
+A rigid surface: a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface. With a rotation point, it also rotates about the reference point. Contacts connect points of the model to it.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -859,7 +859,7 @@ A cylinder whose axis goes through the reference point.
 
 ### `faceset.add`
 
-Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport). The script makes a boundary region of the faces and a field of it, linked to the merged field. The faces of linear and quadratic hexahedrons and tetrahedrons, and the edges of quads and triangles (FElupe 12.5, #664), also of the MINI element, linear tetrahedrons and triangles on mixed fields (FElupe 12.6).
+Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport). The script makes a boundary region of the faces and a field of it, linked to the merged field. The faces of linear and quadratic hexahedrons and tetrahedrons, and the edges of quads and triangles (FElupe 12.5), also of the MINI element, linear tetrahedrons and triangles on mixed fields (FElupe 12.6).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -983,7 +983,7 @@ A multi-point constraint (fem.MultiPointConstraint): the points of a point set f
 
 ### `cartesian.add`
 
-A Cartesian constraint (fem.CartesianConstraint, #421): the points of a point set held or moved in the directions of a rotated coordinate system by a penalty, the other directions free, e.g. points that slide on an inclined plane. The coordinate system is fixed in space: e1, e2 and e3 = e1 × e2, normalized by the script. An item of the steps; a ramp of a step moves the points like a boundary, and it may be the curve of a job.
+A Cartesian constraint (fem.CartesianConstraint): the points of a point set held or moved in the directions of a rotated coordinate system by a penalty, the other directions free, e.g. points that slide on an inclined plane. The coordinate system is fixed in space: e1, e2 and e3 = e1 × e2, normalized by the script. An item of the steps; a ramp of a step moves the points like a boundary, and it may be the curve of a job.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -997,7 +997,7 @@ A Cartesian constraint (fem.CartesianConstraint, #421): the points of a point se
 
 ### `cylindrical.add`
 
-A cylindrical constraint (fem.CylindricalConstraint, #422): the points of a point set held or moved radially, around and along an axis by a penalty, the other directions free, e.g. points that slide in a rigid sleeve (radially only) or the end of a bushing that is turned (around the axis). The directions r, theta and z are those of each point about the axis, evaluated in the deformed configuration; in a 2D model (plane strain), the axis is z and the directions are r and theta. An item of the steps; a ramp of a step moves the points like a boundary, and it may be the curve of a job.
+A cylindrical constraint (fem.CylindricalConstraint): the points of a point set held or moved radially, around and along an axis by a penalty, the other directions free, e.g. points that slide in a rigid sleeve (radially only) or the end of a bushing that is turned (around the axis). The directions r, theta and z are those of each point about the axis, evaluated in the deformed configuration; in a 2D model (plane strain), the axis is z and the directions are r and theta. An item of the steps; a ramp of a step moves the points like a boundary, and it may be the curve of a job.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1011,7 +1011,7 @@ A cylindrical constraint (fem.CylindricalConstraint, #422): the points of a poin
 
 ### `contact.add`
 
-A contact of points with a rigid surface (#220): fem.ContactRigidPlane or fem.ContactRigidCylinder, an item of the steps like the constraints. The penalty of the contact is a factor of the mean stiffness of the solid bodies at the points.
+A contact of points with a rigid surface: fem.ContactRigidPlane or fem.ContactRigidCylinder, an item of the steps like the constraints. The penalty of the contact is a factor of the mean stiffness of the solid bodies at the points.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1024,7 +1024,7 @@ A contact of points with a rigid surface (#220): fem.ContactRigidPlane or fem.Co
 
 ### `bodycontact.add`
 
-A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact (felupe_contact.SolidBodyContact, springs between the surfaces) or a stress-based contact by Nitsche's method (felupe_contact.SolidBodyContactNitsche, #670, the contact pressure from the stresses of the bodies) of the faces on the outline of the meshes, with an optional Coulomb friction (#463), an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1, #664) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4).
+A contact between the surfaces of solid bodies (felupe-contact, ADR 0026): of two sections, of the bodies of the mesh of one section, or of a body with itself. A penalty contact (felupe_contact.SolidBodyContact, springs between the surfaces) or a stress-based contact by Nitsche's method (felupe_contact.SolidBodyContactNitsche, the contact pressure from the stresses of the bodies) of the faces on the outline of the meshes, with an optional Coulomb friction, an item of the steps like the constraints; off in a step that leaves out one of its sections. The points of the secondary surface are projected onto the faces of the primary surface. The sections need hexahedrons, tetrahedrons, quads or triangles, linear or quadratic, also of different cell types of the two surfaces (felupe-contact 0.3.1) and of the MINI element, linear tetrahedrons and triangles on mixed fields (felupe-contact 0.4).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
@@ -1033,7 +1033,7 @@ A contact between the surfaces of solid bodies (felupe-contact, #462, ADR 0026):
 | `primary` | name of a section |  | The section of the primary surface (default: the same section, so all bodies of its mesh may touch each other). |
 | `points` | name of a point set or control point |  | A point set that limits the faces of the secondary surface: those on the outline of the section with all their points in the set (default: all faces on the outline). |
 | `points_primary` | name of a point set or control point |  | A point set that limits the faces of the primary surface, like points. |
-| `method` | `penalty` or `nitsche` |  | The method of the contact (default penalty): penalty, a stiff spring per unit penetration between the surfaces (felupe_contact.SolidBodyContact), or nitsche, the contact pressure from the normal stress of the bodies at the surface with a small stabilizing penalty term (Nitsche's method, felupe_contact.SolidBodyContactNitsche, #670): consistent, with much less penetration at the same penalty. Both take sections of mixed fields (the stress-based one since felupe-contact 0.6). |
+| `method` | `penalty` or `nitsche` |  | The method of the contact (default penalty): penalty, a stiff spring per unit penetration between the surfaces (felupe_contact.SolidBodyContact), or nitsche, the contact pressure from the normal stress of the bodies at the surface with a small stabilizing penalty term (Nitsche's method, felupe_contact.SolidBodyContactNitsche): consistent, with much less penetration at the same penalty. Both take sections of mixed fields (the stress-based one since felupe-contact 0.6). |
 | `penalty` | number > 0 (or an expression) |  | The penalty stiffness, a contact pressure per unit penetration, or the Nitsche parameter of the stress-based method, a contact pressure per unit gap (default: estimated from the stiffness of the solid bodies at the surfaces, times the scale). |
 | `penalty_scale` | number > 0 (or an expression) |  | The factor of the estimated penalty stiffness or Nitsche parameter (default 10). Increase it to reduce the penetration, decrease it if the Newton-Raphson method does not converge. Not used with a penalty. |
 | `smoothing` | number ≥ 0 (or an expression) |  | The length of the transition of the regularized penalty law (default 1 % of the size of the faces); 0 turns the regularization off. |
@@ -1100,42 +1100,42 @@ A step with its items and boundaries (all by default), optionally ramping items,
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
 | `sections` | names of sections (at least 1, unique) |  | Sections whose solid bodies are items of the step (default: all). |
-| `constraints` | names of multi-point constraints, Cartesian constraints, cylindrical constraints or contacts (unique) |  | Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none (#563). |
-| `loads` | names of point loads, pressures, surface loads or body forces (unique) |  | Point loads, pressures, surface loads and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out, #700); an empty list: none (#563). |
-| `boundaries` | names of boundaries, load cases or symmetry planes (unique) |  | Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none (#563). A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
+| `constraints` | names of multi-point constraints, Cartesian constraints, cylindrical constraints or contacts (unique) |  | Multi-point constraints, Cartesian and cylindrical constraints and contacts that are items of the step (default: all, without the contacts between bodies of a section that the step leaves out); an empty list: none. |
+| `loads` | names of point loads, pressures, surface loads or body forces (unique) |  | Point loads, pressures, surface loads and body forces that are items of the step (default: all, without the body forces of a section that the step leaves out); an empty list: none. |
+| `boundaries` | names of boundaries, load cases or symmetry planes (unique) |  | Boundaries, load cases and symmetry planes of the step (default: all); an empty list: none. A boundary that the step does not have is off in it: its points are free, and its reaction force is released at once. |
 | `switched_on` | `step` or `job` |  | The values of the boundaries that the step switches on, those that the step evaluated before it does not have: the displacements of their points at the start of the step (default), or at the start of the job (of a boundary that was on then, its values then). A ramp of such a boundary is relative to these values. |
-| `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, or with the columns of a table, one substep per row (#684), and the time of the step over its duration (#683) or of a column of the table. |
+| `ramp` | object |  | Ramp the values of items with fem.math.linsteps([start, end], num), with the same number of increments for all items, or with the columns of a table, one substep per row, and the time of the step over its duration or of a column of the table. |
 | `ramp.num` | integer ≥ 1 (or an expression) |  | Increments of the step (not with a table, whose rows are the substeps). |
-| `ramp.duration` | number ≥ 0 (or an expression) |  | The time of the step, from its start (#683): the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep. |
-| `ramp.table` | object |  | A table of the ramp of a step (#684): a CSV file next to the project, like a mesh file or a measurement, read with the rules of the measurements (ADR 0029). Each row with numbers in the used columns is a substep, the rows are not reduced. |
+| `ramp.duration` | number ≥ 0 (or an expression) |  | The time of the step, from its start: the time increments of the time-dependent materials, the same for all substeps. Without it, the step takes no time. A step with a duration may ramp no items, e.g. to hold its boundaries for relaxation or creep. |
+| `ramp.table` | object |  | A table of the ramp of a step: a CSV file next to the project, like a mesh file or a measurement, read with the rules of the measurements (ADR 0029). Each row with numbers in the used columns is a substep, the rows are not reduced. |
 | `ramp.table.file` | string | yes | File name of the table, a CSV file, e.g. history.csv. |
-| `ramp.table.time_column` | integer ≥ 1 |  | The column of the time of the step, the first column is 1: its values relative to its first row are the times of the substeps, instead of a duration (#683). |
+| `ramp.table.time_column` | integer ≥ 1 |  | The column of the time of the step, the first column is 1: its values relative to its first row are the times of the substeps, instead of a duration. |
 | `ramp.table.delimiter` | `comma`, `semicolon`, `tab` or `space` |  | The delimiter of the columns: comma, semicolon, tab or spaces (detected by default). |
 | `ramp.table.decimal` | `point` or `comma` |  | The decimal separator: point or comma (detected by default). |
 | `ramp.table.skip_rows` | integer ≥ 0 |  | The number of rows before the data, e.g. of a header (detected by default: the rows before the first row of numbers). |
-| `ramp.items` | list of objects | yes | The ramped items, each with its own values; none only with a duration (#683). |
+| `ramp.items` | list of objects | yes | The ramped items, each with its own values; none only with a duration. |
 | `ramp.items[].target` | name of a boundary, load case, point load, pressure, surface load, body force, Cartesian constraint or cylindrical constraint | yes | The ramped boundary, load case, Cartesian or cylindrical constraint, point load, pressure, surface load or body force. |
 | `ramp.items[].start` | number or list of 1 to 3 numbers (or an expression) |  | Value at the start of the step (default 0); of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
 | `ramp.items[].end` | number or list of 1 to 3 numbers (or an expression) |  | Value at the end of the step; of a boundary with several constrained components one number for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
-| `ramp.items[].column` | integer ≥ 1 or list of 1 to 3 integers ≥ 1 |  | The column of the table of the ramp of its values, the first column is 1 (#684); of a boundary with several constrained components one column for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
+| `ramp.items[].column` | integer ≥ 1 or list of 1 to 3 integers ≥ 1 |  | The column of the table of the ramp of its values, the first column is 1; of a boundary with several constrained components one column for all of them, or one per component in the order x, y, z (of a Cartesian constraint per direction in the order 1, 2, 3, of a cylindrical constraint r, theta, z). |
 | `ramp.items[].factor` | number (or an expression) |  | Factor of the values of the column, e.g. 0.001 for a displacement in mm of a model in m (default 1). Default `1`. |
 
 ### `job.add`
 
-A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start, #572). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
+A job evaluating steps one after another (fem.Job), from the undeformed model or from the end of an earlier job (start). The jobs run in the order of their creation. With a curve, the force-displacement curve of a boundary, a load case, a Cartesian or cylindrical constraint or a point load is recorded (fem.CharacteristicCurve).
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
-| `start` | name of a job |  | The job that this job starts from (a restart, #572): an earlier job, whose end state it takes, with its displacements, the state variables of its materials and the values of its boundaries. Without it, the job starts from the undeformed, unloaded model. Jobs that start from the same job are independent of each other. |
+| `start` | name of a job |  | The job that this job starts from (a restart): an earlier job, whose end state it takes, with its displacements, the state variables of its materials and the values of its boundaries. Without it, the job starts from the undeformed, unloaded model. Jobs that start from the same job are independent of each other. |
 | `steps` | names of steps (at least 1) | yes | Steps evaluated one after another, in this order; a step may be repeated, e.g. load, unload, load. |
 | `curve` | name of a boundary, load case, point load, Cartesian constraint or cylindrical constraint |  | The boundary, load case, Cartesian or cylindrical constraint or point load of the force-displacement curve. Of a Cartesian constraint, the displacement of its first point and the force of the solid bodies at its points, in its directions 1, 2 and 3. Of a cylindrical constraint, the displacement of its first point in its directions r, theta (the arc length on its undeformed radius) and z, and the sum of the forces of the solid bodies at its points, each in the directions r, theta and z of its point: of points on one radius R, the moment about the axis is R times the force around it. |
 | `tol` | number > 0 (or an expression) |  | Tolerance of the Newton-Raphson method: the norm of the residual forces relative to a reference force, the reaction forces or the forces between the items (e.g. of a pressure on a solid body), if they are larger (default 0.01, like commercial codes). |
 | `maxiter` | integer ≥ 1 (or an expression) |  | The maximum number of Newton iterations of a substep (default 8; with the cutback, a substep that does not converge within them is retried with a smaller increment). |
 | `solver` | object |  | The linear solver of the Newton iterations (Job.evaluate(solver=...)); without it, faer of felupe-faer. |
-| `solver.type` | `superlu`, `spsolve`, `pardiso`, `faer` or `iterative` | yes | SuperLU of FElupe (fem.solve.SuperLUSolver, the default of FElupe), spsolve of SciPy (the default of FElupe before v12), PARDISO of Intel oneMKL (pypardiso.spsolve: multithreaded, only in Python on the computer with the package pypardiso, #308), faer (felupe_faer.FaerSolver: supernodal LDLT with a nested dissection ordering, in the browser and in Python on the computer, #617; without a solver the default, #623) or an iterative method of SciPy. |
+| `solver.type` | `superlu`, `spsolve`, `pardiso`, `faer` or `iterative` | yes | SuperLU of FElupe (fem.solve.SuperLUSolver, the default of FElupe), spsolve of SciPy (the default of FElupe before v12), PARDISO of Intel oneMKL (pypardiso.spsolve: multithreaded, only in Python on the computer with the package pypardiso), faer (felupe_faer.FaerSolver: supernodal LDLT with a nested dissection ordering, in the browser and in Python on the computer; without a solver the default) or an iterative method of SciPy. |
 | `solver.method` | `minres`, `cg`, `gmres` or `bicgstab` | if `type` is `iterative` | The iterative method of scipy.sparse.linalg: minres (symmetric, also indefinite), cg (symmetric positive definite), gmres or bicgstab. |
 | `solver.rtol` | number > 0, < 1 (or an expression) |  | Relative tolerance of the iterative method, relative to the norm of the residual forces (default: the tolerance of the job / 100). |
 | `solver.maxiter` | integer ≥ 1 (or an expression) |  | The maximum number of iterations of the iterative method (default of SciPy). |
 | `solver.precision` | `double` or `single` |  | The precision of the linear equation system of a direct solver: double (float64, the default) or single (float32: the matrix, the right-hand side and the factorization, the increment back in double precision). The model, the residual forces and the results stay in double precision; the factorization needs half the memory, and the Newton-Raphson method a few more iterations at tight tolerances. PARDISO in single precision needs a PyPardiso that factorizes in float32. faer in single precision factorizes in float32 and refines the increment in float64 against the matrix (mixed precision). |
-| `cutback` | object or boolean |  | Retry a substep that does not converge with smaller increments (fem.CutbackPlugin), on by default (#653); false switches it off. Without a value, a parameter has the default of FElupe. Default `{}`. |
+| `cutback` | object or boolean |  | Retry a substep that does not converge with smaller increments (fem.CutbackPlugin), on by default; false switches it off. Without a value, a parameter has the default of FElupe. Default `{}`. |

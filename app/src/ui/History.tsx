@@ -1,5 +1,5 @@
 // History bar: the command list in order. A click selects the object; undo and redo
-// step through the changes. The bar also holds the status at its right end (#527);
+// step through the changes. The bar also holds the status at its right end;
 // in a compact layout, the list is a sheet over the view, opened from a button.
 import type { ComponentChildren } from "preact";
 import { withHint } from "../core/shortcuts";
@@ -13,12 +13,12 @@ interface Props {
   store: ModelStore;
   selected?: string;
   onSelect: (name: string) => void;
-  /** Buttons after Undo and Redo, e.g. of the command line (#378, #527). */
+  /** Buttons after Undo and Redo, e.g. of the command line. */
   tools?: ComponentChildren;
-  /** The status, at the right end of the bar (#527). */
+  /** The status, at the right end of the bar. */
   status?: ComponentChildren;
   /**
-   * The compact layout of phones and short windows (#527): the list is a sheet
+   * The compact layout of phones and short windows: the list is a sheet
    * behind a button, as its chips are small for a finger and repeat the tree.
    */
   compact?: boolean;
@@ -30,7 +30,7 @@ function Items({
   selected,
   onSelect,
 }: Pick<Props, "store" | "selected" | "onSelect">) {
-  // the chips that scroll sideways fade at an edge with more behind it (#527)
+  // the chips that scroll sideways fade at an edge with more behind it
   const list = useScrollEdges<HTMLOListElement>();
   const withIssues = new Set(store.issues.map((i) => i.name));
 
@@ -78,7 +78,7 @@ export function History({
   status,
   compact = false,
 }: Props) {
-  // the sheet of the list of a compact layout (#527)
+  // the sheet of the list of a compact layout
   const [open, setOpen] = useState(false);
   const sheet = compact && open;
   return (

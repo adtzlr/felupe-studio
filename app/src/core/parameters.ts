@@ -1,4 +1,4 @@
-// Parameters of the model (#180): numbers with units, e.g. a dimension of a mesh made
+// Parameters of the model: numbers with units, e.g. a dimension of a mesh made
 // by a script. The problems mirror felupe_studio.commands.parameter_problems; both
 // are tested with tests/data/validation_cases.json.
 import type { Command } from "./commands";

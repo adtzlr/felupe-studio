@@ -19,11 +19,11 @@ describe("exports", () => {
       "bar-job_1-6.png",
     );
     expect(exportName(".felupe.json", ".py")).toBe("untitled.py");
-    // of a project archive (#149)
+    // of a project archive
     expect(exportName("bar.felupe.zip", ".py")).toBe("bar.py");
     expect(stemOf("bar (1).zip")).toBe("bar (1)");
     expect(stemOf("bar")).toBe("bar");
-    // the files in the ZIP archive of the results of a job (#659)
+    // the files in the ZIP archive of the results of a job
     expect(exportName("bar.felupe.json", `-job_1${RESULTS_SUFFIX}`)).toBe(
       "bar-job_1.xdmf.zip",
     );

@@ -1,7 +1,6 @@
-// Running the jobs of the model in the Python worker (#27): the progress of a run
-// from the events of `felupe_studio.runner`, cancelling by restarting the worker, and
-// the results of the last finished run (for the Results workspace), or of a file
-// imported instead (#414).
+// Running the jobs of the model in the Python worker: the progress from the events of
+// `felupe_studio.runner`, cancelling by restarting the worker, and the results of the
+// last run or of a file.
 import type {
   JobEvent,
   JobResult,
@@ -21,7 +20,7 @@ export interface JobProgress {
   plan: Record<string, number[]>;
   /** The running job (or the last one). */
   job?: string;
-  /** Step (counted from 1) and substep in the step (from 0, #656) of the running job. */
+  /** Step (counted from 1) and substep in the step (from 0) of the running job. */
   step: number;
   steps: number;
   substep: number;
@@ -35,25 +34,25 @@ export interface JobProgress {
   /** Failed attempts of substeps (retried with a cutback, if enabled). */
   failed: string[];
   /**
-   * The running substep while a cutback recovers it (#647): the load factor that
+   * The running substep while a cutback recovers it: the load factor that
    * its increments reached, the attempted increment and its cutbacks.
    */
   recovering?: Recovering;
   /**
    * The warnings of the run, e.g. of felupe-contact that no contact will be
-   * detected (#462), also of the script before the start of the jobs.
+   * detected, also of the script before the start of the jobs.
    */
   warnings: string[];
   /** Times of the finished jobs, in seconds. */
   times: Record<string, number>;
   /**
    * The jobs that did not run, as the chosen job starts from their end states kept
-   * from a run before (#576).
+   * from a run before.
    */
   kept: string[];
 }
 
-/** The progress of a substep that a cutback recovers (#647). */
+/** The progress of a substep that a cutback recovers. */
 export type Recovering = Omit<
   Extract<JobEvent, { event: "increment" }>,
   "event" | "step" | "substep"
@@ -82,7 +81,7 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
     case "start":
       return {
         ...startProgress(),
-        // the warnings of the script, before the start of the jobs (#462)
+        // the warnings of the script, before the start of the jobs
         warnings: progress.warnings,
         jobs: event.jobs,
         plan: event.substeps,
@@ -140,28 +139,28 @@ export function advance(progress: JobProgress, event: JobEvent): JobProgress {
   }
 }
 
-/** The live results of a job of a running run (#207). */
+/** The live results of a job of a running run. */
 export interface LiveJob {
-  /** The last converged substep, counted from 0 over all steps (#656). */
+  /** The last converged substep, counted from 0 over all steps. */
   substep: number;
   /** The points of the curve of a characteristic curve, one per substep. */
   x: (number | null)[][];
   y: (number | null)[][];
-  /** The curves of the control points so far (#472), by their names. */
+  /** The curves of the control points so far, by their names. */
   points: Record<string, PointCurve>;
   /** The last scene of the current fields, and its substep. */
   scene?: ResultScene;
   sceneSubstep?: number;
 }
 
-/** The live results of a run (#207): the quantity of its scenes and the jobs. */
+/** The live results of a run: the quantity of its scenes and the jobs. */
 export interface Live {
   /** The quantity of the scenes; none without scenes (e.g. turned off). */
   quantity?: Quantity;
   jobs: Record<string, LiveJob>;
 }
 
-/** The curves of the control points with the points of a live event (#472). */
+/** The curves of the control points with the points of a live event. */
 function advancePoints(
   curves: Record<string, PointCurve>,
   points: NonNullable<Extract<JobEvent, { event: "live" }>["points"]>,
@@ -209,7 +208,7 @@ export function advanceLive(live: Live, event: JobEvent): Live {
 
 /**
  * The fraction of the converged substeps of all jobs of a run (0 … 1), with the
- * load factor that a cutback reached in the running substep (#647).
+ * load factor that a cutback reached in the running substep.
  */
 export function fraction(progress: JobProgress, reached = false): number {
   const jobs = progress.jobs.length;
@@ -230,9 +229,9 @@ export type JobRun =
       progress: JobProgress;
       /** The command list of the run. */
       commands: readonly Command[];
-      /** The live results of the jobs (#207). */
+      /** The live results of the jobs. */
       live: Live;
-      /** The chosen job of the run, without it all jobs run (#574). */
+      /** The chosen job of the run, without it all jobs run. */
       chosen?: string;
     }
   | {
@@ -242,7 +241,7 @@ export type JobRun =
       /** The command list of the run: the results belong to this model. */
       commands: readonly Command[];
       /**
-       * The file of imported results (#414), instead of a run: without commands,
+       * The file of imported results, instead of a run: without commands,
        * the file says what the results have of their model.
        */
       imported?: ResultFile;
@@ -252,7 +251,7 @@ export type JobRun =
       progress: JobProgress;
       message: string;
       commands: readonly Command[];
-      /** The live results up to the failure (#207). */
+      /** The live results up to the failure. */
       live: Live;
     }
   | {
@@ -272,8 +271,8 @@ export function exceptionOf(message: string): string {
 }
 
 /**
- * The jobs that run for a job (#574): the job with the jobs that it starts from (its
- * chain of starts, #572), in the order of their creation.
+ * The jobs that run for a job: the job with the jobs that it starts from (its
+ * chain of starts), in the order of their creation.
  */
 export function withStarts(
   commands: readonly Command[],
@@ -291,10 +290,9 @@ export function withStarts(
 }
 
 /**
- * The jobs that run for a job (#574) when the runtime kept the end states of some
- * jobs from a run before (#576, `kept_starts()` of the runner): a job that the job
- * starts from does not run if its end state is kept, nor do the jobs before it. The
- * kept start, if any, is the state that the first of the jobs starts from.
+ * The jobs that run for a job. A job with an end state kept by the runtime
+ * (`kept_starts()` of the runner) does not run again, nor do the jobs before it. The
+ * kept start is the state that the first job starts from.
  */
 export function runsOf(
   commands: readonly Command[],
@@ -353,20 +351,20 @@ export interface JobClient {
     jobs?: string[],
   ): Promise<Record<string, JobResult>>;
   /**
-   * Read the results of a file, which replace those of the last run (#414), with
-   * the files of its data by their names (#659).
+   * Read the results of a file, which replace those of the last run, with
+   * the files of its data by their names.
    */
   importResults(
     name: string,
     data: ArrayBuffer,
     files?: Record<string, ArrayBuffer>,
   ): Promise<ResultFile>;
-  /** The jobs whose end states the runtime kept from a run before (#576). */
+  /** The jobs whose end states the runtime kept from a run before. */
   kept?(document: string): Promise<string[]>;
   restart(): void;
 }
 
-/** The results of a file (#414) as a finished run of its job, without commands. */
+/** The results of a file as a finished run of its job, without commands. */
 const importedRun = (
   file: ResultFile,
 ): Extract<JobRun, { state: "finished" }> => ({
@@ -382,7 +380,7 @@ export class JobRunner {
   private current: JobRun = { state: "idle" };
   private listeners = new Set<() => void>();
   /**
-   * The last finished run, or the results of a file (#414); a new run replaces its
+   * The last finished run, or the results of a file; a new run replaces its
    * results in Python.
    */
   private last?: Extract<JobRun, { state: "finished" }>;
@@ -392,7 +390,7 @@ export class JobRunner {
 
   /**
    * The jobs of a command list (JSON text) whose end states the runtime kept from
-   * a run before (#576), none if it cannot tell, e.g. after a restart.
+   * a run before, none if it cannot tell, e.g. after a restart.
    */
   async kept(document: string): Promise<string[]> {
     if (!this.client.kept) return [];
@@ -422,10 +420,9 @@ export class JobRunner {
   }
 
   /**
-   * Run the jobs of a command list (with its JSON text), with live scenes of a
-   * quantity (#207); without live settings, the live results have the points of
-   * the curves only. With a job, only it runs, with the jobs that it starts from
-   * (#574).
+   * Run the jobs of a command list (its JSON text), with live scenes of a quantity;
+   * without live settings, only the points of the curves are live. With a job, only
+   * that job and those that it starts from.
    */
   async solve(
     commands: readonly Command[],
@@ -471,11 +468,9 @@ export class JobRunner {
   }
 
   /**
-   * Show the results of a job of an XDMF file exported before (#414) instead of
-   * those of the last run, which they replace in Python: as a new generation of
-   * results, without the state of a run. Rejects with the exception of Python, e.g.
-   * of a file of other content; the results stay then. Not while the jobs run. The
-   * files of its data by their names, e.g. of HDF5 (#659).
+   * Show the results of a job of an exported XDMF file in place of those of the last
+   * run. Rejects with the exception of Python; the shown results stay then. `files` are
+   * the files of its data by name, e.g. of HDF5.
    */
   async importResults(
     name: string,

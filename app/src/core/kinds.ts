@@ -29,9 +29,8 @@ export type Kind =
   | "job";
 
 /**
- * The commands of the files next to a project (ADR 0007): of the mesh files, of the
- * Python scripts of meshes (#182) and of user-defined materials (ADR 0025), and of
- * the CSV files of measurements (ADR 0029), like `FILES` of felupe_studio.commands.
+ * The commands of the files next to a project (ADR 0007), like `FILES` of
+ * felupe_studio.commands.
  */
 export const FILE_COMMANDS: readonly string[] = [
   "mesh.import",
@@ -42,7 +41,7 @@ export const FILE_COMMANDS: readonly string[] = [
 
 /**
  * The names of the files next to the project that a command uses: its `file`, or
- * of a step the file of the table of its ramp (#684), like `files_of` of
+ * of a step the file of the table of its ramp, like `files_of` of
  * felupe_studio.commands.
  */
 export const filesOf = (c: Command): string[] => {
@@ -66,7 +65,7 @@ export const SINGLE: string[] = ["model.settings", "mesh.merge"];
 /** Kind of object created by each command. */
 export const KINDS: Record<CommandType, Kind> = {
   "mesh.import": "mesh",
-  // a mesh made by a script (#182)
+  // a mesh made by a script
   "mesh.script": "mesh",
   // a mesh made by a tool of FElupe (ADR 0019)
   "mesh.generate": "mesh",
@@ -85,31 +84,31 @@ export const KINDS: Record<CommandType, Kind> = {
   "pointset.add": "pointset",
   // a control point is a point set of one point (boundaries, constraints, curves)
   "point.add": "pointset",
-  // a rigid surface (#219): its reference point is used like a point set of one
+  // a rigid surface: its reference point is used like a point set of one
   // point by boundaries and loads
   "rigid.add": "rigid",
   "faceset.add": "faceset",
   "boundary.add": "boundary",
   // a load case is referenced like a boundary (ramps of steps, curves of jobs)
   "loadcase.add": "boundary",
-  // symmetry planes (#186): boundaries of all steps, neither ramped nor a curve
+  // symmetry planes: boundaries of all steps, neither ramped nor a curve
   "symmetry.add": "symmetry",
   "mpc.add": "constraint",
-  // a Cartesian constraint (#421): an item of the steps like a multi-point
+  // a Cartesian constraint: an item of the steps like a multi-point
   // constraint, also ramped by the steps and the curve of a job
   "cartesian.add": "constraint",
-  // a cylindrical constraint (#422): like a Cartesian constraint, about an axis
+  // a cylindrical constraint: like a Cartesian constraint, about an axis
   "cylindrical.add": "constraint",
-  // a contact with a rigid surface (#220): an item of the steps like a constraint
+  // a contact with a rigid surface: an item of the steps like a constraint
   "contact.add": "constraint",
-  // a contact between bodies (felupe-contact, #462): an item of the steps like a
+  // a contact between bodies (felupe-contact): an item of the steps like a
   // constraint
   "bodycontact.add": "constraint",
   "load.add": "load",
   "pressure.add": "pressure",
-  // a body force on a section (#700), an item of the steps like a pressure
+  // a body force on a section, an item of the steps like a pressure
   "bodyforce.add": "bodyforce",
-  // a surface load on a face set (#702), an item of the steps like a pressure
+  // a surface load on a face set, an item of the steps like a pressure
   "surfaceload.add": "surfaceload",
   "step.add": "step",
   "job.add": "job",
@@ -117,7 +116,7 @@ export const KINDS: Record<CommandType, Kind> = {
 
 /**
  * The commands of the vertices of the control points: control points and the
- * reference points of rigid surfaces (#219).
+ * reference points of rigid surfaces.
  */
 export type Vertex = "point.add" | "rigid.add";
 export const VERTICES: Record<Vertex, string> = {
@@ -136,7 +135,7 @@ export const RAMPED: readonly Kind[] = [
 
 /**
  * The constraints that a step can ramp and that can be the curve of a job: those in
- * local coordinates (#421, #422).
+ * local coordinates.
  */
 export const MOVED: readonly CommandType[] = [
   "cartesian.add",
@@ -144,9 +143,8 @@ export const MOVED: readonly CommandType[] = [
 ];
 
 /**
- * Whether a reference to objects of these kinds takes the object of a command: of
- * the constraints together with the boundaries (the ramp of a step and the curve of
- * a job) only those that a step moves (#421).
+ * Whether a reference to objects of these kinds takes the object of a command: a ramp
+ * and a curve take only constraints that a step can move.
  */
 export function takes(kinds: readonly Kind[], command: CommandType): boolean {
   const kind = KINDS[command];
@@ -161,16 +159,16 @@ export function takes(kinds: readonly Kind[], command: CommandType): boolean {
 /**
  * The names of the kinds of references in the messages, if not the kinds
  * themselves: the curve of a job is a constraint only of a Cartesian or cylindrical
- * constraint (#421, #422).
+ * constraint.
  */
 export const REFERENCE_NAMES: Record<string, string> = {
   "job.add curve": "boundary, load, Cartesian or cylindrical constraint",
-  // the loads of a step: point loads, pressures, surface loads (#702) and body
-  // forces (#700)
+  // the loads of a step: point loads, pressures, surface loads and body
+  // forces
   "step.add loads": "load, pressure, surface load or body force",
 };
 
-/** The name of a kind in the messages (#219). */
+/** The name of a kind in the messages. */
 export const kindName = (kind: Kind) =>
   kind === "rigid"
     ? "rigid surface"
@@ -202,9 +200,9 @@ export const REFERENCES: Partial<
   "cellset.from_file": { mesh: ["mesh", false] },
   "section.add": { cellset: ["cellset", false], material: ["material", false] },
   "faceset.add": { section: ["section", false] },
-  // the points of the cells of a section (#241), a path in the command
+  // the points of the cells of a section, a path in the command
   "pointset.add": { "select.section": ["section", false] },
-  // the reference point of a rigid surface is moved by boundaries (#219)
+  // the reference point of a rigid surface is moved by boundaries
   "boundary.add": { pointset: [["pointset", "rigid"], false] },
   "rigid.add": { rotation: ["pointset", false] },
   "mpc.add": {
@@ -219,7 +217,7 @@ export const REFERENCES: Partial<
     points: [["pointset", "faceset"], false],
     surface: ["rigid", false],
   },
-  // the sections of the surfaces of a contact between bodies (#462) and the point
+  // the sections of the surfaces of a contact between bodies and the point
   // sets that limit their faces
   "bodycontact.add": {
     section: ["section", false],
@@ -234,13 +232,13 @@ export const REFERENCES: Partial<
     sections: ["section", true],
     constraints: ["constraint", true],
     loads: [["load", "pressure", "surfaceload", "bodyforce"], true],
-    // the boundaries, load cases and symmetry planes of a step (#393)
+    // the boundaries, load cases and symmetry planes of a step
     boundaries: [["boundary", "symmetry"], true],
   },
   // the curve of a job: a boundary (force-displacement), a point load or a
-  // Cartesian or cylindrical constraint (#421, #422, checked by a rule)
+  // Cartesian or cylindrical constraint (checked by a rule)
   "job.add": {
-    // the job that a job starts from (#572), created before it
+    // the job that a job starts from, created before it
     start: ["job", false],
     steps: ["step", true],
     curve: [["boundary", "load", "constraint"], false],

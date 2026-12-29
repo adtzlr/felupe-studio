@@ -1,7 +1,5 @@
-// The table of the ramp of a step in its properties (#684, ADR 0031): the detected
-// format of its CSV file, the names of its columns, the used ones marked, and the
-// chart of the values of its items, times their factors, over its time column or
-// over the substeps.
+// The table of the ramp of a step in its properties (ADR 0031): the detected format of
+// its CSV file, its columns with the used ones marked, and the chart of its items.
 import type { Command } from "../core/commands";
 import { linePath, niceTicks, scale } from "../core/curve";
 import {

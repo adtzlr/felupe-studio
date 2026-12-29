@@ -1,9 +1,8 @@
-// The frames of the WebSocket of the local Python runtime (#240, ADR 0014), like
-// `encode()` and `decode()` of felupe_studio.frames: a message without bytes is
-// JSON text; with bytes a binary frame: the length of the header (4 bytes,
-// little-endian), the header `{"message": …, "buffers": [[offset, length], …]}`
-// with `{"$bytes": i}` in place of the i-th buffer (padded with spaces), then the
-// buffers, each padded to 8 bytes, so that their arrays are views without a copy.
+// The frames of the WebSocket of the local runtime (ADR 0014), like
+// felupe_studio.frames: JSON text, or with bytes a binary frame: the length of the
+// header (4 bytes, little-endian), the header `{"message": …, "buffers": [[offset,
+// length], …]}` with `{"$bytes": i}` for the i-th buffer, then the buffers. All are
+// padded to 8 bytes, so that arrays are views without a copy.
 
 const ALIGN = 8;
 const pad = (size: number) => (ALIGN - (size % ALIGN)) % ALIGN;

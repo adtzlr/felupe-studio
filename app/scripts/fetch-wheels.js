@@ -1,8 +1,6 @@
-// Download the wheels that Pyodide does not ship (FElupe, meshio, tensortrax,
-// felupe-contact, and felupe-faer for WebAssembly, #617) into public/wheels, so the
-// app loads them from its own origin (#40). Versions, SHA-256 and the tag of a wheel
-// that is not pure-Python are pinned in package.json (config.wheels).
-// Runs before dev and build.
+// Download the wheels that Pyodide does not ship into public/wheels, so the app loads
+// them from its own origin. Versions, SHA-256 and tags are pinned in package.json
+// (config.wheels). Runs before dev and build.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { wheelFile } from "./wheels.js";

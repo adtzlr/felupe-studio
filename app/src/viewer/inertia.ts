@@ -1,10 +1,6 @@
-// The inertia of the view (#513): after a drag, the rotation, the pan and the zoom of
-// the camera go on and slow down, instead of stopping with the pointer. The
-// vendored viewer moves the camera while a pointer moves and keeps no velocity, so
-// this module reads the camera it left after every move, takes the velocity from
-// the last moments of the drag, and moves the camera on in every animation frame
-// after the release. It does not tell the drags apart (rotate, pan, pinch): what
-// the viewer did to the camera in the last moments continues.
+// The inertia of the view: the camera goes on after a drag and slows down. The vendored
+// viewer keeps no velocity, so this module samples its camera during the drag and moves
+// it on in animation frames. Rotation, pan and pinch are not told apart.
 import type { ViewerHandle } from "../vendor/felupe-viewer/viewer.js";
 
 type Vec3 = [number, number, number];
@@ -146,11 +142,10 @@ export function rotated(basis: Basis, vector: Vec3): Basis {
 }
 
 /**
- * The velocity of the camera at the release of the pointer at `time`: the change
- * over the last moments (`WINDOW`) of the samples, or none if the camera rested for
- * `REST` before the release, or if a single sample is all there is. The velocities
- * are limited, so that a flick does not spin on far; `height` is the height of the
- * view in px, for the pan.
+ * The velocity of the camera at the release of the pointer at `time`: the change over
+ * the last moments (`WINDOW`), or none if the camera rested for `REST`. It is limited,
+ * so that a flick does not spin on far. `height` is that of the view in px, for the
+ * pan.
  */
 export function velocityOf(
   samples: readonly Sample[],
@@ -218,8 +213,8 @@ export function atRest(
 
 /**
  * Move the camera on by the time `dt` (ms), and return the slowed velocity. The
- * distance of a step is the integral of the decaying velocity, not its value at the
- * start, so the whole movement does not depend on the frame rate of the display.
+ * distance is the integral of the decaying velocity, so it does not depend on the frame
+ * rate.
  */
 export function coast(camera: Camera, v: Velocity, dt: number): Velocity {
   const step = Math.min(dt, MAX_STEP);
@@ -255,9 +250,8 @@ export function reducedMotion(): boolean {
 }
 
 /**
- * The inertia of a viewer: listens to its pointers, and moves its camera on after the
- * release of the last pointer. Everything that moves the camera otherwise (a press,
- * the wheel, a double click, the views, a new view of the camera) stops it.
+ * The inertia of a viewer: listens to its pointers and moves its camera on after the
+ * last one is released. Whatever moves the camera otherwise stops it.
  */
 export class Inertia {
   private enabled = true;

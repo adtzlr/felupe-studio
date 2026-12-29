@@ -1,4 +1,4 @@
-// The banners below the header (#312): a newer version of the app, and an error
+// The banners below the header: a newer version of the app, and an error
 // or a note.
 import { APP_NAME } from "../app";
 import type { Banner } from "./useProject";
@@ -77,7 +77,7 @@ interface ReportProps {
 }
 
 /**
- * The pictures of a report being taken (#631): the views change on their own until
+ * The pictures of a report being taken: the views change on their own until
  * the last one; *Stop* writes the report with the pictures taken so far.
  */
 export function ReportBanner({ done, total, onCancel }: ReportProps) {

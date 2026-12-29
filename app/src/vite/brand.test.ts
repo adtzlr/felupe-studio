@@ -154,14 +154,14 @@ describe("a brand folder (ADR 0020)", () => {
     expect(() => readBrand(folder({ ...acme, accent: "yellow" }))).toThrow(
       "/accent: must match pattern",
     );
-    // a color map of the app (#596)
+    // a color map of the app
     expect(() =>
       readBrand(folder({ ...acme, defaults: { colormap: "jet" } })),
     ).toThrow("/defaults/colormap: must be equal to one of the allowed values");
     expect(
       readBrand(folder({ ...acme, defaults: { colormap: "viridis" } })),
     ).toBeTruthy();
-    // the command of the wheel of a brand (#606), not one of FElupe Studio
+    // the command of the wheel of a brand, not one of FElupe Studio
     expect(readBrand(folder({ ...acme, command: "acme-fem" })).command).toBe(
       "acme-fem",
     );

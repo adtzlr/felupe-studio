@@ -1,4 +1,4 @@
-// Body forces in the viewport (#700): arrows in the direction of the acceleration,
+// Body forces in the viewport: arrows in the direction of the acceleration,
 // hanging from the faces of the section that face this direction, like the weight
 // of a body under gravity.
 import type { BodyForceAdd, Command } from "../core/resolved";
@@ -10,10 +10,8 @@ import { arrowSegments, type Lines } from "./scene";
 const LIMIT = 100;
 
 /**
- * The arrows of the body forces, at the centers of the faces of their sections
- * whose outward normal is within 60° of the acceleration, with a length relative to
- * the size of the model; the selected body force is highlighted, those that are off
- * in a selected step are faded (#393).
+ * The arrows of the body forces, at the faces of their sections whose outward normal is
+ * within 60° of the acceleration, with a length relative to the size of the model.
  */
 export function bodyForceLines(
   commands: readonly Command[],
@@ -28,9 +26,9 @@ export function bodyForceLines(
     size: number;
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): Lines[] {

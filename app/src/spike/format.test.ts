@@ -82,7 +82,7 @@ describe("toMarkdown", () => {
     expect(md).toContain(
       "| 5 | 375 | 64 | single | u | 0.020 | 0.300 | – | 1.8007 |",
     );
-    // a way of u-p-J with its Newton iterations (#420)
+    // a way of u-p-J with its Newton iterations
     expect(md).toContain(
       "| 5 | 503 | 64 | double | u-p-J-three-field | 0.020 | 0.260 | 20 | 2.0835 |",
     );

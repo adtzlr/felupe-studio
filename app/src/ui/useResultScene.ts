@@ -1,6 +1,6 @@
-// The scenes of the results (#312): a scene of a substep loaded from the worker,
-// one request at a time and kept (#141), and the range of a quantity over all
-// substeps of a job (#139).
+// The scenes of the results: a scene of a substep loaded from the worker,
+// one request at a time and kept, and the range of a quantity over all
+// substeps of a job.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { SceneCache } from "../core/scenecache";
 import type {
@@ -18,12 +18,12 @@ export interface ResultSource {
     substep: number,
     quantity: Quantity,
     method?: ValuesMethod,
-    /** A cut of the view (#395). */
+    /** A cut of the view. */
     cut?: Cut,
   ): Promise<ResultScene>;
   /**
-   * The ranges of a quantity of every substep of a job (#139), of all sections and
-   * of every section (#377).
+   * The ranges of a quantity of every substep of a job, of all sections and
+   * of every section.
    */
   resultRanges?(
     job: string,
@@ -33,8 +33,8 @@ export interface ResultSource {
 }
 
 /**
- * The ranges of the substeps of a job (#139), for the range over all substeps, of
- * all sections or of chosen sections (#377, `jobRangeOf()`).
+ * The ranges of the substeps of a job, for the range over all substeps, of
+ * all sections or of chosen sections (`jobRangeOf()`).
  */
 export function useJobRanges(
   source: ResultSource | undefined,
@@ -73,15 +73,13 @@ export interface Wanted {
   substep: number;
   quantity: Quantity;
   method: ValuesMethod;
-  /** The cut of the view (#395), in the key. */
+  /** The cut of the view, in the key. */
   cut?: Cut;
 }
 
 /**
- * The scene of a substep, loaded from the worker: one request at a time, and the
- * latest wanted scene wins (e.g. while dragging the slider of the substeps). Loaded
- * scenes are kept (#141), and the scenes ahead (while playing) are loaded after the
- * wanted one.
+ * The scene of a substep, loaded from the worker: one request at a time, and the latest
+ * wanted scene wins (e.g. while dragging the slider). Scenes ahead are loaded after it.
  */
 export function useResultScene(
   source: ResultSource | undefined,

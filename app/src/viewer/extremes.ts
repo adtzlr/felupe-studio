@@ -1,9 +1,7 @@
-// The minimum and the maximum of a contour in the view (#140): a node gets a dot; a
-// cell at the surface gets the outlines of its outer faces (a dot at its center
-// would be inside the section), and its label takes the center of the outer face
-// nearest to the camera; a cell inside keeps a dot at its center. With a cut of the
-// view (#395), a cell on the cut face gets the outline of its cut, too, and an
-// extreme in the hidden half is not drawn.
+// The minimum and the maximum of a contour in the view: a dot at a node or at the
+// center of a cell inside, the outlines of the outer faces of a cell at the surface,
+// where a dot at the center would be hidden. An extreme in the hidden half of a cut is
+// not drawn.
 import type { ResultExtreme, ResultScene } from "../worker/protocol";
 import { isVisible, type Plane } from "./cut";
 import type { Vec3 } from "./picking";
@@ -35,9 +33,8 @@ type CellSurface = Pick<
 
 /**
  * The outlines of the outer faces of a cell of a surface, displaced by the scale
- * (segments of two points each), and the center of each face. A cell with no
- * face on the surface has none. Of the cut face of a cut (#395), the outline of
- * the cut.
+ * (segments of two points each), and their centers. The cut face of a cut has the
+ * outline of the cut.
  */
 export function cellOutline(
   surface: CellSurface,
@@ -95,9 +92,8 @@ export function cellOutline(
 }
 
 /**
- * The drawn shape of an extreme of a scene, displaced by the scale; none in the
- * hidden half of a cut of the scene (#395): of a node there, or of a cell with no
- * drawn faces and its center there.
+ * The drawn shape of an extreme of a scene, displaced by the scale; none if a cut hides
+ * it.
  */
 export function extremeShape(
   scene: ResultScene,

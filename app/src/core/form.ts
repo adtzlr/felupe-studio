@@ -1,8 +1,6 @@
-// Forms of the commands, derived from the command schema (ADR 0003): which fields a
-// command has, their types, ranges and variants. Labels, hints and defaults come
-// from the registry, or from the schema (`x-label`, `description`, `default`) like
-// the models of the material registry: a new material model needs a schema
-// definition only.
+// Forms of the commands, derived from the command schema (ADR 0003). Labels, hints and
+// defaults come from the registry, or from the schema (`x-label`, `description`,
+// `default`), so a new material model needs a schema definition only.
 import type { Quantity } from "./units";
 import type { Command } from "./commands";
 import { isColor } from "./colormaps";
@@ -36,11 +34,11 @@ export type Draft = Record<string, unknown>;
 export interface Option {
   value: string;
   label: string;
-  /** A group of options, e.g. a menu of the ribbon (`x-group`, #136). */
+  /** A group of options, e.g. a menu of the ribbon (`x-group`). */
   group?: string;
   /**
    * An option kept for the projects that have it (`x-legacy`), not offered for a new
-   * object, e.g. the mesh tool *Convert* (#661).
+   * object, e.g. the mesh tool *Convert*.
    */
   legacy?: boolean;
 }
@@ -48,7 +46,7 @@ export interface Option {
 export type Input =
   | { type: "name" }
   | { type: "text" }
-  /** A color #rrggbb of an object (#336, #376); without it, automatic. */
+  /** A color #rrggbb of an object; without it, automatic. */
   | { type: "color" }
   | {
       type: "number";
@@ -57,7 +55,7 @@ export type Input =
       max?: number;
       exclusiveMin?: number;
       exclusiveMax?: number;
-      /** The value may be an expression of the parameters (#242). */
+      /** The value may be an expression of the parameters. */
       expressions?: boolean;
     }
   | { type: "choice"; options: Option[] }
@@ -66,7 +64,7 @@ export type Input =
   | { type: "multichoice"; options: Option[]; minItems: number }
   | { type: "integers"; minItems: number; min?: number }
   /**
-   * The shapes of the state variables of a strain-based function (#425), a tuple of
+   * The shapes of the state variables of a strain-based function, a tuple of
    * Python, e.g. `(1, (3, 3))`: a number or the lengths of the axes of an array each.
    */
   | { type: "shapes" }
@@ -77,14 +75,14 @@ export type Input =
       type: "numbers";
       minItems: number;
       maxItems?: number;
-      /** No item may be zero, e.g. an exponent of Ogden (#136). */
+      /** No item may be zero, e.g. an exponent of Ogden. */
       nonzero?: boolean;
       /**
        * One number is a number, more are a list, e.g. one value for all components
-       * of a boundary or one per component (#225).
+       * of a boundary or one per component.
        */
       collapse?: boolean;
-      /** A value may be an expression of the parameters (#242). */
+      /** A value may be an expression of the parameters. */
       expressions?: boolean;
       /** Whole numbers from a minimum, e.g. the points per axis of a mesh tool. */
       integer?: boolean;
@@ -97,10 +95,10 @@ export type Input =
       minItems: number;
       /** At most this many, e.g. the one mesh of an operation (ADR 0019). */
       maxItems?: number;
-      /** The labels of the items in order, e.g. the section and the path (#516). */
+      /** The labels of the items in order, e.g. the section and the path. */
       labels?: readonly string[];
       /**
-       * A list in order that may repeat an object, e.g. the steps of a job (#331):
+       * A list in order that may repeat an object, e.g. the steps of a job:
        * of the schema without `uniqueItems` and without a fixed number of items.
        */
       repeats?: boolean;
@@ -112,7 +110,7 @@ export type Input =
   | { type: "rows"; columns: FieldSpec[]; minItems: number }
   /**
    * Switches an optional group of fields on or off; `byDefault` if it is on without
-   * a value and `false` switches it off, e.g. the cutback of a job (#653).
+   * a value and `false` switches it off, e.g. the cutback of a job.
    */
   | { type: "toggle"; byDefault?: boolean }
   /** A flag; without a value, the default of the schema applies. */
@@ -129,7 +127,7 @@ export interface FieldSpec {
   description?: string;
   /**
    * The key of a value with a label of its own in the schema, e.g. `C10` of the
-   * label `C₁₀`, for the tooltip of the label (#137).
+   * label `C₁₀`, for the tooltip of the label.
    */
   symbolOf?: string;
   placeholder?: string;
@@ -139,18 +137,18 @@ export interface FieldSpec {
   row?: number;
   /** A column of rows whose objects may appear only once (registry `unique`). */
   unique?: boolean;
-  /** The physical quantity of the value, for its unit (`x-quantity`, #132). */
+  /** The physical quantity of the value, for its unit (`x-quantity`). */
   quantity?: Quantity;
   /**
-   * Why the field has no effect, e.g. *Only with friction* (registry `needs`,
-   * #463): grayed out, its value kept.
+   * Why the field has no effect, e.g. *Only with friction* (registry `needs`)
+   *: grayed out, its value kept.
    */
   off?: string;
 }
 
 /**
  * A field of an object of values whose keys are not in the schema, e.g. an argument
- * of the strain energy function of a file (#424).
+ * of the strain energy function of a file.
  */
 export interface KeyField {
   name: string;
@@ -166,21 +164,20 @@ export interface Context {
   /** Name of the edited command; undefined for a new command. */
   editing?: string;
   /**
-   * The sections without volume that are off in every step (#429), grayed out in
+   * The sections without volume that are off in every step, grayed out in
    * the sections of a step.
    */
   withoutVolume?: ReadonlySet<string>;
   /**
    * The dimensions and cell types of the meshes, also of the read meshes of files
-   * and scripts, e.g. for the cell types that a mesh converts to (#661); without
+   * and scripts, e.g. for the cell types that a mesh converts to; without
    * them, those of the commands alone.
    */
   meshes?: ReadonlyMap<string, MeshDimension>;
   /**
-   * The fields of an object of values whose keys are not in the schema, by the
-   * key of the object, e.g. the arguments of the strain energy function of a file
-   * (#424) from its run: undefined if they are not known. The keys of the draft
-   * are fields too.
+   * The fields of an object whose keys are not in the schema, by the key of the object,
+   * e.g. the arguments of the function of a file from its run. Undefined if not known.
+   * The keys of the draft are fields too.
    */
   keys?: (
     type: CommandType,
@@ -191,13 +188,13 @@ export interface Context {
 
 interface Node {
   $ref?: string;
-  /** A list of types, e.g. a number or a list of numbers (#225). */
+  /** A list of types, e.g. a number or a list of numbers. */
   type?: string | string[];
   const?: unknown;
   enum?: string[];
   oneOf?: Node[];
   properties?: Record<string, Node>;
-  /** The values of the keys that are not properties, e.g. of arguments (#424). */
+  /** The values of the keys that are not properties, e.g. of arguments. */
   additionalProperties?: Node | boolean;
   required?: string[];
   items?: Node;
@@ -218,22 +215,22 @@ interface Node {
   "x-expressions"?: boolean;
   /**
    * An object that is on by default and `false` switches it off (the types
-   * ["object", "boolean"], #653), e.g. the cutback of a job.
+   * ["object", "boolean"]), e.g. the cutback of a job.
    */
   "x-off"?: boolean;
-  /** The physical quantity of a value, e.g. `stress` (#132). */
+  /** The physical quantity of a value, e.g. `stress`. */
   "x-quantity"?: Quantity;
-  /** A group of the definitions of a variant, e.g. `Polynomial` (#136). */
+  /** A group of the definitions of a variant, e.g. `Polynomial`. */
   "x-group"?: string;
-  /** A definition kept for the projects that have it, not offered (#661). */
+  /** A definition kept for the projects that have it, not offered. */
   "x-legacy"?: boolean;
-  /** When to use a definition, the hint of the field that selects it (#420). */
+  /** When to use a definition, the hint of the field that selects it. */
   "x-hint"?: string;
   /** Lists of values that need the same number of values, e.g. of Ogden. */
   "x-same-length"?: string[];
   /**
    * The coordinate of the axis of its name, shown only if the list of axes of this
-   * property has it, e.g. `x` of a symmetry with `x` in `axes` (#186).
+   * property has it, e.g. `x` of a symmetry with `x` in `axes`.
    */
   "x-if-axis"?: string;
   not?: Node;
@@ -251,13 +248,13 @@ const refName = (node: Node) => node.$ref?.split("/").pop();
 
 /**
  * The nodes of number fields without the type of their expressions, and of objects
- * without `false` (#653), by node.
+ * without `false`, by node.
  */
 const numbersOnly = new WeakMap<Node, Node>();
 
 /**
  * A node with its reference resolved. A number field that may hold an expression
- * of the parameters (#242, the types ["number", "string"]) is a number field with
+ * of the parameters (the types ["number", "string"]) is a number field with
  * `x-expressions`.
  */
 function resolve(node: Node): Node {
@@ -290,7 +287,7 @@ function resolve(node: Node): Node {
   return result;
 }
 
-/** The flag of a number field that may hold an expression (#242). */
+/** The flag of a number field that may hold an expression. */
 const expressions = (node: Node) =>
   node["x-expressions"] ? { expressions: true } : {};
 
@@ -337,10 +334,9 @@ function definition(type: CommandType, draft: Draft) {
 }
 
 /**
- * Whether a value matches the condition of an `if`: its required properties exist
- * (e.g. the table of a ramp, #684), and its properties are a constant, of a type
- * (e.g. the expression of a derived parameter, ADR 0021, which has no range) or an
- * object with the required properties of their own (the time column of a table).
+ * Whether a value matches the condition of an `if`: its required properties exist, and
+ * its properties are a constant, of a type, or an object with required properties of
+ * their own.
  */
 function matches(condition: Node, value: Draft): boolean {
   if (!(condition.required ?? []).every((key) => value[key] !== undefined))
@@ -369,7 +365,7 @@ function conditions(node: Node, value: Draft) {
   const required = new Set(node.required ?? []);
   const hidden = new Set<string>();
   // properties that must not exist: not required, or not any of them, e.g. the
-  // options of an iterative solver otherwise and its precision with it (#152)
+  // options of an iterative solver otherwise and its precision with it
   const forbid = (not?: Node) => {
     for (const n of [not, ...(not?.anyOf ?? [])])
       for (const key of n?.required ?? []) hidden.add(key);
@@ -380,12 +376,12 @@ function conditions(node: Node, value: Draft) {
       for (const key of part.then?.required ?? []) required.add(key);
       forbid(part.then?.not);
     } else {
-      // e.g. the increments of a ramp without a table (#684)
+      // e.g. the increments of a ramp without a table
       for (const key of part.else?.required ?? []) required.add(key);
       forbid(part.else?.not);
     }
   }
-  // coordinates of axes that are not chosen (#186)
+  // coordinates of axes that are not chosen
   for (const [name, property] of Object.entries(node.properties ?? {})) {
     const list = property["x-if-axis"];
     if (list === undefined) continue;
@@ -399,9 +395,8 @@ function conditions(node: Node, value: Draft) {
 const variantId = (node: Node) => node.required?.[0] ?? "";
 
 /**
- * Variant of a oneOf of objects for a value: all its required properties exist, or
- * else the one whose id is set (a variant just chosen, e.g. `{ bound: "max" }` of a
- * point set at a bound, whose other properties are not filled yet).
+ * Variant of a oneOf of objects for a value: the one with all its required properties,
+ * else the one whose id is set (just chosen, its other properties are not filled yet).
  */
 function variantOf(node: Node, value: Draft): Node {
   const options = node.oneOf!.map(resolve);
@@ -422,7 +417,7 @@ const columnKey = (key: string) =>
 /** Kind (or kinds) of objects a reference field points to. */
 function referenceKind(type: CommandType, key: string): RefKind {
   // the ramped boundaries, loads and pressures, and the constraints in local
-  // coordinates (#421, #422)
+  // coordinates
   if (type === "step.add" && columnKey(key) === "ramp.items.target")
     return [...RAMPED, "constraint"];
   const reference = REFERENCES[type]?.[key];
@@ -432,7 +427,7 @@ function referenceKind(type: CommandType, key: string): RefKind {
 
 /**
  * Names of the objects of a kind that the edited command may reference: all of
- * them, also the ones created later (the store keeps the command list ordered, #80).
+ * them, also the ones created later (the store keeps the command list ordered).
  */
 export function available(context: Context, kind: RefKind): string[] {
   const { commands, editing } = context;
@@ -443,10 +438,9 @@ export function available(context: Context, kind: RefKind): string[] {
 }
 
 /**
- * The object that a new item of a list in order takes (#331): the one after the
- * last item in the order of the objects, after the last object the first one
- * again, so the steps load and unload give load, unload, load; the first object
- * in an empty list.
+ * The object that a new item of a list in order takes: the one after the last item, and
+ * the first one after the last object, so the steps load and unload give load, unload,
+ * load.
  */
 export function nextReference(
   names: readonly string[],
@@ -463,9 +457,9 @@ export const kindLabel = (kind: RefKind): string =>
     .join(" or ");
 
 /**
- * The input of a property of a command (#312): its kind and constraints, whether
- * the field is required (if not as in the schema), and whether the field takes the
- * description of the property and its labels of the schema (`raw`).
+ * The input of a property of a command: its kind and constraints, whether it is
+ * required (if not as in the schema), and whether it takes the description and the
+ * labels of the schema (`raw`).
  */
 interface Leaf {
   input: Input;
@@ -474,7 +468,7 @@ interface Leaf {
   labelled?: boolean;
   /**
    * The default of a text of the schema, its placeholder without one of the
-   * registry, e.g. the name of the function of a file by its kind (#424, #425).
+   * registry, e.g. the name of the function of a file by its kind.
    */
   placeholder?: string;
 }
@@ -501,7 +495,7 @@ function scalarLeaf(
   }
   if (Array.isArray(property.type)) {
     // a number or a list of numbers, e.g. one value per component of a boundary
-    // (#225): numbers separated by commas, one number is a number
+    //: numbers separated by commas, one number is a number
     const input: Input = {
       type: "numbers",
       minItems: property.minItems ?? 1,
@@ -543,7 +537,7 @@ function scalarLeaf(
 function arrayLeaf(type: CommandType, key: string, property: Node): Leaf {
   const items = resolve(property.items!);
   const minItems = property.minItems ?? 0;
-  // a number or a list of numbers per item: the shapes of state variables (#425)
+  // a number or a list of numbers per item: the shapes of state variables
   if (Array.isArray(items.type) && items.type.includes("array"))
     return { input: { type: "shapes" }, described: true };
   // whole numbers that may be expressions, e.g. the points per axis of a mesh tool
@@ -621,9 +615,8 @@ function definitionInput(
 
 /**
  * The variant field of a oneOf of objects: the first required property marks the
- * variant, with the defaults of its other required properties, which a draft that
- * had them in another variant would not fill again (e.g. the axis of a point set
- * at a bound after one by a plane, #181).
+ * variant. It has the defaults of the other required ones, which a draft with their
+ * values of another variant would not fill again.
  */
 function variantInput(type: CommandType, key: string, property: Node): Input {
   const variants = property.oneOf!.map(resolve);
@@ -680,7 +673,7 @@ function specOf(
     label: field?.label ?? schema.label ?? key,
     hint: field?.hint ?? schema.hint,
     description,
-    // the key of a labelled property as the tooltip of its label (#137)
+    // the key of a labelled property as the tooltip of its label
     ...(schema.labelled && !field?.label ? { symbolOf: path.at(-1) } : {}),
     placeholder: field?.placeholder ?? schema.placeholder,
     required,
@@ -690,7 +683,7 @@ function specOf(
   };
 }
 
-/** The node of the values of an object whose keys are not in the schema (#424). */
+/** The node of the values of an object whose keys are not in the schema. */
 const valuesOf = (property: Node): Node | undefined =>
   property.type === "object" &&
   typeof property.additionalProperties === "object"
@@ -698,7 +691,7 @@ const valuesOf = (property: Node): Node | undefined =>
     : undefined;
 
 /**
- * The fields of an object of values whose keys are not in the schema (#424): those
+ * The fields of an object of values whose keys are not in the schema: those
  * of the context, then the other keys of the draft.
  */
 function keyFields(
@@ -719,8 +712,8 @@ function keyFields(
 }
 
 /**
- * The sample row of rows whose columns go by another field (registry `rowsBy`,
- * #684), and the columns that are not shown.
+ * The sample row of rows whose columns go by another field (registry `rowsBy`)
+ *, and the columns that are not shown.
  */
 function rowSample(
   type: CommandType,
@@ -754,7 +747,7 @@ export function fieldSpecs(
     raw: Node,
   ) => {
     const before = specs.length;
-    // the columns of a sample row, e.g. of the items of a ramp with a table (#684)
+    // the columns of a sample row, e.g. of the items of a ramp with a table
     const { row, without } = rowSample(type, path.join("."), draft);
     walk(resolve(property.items!), row, path);
     const columns = specs
@@ -793,7 +786,7 @@ export function fieldSpecs(
     }
     const values = valuesOf(property);
     if (values) {
-      // a field per key, e.g. per argument of a function (#424)
+      // a field per key, e.g. per argument of a function
       const node = resolve(values);
       for (const field of keyFields(type, key, draft, child, context)) {
         const leaf = scalarLeaf(type, `${key}.${field.name}`, values, node);
@@ -812,7 +805,7 @@ export function fieldSpecs(
     }
     if (property.type !== "object") return;
     if (property["x-off"]) {
-      // on without a value, off with false (#653)
+      // on without a value, off with false
       push(path, false, { type: "toggle", byDefault: true }, raw.description);
       if (value === false) return;
     } else if (!required) {
@@ -830,7 +823,7 @@ export function fieldSpecs(
       const key = path.join(".");
       if (raw.const !== undefined) {
         // constants are not edited, except the one that selects the definition,
-        // with the hint of the selected one, e.g. of a formulation (#420)
+        // with the hint of the selected one, e.g. of a formulation
         if (prefix.length === 0 && name === discriminator) {
           push(path, true, definitionInput(type, key, name, nodes));
           if (node["x-hint"]) specs.at(-1)!.hint ??= node["x-hint"];
@@ -865,10 +858,8 @@ export function fieldSpecs(
 }
 
 /**
- * The cell type of a conversion of cells (#661): the cell types that the cells of its
- * mesh convert to, and the value of the draft, with the cell type of the mesh in the
- * hint (*From*); all of them while the cell type is unknown, e.g. of a file before
- * its read.
+ * The cell type of a conversion of cells: those that the cells of its mesh convert to,
+ * or all of them while the cell type is unknown (a file before its read).
  */
 function conversionSpec(
   type: CommandType,
@@ -904,7 +895,7 @@ function conversionSpec(
 
 /**
  * Whether the value of a field is empty or zero, also as the value of an expression
- * of the parameters (#242), so that it has no effect.
+ * of the parameters, so that it has no effect.
  */
 function unset(value: unknown, context?: Context): boolean {
   if (value === undefined || value === "" || value === false) return true;
@@ -916,10 +907,8 @@ function unset(value: unknown, context?: Context): boolean {
 }
 
 /**
- * A field without an effect without the value of another one (registry `needs`,
- * #463), e.g. the elastic slip without friction: *Only with friction*, or at
- * another value of it (registry `only`, #670), e.g. the elastic slip of the
- * stress-based method: *Only with the penalty method*.
+ * A field without an effect without the value of another one (registry `needs`) or at
+ * another value of it (registry `only`), e.g. *Only with friction*.
  */
 function offSpec(
   type: CommandType,
@@ -928,7 +917,7 @@ function offSpec(
   context?: Context,
 ): FieldSpec {
   const field = info(type, spec.key);
-  // a field of one value of another field, e.g. of one method (#670)
+  // a field of one value of another field, e.g. of one method
   const only = field?.only;
   if (only !== undefined) {
     const value = getValue(draft, only.key.split(".")) ?? only.fallback;
@@ -967,7 +956,7 @@ function defaultOf(
     const names =
       type === "mesh.generate" && key === "inputs" ? unused(all, context) : all;
     // the items that the tool needs, without the optional ones (the end section of
-    // an extrusion, #516)
+    // an extrusion)
     const count = property.minItems ?? property.maxItems;
     const latest = names.slice(-(property.maxItems ? count! : names.length));
     return latest.length ? latest : undefined;
@@ -977,10 +966,9 @@ function defaultOf(
 }
 
 /**
- * Bring a draft in line with the schema: keep only the properties of its
- * definition, remove hidden ones, and fill required ones that have a default (from
- * the registry, or the latest object for a reference). Fields in `known` are left
- * as they are: a field that the user emptied does not get its default back.
+ * Bring a draft in line with the schema: remove properties that it does not have, and
+ * fill required ones that have a default. Fields in `known` stay as they are, so a
+ * field that the user emptied does not get its default back.
  */
 export function normalize(
   type: CommandType,
@@ -1004,7 +992,7 @@ export function normalize(
     for (const name of Object.keys(object.properties ?? {})) {
       if (value[name] !== undefined) result[name] = value[name];
     }
-    // the values of keys that are not in the schema, e.g. of arguments (#424)
+    // the values of keys that are not in the schema, e.g. of arguments
     if (valuesOf(object))
       for (const [name, item] of Object.entries(value))
         if (item !== undefined && item !== "") result[name] ??= item;
@@ -1034,7 +1022,7 @@ export function normalize(
     if (property.oneOf) return fill(variantOf(property, child), child, path);
     if (property.type !== "object") return child;
     const filled = fill(property, child, path);
-    // no values of keys that are not in the schema: none (#424)
+    // no values of keys that are not in the schema: none
     return valuesOf(property) && Object.keys(filled).length === 0
       ? undefined
       : filled;
@@ -1061,7 +1049,7 @@ function seedRow(
 ): Draft {
   const row: Draft = structuredClone(start);
   // also those required by a condition, e.g. the end of a ramped item without a
-  // column of a table (#684)
+  // column of a table
   const { required } = conditions(item, row);
   for (const [name, raw] of Object.entries(item.properties ?? {})) {
     if (!required.has(name) || row[name] !== undefined) continue;
@@ -1109,10 +1097,8 @@ export function addRow(
 }
 
 /**
- * Convert the rows whose columns go by a field that is set or removed (registry
- * `rowsBy`), in place, e.g. the ramped items of a step that takes a table or no
- * longer does (#684): a column of the table instead of the start and the end
- * value, or the end value instead of the column and its factor.
+ * Convert the rows, in place, when the field that sets their columns (`rowsBy` of the
+ * registry) is set or removed, e.g. the ramped items of a step that takes a table.
  */
 function convertRows(
   type: CommandType,
@@ -1161,10 +1147,9 @@ export function cells(spec: FieldSpec, draft: Draft): FieldSpec[][] {
 }
 
 /**
- * Names a reference field offers: the objects of its kind, without the edited one
- * and the objects that use it, which would make a cycle (e.g. the mesh revolved
- * from a stack, as an input of the stack); in a column of rows with unique
- * objects, without the ones of the other rows.
+ * Names a reference field offers: the objects of its kind, without the edited one and
+ * the objects that use it (a cycle), and in rows with unique objects without those of
+ * the other rows.
  */
 export function offered(
   spec: FieldSpec,
@@ -1207,9 +1192,8 @@ function usersOfEdited({ commands, editing }: Context): Set<string> {
 
 /**
  * Options of a choice field. An optional field starts with an empty option for its
- * default. If the placeholder is one of the options (an axis), the empty option is
- * labelled with it, e.g. "x (default)", and the option is not listed twice, unless
- * the value is set to it explicitly.
+ * default. If the default is one of the options, the empty option has its label, e.g.
+ * "x (default)", and the option is listed only if it is set.
  */
 export function choiceOptions(
   spec: FieldSpec,
@@ -1343,7 +1327,7 @@ const count = (n: number) =>
   ["one", "two", "three", "four"][n - 1] ?? String(n);
 
 /**
- * The value of an expression of the parameters (#242) in a field, with the values
+ * The value of an expression of the parameters in a field, with the values
  * of the parameters of the model, or the message of its problem.
  */
 export function expressionValue(
@@ -1418,7 +1402,7 @@ const nameError: FieldError<"name"> = (_, __, value, context) => {
 const textError: FieldError<"text"> = (spec, _, value) =>
   isMissing(value) && spec.required ? "Required." : undefined;
 
-/** A color #rrggbb of an object (#336, #376). */
+/** A color #rrggbb of an object. */
 export { isColor };
 
 const colorError: FieldError<"color"> = (_, __, value) =>
@@ -1473,7 +1457,7 @@ const integersError: FieldError<"integers"> = (_, input, value) => {
 };
 
 /**
- * The shapes of state variables (#425): per state variable a whole number from 0,
+ * The shapes of state variables: per state variable a whole number from 0,
  * or the lengths of the axes of an array, whole numbers from 1.
  */
 const shapesError: FieldError<"shapes"> = (_, __, value) => {
@@ -1489,7 +1473,7 @@ const shapesError: FieldError<"shapes"> = (_, __, value) => {
 
 /**
  * A reference to several objects: at least one, existing, and each once, unless the
- * list may repeat one (#331).
+ * list may repeat one.
  */
 const referencesError: FieldError<"reference"> = (
   spec,
@@ -1502,7 +1486,7 @@ const referencesError: FieldError<"reference"> = (
   const kind = kindLabel(input.kind);
   const items = Array.isArray(value) ? (value as string[]) : [];
   // an optional list may be empty where the schema allows it, e.g. the loads of a
-  // step without any (#563)
+  // step without any
   const least = spec.required ? Math.max(input.minItems, 1) : input.minItems;
   if (items.length < least) {
     return names.length
@@ -1584,7 +1568,7 @@ function itemProblem(
   return undefined;
 }
 
-/** A list of numbers, or one number of a number or a list of numbers (#225). */
+/** A list of numbers, or one number of a number or a list of numbers. */
 const numbersError: FieldError<"numbers"> = (spec, input, value, context) => {
   if (!input.collapse) return listError(spec, input, value, context);
   if (value === undefined || (Array.isArray(value) && !value.length))
@@ -1613,7 +1597,7 @@ const coordinatesError: FieldError<"coordinates"> = (
   );
   if (bad >= 0)
     return `Line ${bad + 1}: enter three numbers x, y, z, with a point as decimal separator.`;
-  // the expressions of the coordinates (#242)
+  // the expressions of the coordinates
   for (const [line, point] of (points as unknown[][]).entries()) {
     for (const x of point) {
       const problem = valueError(x, true, context, () => undefined);
@@ -1688,7 +1672,7 @@ export function draftErrors(
 
 /**
  * Lists of values of a material that need the same number of values (`x-same-length`,
- * e.g. the moduli and the exponents of Ogden, #136): an error at the later ones.
+ * e.g. the moduli and the exponents of Ogden): an error at the later ones.
  */
 function sameLengthErrors(draft: Draft): Record<string, string> {
   const model = MATERIAL_MODELS.find((m) => m.name === draft.model);

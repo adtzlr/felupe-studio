@@ -1,6 +1,6 @@
-// The results of the app (#312): the controls of the Results ribbon, and the view
+// The results of the app: the controls of the Results ribbon, and the view
 // of the results with the curve of the shown job, of a finished run or of the
-// live results of a running one (#207).
+// live results of a running one.
 import type { JobRunner } from "../core/jobs";
 import type { ModelStore } from "../core/store";
 import type { Theme } from "../core/theme";
@@ -14,7 +14,7 @@ import type { Results } from "./useResults";
 
 /**
  * The controls of the Results ribbon: the quantity, the substep, the player and the
- * import of the results of a file (#414).
+ * import of the results of a file.
  */
 export function ResultsRibbon({
   store,
@@ -25,11 +25,11 @@ export function ResultsRibbon({
 }: {
   store: ModelStore;
   results: Results;
-  /** The theme of the app (#375), for the gray of the other sections (#396). */
+  /** The theme of the app, for the gray of the other sections. */
   theme?: Theme;
-  /** The compact layout of a phone (#378). */
+  /** The compact layout of a phone. */
   compact?: boolean;
-  /** Choose a file of results to import (#414). */
+  /** Choose a file of results to import. */
   onImport?: () => void;
 }) {
   const { run, live } = results;
@@ -62,13 +62,13 @@ interface Props {
   capture: Capture;
   showNodes: boolean;
   onShowNodes: (show: boolean) => void;
-  /** Save a file, e.g. the CSV of a curve: with the save dialog where there is one (#400). */
+  /** Save a file, e.g. the CSV of a curve: with the save dialog where there is one. */
   saveFile: (name: string, data: string) => void;
-  /** The theme of the app (#375), for the colors of the view. */
+  /** The theme of the app, for the colors of the view. */
   theme?: Theme;
-  /** The compact layout of a phone (#378): the cards are off by default. */
+  /** The compact layout of a phone: the cards are off by default. */
   compact?: boolean;
-  /** The cut of the view (#395), shared with the Model workspace. */
+  /** The cut of the view, shared with the Model workspace. */
   cut?: Cut;
   onCut?: (cut: Cut | undefined) => void;
 }
@@ -119,7 +119,7 @@ export function ResultsPane({
           saveFile={saveFile}
         />
       )}
-      {/* the curve grows with the converged substeps (#207) */}
+      {/* the curve grows with the converged substeps */}
       {live?.view.curve && (
         <CurveCard
           run={live.run}

@@ -227,7 +227,7 @@ describe("the axes of the curve card (#197)", () => {
     fireEvent.pointerMove(svg, { clientX: 320, clientY: 100 });
     const tooltip = card().querySelector(".curve-tooltip")!;
     expect(tooltip.textContent).toContain("Fz = -50");
-    // counted from 0 (#656)
+    // counted from 0
     expect(tooltip.textContent).toContain("Substep 3 · step_1");
     expect(tooltip.textContent).not.toContain("uz");
   });

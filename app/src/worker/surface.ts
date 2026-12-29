@@ -126,7 +126,7 @@ export function toResultScene(
       nodes: view(Int32Array, s.nodes),
     };
     if (s.faces) surface.faces = view(Uint32Array, s.faces);
-    // of a cut (#395)
+    // of a cut
     if (s.outer != null) surface.outer = s.outer;
     if (s.uncut) {
       surface.uncut = {

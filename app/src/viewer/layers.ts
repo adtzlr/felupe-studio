@@ -1,8 +1,6 @@
-// What the viewport shows of the model: the imported meshes whose file is read,
-// colored by mesh, cell set or section. Colors are the own colors of the objects
-// (#336, #376), else they follow the position of an object in the model, so hiding an
-// object keeps the colors of the others. Hiding a mesh, a cell set or a section hides
-// its cells.
+// What the viewport shows of the model: the read meshes, colored by mesh, cell set or
+// section. Without a color of its own, an object has one by its position in the model,
+// so hiding another object keeps it.
 import type {
   CellSetFromFile,
   CellSetFromTag,
@@ -37,7 +35,7 @@ import type { TableEnds } from "./boundaries";
 import type { CellGroup, LegendEntry, Markers, MeshLayer } from "./scene";
 
 /**
- * A mesh object with the values of its expressions (#242): of a file or made by a
+ * A mesh object with the values of its expressions: of a file or made by a
  * tool (ADR 0019).
  */
 type MeshCommand = Extract<
@@ -48,9 +46,8 @@ type MeshCommand = Extract<
 export type ColorBy = "mesh" | "cellset" | "section";
 
 /**
- * The automatic color of a mesh (#336), a cell set or a section (#376): that of its
- * position among the objects of its kind in the model, so hiding one keeps the colors
- * of the others; a new one is the last one. Undefined for other commands.
+ * The automatic color of a mesh, a cell set or a section, by its position among the
+ * objects of its kind, so hiding one keeps the others. Undefined for other commands.
  */
 export function automaticColor(
   commands: readonly { command: string; name: string }[],
@@ -80,8 +77,8 @@ export const COLOR_BY: readonly { id: ColorBy; label: string }[] = [
 ];
 
 /**
- * The mesh of a layer, to cut it (#395): the request that made it, the type of its
- * drawn cells and the scale of its file (#135).
+ * The mesh of a layer, to cut it: the request that made it, the type of its
+ * drawn cells and the scale of its file.
  */
 export interface MeshOrigin {
   source: MeshSource;
@@ -91,7 +88,7 @@ export interface MeshOrigin {
 
 export interface ViewportContent {
   meshes: MeshLayer[];
-  /** The mesh of every layer of `meshes`, by its name (#395). */
+  /** The mesh of every layer of `meshes`, by its name. */
   origins: Map<string, MeshOrigin>;
   /**
    * The construction meshes of the mesh tools (ADR 0019), e.g. a line in a 3D
@@ -107,12 +104,12 @@ export interface ViewportContent {
   /** Why nothing is shown, if no mesh is shown. */
   message?: string;
   /**
-   * The next step out of an empty view (#526): import a mesh into a model without
+   * The next step out of an empty view: import a mesh into a model without
    * one, or choose the files of a mesh in its properties.
    */
   next?: { action: "import" } | { action: "files"; mesh: string };
   /**
-   * The final values of the items of columns of the tables of the steps (#684),
+   * The final values of the items of columns of the tables of the steps,
    * for the arrows of the ramped boundaries.
    */
   tables?: TableEnds;
@@ -129,7 +126,7 @@ const SCALED = new WeakMap<MeshSurface, Map<number, MeshSurface>>();
 
 /**
  * The surface of a mesh with its coordinates multiplied by the scale of the import
- * (#135), like the points of the generated script.
+ *, like the points of the generated script.
  */
 export function scaledSurface(
   surface: MeshSurface,
@@ -160,7 +157,7 @@ export function defaultColorBy(commands: readonly Command[]): ColorBy {
 /**
  * The cells of a cell set (non-zero), or undefined if the tag is not available:
  * the cell tag of its mesh, also of a mesh made by tools of meshes with tags
- * (`tagNames()`, #438).
+ * (`tagNames()`).
  */
 export function cellMask(
   cellset: CellSet,
@@ -186,7 +183,7 @@ const indices = (mask: Uint8Array) => {
 
 /**
  * The groups of cells of a mesh to color: of the cell sets or the sections, each with
- * its own color (#376), else that of its position.
+ * its own color, else that of its position.
  */
 function groupsOf(
   mesh: MeshCommand,
@@ -305,10 +302,9 @@ function colorGroups(
 }
 
 /**
- * The drawing of a mesh below the dimension of the model: of tools (ADR 0019), also
- * of a file or a script with 2D cells in a 3D model (#438). The vertices of a mesh
- * of points, else its surface lighter than the model, none before the read;
- * undefined of a mesh of the model.
+ * The drawing of a mesh below the dimension of the model (ADR 0019): the vertices of a
+ * mesh of points, else its surface lighter than the model. None before the read,
+ * undefined for a mesh of the model.
  */
 function constructionOf(
   name: string,
@@ -337,7 +333,7 @@ function constructionOf(
 
 /**
  * The content of the viewport; the construction meshes take the color of the theme
- * (`colors`, #375), the model its own colors in both themes.
+ * (`colors`), the model its own colors in both themes.
  */
 export function viewportContent(
   commands: readonly Command[],
@@ -346,7 +342,7 @@ export function viewportContent(
   colorBy: ColorBy = defaultColorBy(commands),
   colors: ViewColors = VIEW_COLORS.dark,
 ): ViewportContent {
-  // imported meshes, meshes made by scripts (#182) and by tools (ADR 0019)
+  // imported meshes, meshes made by scripts and by tools (ADR 0019)
   const imports = commands.filter(isMeshObject);
   const meshes: MeshLayer[] = [];
   const origins = new Map<string, MeshOrigin>();
@@ -366,7 +362,7 @@ export function viewportContent(
     if (hidden.has(mesh.name) || status?.state !== "ready") return;
     const scale = mesh.command === "mesh.import" ? mesh.scale : undefined;
     // a mesh of tools below the dimension of the model (ADR 0019), also of a file or
-    // a script with 2D cells in a 3D model (#438)
+    // a script with 2D cells in a 3D model
     const lower = constructionOf(mesh.name, status, known, dim, scale, colors);
     if (lower) {
       if ("markers" in lower) vertices.push(lower.markers);
@@ -390,7 +386,7 @@ export function viewportContent(
       hidden,
       surface.cells,
     );
-    // its own color, else that of its position (#336)
+    // its own color, else that of its position
     const layer: MeshLayer = {
       name: mesh.name,
       surface,
@@ -416,7 +412,7 @@ export function viewportContent(
       .sort((a, b) => a.order - b.order)
       .map(({ label, color }) => ({ label, color }));
   }
-  // the ends of the columns of the tables of the steps that are read (#684)
+  // the ends of the columns of the tables of the steps that are read
   const tables = tableEnds(commands, files);
   if (tables.size) content.tables = tables;
   if (meshes.length + construction.length + vertices.length > 0) return content;
