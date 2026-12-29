@@ -78,6 +78,10 @@ pytest            # the app in a browser: pytest -m e2e (Playwright, a built app
 ruff check . && ruff format --check .
 ```
 
+## How it is made
+
+FElupe Studio is developed with [Claude Code](https://claude.com/claude-code): most of its code and docs are written by an AI, on behalf of the maintainer, who decides what is built and is responsible for it. The golden tests solve complete models with FElupe and compare the curves with stored references.
+
 ## License
 
 felupe-studio is licensed under GPL-3.0-or-later, the same license as [FElupe](https://github.com/adtzlr/felupe).

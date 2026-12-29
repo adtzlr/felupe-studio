@@ -6,14 +6,14 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Added
 
-- **The contact pressure of the points** (#719): the contour *Contact pressure* (`contact_pressure`, group *Contact*, in the unit of a stress) of a model with contacts, for all of them: contacts between bodies (penalty and stress-based), at the points of both bodies, and with rigid planes and cylinders. It is the normal contact force per deformed area, comparable to the Cauchy stress normal to the surface, without the friction, and zero at the points that are not in contact. It is shown for every substep, also live, the VTU and XDMF exports have it as the point data `Contact Pressure`, which an import shows again, and the tool `results` of the agents has the quantity.
-- **The components of the strain and the stress tensors** (#720): the contours *Strain 11 (material)* … *Strain γ13 (material)* of the logarithmic strain (`strain_11` …) and *Stress 11* … *Stress 13* of the Cauchy stress (`stress_11` …), at the cells and at the points, also live and in the tool `results` of the agents; a 2D model has no 23 and 13. The strain is that of FElupe, along the material axes, the stress along the fixed axes, and the shear strains are the engineering shear strains γ = 2 ε. The exports have the tensors only if they are chosen (below).
-- **The data of an export are a choice** (#720): *Results of the job (XDMF)* and *Results of the substep (VTU)* ask for the data beside the displacements. The data of before are checked; the *Strain tensor (material)* and the *Stress tensor* are optional, as they about double the file (`Logarithmic Strain Tensor` with the shear strains ε and `Cauchy Stress Tensor`, nine components each, which ParaView takes as tensors). *Import results…* shows their components like the contours of the run. The tool `export` of the MCP server has the parameter `data`.
+- **Contact pressure** (#719): the contour *Contact pressure* of all contacts, at the points and per deformed area, also as `Contact Pressure` in the VTU and XDMF exports.
+- **Components of the strain and stress tensors** (#720): the contours *Strain 11 (material)* … *Strain γ13 (material)* of the logarithmic strain and *Stress 11* … *Stress 13* of the Cauchy stress. The shear strains are engineering shear strains, γ = 2 ε.
+- **Choice of the exported data** (#720): the XDMF and VTU exports ask for the data beside the displacements, with the strain and stress tensors as an option.
 
 ### Changed
 
-- **The components of the data of an imported file are 11, 22, …** (#720) instead of xx, yy, …, like those of the tensors of a run, e.g. *Deformation Gradient 12* (`data:Deformation Gradient:12`). The shear strains of the `Logarithmic Strain` of FElupe are *Logarithmic Strain γ12*, …, as its file has the engineering shear strains.
-- **The cycles of increasing amplitudes repeat the last one** (#710): the force-stretch curves of a time-dependent or an inelastic material with the *Amplitude* *Increasing* load it in three cycles of increasing amplitudes and the cycle of the largest amplitude once more, `… → 1 → max → 1 → min → 1 → max → 1 → min → 1` (`cycles()`), so they show its response to a repeated loading, e.g. the softening of the Mullins effect. The constant amplitude stays at three cycles. The chart, the request `material-curves` and the tool `material_curves` name the repeated cycle.
+- **Components of imported tensors** (#720) are named 11, 22, … instead of xx, yy, …, and *γ12*, … for the shear strains of the `Logarithmic Strain` of FElupe.
+- **Increasing amplitudes** (#710): the force-stretch curves repeat the cycle of the largest amplitude once, which shows e.g. the softening of the Mullins effect.
 
 ## [0.19.0] - 2026-12-18
 
