@@ -90,7 +90,10 @@ def cellset(context, command):
     cells = f"{m}.cells"
     if command["command"] == "cellset.from_tag":
         cells += f"[{m}.tags == {command['value']!r}]"
-    mesh = Call("fem.Mesh", [f"{m}.points", cells, f"{m}.cell_type"])
+    points = f"{m}.points"
+    if context.analysis == "axisymmetric":
+        points = f"nonnegative_radii({points})"
+    mesh = Call("fem.Mesh", [points, cells, f"{m}.cell_type"])
     return [call(command["name"], "oriented", [mesh, quote(command["name"])])]
 
 

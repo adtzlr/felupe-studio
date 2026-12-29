@@ -142,6 +142,16 @@ def points_at(points, coordinates, atol=1e-8):
     return close.any(axis=1)
 
 
+def nonnegative_radii(points):
+    """Return the points of an axisymmetric model with the round-off of negative
+    radii moved onto the axis, e.g. of a rotated mesh. FElupe raises an error for
+    negative radii."""
+    points = np.array(points, dtype=float)
+    radius = points[:, 1]
+    radius[(radius < 0) & np.isclose(radius, 0)] = 0
+    return points
+
+
 def mixed_region(mesh, **kwargs):
     """Return the region of the mixed fields (u-p-J) of a mesh. Linear tetrahedra and
     triangles get a bubble point in every cell (MINI element), the dual fields are
@@ -176,10 +186,15 @@ cylinder_mesh = fem.Rectangle(a=[0.52, 0], b=[1.52, 1], n=[6, 6])
 
 # cell sets, with the points of their reversed cells reordered
 disc_cells = oriented(
-    fem.Mesh(disc_mesh.points, disc_mesh.cells, disc_mesh.cell_type), "disc_cells"
+    fem.Mesh(nonnegative_radii(disc_mesh.points), disc_mesh.cells, disc_mesh.cell_type),
+    "disc_cells",
 )
 cylinder_cells = oriented(
-    fem.Mesh(cylinder_mesh.points, cylinder_mesh.cells, cylinder_mesh.cell_type),
+    fem.Mesh(
+        nonnegative_radii(cylinder_mesh.points),
+        cylinder_mesh.cells,
+        cylinder_mesh.cell_type,
+    ),
     "cylinder_cells",
 )
 

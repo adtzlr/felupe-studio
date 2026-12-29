@@ -7,8 +7,8 @@
   "config": {
     "wheels": {
       "felupe": {
-        "version": "12.7.1",
-        "sha256": "7621eed92dd06a936438d7e66f469def3fc9054a776de02bf5a175dc3425512d"
+        "version": "12.8.0",
+        "sha256": "d8f661f16b4bf8f6a98ce3032132b2435bde6226da4bb92f2d2394faaab8dfd1"
       },
       "meshio": {
         "version": "5.3.5",

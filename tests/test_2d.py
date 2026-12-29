@@ -196,6 +196,24 @@ def test_pressures_on_edges(tmp_path, monkeypatch, analysis, cells, picked):
     assert abs(force) == pytest.approx(1e-3 * area, rel=1e-3)
 
 
+def test_round_off_of_the_radius_is_moved_onto_the_axis(tmp_path, monkeypatch):
+    # the axis of the rotated plate has a radius of about -4e-16
+    mesh = fem.Rectangle(a=(-3, -1), b=(0, 0), n=(4, 3)).rotate(180, axis=2)
+    assert -1e-12 < mesh.y.min() < 0
+    exact = fem.Rectangle(b=(3, 1), n=(4, 3))
+    forces = [
+        run(with_mesh(tmp_path, monkeypatch, m, "axisymmetric"))["job_1"]["y"][-1][0]
+        for m in (mesh, exact)
+    ]
+    assert forces[0] == pytest.approx(forces[1])
+
+
+def test_negative_radii_are_an_error(tmp_path, monkeypatch):
+    mesh = fem.Rectangle(a=(0, -1), b=(3, 1), n=(4, 3))
+    with pytest.raises(ValueError, match="Negative radial coordinates"):
+        run(with_mesh(tmp_path, monkeypatch, mesh, "axisymmetric"))
+
+
 def test_rotation_point_of_a_2d_model(tmp_path, monkeypatch):
     # a rigid end turned about z by a rotation point (#175): the curve and the results
     # of the control points have the rotation and the moment about z

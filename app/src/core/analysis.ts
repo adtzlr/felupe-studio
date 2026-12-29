@@ -102,22 +102,37 @@ const planarBodyforce: PlanarRule<"bodyforce.add"> = (cmd) =>
       )
     : [];
 
-const planarPoint: PlanarRule<"point.add"> = (cmd) =>
-  cmd.coordinates[2] !== 0
-    ? problem(
-        `control point '${cmd.name}' has a z coordinate: the points of a 2D model are in the plane z = 0.`,
-        "coordinates",
-      )
-    : [];
-
-/** The planes of rigid surfaces are lines, the cylinders circles about z. */
-const planarRigid: PlanarRule<"rigid.add"> = (cmd) => {
-  const shape = cmd.shape as { normal?: number[]; axis?: number[] };
-  if (cmd.coordinates[2] !== 0)
+/**
+ * The coordinates of a point of a 2D model, whose y is the radius if the model is
+ * axisymmetric.
+ */
+function planarCoordinates(
+  kind: string,
+  cmd: CommandOf<"point.add" | "rigid.add">,
+  analysis: Analysis,
+): Problem[] {
+  const [, y, z] = cmd.coordinates as number[];
+  if (z !== 0)
     return problem(
-      `rigid surface '${cmd.name}' has a z coordinate: the points of a 2D model are in the plane z = 0.`,
+      `${kind} '${cmd.name}' has a z coordinate: the points of a 2D model are in the plane z = 0.`,
       "coordinates",
     );
+  if (analysis === "axisymmetric" && y < 0)
+    return problem(
+      `${kind} '${cmd.name}' has a negative y: the y of an axisymmetric model is the radius.`,
+      "coordinates",
+    );
+  return [];
+}
+
+const planarPoint: PlanarRule<"point.add"> = (cmd, analysis) =>
+  planarCoordinates("control point", cmd, analysis);
+
+/** The planes of rigid surfaces are lines, the cylinders circles about z. */
+const planarRigid: PlanarRule<"rigid.add"> = (cmd, analysis) => {
+  const shape = cmd.shape as { normal?: number[]; axis?: number[] };
+  const problems = planarCoordinates("rigid surface", cmd, analysis);
+  if (problems.length) return problems;
   if (shape.normal && shape.normal[2] !== 0)
     return problem(
       `rigid surface '${cmd.name}' has a normal with a z component: the planes of a 2D model are lines in the xy-plane.`,

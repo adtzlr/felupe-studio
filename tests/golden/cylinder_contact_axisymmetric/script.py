@@ -142,11 +142,23 @@ def points_at(points, coordinates, atol=1e-8):
     return close.any(axis=1)
 
 
+def nonnegative_radii(points):
+    """Return the points of an axisymmetric model with the round-off of negative
+    radii moved onto the axis, e.g. of a rotated mesh. FElupe raises an error for
+    negative radii."""
+    points = np.array(points, dtype=float)
+    radius = points[:, 1]
+    radius[(radius < 0) & np.isclose(radius, 0)] = 0
+    return points
+
+
 # meshes
 plate = volume_cells(meshio.read("plate.vtu"), dim=2)
 
 # cell sets, with the points of their reversed cells reordered
-all_cells = oriented(fem.Mesh(plate.points, plate.cells, plate.cell_type), "all_cells")
+all_cells = oriented(
+    fem.Mesh(nonnegative_radii(plate.points), plate.cells, plate.cell_type), "all_cells"
+)
 
 # materials
 soft = fem.NeoHookeCompressible(mu=1.0, lmbda=2.0)
