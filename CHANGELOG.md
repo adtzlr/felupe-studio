@@ -9,6 +9,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Contact pressure** (#719): the contour *Contact pressure* of all contacts, at the points and per deformed area, also as `Contact Pressure` in the VTU and XDMF exports.
 - **Components of the strain and stress tensors** (#720): the contours *Strain 11 (material)* … *Strain γ13 (material)* of the logarithmic strain and *Stress 11* … *Stress 13* of the Cauchy stress. The shear strains are engineering shear strains, γ = 2 ε.
 - **Choice of the exported data** (#720): the XDMF and VTU exports ask for the data beside the displacements, with the strain and stress tensors as an option.
+- **Rotation points of rigid surfaces** (#728): a control point whose values rotate a plane or a cylinder, e.g. to tilt a plate, or to turn a roller or let it roll.
 
 ### Changed
 

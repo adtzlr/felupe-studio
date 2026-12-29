@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from felupe_studio import results
 from felupe_studio.codegen import codegen, object_lines
@@ -116,3 +117,97 @@ def test_script_of_contacts_in_2d_models():
     circle = codegen(document("plate_contact_roller"))
     assert "    radius=2,\n    multiplier=100,\n" in circle
     assert "axis=" not in circle.split("touch = ")[1].split(")")[0]
+
+
+def rolling():
+    """The plate with a cylinder that is pressed onto it, then rolls over it."""
+    return document("plate_rolling_cylinder")
+
+
+def find(doc, name):
+    return next(c for c in doc["commands"] if c["name"] == name)
+
+
+def test_a_cylinder_with_friction_rolls(tmp_path, monkeypatch):
+    # its free rotation is the displacement over the radius, without a moment
+    shutil.copy(GOLDEN / "plate_rolling_cylinder" / "plate.vtu", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    turn = run(rolling())["job_1"]["points"]["turn"]
+    assert turn["rotation"]
+    np.testing.assert_allclose(turn["x"][-1], [0, 0, -0.6 / 2], atol=5e-3)
+    np.testing.assert_allclose(turn["y"][-1], 0, atol=1e-6)
+
+
+def test_a_moment_turns_a_cylinder(tmp_path, monkeypatch):
+    # the friction carries the moment: the horizontal force on the guided cylinder
+    # times its radius
+    shutil.copy(GOLDEN / "plate_rolling_cylinder" / "plate.vtu", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    doc = rolling()
+    at = doc["commands"].index(find(doc, "pressing"))
+    doc["commands"].insert(
+        at,
+        {"command": "load.add", "name": "drive", "points": "turn", "force": [0, 0, 1]},
+    )
+    find(doc, "pressing")["loads"] = []
+    find(doc, "rolling")["ramp"]["items"] = [{"target": "drive", "end": 0.3}]
+    find(doc, "job_1")["curve"] = "drive"
+    result = run(doc)["job_1"]
+    turn, roller = result["points"]["turn"], result["points"]["roller"]
+    assert turn["x"][-1][2] > 0
+    assert turn["y"][-1][2] == pytest.approx(0.3)
+    assert roller["y"][-1][0] * 2 == pytest.approx(0.3, rel=0.1)
+
+
+def test_the_orientation_of_a_plate_that_turns_about_two_axes(tmp_path, monkeypatch):
+    # the rotations of a rotation point are sums of increments: the orientation of the
+    # plate is not their vector if the axis varies
+    from scipy.spatial.transform import Rotation
+
+    shutil.copy(GOLDEN / "block_contact_plane" / "block.vtu", tmp_path)
+    monkeypatch.chdir(tmp_path)
+    doc = document()
+    plate = find(doc, "plate")
+    at = doc["commands"].index(plate)
+    plate.update(coordinates=[0.5, 0.5, 1], rotation="turn")
+    doc["commands"].insert(
+        at, {"command": "point.add", "name": "turn", "coordinates": [2, 2, 2]}
+    )
+    find(doc, "touch")["multiplier"] = 10
+    step = find(doc, "step_1")
+    at = doc["commands"].index(step)
+    doc["commands"][at : at + 1] = [
+        *(
+            {
+                "command": "boundary.add",
+                "name": f"tilt_{a}",
+                "pointset": "turn",
+                "constrained": [a],
+            }
+            for a in "xyz"
+        ),
+        *(
+            {
+                "command": "step.add",
+                "name": f"step_{a}",
+                "ramp": {"num": 3, "items": [{"target": f"tilt_{a}", "end": 0.3}]},
+            }
+            for a in "xy"
+        ),
+    ]
+    find(doc, "job_1")["steps"] = ["step_x", "step_y"]
+    assert errors(doc) == []
+    substeps = run(doc)["job_1"]["substeps"]
+    meta = json.loads(results.scene("job_1", substeps - 1, "displacement")[0])
+    turn = next(p for p in meta["points"] if p["name"] == "turn")
+    np.testing.assert_allclose(turn["displacement"], [0.3, 0.3, 0], atol=1e-12)
+    expected = Rotation.from_euler("xy", [0.3, 0.3]).as_rotvec()
+    np.testing.assert_allclose(turn["orientation"], expected, atol=1e-10)
+    assert abs(expected[2]) > 0.01
+
+
+def test_script_of_a_rotation_point():
+    script = codegen(rolling())
+    assert '    rotationpoint=single_point(turn, "turn"),' in script
+    assert '"hold": fem.Boundary(field[0], mask=turn, skip=(0, 1))' in script
+    assert "its first component is the rotation about z" in script

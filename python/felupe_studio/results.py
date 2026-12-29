@@ -321,7 +321,8 @@ def _control_values(field):
     """Return the displacement and the force of every control point: the force of
     the constraints at the point after a converged substep (the reaction force of a
     boundary, or the force of a load at the point); of a rotation point, the
-    rotation and the moment."""
+    rotation and the moment, and the orientation of the rigid surface that it turns:
+    its rotation vector, which is not the rotation if the axis varies."""
     namespace = _state["namespace"]
     names = _state.get("points", [])
     if not names:
@@ -333,16 +334,18 @@ def _control_values(field):
         if values is not None:
             forces += values
     rotations = _rotation_points() if dim == 2 else set()
+    orientations = _orientations()
     result = []
     for name in names:
         index = np.flatnonzero(namespace[name])[0]
         displacement, force = field[0].values[index], forces[index]
-        result.append(
-            {
-                "displacement": _in_3d(displacement, name in rotations).tolist(),
-                "force": _in_3d(force, name in rotations).tolist(),
-            }
-        )
+        value = {
+            "displacement": _in_3d(displacement, name in rotations).tolist(),
+            "force": _in_3d(force, name in rotations).tolist(),
+        }
+        if index in orientations:
+            value["orientation"] = orientations[index]
+        result.append(value)
     return result
 
 
@@ -468,6 +471,20 @@ def _in_3d(vector, rotation=False):
     if len(vector) == 3:
         return vector
     return np.array([0, 0, vector[0]]) if rotation else np.append(vector, 0)
+
+
+def _orientations():
+    """Return the rotation vectors of the rigid surfaces by the indices of their
+    rotation points."""
+    from scipy.spatial.transform import Rotation
+
+    return {
+        contact.rotationpoint: Rotation.from_matrix(contact.results.rotation)
+        .as_rotvec()
+        .tolist()
+        for contact in _constraints()
+        if isinstance(contact, RIGID_CONTACTS) and contact.rotationpoint is not None
+    }
 
 
 def _rotation_points():

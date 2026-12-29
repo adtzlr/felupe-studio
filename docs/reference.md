@@ -828,13 +828,14 @@ A control point that is not a node of the meshes, e.g. the center point of a mul
 
 ### `rigid.add`
 
-A rigid surface (#219): a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface; it does not rotate. Contacts connect points of the model to it.
+A rigid surface (#219): a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface. With a rotation point, it also rotates about the reference point. Contacts connect points of the model to it.
 
 | Property | Type | Required | Description |
 | --- | --- | --- | --- |
 | `name` | name | yes | Name of the object. |
 | `coordinates` | three numbers `[x, y, z]` | yes | The reference point: a point of the plane, or of the axis of the cylinder. |
 | `shape` | one of the variants below | yes |  |
+| `rotation` | name of a point set or control point |  | The rotation point: a control point or a point set of one point, whose values are the rotations of the surface about the reference point in rad (its coordinates are not used). All contacts of the surface take it. |
 
 Variants of `shape`:
 

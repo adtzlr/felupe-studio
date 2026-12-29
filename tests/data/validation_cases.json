@@ -35000,6 +35000,1413 @@
     "notes": []
   },
   {
+    "name": "rotation of a cylinder held by friction",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller",
+          "friction": 0.5
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "rotation of a cylinder without friction",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller"
+        }
+      ]
+    },
+    "errors": [
+      "commands/14: rotation point 'turn' has no stiffness about z: it needs a boundary of these components, or a contact with friction."
+    ],
+    "notes": []
+  },
+  {
+    "name": "rotation of a cylinder held by a boundary",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller"
+        },
+        {
+          "command": "boundary.add",
+          "name": "hold",
+          "pointset": "turn",
+          "constrained": [
+            "z"
+          ]
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "rotation of a cylinder in x",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller",
+          "friction": 0.5
+        },
+        {
+          "command": "boundary.add",
+          "name": "hold",
+          "pointset": "turn",
+          "constrained": [
+            "x"
+          ]
+        }
+      ]
+    },
+    "errors": [
+      "commands/18: boundary 'hold' constrains x of the rotation point 'turn': the rotation point of a 2D model has the rotation about z only."
+    ],
+    "notes": []
+  },
+  {
+    "name": "rotation of a plate without friction",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "normal": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller"
+        }
+      ]
+    },
+    "errors": [],
+    "notes": []
+  },
+  {
+    "name": "rotation of a rigid surface without a contact",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        }
+      ]
+    },
+    "errors": [
+      "commands/14: rotation point 'turn' has no stiffness about z: it needs a boundary of these components, or a contact with friction."
+    ],
+    "notes": []
+  },
+  {
+    "name": "rotation of a rigid surface about an unknown point",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "plane-strain"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "nowhere"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller",
+          "friction": 0.5
+        }
+      ]
+    },
+    "errors": [
+      "commands/15: rigid.add 'roller' references unknown pointset 'nowhere' in 'rotation'."
+    ],
+    "notes": []
+  },
+  {
+    "name": "rotation of a rigid surface of an axisymmetric model",
+    "document": {
+      "schema_version": 5,
+      "commands": [
+        {
+          "command": "model.settings",
+          "name": "settings",
+          "analysis": "axisymmetric"
+        },
+        {
+          "command": "mesh.generate",
+          "name": "specimen",
+          "tool": "Rectangle",
+          "parameters": {
+            "a": [
+              0,
+              0
+            ],
+            "b": [
+              3,
+              1
+            ],
+            "n": [
+              4,
+              2
+            ]
+          }
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "hard",
+          "mesh": "specimen"
+        },
+        {
+          "command": "cellset.from_file",
+          "name": "soft",
+          "mesh": "specimen"
+        },
+        {
+          "command": "material.add",
+          "name": "umat_hard",
+          "model": "LinearElasticLargeStrain",
+          "parameters": {
+            "E": 10,
+            "nu": 0.3
+          }
+        },
+        {
+          "command": "material.add",
+          "name": "umat_soft",
+          "model": "NeoHooke",
+          "parameters": {
+            "mu": 1
+          }
+        },
+        {
+          "command": "section.add",
+          "name": "section_hard",
+          "cellset": "hard",
+          "material": "umat_hard",
+          "formulation": "u"
+        },
+        {
+          "command": "section.add",
+          "name": "section_soft",
+          "cellset": "soft",
+          "material": "umat_soft",
+          "formulation": "u-p-J",
+          "bulk": 5000
+        },
+        {
+          "command": "pointset.add",
+          "name": "left",
+          "select": {
+            "axis": "x",
+            "value": 0
+          }
+        },
+        {
+          "command": "pointset.add",
+          "name": "right",
+          "select": {
+            "axis": "x",
+            "value": 3
+          }
+        },
+        {
+          "command": "boundary.add",
+          "name": "fixed",
+          "pointset": "left",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "boundary.add",
+          "name": "move",
+          "pointset": "right",
+          "constrained": [
+            "x"
+          ]
+        },
+        {
+          "command": "step.add",
+          "name": "step_1",
+          "ramp": {
+            "num": 5,
+            "items": [
+              {
+                "target": "move",
+                "start": 0,
+                "end": 0.5
+              }
+            ]
+          }
+        },
+        {
+          "command": "job.add",
+          "name": "job_1",
+          "steps": [
+            "step_1"
+          ],
+          "curve": "move"
+        },
+        {
+          "command": "point.add",
+          "name": "turn",
+          "coordinates": [
+            0,
+            5,
+            0
+          ]
+        },
+        {
+          "command": "rigid.add",
+          "name": "roller",
+          "coordinates": [
+            1,
+            3,
+            0
+          ],
+          "shape": {
+            "radius": 2,
+            "axis": [
+              0,
+              0,
+              1
+            ]
+          },
+          "rotation": "turn"
+        },
+        {
+          "command": "boundary.add",
+          "name": "guide",
+          "pointset": "roller",
+          "constrained": [
+            "x",
+            "y"
+          ]
+        },
+        {
+          "command": "contact.add",
+          "name": "touch",
+          "points": "right",
+          "surface": "roller",
+          "friction": 0.5
+        }
+      ]
+    },
+    "errors": [
+      "commands/15: rigid surface 'roller' has a rotation point: a rotation about z is no motion of an axisymmetric model."
+    ],
+    "notes": []
+  },
+  {
     "name": "formulation u with an incompressible material",
     "document": {
       "schema_version": 5,

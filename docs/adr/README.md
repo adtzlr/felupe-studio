@@ -14,7 +14,7 @@ Short records of decisions that shape felupe-studio. A record is changed by a ne
 | [0008](0008-face-sets.md)                   | Face sets                      | Accepted |
 | [0009](0009-mesh-scripts.md)                | Meshes made by scripts         | Accepted |
 | [0010](0010-2d-models.md)                   | 2D models                      | Accepted |
-| [0011](0011-rigid-surfaces-and-contacts.md) | Rigid surfaces and contacts    | Accepted |
+| [0011](0011-rigid-surfaces-and-contacts.md) | Rigid surfaces and contacts    | Accepted, amended by 0033 |
 | [0012](0012-mcp-server.md)                  | An MCP server for AI agents    | Accepted |
 | [0013](0013-expressions-of-parameters.md)   | Expressions of parameters      | Accepted, amended by 0021 |
 | [0014](0014-local-python-runtime.md)        | A local Python runtime         | Accepted |
@@ -36,5 +36,6 @@ Short records of decisions that shape felupe-studio. A record is changed by a ne
 | [0030](0030-the-time-of-the-steps.md) | The time of the steps | Accepted |
 | [0031](0031-tables-of-the-ramps.md) | Tables of the ramps of the steps | Accepted |
 | [0032](0032-stress-based-materials-of-tensortrax.md) | Stress-based materials of tensortrax | Accepted |
+| [0033](0033-rotation-points-of-rigid-surfaces.md) | Rotation points of rigid surfaces | Accepted |
 
 Template: Context, Decision, Consequences, Alternatives.

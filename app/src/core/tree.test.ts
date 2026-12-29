@@ -460,6 +460,7 @@ describe("deriveTree", () => {
         name: "tube",
         coordinates: [0, 0, 0],
         shape: { radius: 2, axis: [1, 0, 0], inside: true },
+        rotation: "turn",
       },
     ];
     const tree = deriveTree([...commands, ...rigid]);
@@ -473,7 +474,7 @@ describe("deriveTree", () => {
         "tube",
         "rigid",
         undefined,
-        "cylinder r = 2 · axis (1, 0, 0) · inside · at (0, 0, 0)",
+        "cylinder r = 2 · axis (1, 0, 0) · inside · at (0, 0, 0) · rotation turn",
       ],
     ]);
     // after the control points

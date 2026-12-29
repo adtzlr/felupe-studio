@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Command } from "../core/resolved";
 import { FADED, VIEW_COLORS } from "./palette";
-import { contactPoints, extent, rigidShapes } from "./rigid";
+import { contactPoints, extent, movedPoints, rigidShapes } from "./rigid";
 
 const colors = VIEW_COLORS.dark;
 
@@ -86,17 +86,38 @@ describe("rigid surfaces (#219)", () => {
     expect(lines).toHaveLength(1);
   });
 
-  it("are moved by offsets and hidden", () => {
-    const moved = rigidShapes([plate], cube, {
-      colors,
-      offsets: new Map([["plate", [0, 0, -0.5]]]),
-    });
-    expect(points(moved.faces[0].positions).every((p) => p[2] === 1.5)).toBe(
-      true,
-    );
+  it("are hidden", () => {
     expect(
       rigidShapes([plate], cube, { colors, hidden: new Set(["plate"]) }),
     ).toEqual({ faces: [], lines: [] });
+  });
+
+  it("move with their reference point and turn about it", () => {
+    const motion = { point: [1, 0, 0], displacement: [0, 0, 2] };
+    expect(points(movedPoints([1, 0, 0, 3, 0, 0], motion))).toEqual([
+      [1, 0, 2],
+      [3, 0, 2],
+    ]);
+    const [center, end] = points(
+      movedPoints([1, 0, 0, 3, 0, 0], {
+        ...motion,
+        rotation: [0, 0, Math.PI / 2],
+      }),
+    );
+    expect(center).toEqual([1, 0, 2]);
+    [1, 2, 2].forEach((x, k) => expect(end[k]).toBeCloseTo(x, 6));
+  });
+
+  it("have a line that shows the rotation of a cylinder", () => {
+    const turning = { ...roller, rotation: "turn" } as Command;
+    const [fixed, marked] = [roller, turning].map(
+      (c) => rigidShapes([c], cube, { colors }).lines[0].positions,
+    );
+    const line = points(marked.slice(fixed.length));
+    // along the axis x at the radius 2
+    expect(line).toHaveLength(2);
+    expect(line[0].slice(1)).toEqual(line[1].slice(1));
+    expect(Math.hypot(line[0][1] - 0.5, line[0][2] - 3)).toBeCloseTo(2, 5);
   });
 
   it("are flat in the xy-plane of a 2D model (#175)", () => {

@@ -6,10 +6,10 @@ import { analysisOf, is2d } from "./analysis";
 import { firstMoved, isLocal, LABELS, type Local } from "./directions";
 import type { Command } from "./resolved";
 import { type Finished, largestAxis, stepOf } from "./results";
-import { rotationPoints, unitOf, unitsOf, withUnit } from "./units";
+import { rotationPoints } from "./analysis";
+import { unitOf, unitsOf, withUnit } from "./units";
 
 export { largestAxis } from "./results";
-export { rotationPoints } from "./units";
 
 export const AXES = ["x", "y", "z"] as const;
 

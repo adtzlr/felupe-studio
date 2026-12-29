@@ -1,7 +1,7 @@
 // Browser tree derived from the command list, the validation issues and the
 // optional check report of the worker.
 import type { CheckReport } from "./checks";
-import type { Command } from "./commands";
+import type { Command, RigidAdd } from "./commands";
 import type { Issue, Kind } from "./validate";
 import { KINDS } from "./validate";
 import { describeLoadcase } from "./loadcases";
@@ -162,7 +162,10 @@ const pointsetDetail: Detail<"pointset.add"> = ({ select }, { length }) => {
   return `${select.ids.length} points`;
 };
 
-const rigidDetail: Detail<"rigid.add"> = (cmd, { length }) => {
+const rigidDetail: Detail<"rigid.add"> = (cmd, { length }) =>
+  joined(rigidShape(cmd, length), cmd.rotation && `rotation ${cmd.rotation}`);
+
+const rigidShape = (cmd: RigidAdd, length?: string) => {
   const shape = cmd.shape as {
     normal?: number[];
     radius?: number;

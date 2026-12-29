@@ -17,7 +17,13 @@ import {
   toolProblems,
 } from "./meshtools";
 import type { Command as ResolvedCommand, PointSetAdd } from "./resolved";
-import { type Analysis, analysisOf, analysisProblems, is2d } from "./analysis";
+import {
+  type Analysis,
+  analysisOf,
+  analysisProblems,
+  is2d,
+  rotationPoints,
+} from "./analysis";
 import {
   AXES,
   type CommandType,
@@ -139,7 +145,7 @@ export function nameProblem(name: string): string | undefined {
 
 /**
  * A command list and the values that the rules use: the type of its analysis
- * (#175) with its axes, the rotation points of its constraints, and the objects of
+ * (#175) with its axes, the rotation points, and the objects of
  * the commands before the checked one (`defined`).
  */
 export class Model {
@@ -155,11 +161,7 @@ export class Model {
   constructor(readonly commands: readonly ResolvedCommand[]) {
     this.analysis = analysisOf(commands);
     this.axes = is2d(this.analysis) ? AXES.slice(0, 2) : AXES;
-    this.rotations = new Set(
-      commands.flatMap((c) =>
-        c.command === "mpc.add" && c.rotation !== undefined ? [c.rotation] : [],
-      ),
-    );
+    this.rotations = rotationPoints(commands);
   }
 
   /** The dimensions of the meshes of the model, by their names (ADR 0019). */
@@ -1109,9 +1111,30 @@ const parameter: Rule<CommandOf<"parameter.add">> = (_, cmd) =>
   }));
 
 /**
+ * The rotations of a rigid surface that its contacts hold: without friction, not
+ * the rotation about the normal of a plane or about the axis of a cylinder.
+ */
+function heldRotations(model: Model, rigid: CommandOf<"rigid.add">): string[] {
+  const contacts = model.commands.filter(
+    (c): c is CommandOf<"contact.add"> =>
+      c.command === "contact.add" && c.surface === rigid.name,
+  );
+  if (contacts.some((c) => c.friction)) return [...AXES];
+  const { normal, axis } = rigid.shape as {
+    normal?: number[];
+    axis?: number[];
+  };
+  const direction = normal ?? axis!;
+  return AXES.filter(
+    (_, k) => contacts.length && direction.some((x, j) => j !== k && x !== 0),
+  );
+}
+
+/**
  * The components of a control point with a boundary (also of a point set that
- * selects it, e.g. of a plane through it, #222) or a constraint (as the center
- * point, or all of them as the rotation point).
+ * selects it, e.g. of a plane through it, #222), a constraint (as the center point,
+ * or all of them as the rotation point) or the contacts of a rigid surface (as its
+ * rotation point).
  */
 function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
   const fixed = new Set<string>();
@@ -1126,6 +1149,9 @@ function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
     } else if (c.command === "mpc.add") {
       if (c.center === vertex.name) c.constrained.forEach((a) => fixed.add(a));
       if (c.rotation === vertex.name) AXES.forEach((a) => fixed.add(a));
+    } else if (c.command === "rigid.add") {
+      if (c.rotation === vertex.name)
+        heldRotations(model, c).forEach((a) => fixed.add(a));
     } else if (isLocal(c) && c.points === vertex.name) {
       // a constraint in local coordinates (#421, #422) of all directions of the
       // model: all components
@@ -1145,22 +1171,27 @@ function fixedComponents(model: Model, vertex: CommandOf<Vertex>): Set<string> {
  */
 const vertexStiffness: Rule<CommandOf<Vertex>> = (model, cmd) => {
   const fixed = fixedComponents(model, cmd);
-  const missing = model.axes.filter((a) => !fixed.has(a));
+  const rotation = model.rotations.has(cmd.name);
+  // the rotation point of a 2D model has the rotation about z only
+  const axes = rotation && model.axes.length === 2 ? AXES.slice(2) : model.axes;
+  const missing = axes.filter((a) => !fixed.has(a));
   if (!missing.length) return [];
   const components =
     missing.length > 1
       ? `${missing.slice(0, -1).join(", ")} and ${missing.at(-1)}`
       : missing[0];
-  return [
-    {
-      message:
-        cmd.command === "rigid.add"
-          ? `rigid surface '${cmd.name}' has no stiffness in ${components}: its ` +
-            "reference point needs a boundary of these components."
-          : `control point '${cmd.name}' has no stiffness in ${components}: it ` +
-            "needs a boundary or a multi-point constraint of these components.",
-    },
-  ];
+  let message =
+    `control point '${cmd.name}' has no stiffness in ${components}: it ` +
+    "needs a boundary or a multi-point constraint of these components.";
+  if (cmd.command === "rigid.add")
+    message =
+      `rigid surface '${cmd.name}' has no stiffness in ${components}: its ` +
+      "reference point needs a boundary of these components.";
+  else if (rotation)
+    message =
+      `rotation point '${cmd.name}' has no stiffness about ${components}: it ` +
+      "needs a boundary of these components, or a contact with friction.";
+  return [{ message }];
 };
 
 type Rules = { [K in CommandType]?: readonly Rule<CommandOf<K>>[] };

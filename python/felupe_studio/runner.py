@@ -30,6 +30,7 @@ import numpy as np
 from . import kept as kept_
 from . import results as results_
 from ._helpers import SCRIPT_RUNS, restored, state_of
+from .analysis import rotation_points
 from .capabilities import capability_errors
 from .cartesian import base_vectors
 from .codegen import (
@@ -459,7 +460,7 @@ def frames(commands):
 
 def rotation_curves(commands):
     """Return the names of the jobs whose curve is of a rotation point of a 2D model
-    (#175): a boundary or a point load of the rotation point of a constraint.
+    (#175): a boundary or a point load of the rotation point.
 
     Examples
     --------
@@ -473,9 +474,7 @@ def rotation_curves(commands):
     """
     if analysis_of(commands) == "3d":
         return set()
-    rotations = {
-        c["rotation"] for c in commands if c["command"] == "mpc.add" and "rotation" in c
-    }
+    rotations = rotation_points(commands)
     points = {
         c["name"]: c.get("pointset", c.get("points"))
         for c in commands

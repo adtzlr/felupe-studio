@@ -22,7 +22,7 @@ import {
 import { type ExtremeShape, extremeShape } from "../viewer/extremes";
 import type { ViewColors } from "../viewer/palette";
 import { outlined } from "../viewer/pointsets";
-import { rigidShapes } from "../viewer/rigid";
+import { movedPoints, rigidShapes } from "../viewer/rigid";
 import { formatTick } from "../viewer/scalarbar";
 import type { Highlight, Lines, Markers } from "../viewer/scene";
 import type { Viewer } from "../viewer/viewer";
@@ -160,9 +160,8 @@ const outlinesOf = (colors: ViewColors, shapes?: Shapes): Lines[] =>
     : [];
 
 /**
- * The rigid surfaces, moved by the displacements of their reference points (#219),
- * each clipped where it is in the undeformed model: at the plane moved like it
- * (#395).
+ * The rigid surfaces, clipped at a plane in the undeformed model (#395), then moved
+ * by their reference points (#219) and turned by their rotation points.
  */
 function rigidOf(
   scene: ResultScene,
@@ -174,23 +173,33 @@ function rigidOf(
   const rigids = commands.filter((c) => c.command === "rigid.add");
   if (!rigids.length) return { faces: [], lines: [] };
   const { nodes } = resultPlacement(scene, scale);
-  const offsets = new Map(
-    (scene.points ?? []).map((p) => [
-      p.name,
-      p.displacement.map((u) => scale * u),
-    ]),
-  );
-  if (!plane) return rigidShapes(commands, nodes, { colors, offsets });
-  const names = rigids.map((c) => c.name);
+  const points = new Map((scene.points ?? []).map((p) => [p.name, p]));
+  const scaled = (vector?: readonly number[]) => vector?.map((x) => scale * x);
   const faces: Highlight[] = [];
   const lines: Lines[] = [];
-  for (const name of names) {
-    const hidden = new Set(names.filter((other) => other !== name));
-    const shapes = rigidShapes(commands, nodes, { colors, offsets, hidden });
-    const offset = offsets.get(name)?.[plane.axis] ?? 0;
-    const moved = { ...plane, value: plane.value + offset };
-    faces.push(...cutHighlights(moved, shapes.faces));
-    lines.push(...cutLines(moved, shapes.lines));
+  for (const { name, coordinates, rotation } of rigids) {
+    const others = rigids.map((c) => c.name).filter((other) => other !== name);
+    const shapes = rigidShapes(commands, nodes, {
+      colors,
+      hidden: new Set(others),
+    });
+    const motion = {
+      point: coordinates as number[],
+      displacement: scaled(points.get(name)?.displacement) ?? [0, 0, 0],
+      rotation: scaled(points.get(rotation ?? "")?.orientation),
+    };
+    const move = <T extends Highlight | Lines>(shape: T): T => ({
+      ...shape,
+      positions: movedPoints(shape.positions, motion),
+    });
+    const cut = plane
+      ? {
+          faces: cutHighlights(plane, shapes.faces),
+          lines: cutLines(plane, shapes.lines),
+        }
+      : shapes;
+    faces.push(...cut.faces.map(move));
+    lines.push(...cut.lines.map(move));
   }
   return { faces, lines };
 }

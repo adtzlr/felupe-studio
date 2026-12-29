@@ -1,6 +1,6 @@
 # 0011 Rigid surfaces and contacts
 
-Status: Accepted
+Status: Accepted. Amended by [ADR 0033](0033-rotation-points-of-rigid-surfaces.md): a rigid surface may rotate.
 
 ## Context
 

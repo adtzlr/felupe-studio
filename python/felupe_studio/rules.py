@@ -1,8 +1,8 @@
 """The rules of the validation of a command list beyond its JSON schema (#310).
 
 A rule is a function ``(model, command) -> problems`` of a command and the
-:class:`Model` of the command list: the type of its analysis, the rotation points of
-its constraints, and the objects of the commands before. Every command is checked by
+:class:`Model` of the command list: the type of its analysis, its rotation points
+and the objects of the commands before. Every command is checked by
 the rules of all commands (its type of analysis, its references, and its name) and
 by the rules of its command type (:data:`RULES`), in this order. The rules mirror
 ``app/src/core/rules.ts`` with the same names (in camel case), and both are tested with
@@ -12,7 +12,7 @@ by the rules of its command type (:data:`RULES`), in this order. The rules mirro
 from functools import cached_property
 
 from . import meshtools
-from .analysis import analysis_of, analysis_problems
+from .analysis import analysis_of, analysis_problems, rotation_points
 from .cartesian import norm, orthogonal, vectors
 from .commands import (
     AXES,
@@ -83,18 +83,14 @@ def selects_point(select, point):
 
 class Model:
     """A command list and the values that the rules use: the type of its analysis
-    (#175) with its axes, the rotation points of its constraints, and the objects of
+    (#175) with its axes, the rotation points, and the objects of
     the commands before the checked one (``defined``)."""
 
     def __init__(self, commands, analysis="3d"):
         self.commands = commands
         self.analysis = analysis
         self.axes = AXES if analysis == "3d" else AXES[:2]
-        self.rotations = {
-            c["rotation"]
-            for c in commands
-            if c["command"] == "mpc.add" and c.get("rotation") is not None
-        }
+        self.rotations = rotation_points(commands)
         # name -> (index, command) of the commands before, the first of a name
         self.defined = {}
         # the reserved keywords, names and prefixes of names
@@ -909,10 +905,29 @@ def parameter(model, cmd):
     return [f"parameter '{cmd['name']}': {p}" for p in parameter_problems(cmd)]
 
 
+def held_rotations(model, rigid):
+    """The rotations of a rigid surface that its contacts hold: without friction, not
+    the rotation about the normal of a plane or about the axis of a cylinder."""
+    contacts = [
+        c
+        for c in model.commands
+        if c["command"] == "contact.add" and c["surface"] == rigid["name"]
+    ]
+    if any(c.get("friction", 0) for c in contacts):
+        return set(AXES)
+    direction = rigid["shape"].get("normal") or rigid["shape"].get("axis")
+    return {
+        axis
+        for k, axis in enumerate(AXES)
+        if contacts and any(x for j, x in enumerate(direction) if j != k)
+    }
+
+
 def fixed_components(model, vertex):
     """The components of a control point with a boundary (also of a point set that
-    selects it, e.g. of a plane through it, #222) or a constraint (as the center
-    point, or all of them as the rotation point)."""
+    selects it, e.g. of a plane through it, #222), a constraint (as the center point,
+    or all of them as the rotation point) or the contacts of a rigid surface (as its
+    rotation point)."""
     fixed = set()
     for other in model.commands:
         if other["command"] == "boundary.add":
@@ -926,6 +941,9 @@ def fixed_components(model, vertex):
                 fixed.update(other["constrained"])
             if other.get("rotation") == vertex["name"]:
                 fixed.update(AXES)
+        elif other["command"] == "rigid.add":
+            if other.get("rotation") == vertex["name"]:
+                fixed.update(held_rotations(model, other))
         elif other["command"] in DIRECTIONS and other["points"] == vertex["name"]:
             # a constraint in local coordinates (#421, #422) of all directions of
             # the model: all components
@@ -939,7 +957,10 @@ def vertex_stiffness(model, cmd):
     or a constraint; the reference point of a rigid surface needs boundaries (#219).
     Checked after all commands."""
     fixed = fixed_components(model, cmd)
-    missing = [a for a in model.axes if a not in fixed]
+    rotation = cmd["name"] in model.rotations
+    # the rotation point of a 2D model has the rotation about z only
+    axes = AXES[2:] if rotation and len(model.axes) == 2 else model.axes
+    missing = [a for a in axes if a not in fixed]
     if not missing:
         return []
     components = missing[0]
@@ -949,6 +970,11 @@ def vertex_stiffness(model, cmd):
         return [
             f"rigid surface '{cmd['name']}' has no stiffness in {components}: its "
             "reference point needs a boundary of these components."
+        ]
+    if rotation:
+        return [
+            f"rotation point '{cmd['name']}' has no stiffness about {components}: it "
+            "needs a boundary of these components, or a contact with friction."
         ]
     return [
         f"control point '{cmd['name']}' has no stiffness in {components}: it needs a "

@@ -593,6 +593,7 @@ describe("rigid surfaces (#219)", () => {
       "coordinates",
       "shape",
       "shape.normal",
+      "rotation",
     ]);
     expect(keys({ ...draft, shape: { radius: 1 } })).toEqual([
       "name",
@@ -601,6 +602,7 @@ describe("rigid surfaces (#219)", () => {
       "shape.radius",
       "shape.axis",
       "shape.inside",
+      "rotation",
     ]);
   });
 });

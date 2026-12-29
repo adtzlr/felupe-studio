@@ -30,7 +30,7 @@ from textwrap import dedent
 
 from . import items, jobs, meshtools, sections, sets
 from .__about__ import __version__
-from .analysis import analysis_of
+from .analysis import analysis_of, rotation_points
 from .commands import MOVED, SCHEMA_VERSION, ValidationError, validate
 from .expressions import names, resolve
 from .formatting import List, call, wrap
@@ -484,10 +484,9 @@ class Context:
 
     @cached_property
     def rotations(self):
-        """The rotation points of the constraints: in a 2D model (#175), the rotation
-        about z is the first component of a rotation point (FElupe locks the second
-        one)."""
-        return {c["rotation"] for c in self.constraints if "rotation" in c}
+        """The rotation points: in a 2D model (#175), the rotation about z is the first
+        component of a rotation point (FElupe locks the second one)."""
+        return rotation_points(self.commands)
 
     @cached_property
     def loads(self):
