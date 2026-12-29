@@ -107,6 +107,7 @@
           "mixed_field",
           "mixed_region",
           "nearly_incompressible",
+          "nonnegative_radii",
           "np",
           "oriented",
           "pick",

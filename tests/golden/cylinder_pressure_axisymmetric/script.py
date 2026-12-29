@@ -142,6 +142,16 @@ def points_at(points, coordinates, atol=1e-8):
     return close.any(axis=1)
 
 
+def nonnegative_radii(points):
+    """Return the points of an axisymmetric model with the round-off of negative
+    radii moved onto the axis, e.g. of a rotated mesh. FElupe raises an error for
+    negative radii."""
+    points = np.array(points, dtype=float)
+    radius = points[:, 1]
+    radius[(radius < 0) & np.isclose(radius, 0)] = 0
+    return points
+
+
 # boundary regions by cell type of the solid cells, also of tetrahedrons and
 # triangles (FElupe 12.5, #664) and of the cells of the MINI element with a bubble
 # point (FElupe 12.6); the faces of the 2D cells of 2D models are their edges
@@ -220,7 +230,9 @@ def boundary_faces(mesh, plane=None, centers=None, atol=None):
 plate = volume_cells(meshio.read("plate.vtu"), dim=2)
 
 # cell sets, with the points of their reversed cells reordered
-all_cells = oriented(fem.Mesh(plate.points, plate.cells, plate.cell_type), "all_cells")
+all_cells = oriented(
+    fem.Mesh(nonnegative_radii(plate.points), plate.cells, plate.cell_type), "all_cells"
+)
 
 # materials
 rubber = fem.NeoHookeCompressible(mu=1.0, lmbda=2.0)

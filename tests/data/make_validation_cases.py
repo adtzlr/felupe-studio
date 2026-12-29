@@ -2118,6 +2118,23 @@ CHANGES |= {
         cylindrical(d, center=[0, 0, 0], constrained=["r"]),
         find(d, "turn").pop("axis"),
     ),
+    "control point with a negative radius": lambda d: (
+        axisymmetric(d),
+        d["commands"].append(
+            {"command": "point.add", "name": "low", "coordinates": [0, -1, 0]}
+        ),
+    ),
+    "rigid surface with a negative radius": lambda d: (
+        axisymmetric(d),
+        d["commands"].append(
+            {
+                "command": "rigid.add",
+                "name": "low",
+                "coordinates": [0, -1, 0],
+                "shape": {"normal": [1, 0, 0]},
+            }
+        ),
+    ),
 }
 
 # every formulation of the registry with every kind of material (ADR 0024): the rule

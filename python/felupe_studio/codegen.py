@@ -108,6 +108,7 @@ def _blocks(markers):
 # from the end of another job (#572), and of the tables of the steps (#684)
 BLOCKS = _blocks(
     {
+        "axis": "\n\n# --- embedded in generated scripts of axisymmetric models ---\n",
         "mixed": "\n\n# --- embedded in generated scripts with mixed fields ---\n",
         "automatic": (
             "\n\n# --- embedded in generated scripts with automatic u-p-J sections "
@@ -172,6 +173,7 @@ BLOCKS = _blocks(
 # the helpers of a script: a block and whether the script needs it, in this order
 HELPERS = (
     ("all", lambda context: True),
+    ("axis", lambda context: context.analysis == "axisymmetric"),
     ("mixed", lambda context: "mixed" in context.section_helpers),
     ("automatic", lambda context: "automatic" in context.section_helpers),
     ("condensed", lambda context: "condensed" in context.section_helpers),

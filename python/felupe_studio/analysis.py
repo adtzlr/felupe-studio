@@ -81,23 +81,32 @@ def planar_surfaceload(cmd, analysis, rotations):
     return []
 
 
+def planar_coordinates(kind, cmd, analysis):
+    """The coordinates of a point of a 2D model, whose y is the radius if the model is
+    axisymmetric."""
+    if cmd["coordinates"][2] != 0:
+        return [
+            f"{kind} '{cmd['name']}' has a z coordinate: the points of a 2D model are "
+            "in the plane z = 0."
+        ]
+    if analysis == "axisymmetric" and cmd["coordinates"][1] < 0:
+        return [
+            f"{kind} '{cmd['name']}' has a negative y: the y of an axisymmetric model "
+            "is the radius."
+        ]
+    return []
+
+
 def planar_point(cmd, analysis, rotations):
-    if cmd["coordinates"][2] == 0:
-        return []
-    return [
-        f"control point '{cmd['name']}' has a z coordinate: the points of a 2D model "
-        "are in the plane z = 0."
-    ]
+    return planar_coordinates("control point", cmd, analysis)
 
 
 def planar_rigid(cmd, analysis, rotations):
     """The planes of rigid surfaces are lines, the cylinders circles about z."""
     name, shape = cmd["name"], cmd["shape"]
-    if cmd["coordinates"][2] != 0:
-        return [
-            f"rigid surface '{name}' has a z coordinate: the points of a 2D model are "
-            "in the plane z = 0."
-        ]
+    problems = planar_coordinates("rigid surface", cmd, analysis)
+    if problems:
+        return problems
     if "normal" in shape and shape["normal"][2] != 0:
         return [
             f"rigid surface '{name}' has a normal with a z component: the planes of a "
