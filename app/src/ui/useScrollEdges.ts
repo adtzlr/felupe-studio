@@ -1,8 +1,6 @@
-// Whether a row that scrolls sideways has more behind its edges (#502): the toolbars
-// of the views in the compact layout are one row of buttons, which a phone cuts off at
-// the edge of the screen with its scrollbar hidden. The attributes `data-more-start`
-// and `data-more-end` of the row are `true` while there is more before or after the
-// visible part, and the style fades that edge.
+// Whether a row that scrolls sideways has more behind its edges, since a phone hides
+// the scrollbar. `data-more-start` and `data-more-end` of the row are `true` while
+// there is more, and the style fades that edge.
 import { useEffect, useRef } from "preact/hooks";
 
 /** The margin in pixels below which the end of the row counts as reached. */

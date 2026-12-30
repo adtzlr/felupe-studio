@@ -1,10 +1,7 @@
-// Boundaries and load cases in the viewport (#82): the points and the constrained
-// components of every boundary of the script, with its final prescribed value, and
-// the lines that draw them. The boundaries of the load cases follow `fem.dof`
-// (`symmetry`, `uniaxial`, `biaxial`, `shear`) on the nodes of the drawn meshes; a
-// test compares them with FElupe (`boundaries.fixture.json`). A Cartesian constraint
-// (#421) is drawn like a boundary along the directions of its coordinate system, a
-// cylindrical constraint (#422) along r, θ and z of each of its points.
+// Boundaries and load cases in the viewport: the points, the constrained components and
+// the lines that draw them. The boundaries of the load cases follow `fem.dof`; a test
+// compares them with FElupe (`boundaries.fixture.json`). Cartesian and cylindrical
+// constraints are drawn along their directions.
 import { analysisOf, is2d, rotationPoints } from "../core/analysis";
 import { directions3d } from "../core/cartesian";
 import { cylinderOf, frameAt } from "../core/cylindrical";
@@ -16,12 +13,12 @@ import { AXIS_COLORS, FADED, type ViewColors } from "./palette";
 import { AXES, selectedPoints } from "./pointsets";
 import { arrowSegments, type Lines } from "./scene";
 
-/** A load case with the values of its expressions (#242). */
+/** A load case with the values of its expressions. */
 type Loadcase = Extract<Command, { command: "loadcase.add" }>;
 
 /** A boundary of the script: the points of the nodes and its components. */
 export interface BoundarySymbol {
-  /** The command: a boundary, a load case or a symmetry (#186). */
+  /** The command: a boundary, a load case or a symmetry. */
   owner: string;
   /** The name of the boundary in the script, e.g. `move` or `shear/bottom`. */
   name: string;
@@ -31,28 +28,28 @@ export interface BoundarySymbol {
   components: number[];
   /**
    * The prescribed value of every component at the end of the last step that ramps
-   * it (else static), in the order of `components` (#225).
+   * it (else static), in the order of `components`.
    */
   values: number[];
   /**
-   * The directions of the components 0, 1 and 2 of a Cartesian constraint (#421):
+   * The directions of the components 0, 1 and 2 of a Cartesian constraint:
    * its base vectors e1, e2 and e3; the axes x, y and z without them.
    */
   axes?: number[][];
   /**
-   * The axis of a cylindrical constraint (#422), whose components 0, 1 and 2 are
+   * The axis of a cylindrical constraint, whose components 0, 1 and 2 are
    * the directions r, θ and z of each point about it.
    */
   cylinder?: { center: number[]; axis: number[] };
 }
 
-/** Whether a symbol is of a constraint in local coordinates (#421, #422). */
+/** Whether a symbol is of a constraint in local coordinates. */
 export const isLocal = (symbol: BoundarySymbol) =>
   symbol.axes !== undefined || symbol.cylinder !== undefined;
 
 /**
  * The values of the components of a boundary: one number for all of them, or one
- * per component, in the order x, y, z (#225).
+ * per component, in the order x, y, z.
  */
 export function expand(
   value: number | readonly number[],
@@ -234,7 +231,7 @@ export function moving(loadcase: Loadcase): [string, number][] {
 }
 
 /**
- * The final values of the items of columns of tables of steps (#684), by step and
+ * The final values of the items of columns of tables of steps, by step and
  * target: of the last row of the table, times the factor of the item.
  */
 export type TableEnds = ReadonlyMap<
@@ -244,7 +241,7 @@ export type TableEnds = ReadonlyMap<
 
 /**
  * The final values of the ramped boundaries: of the last step that ramps them to an
- * end, or to the last row of a column of its table (#684) that is read.
+ * end, or to the last row of a column of its table that is read.
  */
 function rampedValues(
   commands: readonly Command[],
@@ -268,7 +265,7 @@ function rampedValues(
         continue;
       }
       for (const [key, sign] of moving(loadcase)) {
-        // a load case ramps one value (lists are of boundaries, #225)
+        // a load case ramps one value (lists are of boundaries)
         if (typeof end === "number") values.set(`${name}/${key}`, sign * end);
       }
     }
@@ -277,8 +274,8 @@ function rampedValues(
 }
 
 /**
- * The points of the point sets; a control point is a point set of one point (#94),
- * and so is the reference point of a rigid surface (#219).
+ * The points of the point sets; a control point is a point set of one point,
+ * and so is the reference point of a rigid surface.
  */
 function pointsOfSets(
   commands: readonly Command[],
@@ -295,7 +292,7 @@ function pointsOfSets(
 }
 
 /**
- * The symbol of a Cartesian constraint (#421): its constrained directions along the
+ * The symbol of a Cartesian constraint: its constrained directions along the
  * base vectors of its coordinate system, with their final values.
  */
 function cartesianSymbol(
@@ -324,7 +321,7 @@ function cartesianSymbol(
 }
 
 /**
- * The symbol of a cylindrical constraint (#422): its constrained directions r, θ
+ * The symbol of a cylindrical constraint: its constrained directions r, θ
  * and z about its axis, with their final values.
  */
 function cylindricalSymbol(
@@ -379,7 +376,7 @@ export function boundarySymbols(
     } else if (c.command === "cylindrical.add") {
       symbols.push(...cylindricalSymbol(c, commands, points, ramped));
     } else if (c.command === "symmetry.add") {
-      // fem.dof.symmetry: the normal component on every plane (#186)
+      // fem.dof.symmetry: the normal component on every plane
       for (const { axis, value } of symmetryPlanes(c)) {
         const k = AXES.indexOf(axis);
         symbols.push({
@@ -406,7 +403,7 @@ export function boundarySymbols(
       }
     }
   }
-  // a 2D model has no displacements in z (#175), except the rotation about z of a
+  // a 2D model has no displacements in z, except the rotation about z of a
   // rotation point
   const dim = is2d(analysisOf(commands)) ? 2 : 3;
   const rotations = rotationPoints(commands);
@@ -430,7 +427,7 @@ export function boundarySymbols(
     .filter((s) => s.points.length > 0 && s.components.length > 0);
 }
 
-/** The planes of a symmetry without a node of the drawn meshes, e.g. `y = 5` (#186). */
+/** The planes of a symmetry without a node of the drawn meshes, e.g. `y = 5`. */
 export function emptyPlanes(
   symmetry: Symmetry,
   nodes: readonly Float64Array[],
@@ -466,8 +463,8 @@ export function thinned(points: Float64Array, limit = 300): Float64Array {
 
 /**
  * The direction of a component of a symbol at a point (three coordinates at `p`):
- * an axis, a base vector (#421), or r, θ or z of the point about the axis of a
- * cylindrical constraint (#422).
+ * an axis, a base vector, or r, θ or z of the point about the axis of a
+ * cylindrical constraint.
  */
 export function axisOf(
   symbol: BoundarySymbol,
@@ -509,7 +506,7 @@ export function strokes(
 
 /**
  * The direction of a moved boundary: the vector of the values of its components (of
- * a cylindrical constraint at the point at `p` of `points`, #422).
+ * a cylindrical constraint at the point at `p` of `points`).
  */
 export function direction(
   symbol: BoundarySymbol,
@@ -526,10 +523,9 @@ export function direction(
 }
 
 /**
- * The lines of the symbols of the boundaries: strokes along the fixed components
- * (in the colors of the axes) and arrows of the moved boundaries. Hidden owners are
- * left out, a selected owner is drawn in the highlight color, and the owners that
- * are off in a selected step are faded (#393).
+ * The lines of the symbols of the boundaries: strokes along the fixed components (in
+ * the colors of the axes) and arrows of the moved ones. Selected owners are
+ * highlighted, those that are off in a selected step are faded.
  */
 export function boundaryLines(
   symbols: readonly BoundarySymbol[],
@@ -543,9 +539,9 @@ export function boundaryLines(
     size: number;
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): Lines[] {
@@ -571,7 +567,7 @@ export function boundaryLines(
     if (symbol.values.some((value) => value !== 0)) {
       const origins = thinned(symbol.points);
       const directions = new Float32Array(origins.length);
-      // the same direction at every point, but of a cylindrical constraint (#422)
+      // the same direction at every point, but of a cylindrical constraint
       const d = direction(symbol).map((x) => x * 0.1 * size);
       for (let p = 0; p < origins.length; p += 3)
         directions.set(

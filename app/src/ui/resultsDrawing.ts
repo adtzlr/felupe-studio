@@ -1,8 +1,6 @@
-// The drawing of a scene of the results in the viewer (#312): the deformed
-// surfaces with their contour, the control points (#95), the minimum and the
-// maximum (#140), the constraints (#99) and the rigid surfaces (#219), displaced
-// like the surfaces. A cut scene (#395) is drawn with what of them is in the
-// visible half, clipped at the plane through the undeformed model.
+// The drawing of a scene of the results in the viewer: the deformed surfaces with their
+// contour, and what moves with them. A cut hides what is beyond its plane in the
+// undeformed model.
 import type { ContourLook } from "../core/contour";
 import type { Command } from "../core/resolved";
 import type { ResultView } from "../core/results";
@@ -35,32 +33,32 @@ type Shapes = Partial<Record<Extreme, ExtremeShape>>;
 export interface Drawing {
   scene?: ResultScene;
   view?: ResultView;
-  /** The scene with the unit in its label (#132). */
+  /** The scene with the unit in its label. */
   titled?: ResultScene;
-  /** The short title of the scalar bar of a narrow view (#535). */
+  /** The short title of the scalar bar of a narrow view. */
   short?: string;
   look?: ContourLook;
   edges: boolean;
   nodes: boolean;
-  /** The lines of the constraints and the control points (#335). */
+  /** The lines of the constraints and the control points. */
   constraints: boolean;
   extremesShown: boolean;
-  /** The extreme whose label is expanded (#140). */
+  /** The extreme whose label is expanded. */
   pinned?: Extreme;
   onPin: (extreme: Extreme | undefined) => void;
   commands: readonly Command[];
-  /** The colors of the view in the theme of the app (#375). */
+  /** The colors of the view in the theme of the app. */
   colors: ViewColors;
   units?: Units;
   /** The unit of the quantity of the contour. */
   unit?: string;
-  /** The plane of the cut of the scene (#395). */
+  /** The plane of the cut of the scene. */
   plane?: Plane;
 }
 
 type ControlPoints = NonNullable<ResultScene["points"]>;
 
-/** The positions of the control points, displaced like the surfaces (#95). */
+/** The positions of the control points, displaced like the surfaces. */
 const displacedPoints = (controls: ControlPoints, scale: number) =>
   controls.flatMap((p) =>
     p.position.map((x, k) => x + scale * p.displacement[k]),
@@ -115,7 +113,7 @@ function targetsOf(controls: ControlPoints, points: number[], shapes?: Shapes) {
   ];
 }
 
-/** The labels of the minimum and the maximum, one of them expanded (#140). */
+/** The labels of the minimum and the maximum, one of them expanded. */
 function labelsOf(
   scene: ResultScene,
   extremes: Record<Extreme, ResultExtreme>,
@@ -160,8 +158,8 @@ const outlinesOf = (colors: ViewColors, shapes?: Shapes): Lines[] =>
     : [];
 
 /**
- * The rigid surfaces, clipped at a plane in the undeformed model (#395), then moved
- * by their reference points (#219) and turned by their rotation points.
+ * The rigid surfaces, clipped at a plane in the undeformed model, then moved
+ * by their reference points and turned by their rotation points.
  */
 function rigidOf(
   scene: ResultScene,
@@ -204,7 +202,7 @@ function rigidOf(
   return { faces, lines };
 }
 
-/** The constraints, displaced like the surfaces (#99), clipped at a plane (#395). */
+/** The constraints, displaced like the surfaces, clipped at a plane. */
 function constraintsOf(
   scene: ResultScene,
   commands: readonly Command[],
@@ -247,7 +245,7 @@ export function drawResults(viewer: Viewer, drawing: Drawing) {
   const scale = view.scale;
   const { plane } = drawing;
   // the control points, also the center and rotation points of the constraints,
-  // are hidden with the constraints (#335), and in the hidden half of a cut (#395)
+  // are hidden with the constraints, and in the hidden half of a cut
   const controls = drawing.constraints
     ? (scene.points ?? []).filter((p) => !plane || isVisible(plane, p.position))
     : [];

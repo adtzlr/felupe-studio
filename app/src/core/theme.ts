@@ -1,10 +1,5 @@
-// The theme of the app (#375): dark or light, and the choice of it in the header,
-// Dark, Light or System (the color scheme of the system or the browser). The choice
-// is a setting of the browser with the storage prefix of the brand (ADR 0020), not
-// a part of the project. The page sets the theme before its first paint, from the
-// stored choice (themeScript, in the head of index.html), and the app follows a
-// changed choice and the system (useTheme). A brand may start in another theme
-// (`defaults.theme`).
+// The theme of the app: Dark, Light or System. A setting of the browser with the
+// storage prefix of the brand (ADR 0020), not a part of the project.
 import { currentBrand, storageKey } from "../brand";
 
 export type Theme = "dark" | "light";
@@ -39,9 +34,8 @@ export const defaultTheme = (): ThemeChoice =>
   currentBrand()?.defaults?.theme ?? DEFAULT_THEME;
 
 /**
- * The colors around the content of the app per theme, the tokens `--color-bar` and
- * `--color-bg` of shell.css (`tokens.test.ts`): the theme color of the page, which
- * browsers and installed apps take for their bars, and the colors of the manifest.
+ * The colors around the content per theme, the tokens `--color-bar` and `--color-bg` of
+ * shell.css (`tokens.test.ts`), for the theme color of the page and the manifest.
  */
 export const THEME_COLORS: Readonly<
   Record<Theme, { readonly bar: string; readonly background: string }>
@@ -94,10 +88,8 @@ export function applyThemeColor(theme: Theme, page: ParentNode = document) {
 }
 
 /**
- * The script in the head of the page that sets the theme before the first paint, so
- * a light app does not start dark: the theme of the stored choice (`key`), else of
- * the default of the brand, and the theme color of the page before it (in the head
- * after its `theme-color`). A plain script with the same rules as `loadTheme`,
+ * The script in the head of the page that sets the theme and the theme color before the
+ * first paint, so a light app does not flash dark. The same rules as `loadTheme`,
  * `themeOf` and `applyThemeColor`.
  */
 export function themeScript(key: string, fallback = DEFAULT_THEME): string {

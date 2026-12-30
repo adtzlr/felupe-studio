@@ -1,7 +1,6 @@
-// A PNG of the viewer (#30): the WebGL canvas with the overlays of the viewer (scalar
-// bars, legend, axis triad) on the background of the viewport, at the resolution of
-// the canvas. The vendored viewer stays unmodified: its drawing buffer is not
-// preserved, so the canvas is read in the animation frame after its next draw.
+// A PNG of the viewer: the WebGL canvas with its overlays on the background of the
+// viewport. The vendored viewer does not preserve its drawing buffer, so the canvas is
+// read in the animation frame after its next draw.
 
 const transparent = (color: string) =>
   !color || color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
@@ -15,7 +14,7 @@ export function backgroundOf(element: Element | null): string {
   return "#ffffff";
 }
 
-/** The opacity of an element, e.g. of a label behind faces (#140). */
+/** The opacity of an element, e.g. of a label behind faces. */
 const opacityOf = (element: HTMLElement) =>
   Number(getComputedStyle(element).opacity) || 1;
 
@@ -28,7 +27,7 @@ function textElements(root: Element): HTMLElement[] {
   ].filter(
     (e) =>
       // not hidden, e.g. a label behind the camera, or the short title of the
-      // scalar bar (#535)
+      // scalar bar
       !e.closest("[hidden]") &&
       e.getClientRects().length > 0 &&
       e.childNodes.length > 0 &&
@@ -62,7 +61,7 @@ export interface Box {
 }
 
 /**
- * A PNG of the viewer and the boxes of its overlays in it (#631): the scalar bars,
+ * A PNG of the viewer and the boxes of its overlays in it: the scalar bars,
  * the legend and the axis triad, e.g. to set them apart from the model.
  */
 export async function snapshotParts(
@@ -75,7 +74,7 @@ export async function snapshotParts(
   // this frame callback runs after the one of the viewer that draws the scene
   await nextFrame();
 
-  // the picture has the full title of the scalar bar, also of a narrow view (#535)
+  // the picture has the full title of the scalar bar, also of a narrow view
   // while it is drawn, at once, so the view does not show it
   root.classList.add(EXPORTING);
   let out: HTMLCanvasElement;
@@ -122,7 +121,7 @@ function overlayBoxes(root: HTMLElement, gl: HTMLCanvasElement): Box[] {
   });
 }
 
-/** The class of the root of the viewer while its picture is drawn (#535). */
+/** The class of the root of the viewer while its picture is drawn. */
 export const EXPORTING = "fv-exporting";
 
 /** The canvas of the viewer with its overlays drawn onto it. */
@@ -160,7 +159,7 @@ function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
     context.fillStyle = getComputedStyle(swatch).backgroundColor;
     context.fillRect(...box(swatch));
   }
-  // the boxes of the labels at points of the view (#140)
+  // the boxes of the labels at points of the view
   for (const label of root.querySelectorAll<HTMLElement>(
     ".fv-labels .fv-label:not([hidden])",
   )) {

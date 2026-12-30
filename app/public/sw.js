@@ -1,4 +1,4 @@
-// Service worker of FElupe Studio (#40): caches Pyodide (versioned CDN URLs, or the
+// Service worker of FElupe Studio: caches Pyodide (versioned CDN URLs, or the
 // versioned folder of a self-hosted Pyodide, ADR 0020) and the wheels served by the
 // app, cache first. Other requests are not touched.
 // the storage prefix of the brand (ADR 0020), from the URL that registers this

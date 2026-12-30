@@ -1,10 +1,6 @@
-// The linear solvers that not every runtime has (#308): PARDISO of Intel oneMKL
-// (the package pypardiso) runs only in Python on the computer (felupe-studio serve),
-// because MKL has no build for WebAssembly (Pyodide). faer (the package felupe-faer,
-// #617) has a wheel for Pyodide, which the app loads, and wheels for Python on the
-// computer. Like
-// felupe_studio.capabilities: the issues are of the runtime, not of the model, which
-// stays the same in every runtime.
+// The linear solvers that not every runtime has, like felupe_studio.capabilities:
+// PARDISO has no build for WebAssembly, faer has a wheel for Pyodide. Their issues
+// belong to the runtime, not to the model.
 import type { Issue } from "./rules";
 import type { Command as ResolvedCommand } from "./resolved";
 
@@ -14,7 +10,7 @@ export interface Capabilities {
   runtime: "pyodide" | "python";
   /** PyPardiso, if installed: its version and whether it solves in float32. */
   pardiso?: { version: string; single: boolean };
-  /** felupe-faer, if installed: its version (#617). */
+  /** felupe-faer, if installed: its version. */
   faer?: { version: string };
 }
 
@@ -24,7 +20,7 @@ type Job = Extract<ResolvedCommand, { command: "job.add" }>;
 
 /**
  * Whether the linear equation system of a job is in single precision: of its
- * solver (ADR 0016), or of the model (#297).
+ * solver (ADR 0016), or of the model.
  */
 function singlePrecision(job: Job, commands: readonly ResolvedCommand[]) {
   const model = commands.some(
@@ -61,7 +57,7 @@ function pardisoProblem(
   };
 }
 
-/** The problem of a job with faer in a runtime without felupe-faer (#617). */
+/** The problem of a job with faer in a runtime without felupe-faer. */
 function faerProblem(
   _job: Job,
   _commands: readonly ResolvedCommand[],

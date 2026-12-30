@@ -1,4 +1,4 @@
-// The theme of the app (#375): the stored choice, the theme of the page from it and
+// The theme of the app: the stored choice, the theme of the page from it and
 // from the system, and a new choice, which other tabs of the app follow.
 import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import { storageKey } from "../brand";
@@ -22,7 +22,7 @@ export interface ThemeState {
   choose: (choice: ThemeChoice) => void;
   /**
    * Show a theme for a while without choosing it, e.g. the light theme for the
-   * pictures of a report (#631); none shows the chosen theme again.
+   * pictures of a report; none shows the chosen theme again.
    */
   borrow: (theme: Theme | undefined) => void;
 }

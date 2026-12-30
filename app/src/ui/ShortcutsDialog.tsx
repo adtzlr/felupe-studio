@@ -1,4 +1,4 @@
-// Help ▸ Keyboard shortcuts (#126): the shortcuts and mouse actions of the app.
+// Help ▸ Keyboard shortcuts: the shortcuts and mouse actions of the app.
 import { formatKeys, SHORTCUTS } from "../core/shortcuts";
 import { Dialog } from "./Dialog";
 

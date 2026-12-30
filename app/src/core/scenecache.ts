@@ -1,4 +1,4 @@
-// The loaded result scenes of substeps (#141): kept so that going back and playing
+// The loaded result scenes of substeps: kept so that going back and playing
 // the substeps again shows them at once, and filled ahead while playing. The least
 // recently used scenes are dropped above a budget of memory.
 import type { ResultScene } from "../worker/protocol";
@@ -31,7 +31,7 @@ export class SceneCache {
     return this.scenes.has(key);
   }
 
-  /** The scene of a key, now the most recently used one. */
+  /** The scene of a key, which becomes the most recently used one. */
   get(key: string): ResultScene | undefined {
     const entry = this.scenes.get(key);
     if (!entry) return undefined;

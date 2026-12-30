@@ -1,6 +1,6 @@
-// Picking in the viewport (#312): a picked face and its plane (#93), picked nodes,
-// picked surfaces of connected faces with their feature angle (#189, #195), the
-// tip about picking, and the click of the viewer that picks them (#260).
+// Picking in the viewport: a picked face and its plane, picked nodes,
+// picked surfaces of connected faces with their feature angle, the
+// tip about picking, and the click of the viewer that picks them.
 import { storageKey } from "../brand";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Command, PointSetAdd } from "../core/resolved";
@@ -34,7 +34,7 @@ export interface Picked {
   point: Vec3;
   normal: Vec3;
   select?: CoordinateSelect;
-  /** The section of the picked face, if it is a face of its boundary (#142). */
+  /** The section of the picked face, if it is a face of its boundary. */
   section?: string;
 }
 
@@ -45,7 +45,7 @@ export const sameNode = (a: readonly number[], b: readonly number[]) =>
 
 /**
  * The face of the boundary of a section at a picked triangle, if any: of a 2D model
- * (#175), the nearest side of the picked cell on the boundary of its section.
+ *, the nearest side of the picked cell on the boundary of its section.
  */
 function faceAt(
   sections: ReadonlyMap<string, SectionFaces>,
@@ -61,7 +61,7 @@ function faceAt(
   return undefined;
 }
 
-/** The feature angle of picked surfaces in degrees, kept in the browser (#189). */
+/** The feature angle of picked surfaces in degrees, kept in the browser. */
 const ANGLE = storageKey("feature-angle");
 
 function storedAngle(): number {
@@ -105,15 +105,15 @@ function rememberTip(): void {
 interface Options {
   store: ModelStore;
   commands: readonly Command[];
-  /** The faces of the boundaries of the sections, for face sets (#142). */
+  /** The faces of the boundaries of the sections, for face sets. */
   sections: ReadonlyMap<string, SectionFaces>;
   /** The nodes of the drawn meshes. */
   nodes: Float64Array[];
-  /** A 2D model (#175): its plane is no plane of its point sets. */
+  /** A 2D model: its plane is no plane of its point sets. */
   planar: boolean;
   nodesShown: boolean;
   selected?: string;
-  /** The word of a click, `tap` on a touch screen (#273). */
+  /** The word of a click, `tap` on a touch screen. */
   tap: string;
   onSelect?: (name: string) => void;
 }
@@ -133,17 +133,17 @@ export function usePicking({
   const latest = useRef({ sections, nodes, planar, onSelect });
   latest.current = { sections, nodes, planar, onSelect };
   const [picked, setPicked] = useState<Picked | undefined>();
-  // the picked nodes, with their exact coordinates (#93)
+  // the picked nodes, with their exact coordinates
   const [pickedNodes, setPickedNodes] = useState<Node3[]>([]);
   const pickedNodesRef = useRef(pickedNodes);
   pickedNodesRef.current = pickedNodes;
-  // the picked surfaces: patches of connected faces, selected or excluded (#195)
+  // the picked surfaces: patches of connected faces, selected or excluded
   const [patches, setPatches] = useState<Patch[]>([]);
   const picking = patches.length > 0;
   // the face of the last click on a surface: the panel names what the next click
-  // does (#260)
+  // does
   const [lastFace, setLastFace] = useState<FaceAt | undefined>();
-  // the feature angle of a clicked surface (#189)
+  // the feature angle of a clicked surface
   const [angle, setAngle] = useState(storedAngle);
   const angleRef = useRef(angle);
   angleRef.current = angle;
@@ -157,7 +157,7 @@ export function usePicking({
   /** The plane of a picked face, and its point set if it is normal to an axis. */
   const planeOf = (pick: Pick): Picked => {
     const { sections, nodes, planar } = latest.current;
-    // the plane of a 2D model is no plane of its point sets (#175)
+    // the plane of a 2D model is no plane of its point sets
     const normal = axisOf(pick.normal);
     const axis = normal === 2 && planar ? undefined : normal;
     const face = faceAt(sections, pick);
@@ -171,7 +171,7 @@ export function usePicking({
     };
   };
 
-  /** A control point: select it (#95). */
+  /** A control point: select it. */
   const pickTarget = (target: string) => {
     setPicked(undefined);
     setPickedNodes([]);
@@ -180,10 +180,9 @@ export function usePicking({
   };
 
   /**
-   * A node: a click on a picked node deselects it (#260), Shift adds or removes it,
-   * else it replaces the picked ones; a right click deselects a picked node. Whether
-   * the click was taken (a right click on a node that is not picked is one on the
-   * face).
+   * A node: a click replaces the picked ones or deselects a picked one, Shift adds or
+   * removes it, a right click deselects it. Returns whether the click was taken: a
+   * right click on another node is one on the face.
    */
   const pickNode = (node: Node3, click: Click) => {
     if (!click.right) {
@@ -204,8 +203,8 @@ export function usePicking({
 
   /**
    * A face of a section: a click cycles its connected surface up to the feature
-   * angle (#189) through picked, excluded and not picked (#260), a right click
-   * deselects it at once, Shift single faces (#195).
+   * angle through picked, excluded and not picked, a right click
+   * deselects it at once, Shift single faces.
    */
   const pickFace = (at: FaceAt, click: Click) => {
     setPicked(undefined);
@@ -226,7 +225,7 @@ export function usePicking({
   /** A pick of the viewer: of a control point, a node, a face or the background. */
   const onPick = (pick: Pick | undefined, click: Click) => {
     setCopied(false);
-    // a right click deselects at once (#195), a click cycles (#260)
+    // a right click deselects at once, a click cycles
     const right = !!click.right;
     if (click.target) {
       if (!right) pickTarget(click.target);
@@ -240,7 +239,7 @@ export function usePicking({
     if (at) return pickFace(at, click);
     if (right || click.shift) return;
     setPickedNodes([]);
-    // the background keeps the picked surfaces (#195)
+    // the background keeps the picked surfaces
     if (pick) setPatches([]);
     setPicked(pick && planeOf(pick));
     if (pick) hideTip();
@@ -271,12 +270,12 @@ export function usePicking({
     if (!nodesShown) setPickedNodes([]);
   }, [nodesShown]);
 
-  // the faces of the picked patches: selected, and excluded (#195)
+  // the faces of the picked patches: selected, and excluded
   const combined = useMemo(
     () => combine(patches, sections, angle),
     [patches, sections, angle],
   );
-  // what the next click on the last clicked surface does (#260)
+  // what the next click on the last clicked surface does
   const nextClick = useMemo(() => {
     if (!lastFace) return undefined;
     const state = faceState(combined, lastFace);
@@ -290,7 +289,7 @@ export function usePicking({
     [picked, nodes],
   );
   // the picked faces as a plane, a cylinder or a surface of nodes, and the points
-  // of the point set it would create (#189), without the excluded points (#195)
+  // of the point set it would create, without the excluded points
   const surface = useMemo(() => {
     if (!picking) return undefined;
     const of = (map: Map<string, number[]>): SectionPick[] =>
@@ -308,12 +307,12 @@ export function usePicking({
       return selectedPoints(surface.cylinder, nodes);
     return surface.nodes;
   }, [surface, nodes]);
-  // the picked plane at a bound of the meshes, stored as the bound (#181)
+  // the picked plane at a bound of the meshes, stored as the bound
   const pickedBound = useMemo(
     () => (picked?.select ? boundOf(picked.select, nodes) : undefined),
     [picked, nodes],
   );
-  // the faces of the section of a picked face on its plane, for a face set (#142)
+  // the faces of the section of a picked face on its plane, for a face set
   const planeFaces = useMemo(() => {
     if (!picked?.select || !picked.section) return undefined;
     const of = sections.get(picked.section);
@@ -368,7 +367,7 @@ export function usePicking({
     surfacePoints,
     pickedBound,
     planeFaces,
-    /** A changed feature angle follows the clicked faces, and is kept (#189, #195). */
+    /** A changed feature angle follows the clicked faces, and is kept. */
     angle,
     chooseAngle: (value: number) => {
       setAngle(value);

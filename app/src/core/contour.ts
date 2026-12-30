@@ -1,9 +1,5 @@
-// The settings of the contour of results (#139): the color map, the bands and the
-// range, and what the viewer draws from them (its lookup table, bands and range),
-// and the values of the strains and the stresses at the cells or the points (#231).
-// The automatic range may come from chosen sections (#377), a manual one may be for
-// chosen sections (#627), and the other sections are then drawn with their contour,
-// in one color or not at all (#396).
+// The settings of the contour of results (color map, bands, range, values at the cells
+// or points) and what the viewer draws from them.
 import { currentBrand, storageKey } from "../brand";
 import type {
   Quantity,
@@ -26,7 +22,7 @@ import {
 export type RangeMode = "substep" | "job" | "manual";
 
 /**
- * How the other sections of a range of chosen sections are drawn (#396): with their
+ * How the other sections of a range of chosen sections are drawn: with their
  * contour, in one color or not at all.
  */
 export type OthersMode = "contour" | "color" | "hidden";
@@ -39,9 +35,9 @@ export interface ContourSettings {
   /** The limits of a manual range. */
   min?: number;
   max?: number;
-  /** The values of the strains and the stresses at the cells or the points (#231). */
+  /** The values of the strains and the stresses at the cells or the points. */
   values: ValuesMethod;
-  /** The other sections of a range of chosen sections (#396). */
+  /** The other sections of a range of chosen sections. */
   others: OthersMode;
   /** The own color of the other sections in one color, `#rrggbb` (else a gray). */
   othersColor?: string;
@@ -57,7 +53,7 @@ export const DEFAULT_CONTOUR: ContourSettings = {
 
 /**
  * The settings without a choice in the browser: those of FElupe Studio, with the
- * color map of the brand (`defaults.colormap`, #596). *Defaults* takes them too.
+ * color map of the brand (`defaults.colormap`). *Defaults* takes them too.
  */
 export function defaultContour(): ContourSettings {
   const map = currentBrand()?.defaults?.colormap;
@@ -97,7 +93,7 @@ export const OTHERS_MODES: readonly {
   },
 ];
 
-/** The methods of the values of the strains and the stresses (#231). */
+/** The methods of the values of the strains and the stresses. */
 export const VALUES_METHODS: readonly {
   id: ValuesMethod;
   label: string;
@@ -126,9 +122,8 @@ export const VALUES_METHODS: readonly {
 ];
 
 /**
- * The method of the values of a quantity (#231): the displacements and the results of
- * the contacts are values of the points, and further data of a file are its values
- * (#659): their scenes and ranges do not depend on the method.
+ * The method of the values of a quantity. Displacements, contact results and further
+ * data of a file are values of the points: they do not depend on the method.
  */
 export const methodOf = (
   quantity: Quantity,
@@ -174,11 +169,9 @@ export function contourRange(
 }
 
 /**
- * The chosen sections of the range of a contour (#377), among the sections of the
- * results and in their order: those of an automatic range, or those of a manual one
- * (#627), whose minimum and maximum the scene shows. None, for all sections:
- * without a choice, if all of them are chosen, or if none of them is in the results
- * (e.g. removed or renamed).
+ * The chosen sections of the range of a contour, in the order of the results. None
+ * stands for all sections: without a choice, if all are chosen, or if the results have
+ * none of them.
  */
 export function rangeSectionsOf(
   chosen: readonly string[] | undefined,
@@ -190,7 +183,7 @@ export function rangeSectionsOf(
 }
 
 /**
- * The other sections of a range of chosen sections (#396), drawn in one color or
+ * The other sections of a range of chosen sections, drawn in one color or
  * not drawn at all.
  */
 export interface OtherSections {
@@ -203,11 +196,11 @@ export interface OtherSections {
   opacity: number;
 }
 
-/** The opacity of the other sections in one color with a map of grays (#396). */
+/** The opacity of the other sections in one color with a map of grays. */
 export const GRAY_OTHERS_OPACITY = 0.35;
 
 /**
- * The other sections of chosen sections (#396), if they are not drawn with their
+ * The other sections of chosen sections, if they are not drawn with their
  * contour: none with all sections, or if they keep their contour.
  */
 export function otherSectionsOf(
@@ -254,7 +247,7 @@ function extremesOf(
 
 /**
  * The range and the extremes of the values of the chosen sections of a scene
- * (#377), of all sections without a choice. The range is null if the chosen
+ *, of all sections without a choice. The range is null if the chosen
  * sections have no finite values.
  */
 export function sectionValues(
@@ -271,7 +264,7 @@ export function sectionValues(
 }
 
 /**
- * The range over all substeps of a job (#139), of the chosen sections (#377) or of
+ * The range over all substeps of a job, of the chosen sections or of
  * all sections; undefined without finite values.
  */
 export function jobRangeOf(
@@ -285,7 +278,7 @@ export function jobRangeOf(
 }
 
 /**
- * The note of the scalar bar of a range of chosen sections (#377), also in a picture
+ * The note of the scalar bar of a range of chosen sections, also in a picture
  * of the view, e.g. "Range: soft_body"; none for all sections.
  */
 export function rangeNote(chosen: readonly string[]): string | undefined {
@@ -312,12 +305,12 @@ export interface ContourLook {
   /** Values below or above the shown range, drawn in the outside color. */
   below: boolean;
   above: boolean;
-  /** The sections of the range, if chosen (#377), below the title of the bar. */
+  /** The sections of the range, if chosen, below the title of the bar. */
   note?: string;
-  /** The other sections, in one color or hidden (#396). */
+  /** The other sections, in one color or hidden. */
   others?: OtherSections;
   /**
-   * The categories of a discrete quantity (#669), e.g. the contact status: the
+   * The categories of a discrete quantity, e.g. the contact status: the
    * label and the color of the values 0, 1, …, which the scalar bar lists instead
    * of a map.
    */
@@ -325,9 +318,8 @@ export interface ContourLook {
 }
 
 /**
- * The look of a discrete quantity (#669), e.g. the contact status: a band of the
- * color map for each of its values 0, 1, …, whatever the range and the bands of
- * the contour; the faces between points of two values change their color halfway.
+ * The look of a discrete quantity, e.g. the contact status: a band of the color map per
+ * value 0, 1, … Faces between points of two values change their color halfway.
  */
 export function categoricalLook(
   settings: ContourSettings,
@@ -351,10 +343,9 @@ export function categoricalLook(
 }
 
 /**
- * The look of a contour of values within `values` (their range): with values
- * outside of the range of the contour, the lookup table has an extra color at its
- * ends (an entry, or a band) and the range of the surfaces is extended by it, so the
- * values within the range keep their colors.
+ * The look of a contour of values within `values` (their range). For values outside of
+ * the range of the contour, the lookup table has an extra color at its ends and the
+ * range of the surfaces is extended by it.
  */
 export function contourLook(
   settings: ContourSettings,
@@ -393,7 +384,7 @@ export function contourLook(
 
 const KEY = storageKey("contour");
 
-/** The settings kept in the browser, or the defaults (of the brand, #596). */
+/** The settings kept in the browser, or the defaults (of the brand). */
 export function loadContour(storage?: Storage): ContourSettings {
   const defaults = defaultContour();
   try {

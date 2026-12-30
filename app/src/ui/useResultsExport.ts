@@ -1,5 +1,5 @@
 // The export of the results: of a job (XDMF) or of a substep (VTU), with the choice of
-// its data in a dialog (#720), and of the control points (CSV).
+// its data in a dialog, and of the control points (CSV).
 import { useState } from "preact/hooks";
 import {
   exportName,
@@ -17,7 +17,7 @@ interface Options {
   client?: RuntimeClient;
   results: Results;
   fileName: string;
-  /** Saves a file that is made after the save dialog (#400). */
+  /** Saves a file that is made after the save dialog. */
   exportFile: (name: string, make: Parameters<Save>[1]) => Promise<unknown>;
   /** Shows the error of an export. */
   failed: (message: string) => (error: unknown) => void;
@@ -50,13 +50,13 @@ export function useResultsExport({
           : `-${job}${RESULTS_SUFFIX}`;
     const name = exportName(fileName, suffix);
     await exportFile(name, async (file) => {
-      // the strains and the stresses at the points too, as in the view (#231)
+      // the strains and the stresses at the points too, as in the view
       const bytes = await client.exportResults(
         job,
         format,
         format === "vtu" ? substep : undefined,
         values,
-        // the files of the ZIP archive named like it (#659)
+        // the files of the ZIP archive named like it
         format === "xdmf" ? resultsStem(file) : undefined,
         data,
       );

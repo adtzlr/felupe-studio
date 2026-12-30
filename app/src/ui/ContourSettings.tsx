@@ -1,7 +1,5 @@
-// The settings of the contour (#139) in a popover beside *Contour*: the color map,
-// the bands, the range, the sections of the range (#377), also of a manual one
-// (#627), with the look of the other sections (#396) and the values at the cells or
-// the points (#231). Esc or a click outside closes it.
+// The settings of the contour in a popover beside *Contour*: color map, bands, range
+// with its sections, and values at the cells or the points.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   COLOR_MAPS,
@@ -29,22 +27,22 @@ interface Props {
   current?: readonly [number, number];
   /**
    * The values of the quadrature points of the results can be shifted to the
-   * points (#231); false: they are projected instead (unknown without results).
+   * points; false: they are projected instead (unknown without results).
    */
   shift?: boolean;
   /**
-   * The sections of the results, for a range of chosen sections (#377), automatic
-   * or manual (#627): the chosen ones (none for all sections) and their choice, a
+   * The sections of the results, for a range of chosen sections, automatic
+   * or manual: the chosen ones (none for all sections) and their choice, a
    * part of the view of the results, not of the settings.
    */
   sections?: readonly string[];
   chosen?: readonly string[];
   onChoose?: (sections: string[]) => void;
-  /** The gray of the other sections in one color in the theme of the view (#396). */
+  /** The gray of the other sections in one color in the theme of the view. */
   gray?: string;
 }
 
-/** The notes below *Range of*: of an automatic or a manual range (#627). */
+/** The notes below *Range of*: of an automatic or a manual range. */
 const RANGE_NOTES = {
   automatic: {
     all: "Range of all sections.",
@@ -58,8 +56,8 @@ const RANGE_NOTES = {
 };
 
 /**
- * The sections of the range (#377): *All sections*, or the chosen ones, also of a
- * manual range (#627). The values of the others outside of the range take the
+ * The sections of the range: *All sections*, or the chosen ones, also of a
+ * manual range. The values of the others outside of the range take the
  * outside color.
  */
 function RangeSections({
@@ -120,7 +118,7 @@ function RangeSections({
 }
 
 /**
- * The other sections of a range of chosen sections (#396): with their contour, in
+ * The other sections of a range of chosen sections: with their contour, in
  * one color (an own one, or the gray of the view) or hidden.
  */
 function OtherSections({
@@ -319,10 +317,10 @@ export function ContourSettings({
   const changed =
     JSON.stringify(settings) !== JSON.stringify(defaultContour()) ||
     chosen.length > 0;
-  // the sections of the range (#377), also of a manual one (#627), and then the
-  // other sections (#396)
+  // the sections of the range, also of a manual one, and then the
+  // other sections
   const ranged = sections.length > 1 && onChoose;
-  // the values are projected if they cannot be shifted to the points (#231)
+  // the values are projected if they cannot be shifted to the points
   const fallback = settings.values === "topoints" && shift === false;
   const values = fallback ? "project" : settings.values;
 

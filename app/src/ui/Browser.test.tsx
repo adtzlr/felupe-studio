@@ -20,7 +20,7 @@ function setup() {
   render(<App store={store} />);
   const tree = screen.getByRole("tree", { name: "Model" });
   const item = (name: string) => within(tree).getByRole("treeitem", { name });
-  // the properties panel opens when an object is selected (#83)
+  // the properties panel opens when an object is selected
   const properties = () => screen.getByRole("region", { name: "Properties" });
   return { store, tree, item, properties };
 }
@@ -60,7 +60,7 @@ describe("Browser", () => {
     ]);
     expect(item("Sections").textContent).toContain("2");
     expect(item("section_soft").textContent).toContain("umat_soft · u-p-J");
-    // the whole name and detail as the tooltip of a row that cuts them (#524)
+    // the whole name and detail as the tooltip of a row that cuts them
     expect(item("section_soft").getAttribute("title")).toBe(
       "section_soft · umat_soft · u-p-J",
     );
@@ -153,7 +153,7 @@ describe("Browser", () => {
     expect(within(item("section_hard")).getByLabelText("1 issue")).toBeTruthy();
     expect(within(item("Sections")).getByLabelText("1 issue")).toBeTruthy();
     fireEvent.click(item("section_hard"));
-    // at the field of the reference (#137)
+    // at the field of the reference
     expect(
       properties().querySelector("#field-material-error")!.textContent,
     ).toBe(
@@ -340,7 +340,7 @@ describe("properties panel (#83)", () => {
 
     fireEvent.click(item("umat_hard"));
     expect(properties().textContent).toContain("material.add");
-    // the kind is the title, the command a quiet note with a tooltip (#525)
+    // the kind is the title, the command a quiet note with a tooltip
     const head = properties().querySelector(".properties-head")!;
     expect(head.querySelector("strong")?.textContent).toBe("Material");
     expect(head.querySelector("code.muted")?.getAttribute("title")).toBe(

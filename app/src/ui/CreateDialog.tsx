@@ -13,9 +13,9 @@ interface Props {
   onClose: () => void;
   /** Called with the name of the created object. */
   onCreated: (name: string) => void;
-  /** Saves a file of an action of the form, e.g. the template of a material (#453). */
+  /** Saves a file of an action of the form, e.g. the template of a material. */
   save: Save;
-  /** The read mesh files, for the cell types of their meshes (#661). */
+  /** The read mesh files, for the cell types of their meshes. */
   files?: MeshFiles;
 }
 

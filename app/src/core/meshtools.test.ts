@@ -70,7 +70,7 @@ describe("the mesh tools (ADR 0019)", () => {
       l: { points: 1, cells: 1, cell_type: "line" },
       r: { points: 2, cells: 2, cell_type: "quad" },
       c: { points: 3, cells: 3, cell_type: "hexahedron" },
-      // a mesh of a file: of the model, its cell type unknown before the read (#438)
+      // a mesh of a file: of the model, its cell type unknown before the read
       file: { points: 3, cells: 3 },
     });
     expect(modelMesh(meshes.get("c")!, 3)).toBe(true);
@@ -258,7 +258,7 @@ describe("the mesh tools (ADR 0019)", () => {
       ["block", "Cube · n = 3 × 3 × 2"],
       // a point is a construction mesh of a 3D model
       ["corner", "Point · construction"],
-      // a circle too, with its 2D points (#394)
+      // a circle too, with its 2D points
       ["disc", "Circle · n = 4 · construction"],
     ]);
   });
@@ -564,7 +564,7 @@ describe("a stack of meshes (#394)", () => {
       (s) => s.key === "inputs",
     )!;
     // not the revolved stack, nor the mesh moved from it; a mesh after it is
-    // offered, and the stack then moves behind it (#80)
+    // offered, and the stack then moves behind it
     expect(offered(inputs, profile, context)).toEqual([
       "left",
       "middle",

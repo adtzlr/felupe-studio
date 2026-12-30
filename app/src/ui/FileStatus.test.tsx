@@ -69,7 +69,7 @@ describe("the script of a material in its properties (#423)", () => {
     ).toBe(
       "umat: MaterialStrain(linear_elastic_plastic_isotropic_hardening) · 28 state variables",
     );
-    // a time-dependent material (#683)
+    // a time-dependent material
     expect(
       madeMaterial({
         file: "visco.py",
@@ -134,7 +134,7 @@ describe("the script of a material in its properties (#423)", () => {
   });
 
   it.each([
-    // a strain energy function (#424) and a strain-based function (#425)
+    // a strain energy function and a strain-based function
     ["hyperelastic", "def strain_energy(C, mu):"],
     ["strain", "def material(dε, εn, σn, ζn, E, nu, **kwargs):"],
   ] as const)(

@@ -58,7 +58,7 @@ describe("force-displacement curve", () => {
     expect(hasCurve({ substeps: 1, time: 0 })).toBe(false);
     expect(hasCurve(undefined)).toBe(false);
     const points = curveOf(result, "ux", "Fx");
-    // the substeps count from 0 (#656)
+    // the substeps count from 0
     expect(points[2]).toEqual({ substep: 2, u: 0.2, f: null });
     expect(curveOf(result, "uy", "Fy")[3]).toEqual({
       substep: 3,
@@ -112,7 +112,7 @@ describe("force-displacement curve", () => {
       "3,hold,0.3,1.5,0,3,0.3,0",
       "",
     ]);
-    // the clipboard (#500): the same data with tabs, a spreadsheet pastes it into cells
+    // the clipboard: the same data with tabs, a spreadsheet pastes it into cells
     expect(curveCsv(run, "job_1", undefined, "\t").split("\n")).toEqual([
       "substep\tstep\tu_x\tu_y\tu_z\tF_x\tF_y\tF_z",
       "0\tload\t0\t0\t0\t0\t0\t0",
@@ -131,7 +131,7 @@ describe("force-displacement curve", () => {
     expect(curveCsv(named, "job_1", undefined, "\t").split("\n")[1]).toBe(
       "0\ta b\t0\t0\t0\t0\t0\t0",
     );
-    // a 2D model has two components (#175)
+    // a 2D model has two components
     const planar = {
       ...result,
       x: result.x.map((x) => x.slice(0, 2)),
@@ -187,7 +187,7 @@ describe("force-displacement curve", () => {
     expect(curveCsv(run, "job_1").split("\n")[0]).toBe(
       "substep,step,phi_x [rad],phi_y [rad],phi_z [rad],M_x,M_y,M_z",
     );
-    // with the units of the model (#132)
+    // with the units of the model
     const settings = {
       command: "model.settings",
       name: "settings",
@@ -235,7 +235,7 @@ describe("force-displacement curve", () => {
         ] as unknown as Command[],
         "job_1",
       ).preferred;
-    // its first constrained direction that moves (#422)
+    // its first constrained direction that moves
     expect(moved({ value: [0, 0.1] })).toEqual(["uz", "Fz"]);
     expect(moved({}, { target: "support", end: 0.2 })).toEqual(["uy", "Fy"]);
     expect(moved({}, { target: "other", end: 0.2 })).toEqual(["substep", "Fy"]);
@@ -322,7 +322,7 @@ describe("axes of the curve (#197)", () => {
 
   it("plots any component over any other, or over the substep", () => {
     expect(defaultSeries(result)).toEqual(["uy", "Fy"]);
-    // of equal displacements, the one with the largest force (#222)
+    // of equal displacements, the one with the largest force
     const sheared = {
       ...result,
       x: [[40, 0, 40]],
@@ -476,7 +476,7 @@ describe("axes of the curve (#197)", () => {
     } as const;
     saveCurves({ defaults: settings, curves: {} }, fake);
     expect(loadCurves(fake).defaults).toEqual(settings);
-    // a factor of 1, zero or a text is none (#628)
+    // a factor of 1, zero or a text is none
     storage.set(
       "felupe-studio.curve",
       '{"defaults": {"x": {"factor": 1}, "y": {"factor": "2"}}}',

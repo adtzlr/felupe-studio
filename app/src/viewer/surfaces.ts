@@ -1,8 +1,6 @@
-// Connected surfaces of picked faces (#189): the faces of the boundary of a section
-// that are reached from a picked face over shared edges, as long as the normals of
-// two neighbouring faces differ by at most a feature angle. A picked surface is
-// described by the simplest selection that fits it: a plane normal to an axis, a
-// cylinder about an axis parallel to x, y or z, or else its nodes and faces.
+// Connected surfaces of picked faces: reached over shared edges while the normals of
+// neighbors differ by at most a feature angle. A surface is described by a plane normal
+// to an axis, a cylinder parallel to an axis, or else its nodes and faces.
 import type { PointSetAdd } from "../core/resolved";
 import { type Face, type SectionFaces, selectedFaces } from "./facesets";
 import {
@@ -28,9 +26,8 @@ const key = (nodes: Float64Array, p: number) =>
 const NEIGHBOURS = new WeakMap<SectionFaces, number[][]>();
 
 /**
- * The neighbours of every face: the faces that share an edge with it, i.e. at least
- * two nodes (three of a quadratic face). Faces that touch at a corner only are not
- * neighbours, except the sides of 2D cells (#175), which share a corner.
+ * The neighbours of every face: they share at least two nodes (three of a quadratic
+ * face). Sides of 2D cells share a corner.
  */
 export function neighbours(of: SectionFaces): number[][] {
   const cached = NEIGHBOURS.get(of);
@@ -51,7 +48,7 @@ export function neighbours(of: SectionFaces): number[][] {
         if (j !== i) shared.set(j, (shared.get(j) ?? 0) + 1);
       }
     }
-    // the sides of 2D cells (#175) share a corner
+    // the sides of 2D cells share a corner
     const least = of.planar ? 1 : 2;
     return [...shared].filter(([, n]) => n >= least).map(([j]) => j);
   });
@@ -132,11 +129,9 @@ export interface CylinderSelect {
 }
 
 /**
- * A picked surface: its shape, its nodes (without those of excluded faces, #195),
- * and whether the selection of the shape selects exactly its nodes (of all drawn
- * meshes) and its faces (of its section). A plane or a cylinder that selects more,
- * e.g. a part of a plane picked with Shift or without the points of an excluded
- * edge, is stored by its nodes and faces instead.
+ * A picked surface: its shape, its nodes, and whether the shape selects exactly its
+ * nodes (of all drawn meshes) and its faces. A shape that selects more is stored by its
+ * nodes and faces instead.
  */
 export type Surface = {
   nodes: Float64Array;
@@ -225,10 +220,9 @@ function circle(
 }
 
 /**
- * The cylinder of faces about an axis parallel to x, y or z: the normals are normal
- * to the axis and not all parallel, all nodes are at the same distance from the
- * axis (with a tolerance that covers their spread, up to 1e-3 of the radius), and
- * every face spans at most 60° about the axis.
+ * The cylinder of faces about an axis parallel to x, y or z: the normals are normal to
+ * the axis and not all parallel, all nodes are at the same distance (up to 1e-3 of the
+ * radius), and every face spans at most 60°.
  */
 function cylinderOf(
   faces: readonly Face[],
@@ -297,10 +291,9 @@ function cylinderOf(
 }
 
 /**
- * The simplest selection that describes picked faces of one or more sections,
- * without the nodes of excluded faces (#195): a plane normal to an axis, a cylinder
- * about an axis parallel to x, y or z, or else a surface of nodes. `all` are the
- * nodes of the drawn meshes (for the exact coordinate of a plane).
+ * The simplest selection that describes picked faces, without the nodes of excluded
+ * faces: a plane, a cylinder, or else nodes. `all` are the nodes of the drawn meshes,
+ * for the exact coordinate of a plane.
  */
 export function describeSurface(
   picks: readonly SectionPick[],

@@ -1,6 +1,6 @@
-// The solid cells of a mesh file that a mesh of the model takes. Like the meshes of
-// the MeshContainer of `fem.mesh.read()`, a mesh has one cell type: a file with more
-// than one type of solid cells gives one mesh per cell type (`cell_type`).
+// The solid cells of a mesh file that a mesh of the model takes. A mesh has one cell
+// type, like those of `fem.mesh.read()`: a file with several gives one mesh per type
+// (`cell_type`).
 import type { CellTag, MeshInfo, SolidInfo } from "../worker/protocol";
 
 /** All types of solid cells of a file, also those without a region in FElupe. */

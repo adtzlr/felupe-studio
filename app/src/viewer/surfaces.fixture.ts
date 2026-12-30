@@ -1,4 +1,4 @@
-// Faces of sections for the tests of picked surfaces (#189, #195): a box and a tube.
+// Faces of sections for the tests of picked surfaces: a box and a tube.
 import type { Face, SectionFaces } from "./facesets";
 
 type P = [number, number, number];

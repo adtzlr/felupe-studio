@@ -1,9 +1,6 @@
-// Main-thread client of the Python runtime: the Pyodide worker, or the local Python
-// of `felupe-studio serve` (#240, ADR 0014) over a WebSocket with the same messages.
-// Creating it starts loading Pyodide and FElupe right away, so loading overlaps with
-// building the model (#40). Python runs jobs synchronously: a running job is
-// cancelled by restarting the worker (or the connection, which ends the process of
-// the local runtime), which loads Python again and gets the files again.
+// Main-thread client of the Python runtime: the Pyodide worker, or the local Python of
+// `felupe-studio serve` (ADR 0014) with the same messages. It loads Python right away.
+// Python runs a job synchronously, so cancelling one restarts the worker.
 import { bytecodeCache } from "../brand";
 import { pyodideUrl } from "../pyodide";
 import type { CheckReport } from "../core/checks";
@@ -54,7 +51,7 @@ export interface ScriptView {
 export interface Ready {
   versions: Versions;
   timings: LoadTimings;
-  /** The linear solvers of the runtime, e.g. PARDISO (#308). */
+  /** The linear solvers of the runtime, e.g. PARDISO. */
   capabilities?: Capabilities;
 }
 
@@ -184,9 +181,9 @@ export class RuntimeClient {
   }
 
   /**
-   * Run the benchmark of the spike (#9) for the given mesh sizes, with the linear
+   * Run the benchmark of the spike for the given mesh sizes, with the linear
    * equation system or the model in single precision (ADR 0016), of the compressible
-   * cube or of a way of u-p-J (#420).
+   * cube or of a way of u-p-J.
    */
   async benchmark(
     sizes: number[],
@@ -215,10 +212,9 @@ export class RuntimeClient {
   }
 
   /**
-   * Run the jobs of a command list (JSON text), with an event for every substep and
-   * Newton iteration, and live results with scenes of a quantity (#207); only the
-   * chosen jobs with the jobs that they start from, if given (#574). Rejects with
-   * the Python traceback, or with a CancelledError.
+   * Run the jobs of a command list (JSON text), with an event per substep and Newton
+   * iteration, and live results. Rejects with the Python traceback, or with a
+   * CancelledError.
    */
   async run(
     document: string,
@@ -242,10 +238,8 @@ export class RuntimeClient {
   }
 
   /**
-   * The checks of a command list with the mesh data (`felupe_studio.checks`): the
-   * cells in no or in two sections, the hanging points of interfaces and the
-   * sections of cells that their formulation does not take (#420). Only the local
-   * runtime has them (#258).
+   * The checks of a command list with the mesh data (`felupe_studio.checks`). Only the
+   * local runtime has them.
    */
   async check(document: string): Promise<CheckReport> {
     const message = await this.request({ type: "check", document }, "text");
@@ -256,7 +250,7 @@ export class RuntimeClient {
 
   /**
    * The jobs of a command list whose end states the runtime kept from a run before
-   * (#576): a job that starts from one of them does not run it again.
+   *: a job that starts from one of them does not run it again.
    */
   async kept(document: string): Promise<string[]> {
     const message = await this.request({ type: "kept", document }, "text");
@@ -271,7 +265,7 @@ export class RuntimeClient {
     return (message as Extract<FromWorker, { type: "text" }>).text;
   }
 
-  /** The FElupe script of a command list and the lines of its objects (#130). */
+  /** The FElupe script of a command list and the lines of its objects. */
   async scriptView(document: string): Promise<ScriptView> {
     const message = await this.request(
       { type: "script-view", document },
@@ -281,9 +275,9 @@ export class RuntimeClient {
   }
 
   /**
-   * The results of a job of the last run as a file: VTU of a substep (the last one
-   * by default) or XDMF of all substeps, with the HDF5 file of its data in a ZIP
-   * archive, both named `name` (#659), with the chosen data (#720).
+   * The results of a job of the last run as a file: VTU of a substep (by default the
+   * last one), or XDMF of all substeps in a ZIP archive with its HDF5 file, both named
+   * `name`.
    */
   async exportResults(
     job: string,
@@ -303,9 +297,9 @@ export class RuntimeClient {
   }
 
   /**
-   * Read the results of a job of an XDMF file exported before (#414), with the
-   * files of its data by their names, e.g. of HDF5 (#659): they replace the results
-   * of the last run in Python. The data is transferred, not copied.
+   * Read the results of a job of an exported XDMF file, with the files of its data by
+   * name. They replace those of the last run in Python. The data is transferred, not
+   * copied.
    */
   async importResults(
     name: string,
@@ -324,7 +318,7 @@ export class RuntimeClient {
   }
 
   /**
-   * A mesh of the project as a file of another format (#230): a mesh file, or the
+   * A mesh of the project as a file of another format: a mesh file, or the
    * mesh of a script with its parameters (and an item).
    */
   async exportMesh(
@@ -337,7 +331,7 @@ export class RuntimeClient {
       scale?: number;
       /** The commands of the tools of a made mesh (ADR 0019). */
       commands?: readonly unknown[];
-      /** The meshes of files and scripts that its tools take (#438). */
+      /** The meshes of files and scripts that its tools take. */
       sources?: readonly SourceMesh[];
     } = {},
   ): Promise<Uint8Array> {
@@ -352,7 +346,7 @@ export class RuntimeClient {
 
   /**
    * The result of a substep of a job of the last run (substeps count from 0), cut
-   * by a cut of the view (#395).
+   * by a cut of the view.
    */
   async resultScene(
     job: string,
@@ -377,8 +371,8 @@ export class RuntimeClient {
 
   /**
    * The ranges of a quantity of every substep of a job of the last run (`null` for
-   * a substep without finite values), for a range over all substeps (#139), also
-   * of every section (#377).
+   * a substep without finite values), for a range over all substeps, also
+   * of every section.
    */
   async resultRanges(
     job: string,
@@ -422,7 +416,7 @@ export class RuntimeClient {
     return { info, surfaces };
   }
 
-  /** Run a script with parameters and inspect its mesh, or an item (#182). */
+  /** Run a script with parameters and inspect its mesh, or an item. */
   async makeMesh(
     file: string,
     parameters: Record<string, number>,
@@ -440,7 +434,7 @@ export class RuntimeClient {
   }
 
   /**
-   * Run the script of a material once with parameters (ADR 0025, #423): the type of
+   * Run the script of a material once with parameters (ADR 0025): the type of
    * its `umat` and its state variables, or its error with the traceback.
    */
   async inspectMaterial(
@@ -458,7 +452,7 @@ export class RuntimeClient {
   }
 
   /**
-   * The force-stretch curves of a hyperelastic material (#644): the `material.add`
+   * The force-stretch curves of a hyperelastic material: the `material.add`
    * command with the values of its expressions.
    */
   async materialCurves(
@@ -475,7 +469,7 @@ export class RuntimeClient {
   }
 
   /**
-   * Fit the parameters of a material on measurements (#646): the `material.add`
+   * Fit the parameters of a material on measurements: the `material.add`
    * and the `measurement.import` commands with the values of their expressions.
    */
   async fitMaterial(
@@ -494,7 +488,7 @@ export class RuntimeClient {
   }
 
   /**
-   * Read the table of the ramp of a step (#684): the `step.add` command with the
+   * Read the table of the ramp of a step: the `step.add` command with the
    * values of its expressions.
    */
   async inspectTable(step: Record<string, unknown>): Promise<TableInfo> {
@@ -523,7 +517,7 @@ export class RuntimeClient {
   /**
    * Make a mesh with the tools of FElupe (ADR 0019) and inspect it: the commands of
    * the tools that make it, with the values of their expressions, and the meshes of
-   * files and scripts that they take (#438).
+   * files and scripts that they take.
    */
   async generateMesh(
     commands: readonly unknown[],
@@ -547,7 +541,7 @@ export class RuntimeClient {
   }
 
   /**
-   * The outer surfaces of the solid cells of a mesh, cut (#395): of the kept cells of
+   * The outer surfaces of the solid cells of a mesh, cut: of the kept cells of
    * the mesh of a request, without a new read of its file or run of its script.
    */
   async cutMesh(
@@ -605,7 +599,7 @@ export class RuntimeClient {
 
 /**
  * The client of the runtime of the page: the local Python if the page was served by
- * `felupe-studio serve` (#240), else Pyodide.
+ * `felupe-studio serve`, else Pyodide.
  */
 export function createClient(): RuntimeClient {
   if (!isLocal()) return new RuntimeClient();

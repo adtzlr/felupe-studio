@@ -73,7 +73,7 @@ function meshFiles() {
       };
     }
     if (name === "hex.vtu") {
-      // two faces of two hexahedrons in the plane z = 0 (#142)
+      // two faces of two hexahedrons in the plane z = 0
       const positions = new Float32Array([
         0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 2, 0, 0, 2, 1, 0,
       ]);
@@ -213,12 +213,12 @@ describe("viewport content", () => {
     const { files, release } = meshFiles();
     expect(viewportContent([], files, new Set())).toMatchObject({
       message: "Import a mesh to display it here.",
-      // with the next step (#526)
+      // with the next step
       next: { action: "import" },
     });
     const missing = viewportContent([mesh("a", "a.vtu")], files, new Set());
     expect(missing.message).toMatch(/not loaded/);
-    // the first shown mesh without its file (#526)
+    // the first shown mesh without its file
     expect(missing.next).toEqual({ action: "files", mesh: "a" });
     expect(
       viewportContent(
@@ -243,7 +243,7 @@ describe("viewport content", () => {
     await files.add("broken.vtu", new Uint8Array());
     const broken = viewportContent([mesh("a", "broken.vtu")], files, new Set());
     expect(broken.message).toMatch(/not loaded/);
-    // its file is there, but not read: no file to choose (#526)
+    // its file is there, but not read: no file to choose
     expect(broken.next).toBeUndefined();
   });
 });
@@ -305,7 +305,7 @@ describe("Viewport", () => {
     expect(scene.objects[0]).toMatchObject({ color: CATEGORICAL[0] });
     expect(screen.queryByText("Import a mesh to display it here.")).toBeNull();
 
-    // camera presets, in the menu Views (#530)
+    // camera presets, in the menu Views
     fireEvent.click(screen.getByRole("button", { name: "Views" }));
     fireEvent.click(
       screen.getByRole("menuitem", { name: /View of the xz-plane/ }),
@@ -313,7 +313,7 @@ describe("Viewport", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     expect(viewer.handle.setView.mock.calls).toEqual([["xz"], [null]]);
 
-    // the nodes of the meshes (#91)
+    // the nodes of the meshes
     const nodes = screen.getByRole("button", { name: "Nodes" });
     expect(nodes.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(nodes);
@@ -326,7 +326,7 @@ describe("Viewport", () => {
     await act(async () => {});
     expect(viewer.handle.update.mock.lastCall![0].objects).toHaveLength(1);
 
-    // the keys of the view (#129): 1 to 4 set the views, F fits, N shows the nodes;
+    // the keys of the view: 1 to 4 set the views, F fits, N shows the nodes;
     // not while typing
     fireEvent.keyDown(document.body, { key: "2" });
     fireEvent.keyDown(document.body, { key: "f" });
@@ -439,9 +439,9 @@ describe("Viewport", () => {
       );
     });
     const panel = screen.getByRole("status", { name: "Picked face" });
-    // the plane is the bound of the (flat) mesh: stored as the bound (#181)
+    // the plane is the bound of the (flat) mesh: stored as the bound
     expect(panel.textContent).toContain("Plane z = 0 (min) · 3 points");
-    // only a face of a section picks a curved surface by its angle (#654)
+    // only a face of a section picks a curved surface by its angle
     expect(panel.textContent).toContain(
       "Add a section to this mesh to pick curved surfaces by their angle.",
     );
@@ -579,7 +579,7 @@ describe("Viewport", () => {
       name: "node",
       select: { points: [[0, 0, 0]] },
     });
-    // a click on a picked node deselects it, also of several (#260)
+    // a click on a picked node deselects it, also of several
     await click(40, 60);
     await click(83, 60, true);
     await click(40, 60);
@@ -644,7 +644,7 @@ describe("Viewport", () => {
       [OUTLINE_COLOR, 6],
       [CONTROL_COLOR, 6],
     ]);
-    // in the colors of the light theme (#375)
+    // in the colors of the light theme
     rerender(view(undefined, [], "light"));
     await act(async () => {});
     expect(markers()).toEqual([
@@ -1191,7 +1191,7 @@ describe("Viewport", () => {
       });
 
     // a face: the connected surface of its section up to the feature angle, here
-    // the plane z = 0 of both faces (#189)
+    // the plane z = 0 of both faces
     await click(50, 50);
     const panel = () => screen.getByRole("status", { name: "Picked faces" });
     expect(panel().textContent).toContain(
@@ -1234,7 +1234,7 @@ describe("Viewport", () => {
         (o) => o.type === "surface" && o.color === HIGHLIGHT,
       );
     expect(surfaces()).toHaveLength(1);
-    // Shift+click cycles a single face: picked, excluded, not picked (#260)
+    // Shift+click cycles a single face: picked, excluded, not picked
     await click(94, 50, true);
     expect(panel().textContent).toContain("1 excluded · 1 face of body");
     await click(94, 50, true);
@@ -1359,7 +1359,7 @@ describe("Viewport", () => {
     expect(panel()).not.toBeNull();
     await right(94, 50);
     expect(panel()).toBeNull();
-    // a click cycles the surface (#260): picked, excluded (on any of its faces), not
+    // a click cycles the surface: picked, excluded (on any of its faces), not
     // picked; the same with a tap, without a right click
     await click(50, 50);
     await click(94, 50);
@@ -1371,7 +1371,7 @@ describe("Viewport", () => {
       within(panel()!).getByRole("button", { name }) as HTMLButtonElement;
     expect(button("Create point set").disabled).toBe(true);
     expect(button("Create face set").disabled).toBe(true);
-    // no toggle *Exclude* for touch screens any more
+    // no toggle *Exclude* for touch screens
     expect(
       within(panel()!).queryByRole("button", { name: "Exclude" }),
     ).toBeNull();
@@ -1462,7 +1462,7 @@ describe("Viewport", () => {
     await files.add("a.vtu", new Uint8Array());
     const store = new ModelStore();
     store.apply([
-      // the points of the file are multiplied by 2 (#135)
+      // the points of the file are multiplied by 2
       { type: "add", command: { ...mesh("a", "a.vtu"), scale: 2 } as Command },
       ...(["left", "right"] as const).map((name, i) => ({
         type: "add" as const,

@@ -16,39 +16,39 @@ interface Props {
   modified: boolean;
   onNew: () => void;
   onOpen: () => void;
-  /** Open the dialog of the samples; without it, the app has no samples (#279). */
+  /** Open the dialog of the samples; without it, the app has no samples. */
   onSamples?: () => void;
   /**
-   * Import the results of a job of an XDMF file exported before (#414); none
+   * Import the results of a job of an XDMF file exported before; none
    * without Python.
    */
   onImportResults?: () => void;
   onSave: () => void;
-  /** Where *Save project* saves (#439); the default names the formats only. */
+  /** Where *Save project* saves; the default names the formats only. */
   saveHint?: string;
   onSaveAs: () => void;
-  /** Rename the project: the new file name with the suffix of its format (#205). */
+  /** Rename the project: the new file name with the suffix of its format. */
   onRename: (fileName: string) => void;
   onShortcuts: () => void;
   onAbout: () => void;
-  /** The agent bridge of `felupe-studio serve --agent` (#258), if the page has it. */
+  /** The agent bridge of `felupe-studio serve --agent`, if the page has it. */
   agent?: {
     connected: boolean;
     onConnect: () => void;
     onDisconnect: () => void;
   };
   /**
-   * The browser is shown: in a narrow window as a drawer (#131), else as a column
-   * that can be hidden (#579); and its toggle, the logo.
+   * The browser is shown: in a narrow window as a drawer, else as a column
+   * that can be hidden; and its toggle, the logo.
    */
   browserOpen: boolean;
   onBrowser: () => void;
   exports: ExportItem[];
-  /** The chosen theme (#375), and a new choice. */
+  /** The chosen theme, and a new choice. */
   theme: { choice: ThemeChoice; onChoose: (choice: ThemeChoice) => void };
   /**
-   * The compact layout of a phone (#378): *Help* and the theme are sections of the
-   * menu *File* instead of menus of their own (#533).
+   * The compact layout of a phone: *Help* and the theme are sections of the
+   * menu *File* instead of menus of their own.
    */
   compact?: boolean;
   solve: {
@@ -57,18 +57,18 @@ interface Props {
     running: boolean;
     /**
      * The jobs of the model, each with the jobs that run for it: its chain of
-     * starts and itself (#574), up to the job whose end state the runtime kept
-     * from a run before (`kept`, #576).
+     * starts and itself, up to the job whose end state the runtime kept
+     * from a run before (`kept`).
      */
     jobs: readonly { name: string; runs: readonly string[]; kept?: string }[];
-    /** Solve all jobs, or a job with the jobs that it starts from (#574). */
+    /** Solve all jobs, or a job with the jobs that it starts from. */
     onSolve: (job?: string) => void;
     onCancel: () => void;
   };
 }
 
 /**
- * The field to rename the project (#205): Enter or leaving the field renames,
+ * The field to rename the project: Enter or leaving the field renames,
  * Escape cancels; the suffix (the format) stays. An invalid name is not taken.
  */
 function RenameField({
@@ -187,7 +187,7 @@ function ProjectName({
 
 /**
  * The logo and the name of the brand (ADR 0020). The logo shows or hides the
- * browser of the model (#579), also its drawer in a narrow window (#131); the
+ * browser of the model, also its drawer in a narrow window; the
  * version is in *Help ▸ About*.
  */
 function BrandMark({
@@ -228,7 +228,7 @@ const THEME_ICONS: Record<ThemeChoice, IconName> = {
   system: "themeSystem",
 };
 
-/** The choices of the theme (#375): Dark, Light or System, one of them chosen. */
+/** The choices of the theme: Dark, Light or System, one of them chosen. */
 function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
   return THEME_CHOICES.map((c) => ({
     id: c.id,
@@ -240,8 +240,8 @@ function themeItems({ choice, onChoose }: Props["theme"]): MenuItem[] {
 }
 
 /**
- * The hint of a job in the menu of *Solve*: the jobs that run with it (#574), and
- * the job whose kept end state it starts from (#576), which does not run again.
+ * The hint of a job in the menu of *Solve*: the jobs that run with it, and
+ * the job whose kept end state it starts from, which does not run again.
  */
 export function solveHint(
   name: string,
@@ -256,9 +256,9 @@ export function solveHint(
   return others ? `Also solves ${others}` : "From the undeformed model";
 }
 
-/** The menu of the theme (#375), with the icon of the choice. */
+/** The menu of the theme, with the icon of the choice. */
 /**
- * The menu of *Solve* (#574): all jobs, or one job with the jobs that it starts
+ * The menu of *Solve*: all jobs, or one job with the jobs that it starts
  * from, e.g. *Solve shear* with *with assembly* below it.
  */
 function SolveMenu({ solve }: { solve: Props["solve"] }) {
@@ -315,7 +315,7 @@ function ThemeMenu(theme: Props["theme"]) {
 
 /**
  * The sections of the menu *Help*: the guide, the reference and the shortcuts, the
- * agent bridge of `felupe-studio serve --agent` (#258), an issue and *About*.
+ * agent bridge of `felupe-studio serve --agent`, an issue and *About*.
  */
 function helpSections({
   onShortcuts,
@@ -374,7 +374,7 @@ function helpSections({
 
 /**
  * The items of the File menu that open something: a new project, a project file,
- * the samples (#279) and the results of a file (#414).
+ * the samples and the results of a file.
  */
 function openItems({
   onNew,
@@ -394,7 +394,7 @@ function openItems({
       shortcut: { text: hint("open"), aria: ariaKeys("open") },
       onSelect: onOpen,
     },
-    // not in an app without samples (#279, #350)
+    // not in an app without samples
     ...(onSamples
       ? [{ id: "samples", label: "Samples…", onSelect: onSamples }]
       : []),
@@ -484,7 +484,7 @@ export function Header({
                 ],
               },
               { label: "Export", items: exports },
-              // a phone has one menu in its header (#533): Help and the theme are
+              // a phone has one menu in its header: Help and the theme are
               // its last sections, with their headings
               ...(compact
                 ? [
@@ -501,7 +501,7 @@ export function Header({
           )}
         </div>
         <span class="header-separator" aria-hidden="true" />
-        {/* Open and Export are also in File, and leave the header of a phone (#378) */}
+        {/* Open and Export are also in File, and leave the header of a phone */}
         <button
           type="button"
           class="icon-button header-open"
@@ -533,7 +533,7 @@ export function Header({
           class="header-export"
         />
         {/* Undo and Redo are also in the history bar, the only ones of a compact
-            layout (#378) */}
+            layout */}
         <button
           type="button"
           class="icon-button header-undo"

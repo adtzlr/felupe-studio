@@ -1,18 +1,14 @@
-// The samples of the build (#350): a folder of samples, that of the brand (ADR 0020;
-// the default brand has `app/samples`) or of SAMPLES_DIR, e.g.
-// `SAMPLES_DIR=~/my-samples npm run build` (or `npm run dev`).
+// The samples of the build: the folder of the brand (ADR 0020) or of SAMPLES_DIR.
 //
-// The folder has a folder per sample, sorted by their names. A prefix of digits and
-// `_` (e.g. `01_`) gives the order and is not a part of the id: `10_engine-mount` is
-// the sample `engine-mount`. A sample folder has its project `model.felupe.json`, the
-// mesh files and scripts that it names, optionally its `sample.json` (title,
-// description and topics) and its picture `thumbnail.svg`. Folders whose names
-// start with `.` or `_` are left out. The rules and the messages are those of
-// `felupe_studio.samples`, tested with tests/data/sample_folder_cases.json.
+// Every folder is a sample with its `model.felupe.json`, the files that it names,
+// optionally `sample.json` and `thumbnail.svg`. A prefix of digits and `_` gives the
+// order and is not a part of the id. Names that start with `.` or `_` are left out.
+// Rules and messages are those of `felupe_studio.samples`
+// (tests/data/sample_folder_cases.json).
 //
-// The plugin copies the files of the samples to `samples/<folder>/` of the build and
-// writes their list `samples/index.json`, which the app loads at runtime; in dev, it
-// serves both. This module runs in Node (the config of Vite), not in the app.
+// The plugin copies the files to `samples/<folder>/` and writes the list
+// `samples/index.json`; in dev, it serves both. This module runs in Node, not in the
+// app.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -171,7 +167,7 @@ export function samples(dir: string | null): Plugin {
   return {
     name: "samples",
     buildStart() {
-      // without a folder, e.g. of a brand without samples: none (#279)
+      // without a folder, e.g. of a brand without samples: none
       if (!dir) return;
       try {
         list = readSamples(root);

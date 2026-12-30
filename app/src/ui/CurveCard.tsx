@@ -42,7 +42,7 @@ interface Props {
   run: Finished;
   view: ResultView;
   onChange: (view: ResultView) => void;
-  /** Save the CSV of the curve: with the save dialog where there is one (#400). */
+  /** Save the CSV of the curve: with the save dialog where there is one. */
   saveFile: (name: string, text: string) => void;
 }
 
@@ -63,7 +63,7 @@ const tickOf = (value: number, axis: CurveAxis) =>
 
 /**
  * The symbol of a series with its component as a subscript, after the factor and
- * the sign of its axis, e.g. 2 × −F_x (#628).
+ * the sign of its axis, e.g. 2 × −F_x.
  */
 function SeriesSymbol({
   label,
@@ -90,7 +90,7 @@ function SeriesSymbol({
 }
 
 /**
- * The label of an axis: its factor (#628), quantity, symbol, unit and a log scale,
+ * The label of an axis: its factor, quantity, symbol, unit and a log scale,
  * e.g. 2 × Force F_x [N].
  */
 function AxisLabel({ label, axis }: { label: SeriesLabel; axis: CurveAxis }) {
@@ -118,7 +118,7 @@ function AxisLabel({ label, axis }: { label: SeriesLabel; axis: CurveAxis }) {
 const spoken = (label: SeriesLabel) =>
   `${label.quantity.toLowerCase()}${label.symbol ? ` ${label.symbol}${label.component}` : ""}`;
 
-/** The full name of the chosen curve, for the title of its select (#511). */
+/** The full name of the chosen curve, for the title of its select. */
 function labelOf(
   choices: readonly { value: string; label: string }[],
   point: string | undefined,
@@ -127,16 +127,14 @@ function labelOf(
 }
 
 /**
- * The curve of the job of the results view (#29): by default the reaction force
- * over the displacement of the curve boundary, per substep; the quantities of both
- * axes, their scales, negated values and ranges can be chosen (#197). The current
- * substep is marked; hovering shows the values of the nearest substep, a click
+ * The curve of the job of the results view, with chosen quantities on both axes. The
+ * current substep is marked; hovering shows the values of the nearest substep, a click
  * selects it.
  */
 export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const [hover, setHover] = useState<number>();
   const [table, setTable] = useState(false);
-  // the copy of the curve to the clipboard (#500): done for a moment, or not possible
+  // the copy of the curve to the clipboard: done for a moment, or not possible
   const [copied, setCopied] = useState<"copied" | "failed">();
   const [store, setStore] = useState<CurveStore>(loadCurves);
   const selected = selectCurve(run.results[view.job], view.curveOf);
@@ -161,7 +159,7 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
   const curve =
     selected.point ??
     (boundary?.command === "job.add" ? boundary.curve : undefined);
-  // the options of the axes belong to the curve by its name (#472)
+  // the options of the axes belong to the curve by its name
   const key = curve ?? "";
   const settings = curveSettings(store, key);
   const changeSettings = (next: Settings) => {
@@ -169,8 +167,8 @@ export function CurveCard({ run, view, onChange, saveFile }: Props) {
     setStore(changed);
     saveCurves(changed);
   };
-  // the moment over the rotation of a rotation point (#98), the directions of a
-  // Cartesian or cylindrical constraint (#421, #422)
+  // the moment over the rotation of a rotation point, the directions of a
+  // Cartesian or cylindrical constraint
   const q = curveQuantities(run.commands, view.job, selected);
   const [defaultX, defaultY] = defaultSeries(result, q);
   const xSeries = view.curveX ?? defaultX;

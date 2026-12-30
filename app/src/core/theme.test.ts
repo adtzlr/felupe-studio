@@ -1,4 +1,4 @@
-// The theme of the app (#375): the stored choice, the theme of a choice and the
+// The theme of the app: the stored choice, the theme of a choice and the
 // script that sets it before the first paint, with the same rules.
 import { describe, expect, it } from "vitest";
 import {

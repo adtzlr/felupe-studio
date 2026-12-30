@@ -18,8 +18,8 @@ describe("validate", () => {
     const commands = c.document.commands as Command[];
     const issues = validate(commands);
     expect(issues.map((i) => i.message)).toEqual(c.errors);
-    // the notes that are no errors, e.g. a repeated symmetry plane (#186) or a
-    // curve that is off in a step (#393)
+    // the notes that are no errors, e.g. a repeated symmetry plane or a
+    // curve that is off in a step
     const resolved = resolveCommands(commands).commands;
     expect(notes(resolved).map((i) => i.message)).toEqual(c.notes);
   });
@@ -41,7 +41,7 @@ describe("validate", () => {
       "parameters.alpha",
     ]);
     expect(field("two model settings")).toEqual([undefined]);
-    // the field of an expression of the parameters (#242)
+    // the field of an expression of the parameters
     expect(field("expressions with two problems")).toEqual([
       "select.value",
       "ramp.num",

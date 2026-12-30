@@ -1,7 +1,5 @@
-// The overlays of the objects in the viewport (#312): the faces of face sets and of
-// picked surfaces, the markers of point sets, control points and picked points, the
-// lines of boundaries, constraints, loads, pressures and rigid surfaces, faded if
-// they are off in the selected step (#393), and what the viewport warns about the
+// The overlays of the objects in the viewport (highlighted faces, markers, lines and
+// arrows), faded if they are off in the selected step, and the warnings about the
 // selected object.
 import { useMemo } from "preact/hooks";
 import type {
@@ -63,7 +61,7 @@ const isFaceSet = (c: Command): c is FaceSetAdd => c.command === "faceset.add";
 const isPointSet = (c: Command): c is PointSetAdd =>
   c.command === "pointset.add";
 
-// the control points and the reference points of the rigid surfaces (#219)
+// the control points and the reference points of the rigid surfaces
 const isControl = (c: Command): c is PointAdd | RigidAdd =>
   c.command === "point.add" || c.command === "rigid.add";
 
@@ -81,7 +79,7 @@ function highlight(
   if (!layer || !indices.length) return [];
   const shown = indices.filter((i) => {
     const face = of.faces[i];
-    // a side of a 2D cell (#175) is shown with its cell
+    // a side of a 2D cell is shown with its cell
     if (face.owner !== undefined) return !layer.hidden?.[face.owner];
     return face.triangles.every((t) => !layer.hidden?.[of.surface.owners[t]]);
   });
@@ -108,10 +106,10 @@ interface Options {
   selected?: string;
   /** The nodes of the drawn meshes. */
   nodes: Float64Array[];
-  /** The points on the outer surface of the drawn meshes (#222). */
+  /** The points on the outer surface of the drawn meshes. */
   outer: Float64Array[];
   picking: Picking;
-  /** The colors of the view in the theme of the app (#375). */
+  /** The colors of the view in the theme of the app. */
   colors: ViewColors;
 }
 
@@ -127,13 +125,13 @@ export function useOverlays({
   colors,
 }: Options) {
   const { combined, preview, surfacePoints, pickedNodes } = picking;
-  // the nodes of a section, for point sets of a section (#241)
+  // the nodes of a section, for point sets of a section
   const ofSection = (name: string) => sections.get(name)?.nodes;
   const choice = commands.find((c) => c.name === selected);
   // what is off in the selected step, and the rigid surfaces of its contacts that are
-  // off: drawn faded (#393)
+  // off: drawn faded
   const step = choice?.command === "step.add" ? choice : undefined;
-  // the selected contact between bodies, whose surfaces are highlighted (#462)
+  // the selected contact between bodies, whose surfaces are highlighted
   const bodyContact =
     choice?.command === "bodycontact.add" ? choice : undefined;
   const off = useMemo(
@@ -171,7 +169,7 @@ export function useOverlays({
       }),
       ...picks(combined.faces, colors.highlight, 0.6),
       ...picks(combined.excluded, EXCLUDED_COLOR, 0.75),
-      // the surfaces of the selected contact between bodies (#462): the secondary
+      // the surfaces of the selected contact between bodies: the secondary
       // one in the color of the selection, the primary one in that of the rigid
       // surfaces, which a contact touches too
       ...(bodyContact
@@ -214,7 +212,7 @@ export function useOverlays({
       );
       return Float64Array.from(all.flatMap((p) => [...p]));
     };
-    // the points of the selected contact (#220): of its point set or face set
+    // the points of the selected contact: of its point set or face set
     const contact = commands.find(
       (c): c is ContactAdd =>
         c.name === selected && c.command === "contact.add",
@@ -231,7 +229,7 @@ export function useOverlays({
       ...(preview ? outlined(preview, colors.highlight, 9) : []),
       ...(surfacePoints ? outlined(surfacePoints, colors.highlight, 9) : []),
       ...outlined(Float64Array.from(pickedNodes.flat()), colors.highlight, 9),
-      // the control points, always shown (#95)
+      // the control points, always shown
       ...outlined(
         coordinates(controls.filter((c) => c.name !== selected)),
         colors.control,
@@ -258,20 +256,20 @@ export function useOverlays({
   ]);
 
   // the boundaries and load cases: strokes of fixed components, arrows of moved
-  // boundaries (#82), ramped to the last rows of the columns of tables (#684)
+  // boundaries, ramped to the last rows of the columns of tables
   const { tables } = content;
   const symbols = useMemo(
     () => boundarySymbols(commands, nodes, tables),
     [commands, nodes, tables],
   );
   const size = useMemo(() => modelSize(nodes), [nodes]);
-  // the multi-point constraints: lines from the center to the connected points (#99)
+  // the multi-point constraints: lines from the center to the connected points
   const shapes = useMemo(
     () => constraintShapes(commands, nodes),
     [commands, nodes],
   );
-  // the rigid surfaces: translucent planes and cylinders (#219); the surface of the
-  // selected contact is highlighted (#220)
+  // the rigid surfaces: translucent planes and cylinders; the surface of the
+  // selected contact is highlighted
   const contactSurface =
     choice?.command === "contact.add" ? choice.surface : undefined;
   const rigid = useMemo(
@@ -289,8 +287,8 @@ export function useOverlays({
     return [
       ...rigid.lines,
       ...boundaryLines(symbols, options),
-      // the coordinate system of the selected Cartesian constraint (#421), the axis
-      // of a cylindrical constraint (#422)
+      // the coordinate system of the selected Cartesian constraint, the axis
+      // of a cylindrical constraint
       ...frameLines(
         symbols,
         selected,
@@ -298,13 +296,13 @@ export function useOverlays({
         is2d(analysisOf(commands)) ? 2 : 3,
       ),
       ...constraintLines(shapes, { hidden, selected, colors, faded }),
-      // the point loads: arrows in the direction of the force (#100)
+      // the point loads: arrows in the direction of the force
       ...loadLines(commands, nodes, options),
-      // the pressures: arrows normal to the faces of their face sets (#105)
+      // the pressures: arrows normal to the faces of their face sets
       ...pressureLines(commands, sections, options),
-      // the surface loads: arrows along the traction at the faces (#702)
+      // the surface loads: arrows along the traction at the faces
       ...surfaceLoadLines(commands, sections, options),
-      // the body forces: arrows along the acceleration (#700)
+      // the body forces: arrows along the acceleration
       ...bodyForceLines(commands, sections, options),
     ];
   }, [
@@ -321,7 +319,7 @@ export function useOverlays({
     faded,
   ]);
 
-  // the selected point set and its points, for a control point at its center (#96)
+  // the selected point set and its points, for a control point at its center
   const selectedSet = useMemo(() => {
     const set = commands.find((c) => c.name === selected);
     if (!set || !isPointSet(set) || hidden.has(set.name)) return undefined;
@@ -372,18 +370,18 @@ function useWarnings({
   symbols,
 }: WarningOptions) {
   // the nodes of the selected point set (by nodes) that the meshes do not have; the
-  // script raises an error for them (#92)
+  // script raises an error for them
   const missing = useMemo(() => {
     const set = commands.find((c) => c.name === selected);
     return set && isPointSet(set) ? missingPoints(set.select, nodes) : [];
   }, [commands, selected, nodes]);
   // the selected point set by a plane, at a bound or on a cylinder without points of
-  // the drawn meshes, e.g. a wrong radius (#181)
+  // the drawn meshes, e.g. a wrong radius
   const selectsNone = useMemo(() => {
     const set = commands.find((c) => c.name === selected);
     return !!set && isPointSet(set) && selectsNothing(set.select, nodes);
   }, [commands, selected, nodes]);
-  // the planes of the selected symmetry without nodes, e.g. a wrong coordinate (#186)
+  // the planes of the selected symmetry without nodes, e.g. a wrong coordinate
   const emptySymmetry = useMemo(() => {
     const symmetry = commands.find((c) => c.name === selected);
     return symmetry?.command === "symmetry.add"
@@ -399,7 +397,7 @@ function useWarnings({
   }, [commands, selected, sections]);
   // the points of the selected constraint that a boundary prescribes as well, of a
   // constraint in local coordinates in a component not normal to its directions
-  // (#421, #422)
+  //
   const overlaps = useMemo(() => {
     const constraint = commands.find(
       (c): c is MpcAdd => c.name === selected && c.command === "mpc.add",
@@ -409,7 +407,7 @@ function useWarnings({
     return overConstrained(constraint, shape, symbols);
   }, [commands, selected, shapes, symbols]);
   // the points of the selected cylindrical constraint on its axis, held radially or
-  // around it: the script raises an error (#422)
+  // around it: the script raises an error
   const onAxis = useMemo(
     () => pointsOnAxis(selected, symbols),
     [selected, symbols],

@@ -1,4 +1,4 @@
-// Pressures in the viewport (#105): an arrow at the center of every face of the face
+// Pressures in the viewport: an arrow at the center of every face of the face
 // set, normal to the face: onto the face for a positive pressure, away from it for a
 // negative one (a pull).
 import type { Command, PressureAdd } from "../core/resolved";
@@ -12,7 +12,7 @@ const LIMIT = 300;
 /**
  * The arrows of the pressures, with a length relative to the size of the model;
  * the selected pressure is highlighted, those that are off in a selected step are
- * faded (#393).
+ * faded.
  */
 export function pressureLines(
   commands: readonly Command[],
@@ -27,9 +27,9 @@ export function pressureLines(
     size: number;
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): Lines[] {

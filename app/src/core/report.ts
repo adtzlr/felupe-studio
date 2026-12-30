@@ -1,8 +1,5 @@
-// The report of a project (#631): one HTML file with the model (the objects of the
-// browser with the values of their fields), the jobs with their results and the
-// curves of the control points as SVG, and the pictures of the views. It has a
-// print stylesheet for A4, so the browser prints it as a PDF: two pictures per page,
-// each as large as the page allows, with a short caption.
+// The report of a project: one HTML file with the model, the jobs, the curves as SVG
+// and the pictures of the views, with a print stylesheet for A4.
 import type { JobResult } from "../worker/protocol";
 import type { Command } from "./commands";
 import type { Command as RunCommand } from "./resolved";
@@ -34,7 +31,7 @@ import { type ResolvedCommand, resolveCommands } from "./resolve";
 import { deriveTree, type TreeNode } from "./tree";
 import { unitOf, unitsOf, unitsText, valueWithUnit } from "./units";
 
-/** A picture of a view (#631), e.g. of a step of a job, with its caption. */
+/** A picture of a view, e.g. of a step of a job, with its caption. */
 export interface ReportPicture {
   /** A PNG as a data URL. */
   src: string;
@@ -105,7 +102,7 @@ const optionLabel = (
 
 /**
  * The text of the value of a field, with its unit; an expression of the
- * parameters with its value (#242), e.g. `2*r = 8 mm`. Undefined for a field
+ * parameters with its value, e.g. `2*r = 8 mm`. Undefined for a field
  * without a value.
  */
 export function fieldText(
@@ -272,10 +269,8 @@ const largest = (rows: readonly (number | null)[][] | undefined, i?: number) =>
   );
 
 /**
- * Whether a component of a curve shows something: a displacement, or a force
- * above the round-off of the largest force of the job (of all its curves), e.g. the
- * reaction force of a fixed component. A component without both, e.g. a free
- * direction of a control point whose force is 1e-9 N, is left out of the report.
+ * Whether a component of a curve shows something: a displacement, or a force above the
+ * round-off of the largest force of the job.
  */
 function moves(result: JobResult, i: number, force: number): boolean {
   if (largest(result.x, i) > 0) return true;
@@ -292,10 +287,9 @@ export interface ReportCurve {
 }
 
 /**
- * The curves of a job (#631): of its curve boundary the force over the displacement
- * of every component, and the same of every control point, e.g. ux–Fx, uy–Fy and
- * uz–Fz (a rotation point its moments over its rotations). A control point without
- * a force has its displacements over the substeps.
+ * The curves of a job: of its curve boundary and of every control point the force over
+ * the displacement per component, of a rotation point the moment over the rotation, of
+ * a point without a force the displacement over the substeps.
  */
 export function jobCurves(
   commands: readonly RunCommand[],
@@ -342,9 +336,8 @@ const tickText = (value: number, log: boolean) =>
   log ? `1e${numberText(value)}` : numberText(value);
 
 /**
- * A chart of a curve as SVG (#631): the axes with their ticks and labels and the
- * line with a dot per substep, with the options of the axes of the curve card
- * (scale, negated values, factor and range).
+ * A chart of a curve as SVG, with a dot per substep and the options of the axes of the
+ * curve card.
  */
 export function curveSvg(
   commands: readonly RunCommand[],
@@ -493,7 +486,7 @@ export function changedSinceRun(input: ReportInput): boolean {
   return JSON.stringify(commands) !== JSON.stringify(input.run.commands);
 }
 
-/** The stylesheet of the report: on the screen and printed on A4 (#631). */
+/** The stylesheet of the report: on the screen and printed on A4. */
 export const REPORT_CSS = `
 :root { color-scheme: light; font-family: Inter, system-ui, sans-serif; font-size: 11pt; color: #1b1f24; }
 body { margin: 0 auto; max-width: 960px; padding: 24px; background: #fff; }
@@ -536,7 +529,7 @@ figcaption { font-size: 9pt; padding: 2px 0 8px; }
 }
 `;
 
-/** The report as an HTML document (#631). */
+/** The report as an HTML document. */
 export function reportHtml(input: ReportInput): string {
   const jobs = input.commands
     .filter((c) => c.command === "job.add")

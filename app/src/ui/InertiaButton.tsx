@@ -1,8 +1,5 @@
-// The setting **Inertia** of the view toolbars (#513, in the menu Camera, #530):
-// after a drag, the rotation, the pan and the zoom of the camera go on and slow down
-// (the default), or off, they stop with the pointer. A setting of the view, shared
-// by the Model and the Results workspace and kept in the browser, not a part of the
-// project.
+// The setting *Inertia* of the view toolbars: the camera goes on after a drag and slows
+// down, or stops with the pointer. Kept in the browser, not a part of the project.
 import { createSetting } from "./useSetting";
 import type { CameraSetting } from "./ViewTools";
 
@@ -14,7 +11,7 @@ export const useInertia = setting.use;
 /** Forget the choice of the page, e.g. in tests. */
 export const resetInertia = setting.reset;
 
-/** Inertia, a setting of the menu Camera of the toolbars (#530). */
+/** Inertia, a setting of the menu Camera of the toolbars. */
 export const inertiaSetting = (
   on: boolean,
   toggle: () => void,

@@ -1,4 +1,4 @@
-// The keyboard shortcuts of the app (#129, #312), with the state of the latest
+// The keyboard shortcuts of the app, with the state of the latest
 // render.
 import { useEffect, useRef } from "preact/hooks";
 import {
@@ -30,14 +30,14 @@ export interface Keys {
   undo(): void;
   redo(): void;
   help(): void;
-  /** Open the command line with the focus in it (#527). */
+  /** Open the command line with the focus in it. */
   commandLine(): void;
   remove(name: string): void;
   rename(): void;
   duplicate(name: string): void;
   toggleVisible(name: string): void;
   closeDrawer(): void;
-  /** Show or hide the browser, or open or close its drawer (#579). */
+  /** Show or hide the browser, or open or close its drawer. */
   toggleBrowser(): void;
   deselect(): void;
   moveSubstep(to: "previous" | "next" | "first" | "last"): void;
@@ -61,7 +61,7 @@ const WHILE_TYPING: readonly Shortcut[] = [
       if (keys.canSolve) keys.solve();
     },
   },
-  // from a field too, e.g. from the properties to the command line (#527)
+  // from a field too, e.g. from the properties to the command line
   { id: "command-line", run: (keys) => keys.commandLine() },
 ];
 

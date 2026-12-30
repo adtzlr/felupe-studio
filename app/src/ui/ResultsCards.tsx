@@ -1,6 +1,6 @@
-// The cards and the tooltip of the results (#312): the value under the pointer
-// with the units of the model (#132), the control points of the substep (#101),
-// and the minimum and the maximum of a contour (#140).
+// The cards and the tooltip of the results: the value under the pointer
+// with the units of the model, the control points of the substep,
+// and the minimum and the maximum of a contour.
 import { formatValue } from "../core/results";
 import { type Units, unitOf, valueWithUnit } from "../core/units";
 import type { ProbeInfo } from "../viewer/probe";
@@ -16,10 +16,10 @@ export interface Hover {
   y: number;
   /** The width of the view, to keep the tooltip inside. */
   width: number;
-  /** The value of a surface, or a control point (#101). */
+  /** The value of a surface, or a control point. */
   info?: ProbeInfo;
   point?: ResultPoint;
-  /** The value is under a finger (#476): the card is above it, not under it. */
+  /** The value is under a finger: the card is above it, not under it. */
   touch?: boolean;
   /** The position of the point of a value at the points, in the view. */
   ring?: [number, number];
@@ -27,7 +27,7 @@ export interface Hover {
 
 export const value = (v: number | null) => (v === null ? "–" : formatValue(v));
 
-/** The minimum and the maximum of a contour (#140). */
+/** The minimum and the maximum of a contour. */
 export type Extreme = "min" | "max";
 export const EXTREMES: readonly Extreme[] = ["min", "max"];
 
@@ -50,7 +50,7 @@ export function extremeInfo(
 const symbols = (point: ResultPoint) =>
   point.rotation ? (["φ", "M"] as const) : (["u", "F"] as const);
 
-/** The units of the values of a control point (#132); rotations are in rad. */
+/** The units of the values of a control point; rotations are in rad. */
 const pointUnits = (point: ResultPoint, units: Units | undefined) =>
   point.rotation
     ? [unitOf("rotation", units), unitOf("moment", units)]
@@ -66,7 +66,7 @@ const vector = (v: readonly number[] | undefined) => {
 
 /**
  * The tooltip of the value under the pointer, and the ring of its point, with the
- * units of the model (#132).
+ * units of the model.
  */
 export function ProbeTooltip({
   hover,
@@ -139,7 +139,7 @@ export function ProbeTooltip({
   );
 }
 
-/** The displacements and forces of the control points of the substep (#101). */
+/** The displacements and forces of the control points of the substep. */
 export function PointsCard({
   points,
   units,

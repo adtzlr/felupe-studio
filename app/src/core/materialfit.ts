@@ -1,11 +1,7 @@
-// The fit of the parameters of a hyperelastic material on the measurements of the
-// project (#646, ADR 0029): Python fits them with `optimize()` of FElupe
-// (felupe_studio.fit), every parameter fitted or held by a checkbox. By default the
-// parameters of the model are fitted; the bulk modulus, the Lamé parameter of the
-// compressible Neo-Hooke model and the parameters of the Mullins effect are held,
-// and so is a parameter given by an expression, since its fitted value would
-// replace the expression. The fitted values replace those of the command, as one
-// undo step.
+// The fit of the parameters of a hyperelastic material on measurements (ADR 0029), by
+// felupe_studio.fit. Bulk moduli, the parameters of the Mullins effect and parameters
+// given by an expression are held by default: a fitted value would replace the
+// expression.
 import type { Command, MaterialAdd } from "./commands";
 import { MATERIAL_MODELS, MULLINS } from "./materials";
 import type { ResolvedCommand } from "./resolve";

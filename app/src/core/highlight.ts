@@ -1,4 +1,4 @@
-// A small highlighter of Python for the script view (#130): comments, strings,
+// A small highlighter of Python for the script view: comments, strings,
 // numbers, keywords, constants and the names of calls. It splits the source into
 // lines of tokens; the text of the tokens of a line is the line itself.
 

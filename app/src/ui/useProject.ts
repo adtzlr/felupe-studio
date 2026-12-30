@@ -1,7 +1,5 @@
-// The project of the app (#312): its name and whether it is saved, opening files,
-// archives and samples, saving it, a new project, and its session in the browser.
-// Saved with the save dialog of the system, *Save project* writes into the chosen
-// file again (#400).
+// The project of the app: opening files, archives and samples, saving, a new project,
+// and its session in the browser.
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import {
   ARCHIVE_SUFFIX,
@@ -39,8 +37,8 @@ interface Options {
   jobs?: JobRunner;
   session?: SessionStorage;
   /**
-   * Save a file: with the save dialog of the system, else as a download (#400), also
-   * if the browser refuses the dialog (#439).
+   * Save a file: with the save dialog of the system, else as a download, also
+   * if the browser refuses the dialog.
    */
   save: Save;
   fetchSample?: typeof fetch;
@@ -50,22 +48,21 @@ interface Options {
   onImport: (file?: File) => void;
   /** A command to create, e.g. a mesh script with a script that was opened alone. */
   onCreate: (item: RibbonItem) => void;
-  /** The parameters of a project that is opened, before its meshes are made (#183). */
+  /** The parameters of a project that is opened, before its meshes are made. */
   onParameters: (project: string) => void;
 }
 
 const isProject = (file: File) =>
   file.name.endsWith(SUFFIX) || file.name.endsWith(".json");
 
-/** A project archive (#149): named `.zip`, or a ZIP file by its first bytes. */
+/** A project archive: named `.zip`, or a ZIP file by its first bytes. */
 const isArchive = async (file: File) =>
   file.name.endsWith(".zip") ||
   isZip(new Uint8Array(await file.slice(0, 4).arrayBuffer()));
 
 /**
- * The files of a list with the files of its archives instead of the archives
- * (#149): the project of an archive first, the name of the archive, and the files
- * of the archives that the project does not use.
+ * The files of a list with the contents of its archives: the project of an archive
+ * first, its name, and the files that the project does not use.
  */
 async function unpack(
   list: File[],
@@ -109,10 +106,10 @@ export function useProject(options: Options) {
 
   const [fileName, setFileName] = useState(`untitled${SUFFIX}`);
   // the name of the last saved or opened project file: a renamed project is not
-  // saved until it is saved under its new name (#205)
+  // saved until it is saved under its new name
   const [savedName, setSavedName] = useState(fileName);
   // a new project is a project file until its first mesh file, then an archive
-  // (#150); a project that was opened, restored or saved keeps its format
+  //; a project that was opened, restored or saved keeps its format
   const [fresh, setFresh] = useState(() => store.commands.length === 0);
   const meshCount = projectFileNames(store.commands).length;
   const meshesBefore = useRef(meshCount);
@@ -121,7 +118,7 @@ export function useProject(options: Options) {
     meshesBefore.current = meshCount;
     if (!fresh || before > 0 || meshCount === 0) return;
     if (!isArchiveName(fileName)) {
-      // the format of a new project changes, it is not renamed (#205)
+      // the format of a new project changes, it is not renamed
       const archive = `${stemOf(fileName)}${ARCHIVE_SUFFIX}`;
       if (savedName === fileName) setSavedName(archive);
       setFileName(archive);
@@ -134,7 +131,7 @@ export function useProject(options: Options) {
     store.commands,
   );
   const modified = store.commands !== saved || fileName !== savedName;
-  // the file of the last save in the save dialog (#400), written again by *Save
+  // the file of the last save in the save dialog, written again by *Save
   // project*; in memory only, so the first save after a reload asks again
   const [file, setFile] = useState<SaveHandle>();
   const [error, setError] = useState<Banner>();
@@ -145,7 +142,7 @@ export function useProject(options: Options) {
     });
 
   // the project module (with the schema validator) is loaded on first use; a project
-  // replaces the mesh files of the previous one (#149)
+  // replaces the mesh files of the previous one
   const openProject = useCallback(
     async (file: File, name = file.name) => {
       const { parse, ProjectError } = await import("../core/project");
@@ -174,7 +171,7 @@ export function useProject(options: Options) {
   );
 
   /**
-   * Open mesh files without a project: scripts that make meshes (#182) are kept,
+   * Open mesh files without a project: scripts that make meshes are kept,
    * and one alone is used by a new mesh script; other files are imported.
    */
   const openMeshFiles = async (meshes: File[]) => {
@@ -200,9 +197,8 @@ export function useProject(options: Options) {
   const [opening, setOpening] = useState<{ files: File[]; name: string }>();
 
   /**
-   * Open a project with its mesh files: with unsaved changes after asking (unless
-   * `confirmed`), then its parameters, if it has any, before its meshes are made
-   * (#183), and a note of the files of its archive that it does not use.
+   * Open a project with its mesh files, after asking if there are unsaved changes
+   * (unless `confirmed`). Its parameters are shown before its meshes are made.
    */
   const openWithProject = async (
     file: File,
@@ -225,7 +221,7 @@ export function useProject(options: Options) {
       return;
     }
     if (!(await openProject(file, name))) return;
-    // in the local runtime also its scripts, which run on this computer (#240)
+    // in the local runtime also its scripts, which run on this computer
     if (
       parametersOf(store.commands).length ||
       (client?.local && projectFileNames(store.commands).some(isScript))
@@ -242,10 +238,9 @@ export function useProject(options: Options) {
   };
 
   /**
-   * Open files from the Open button, a drop or a sample: a project file with its
-   * mesh files, a project archive (#149), or mesh files to import. With unsaved
-   * changes, a project is opened after asking (unless `confirmed`); `name` is the
-   * name of the project instead of the name of its file (e.g. of a sample).
+   * Open files: a project file with its mesh files, a project archive, or mesh files to
+   * import. Asks if there are unsaved changes (unless `confirmed`). `name` is the name
+   * of the project if not that of its file, e.g. of a sample.
    */
   const openFiles = useCallback(
     async (
@@ -332,7 +327,7 @@ export function useProject(options: Options) {
   const requestNew = () =>
     store.commands.length > 0 && modified ? setConfirmNew(true) : newProject();
 
-  /** Open a sample: an archive with its mesh files (#150). */
+  /** Open a sample: an archive with its mesh files. */
   const openSample = async (sample: Sample) => {
     try {
       const list = await sampleFiles(
@@ -350,10 +345,9 @@ export function useProject(options: Options) {
   };
 
   /**
-   * Save the project under a name in the format of its suffix: a project file or
-   * an archive with the mesh files and optionally the script (#149, #150). With the
-   * save dialog (#400), the name chosen there is the name of the project, and
-   * `into` is the file of its last save, written again without the dialog.
+   * Save the project in the format of the suffix: a project file, or an archive with
+   * the mesh files and optionally the script. The name chosen in the save dialog is
+   * that of the project; `into` is its saved file, written again without the dialog.
    */
   const saveProject = async (
     name: string,
@@ -426,11 +420,11 @@ export function useProject(options: Options) {
 
   return {
     fileName,
-    /** The file that *Save project* writes into again, if any (#400). */
+    /** The file that *Save project* writes into again, if any. */
     savesInto: file?.name === fileName ? file.name : undefined,
     /**
-     * A new name without saving: the next save and the exports take it (#205); the
-     * next save asks for the file again (#400).
+     * A new name without saving: the next save and the exports take it; the
+     * next save asks for the file again.
      */
     rename: (name: string) => {
       setFileName(name);

@@ -1,9 +1,6 @@
-// A cut of the view through the undeformed model (#395, ADR 0022). The meshes are cut
-// in Python, with their cut faces (`MeshFiles.cutMeshes`); everything else that the
-// viewport draws is cut here by the same plane: the markers in the hidden half are
-// left out, and the lines and the faces (of face sets, picked surfaces, rigid
-// surfaces and construction meshes) are clipped at the plane. A point on the plane
-// is drawn, e.g. a marker on the cut face.
+// A cut of the view through the undeformed model (ADR 0022). Python cuts the meshes
+// (`MeshFiles.cutMeshes`); markers, lines and other faces are cut here. A point on the
+// plane is drawn.
 import type { Cut, MeshSurface } from "../worker/protocol";
 import { exceptionOf } from "../core/jobs";
 import type { MeshCut, MeshFiles } from "../core/meshfiles";
@@ -49,10 +46,9 @@ export function isVisible(plane: Plane, point: ArrayLike<number>): boolean {
 }
 
 /**
- * The visible part of the segment from a to b: the parameters of its ends from 0
- * (at a) to 1 (at b); none if it is hidden or only a point on the plane. Clipped in
- * the undeformed model, the displaced segment is clipped at the same parameters,
- * as its displacement is linear (#395).
+ * The visible part of the segment from a to b, as parameters from 0 (a) to 1 (b); none
+ * if it is hidden or only a point on the plane. The displaced segment is clipped at the
+ * same parameters, as its displacement is linear.
  */
 export function visiblePart(
   plane: Plane,
@@ -272,8 +268,8 @@ export function clipSurface(plane: Plane, surface: MeshSurface): MeshSurface {
 }
 
 /**
- * The cut of every drawn mesh (#395) in the coordinates of its file: the coordinate
- * of the plane divided by the scale of the import (#135), which is positive.
+ * The cut of every drawn mesh in the coordinates of its file: the coordinate
+ * of the plane divided by the scale of the import, which is positive.
  */
 export function meshCuts(
   content: ViewportContent,
@@ -291,7 +287,7 @@ export function meshCuts(
 }
 
 /**
- * The layers of the meshes with their latest cut surfaces (#395), scaled like the
+ * The layers of the meshes with their latest cut surfaces, scaled like the
  * mesh; a mesh whose first cut has not arrived yet is drawn whole.
  */
 export function cutLayers(
@@ -312,7 +308,7 @@ export function cutLayers(
 }
 
 /**
- * The meshes whose latest cut failed (#442), by the exception of Python: they are
+ * The meshes whose latest cut failed, by the exception of Python: they are
  * drawn whole, or with their cut before.
  */
 export function failedCuts(
@@ -330,7 +326,7 @@ export function failedCuts(
 }
 
 /**
- * A pick of a cut surface (#395) as a pick of the outer surface of its mesh, for the
+ * A pick of a cut surface as a pick of the outer surface of its mesh, for the
  * faces of the sections; none on the cut face, which is no face of the model.
  */
 export function uncutPick(

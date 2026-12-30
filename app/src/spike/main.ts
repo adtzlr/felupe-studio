@@ -106,7 +106,7 @@ form.addEventListener("submit", async (event) => {
   }
   // runs of the precisions are listed one after another (ADR 0016)
   const precision = precisionInput.value as Precision;
-  // the compressible cube, or a way of u-p-J (#420)
+  // the compressible cube, or a way of u-p-J
   const formulation = formulationInput.value || undefined;
   runButton.disabled = true;
   try {

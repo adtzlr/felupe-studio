@@ -17,7 +17,7 @@ const labels = (tab: Tab) =>
 
 describe("ribbonGroups", () => {
   it("has the commands of every tab", () => {
-    // the groups of purpose (#523): the meshes, the sets, the model
+    // the groups of purpose: the meshes, the sets, the model
     expect(labels("mesh")).toEqual([
       [
         "Import mesh",
@@ -39,7 +39,7 @@ describe("ribbonGroups", () => {
         "Extrude",
         "Triangulate",
         "Subdivide",
-        // Convert cells, not Convert, kept for the projects that have it (#661)
+        // Convert cells, not Convert, kept for the projects that have it
         "Convert cells",
         "Add runouts",
         "Stack",
@@ -77,13 +77,13 @@ describe("ribbonGroups", () => {
       ],
       ["section.add:u-theta", { formulation: "u-theta" }, "Third medium"],
     ]);
-    // the ways of u-p-J in the menu Nearly incompressible (#420)
+    // the ways of u-p-J in the menu Nearly incompressible
     expect(
       ribbonEntries(ribbonGroups("sections")[0]).map((e) =>
         e.kind === "menu" ? `${e.group} ▾` : e.label,
       ),
     ).toEqual([
-      // the button of a group of one item shows the group, like a menu (#578)
+      // the button of a group of one item shows the group, like a menu
       "Displacement",
       "Nearly incompressible ▾",
       "Third medium ▾",
@@ -99,24 +99,24 @@ describe("ribbonGroups", () => {
         "Mixed field θ (third medium)",
       ],
     ]);
-    // the boundaries, the constraints and contacts, the loads (#523)
+    // the boundaries, the constraints and contacts, the loads
     expect(labels("loads")).toEqual([
       ["Boundary", "Uniaxial", "Biaxial", "Planar", "Shear", "Symmetry"],
       [
         "Control point",
         "Rigid surface",
-        // three commands in the menu Constraints (#454)
+        // three commands in the menu Constraints
         "Multi-point constraint",
         "Cartesian constraint",
         "Cylindrical constraint",
-        // the contacts with rigid surfaces and between bodies (#462)
+        // the contacts with rigid surfaces and between bodies
         "Rigid surface contact",
         "Contact between bodies",
       ],
       ["Point load", "Pressure", "Surface load", "Body force"],
     ]);
     // the menus Load case of the variants of x-group, and Constraints of the
-    // commands of a menu of the registry (#454)
+    // commands of a menu of the registry
     const loads = ribbonGroups("loads");
     const of = (...types: CommandType[]) =>
       loads.flat().filter((i) => types.includes(i.type));
@@ -163,7 +163,7 @@ describe("ribbonGroups", () => {
       "Body force",
     ]);
     expect(labels("steps")).toEqual([["Step", "Job"]]);
-    // the ways to a cell set in a menu, beside the point and face sets (#544)
+    // the ways to a cell set in a menu, beside the point and face sets
     const sets = ribbonGroups("mesh")[1];
     expect(sets.map((i) => [i.id, i.group])).toEqual([
       ["cellset.from_tag", "Cell set"],
@@ -260,17 +260,17 @@ describe("ribbonGroups", () => {
           : e.item.label,
       ),
     ).toEqual([
-      // three menus by the kind of material (#259)
+      // three menus by the kind of material
       "Linear elasticity: Linear elastic (small strain), Linear elastic (large strain)",
       "Hyperelasticity: Neo-Hooke, Neo-Hooke (compressible), Mooney-Rivlin, Yeoh, " +
         "Third-order deformation, Ogden, Arruda-Boyce, Extended tube",
       "Viscoelasticity: Finite strain viscoelastic, " +
         "Linear elastic viscoelastic (Prony series)",
-      // a group of one model (#688): a button of the model, labeled by the group
+      // a group of one model: a button of the model, labeled by the group
       "MORPH",
       "Strain-based elasticity: Linear elastic, Elastic-plastic, isotropic hardening",
     ]);
-    // a group of one item is a button with the name of the group (#578)
+    // a group of one item is a button with the name of the group
     const solo = { ...materials[0], group: "Solo" };
     expect(ribbonEntries([solo])).toEqual([
       { kind: "button", item: solo, label: "Solo" },
@@ -327,11 +327,11 @@ describe("unavailable", () => {
     expect(unavailable("pressure.add", { commands })).toBe(
       "Create a face set first.",
     );
-    // a surface load on a face set (#702)
+    // a surface load on a face set
     expect(unavailable("surfaceload.add", { commands })).toBe(
       "Create a face set first.",
     );
-    // a body force on a section (#700)
+    // a body force on a section
     expect(unavailable("bodyforce.add", empty)).toBe("Create a section first.");
     expect(unavailable("bodyforce.add", { commands })).toBeUndefined();
     const faces = {
@@ -340,7 +340,7 @@ describe("unavailable", () => {
       section: "section_soft",
       select: { axis: "x", value: 3 },
     } as Command;
-    // a contact needs a rigid surface (#220)
+    // a contact needs a rigid surface
     expect(unavailable("contact.add", { commands })).toBe(
       "Create a rigid surface first.",
     );

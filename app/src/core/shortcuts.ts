@@ -1,4 +1,4 @@
-// The keyboard shortcuts and mouse actions of the app (#126, #129): one list for
+// The keyboard shortcuts and mouse actions of the app: one list for
 // Help ▸ Keyboard shortcuts, the menus, the tooltips and the handlers, so that they
 // cannot disagree.
 

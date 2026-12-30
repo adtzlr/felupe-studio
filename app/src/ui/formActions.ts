@@ -1,7 +1,6 @@
-// The actions of the hints of the fields of a form (#453), in the dialog of a new
-// object and in its properties: *Download template* in the hint of *Script* of a
-// material of a file saves the template of the chosen kind (ADR 0025), so a new
-// material starts from a file that runs.
+// The actions of the hints of the fields of a form: *Download template* saves the
+// script template of a material (ADR 0025), so a new material starts from a file that
+// runs.
 import type { MaterialScript } from "../core/commands";
 import type { Save } from "../core/save";
 import { saveTemplate, TEMPLATE_FILE } from "../core/templates";
@@ -19,10 +18,9 @@ export function formActions(
 }
 
 /**
- * The action of the hint of *Script*: it saves the template of the *Kind* of the
- * form under the name in *Script*, or `material.py` if it is empty. *Script* then
- * takes the name of the saved file, also one changed in the save dialog, so the
- * material refers to it; a cancelled dialog changes nothing.
+ * The action of the hint of *Script*: it saves the template of the *Kind* under the
+ * name in *Script*, or `material.py`. *Script* takes the name of the saved file. A
+ * cancelled dialog changes nothing.
  */
 function templateActions(save: Save): Actions {
   return {

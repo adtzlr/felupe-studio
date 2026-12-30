@@ -63,7 +63,7 @@ describe("multi-point constraints in the viewport (#99)", () => {
     ]);
     const [chosen] = constraintLines(shapes, { colors, selected: "glue" });
     expect(chosen).toMatchObject({ color: colors.highlight, width: 2 });
-    // in the colors of the light theme (#375)
+    // in the colors of the light theme
     const light = VIEW_COLORS.light;
     expect(constraintLines(shapes, { colors: light })[0].color).toBe(
       light.control,
@@ -78,7 +78,7 @@ describe("multi-point constraints in the viewport (#99)", () => {
     });
     expect(moved.positions[0]).toBe(2.5);
     expect(moved.positions[3]).toBe(2);
-    // faded if it is off in the selected step (#393)
+    // faded if it is off in the selected step
     expect(constraintLines(shapes, { colors })[0].opacity).toBeUndefined();
     const [faded] = constraintLines(shapes, {
       colors,

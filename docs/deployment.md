@@ -131,7 +131,7 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
 | `pyodide` | | `cdn` (the default) or `self-hosted` ([below](#pyodide-cdn-or-self-hosted)). |
 | `defaults.units` | | The units of a new model (`mm` or `m`, `N` or `kN`). |
 | `defaults.theme` | | The theme of the app until a user chooses one in the header: `dark` (the default, like FElupe Studio), `light` or `system`, which follows the color scheme of the system or the browser. The manifest and the theme color of the page, e.g. of the bar of an installed app, have the colors of this theme (of the dark theme for `system`, as a manifest has one), and the app sets the theme color of the theme it shows. |
-| `defaults.colormap` | | The color map of the contours of the results until a user chooses one in the contour settings (#596): `turbo` (the default, like FElupe Studio), `viridis`, `coolwarm` (centered at zero) or `grayscale`. *Defaults* of the contour settings takes it too. |
+| `defaults.colormap` | | The color map of the contours of the results until a user chooses one in the contour settings: `turbo` (the default, like FElupe Studio), `viridis`, `coolwarm` (centered at zero) or `grayscale`. *Defaults* of the contour settings takes it too. |
 
 A brand inherits no identity of FElupe Studio: the name, the short name, the logo, the storage prefix and the links of help, issues and source have no defaults, so a missing link never sends the questions of your users to FElupe Studio. An invalid `brand.json` fails the build with a message that starts with *The brand of &lt;folder&gt;:*, e.g. *brand.json is invalid: /links: must have required property 'source'.*
 
@@ -196,7 +196,7 @@ pip install "felupe_studio-0.19.0-py3-none-any.whl[serve,mcp]"
 felupe-studio serve
 ```
 
-With `command` in `brand.json` (#606), the wheel also has a command of the brand: `example-lab-fem serve` is `felupe-studio serve`, and `example-lab-fem-mcp` is the MCP server `felupe-studio-mcp`. The command line says the name of the brand, e.g. *Example Lab FEM runs at http://127.0.0.1:8765/…* and *Example Lab FEM, with a local Python runtime.* in its help, and so does `felupe-studio serve` of the wheel, which serves the same app. The package is still `felupe-studio`: the texts of its errors (*pip install 'felupe-studio[serve]'*) and those of the MCP server name FElupe Studio.
+With `command` in `brand.json`, the wheel also has a command of the brand: `example-lab-fem serve` is `felupe-studio serve`, and `example-lab-fem-mcp` is the MCP server `felupe-studio-mcp`. The command line says the name of the brand, e.g. *Example Lab FEM runs at http://127.0.0.1:8765/…* and *Example Lab FEM, with a local Python runtime.* in its help, and so does `felupe-studio serve` of the wheel, which serves the same app. The package is still `felupe-studio`: the texts of its errors (*pip install 'felupe-studio[serve]'*) and those of the MCP server name FElupe Studio.
 
 It keeps the version of the release of felupe-studio, and *Help ▸ About* names the brand. Its dependencies come from PyPI, or from the index that pip is set to. A package index of a brand is not planned: `pip install -U felupe-studio` replaces the wheel of the brand with the package of FElupe Studio from PyPI, also its command, so install a new wheel of the brand from its file.
 

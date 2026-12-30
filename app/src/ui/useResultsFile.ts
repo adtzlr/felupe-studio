@@ -1,7 +1,5 @@
-// The import of the results of a file (#414): File ▸ Import results… and the empty
-// Results ribbon open the file dialog of a hidden input; the results of the chosen
-// XDMF file, with the HDF5 files of its data (#659), are shown in the Results
-// workspace, or the error in a banner.
+// The import of the results of a file: a hidden file input, and the results of the
+// chosen XDMF file (with its HDF5 files), or the error in a banner.
 import { useRef } from "preact/hooks";
 import type { Results } from "./useResults";
 

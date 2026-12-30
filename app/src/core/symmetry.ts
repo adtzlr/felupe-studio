@@ -1,4 +1,4 @@
-// Symmetry planes (#186, fem.dof.symmetry): planes normal to x, y or z on which the
+// Symmetry planes (fem.dof.symmetry): planes normal to x, y or z on which the
 // normal displacement component is zero. Like felupe_studio.commands.notes() in
 // Python: a plane that a load case or another symmetry object already has is a note.
 import type { Command } from "./commands";
@@ -6,7 +6,7 @@ import { loadcasePlanes } from "./loadcases";
 import type { Command as ResolvedCommand } from "./resolved";
 import type { Issue } from "./validate";
 
-/** A symmetry object with the values of its expressions (#242). */
+/** A symmetry object with the values of its expressions. */
 export type Symmetry = Extract<ResolvedCommand, { command: "symmetry.add" }>;
 type WrittenSymmetry = Extract<Command, { command: "symmetry.add" }>;
 
@@ -28,7 +28,7 @@ export function symmetryPlanes(symmetry: Symmetry): Plane[] {
 
 /** A short description of the planes, e.g. `x = 0, z = 12.5`. */
 export function describeSymmetry(symmetry: WrittenSymmetry, unit = ""): string {
-  // an expression of the parameters as written (#242)
+  // an expression of the parameters as written
   return AXES.filter((a) => symmetry.axes.includes(a))
     .map((axis) => ({ axis, value: symmetry[axis] ?? 0 }))
     .map(
@@ -38,9 +38,8 @@ export function describeSymmetry(symmetry: WrittenSymmetry, unit = ""): string {
 }
 
 /**
- * Notes about planes of symmetry objects that a load case or an earlier symmetry
- * object already has: the same degrees of freedom are prescribed twice, which does
- * no harm (messages like in Python).
+ * Notes about planes that a load case or another symmetry object already has:
+ * prescribed twice, which does no harm. Messages like in Python.
  */
 export function symmetryNotes(commands: readonly ResolvedCommand[]): Issue[] {
   const owners = new Map<string, string>();

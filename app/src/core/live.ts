@@ -1,7 +1,6 @@
-// The live results of a run in the Results workspace (#207): the last scene of a
-// job and the curves so far, while the jobs run, and after a failed or cancelled run
-// until the next one. The worker cannot answer requests while Python runs, so the
-// runner pushes them (felupe_studio.runner.Live).
+// The live results of a run: the last scene of a job and the curves so far, also after
+// a failed or cancelled run. The worker cannot answer requests while Python runs, so
+// the runner pushes them (felupe_studio.runner.Live).
 import { storageKey } from "../brand";
 import type { ResultScene } from "../worker/protocol";
 import type { JobRun } from "./jobs";
@@ -26,9 +25,8 @@ export interface LiveResults {
 const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
 
 /**
- * The live results of a run with live results of a job: of the chosen job, else of
- * the running one, else of the last one; the view takes the choices of the base
- * (e.g. the scale), its quantity is that of the scenes.
+ * The live results of the chosen job, else of the running one, else of the last one.
+ * The view takes the choices of the base, but the quantity of the scenes.
  */
 export function liveResults(
   run: JobRun,

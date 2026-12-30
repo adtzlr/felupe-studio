@@ -63,7 +63,7 @@ describe("service worker", () => {
       family: "wheel:felupe",
       version: "12.0.0",
     });
-    // the normalized name of a package with a hyphen (#461, scripts/wheels.js)
+    // the normalized name of a package with a hyphen (scripts/wheels.js)
     expect(
       sw.runtimeFile(
         `${SCOPE}wheels/felupe_contact-0.1.0-py3-none-any.whl`,

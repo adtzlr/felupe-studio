@@ -1,6 +1,6 @@
 // Model browser: tree of the store with expand/collapse, selection and visibility.
 // Follows the ARIA tree pattern (arrow keys, Home/End, Enter/Space). An object has
-// a context menu (#138): right click, its ⋯ button, or Shift+F10.
+// a context menu: right click, its ⋯ button, or Shift+F10.
 import { useRef, useState } from "preact/hooks";
 import type { TreeNode } from "../core/tree";
 import { Icon, type IconName } from "./icons";
@@ -27,12 +27,12 @@ interface Props {
   selected?: string;
   /** The objects hidden by their own eye. */
   hidden: ReadonlySet<string>;
-  /** The hidden groups (`group:<kind>`), whose objects are dimmed (#473). */
+  /** The hidden groups (`group:<kind>`), whose objects are dimmed. */
   hiddenGroups?: ReadonlySet<string>;
   onToggleGroup?: (id: string) => void;
   onSelect: (id: string) => void;
   onToggleVisible: (id: string) => void;
-  /** The items of the context menu of an object, if it has one (#138). */
+  /** The items of the context menu of an object, if it has one. */
   menuItems?: (id: string) => MenuItem[];
 }
 
@@ -47,7 +47,7 @@ interface Row {
 const domId = (id: string) => `tree-${id.replace(/[^A-Za-z0-9_-]/g, "-")}`;
 
 /** Count the issues of a node and its children. */
-/** The whole name and detail of an object, also where its row cuts them (#524). */
+/** The whole name and detail of an object, also where its row cuts them. */
 const rowTitle = (node: TreeNode) =>
   node.kind !== "group" && node.detail
     ? `${node.label} · ${node.detail}`

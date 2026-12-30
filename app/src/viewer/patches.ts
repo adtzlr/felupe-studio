@@ -1,9 +1,6 @@
-// Picked surfaces as patches (#195), like `Mesh.select_surface_points()` of FElupe 12:
-// a click (or a tap) cycles the connected surface of a clicked face (#189) through
-// picked, excluded and not picked (#260); a right click deselects it at once. The
-// faces and points of excluded patches are removed from the selection (they have
-// priority), e.g. the points of an edge that a selected patch shares with an
-// excluded neighbour.
+// Picked surfaces as patches, like `Mesh.select_surface_points()` of FElupe. Excluded
+// patches have priority: their faces and points are removed from the selection, e.g. a
+// shared edge.
 import type { SectionFaces } from "./facesets";
 import { connectedFaces } from "./surfaces";
 
@@ -99,18 +96,14 @@ export function faceState(
 }
 
 /**
- * The patches after a click on a face (#260): a click (or a tap) cycles the state of
- * the clicked surface, the same with a mouse, a pen and a touch screen:
+ * The patches after a click on a face, which cycles the clicked surface:
  *
- * 1. pick: a surface that is not picked is added to the others (the connected
- *    surface of the face up to the feature angle);
- * 2. exclude: a picked surface is excluded;
- * 3. deselect: an excluded surface is removed.
+ * 1. pick: the connected surface of the face up to the feature angle;
+ * 2. exclude;
+ * 3. deselect.
  *
- * Shift+click cycles a single face the same way; a face of a picked surface is
- * omitted instead, and a second Shift+click takes it back. A right click deselects
- * the clicked surface at once, picked or excluded (with Shift, the single face); it
- * is a shortcut, not needed for any step.
+ * Shift+click cycles a single face, or omits a face of a picked surface. A right click
+ * deselects at once.
  */
 export function pickPatch(
   patches: readonly Patch[],
@@ -137,7 +130,7 @@ export function pickPatch(
   const selected = patches.filter((p) => p.state === "selected" && contains(p));
   // a face of a selected surface (not only single faces)
   const ofSurface = selected.some((p) => !p.single);
-  // the omitted faces at the clicked face are no longer omitted
+  // the omitted faces at the clicked face are taken back
   const rest = patches.filter((p) => !single(p, "omitted"));
   const omitted = rest.length < patches.length;
 

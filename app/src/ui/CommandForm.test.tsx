@@ -40,7 +40,7 @@ function edit(name: string, document = fixture as CommandList) {
 describe("editing in the properties panel", () => {
   it("applies a changed value as one undo step", () => {
     const { store, properties, field, button, type } = edit("umat_hard");
-    // an unchanged form has neither Apply nor Reset (#137)
+    // an unchanged form has neither Apply nor Reset
     const actions = () =>
       [...properties.querySelectorAll(".actions button")].map(
         (b) => b.textContent,
@@ -263,7 +263,7 @@ describe("editing in the properties panel", () => {
 
   it("switches the material model and its parameters", () => {
     const { store, properties, field, button, choose } = edit("umat_soft");
-    // the models in the groups of the menus of the ribbon (#259)
+    // the models in the groups of the menus of the ribbon
     const groups = [...field<HTMLSelectElement>("Model").children].map(
       (g) => `${(g as HTMLOptGroupElement).label}: ${[...g.children].length}`,
     );
@@ -292,7 +292,7 @@ describe("editing in the properties panel", () => {
   it("shows the bulk modulus only for the mixed formulation", () => {
     const { store, properties, field, button, choose } = edit("section_soft");
     expect(field("Bulk modulus").value).toBe("5000");
-    // the volumetric part of the strain energy (#134), default volume ratio
+    // the volumetric part of the strain energy, default volume ratio
     const volumetric = field<HTMLSelectElement>("Volumetric part");
     expect([...volumetric.options].map((o) => o.textContent)).toEqual([
       "Volume ratio: K/2 (J − 1)² (default)",
@@ -312,7 +312,7 @@ describe("editing in the properties panel", () => {
       "Nearly incompressible: Automatic,Condensed per cell,Mixed fields,Three-field variation",
       "Third medium: Isochoric part only (third medium),Mixed field θ (third medium)",
     ]);
-    // the hint of a formulation says when to use it (#420)
+    // the hint of a formulation says when to use it
     const hint = () =>
       properties.querySelector("#field-formulation-hint")?.textContent;
     expect(hint()).toMatch(
@@ -329,8 +329,8 @@ describe("editing in the properties panel", () => {
     fireEvent.click(button("Apply"));
     expect(store.get("section_soft")).not.toHaveProperty("bulk");
     expect(store.get("section_soft")).not.toHaveProperty("volumetric");
-    // NeoHooke without a bulk modulus now needs attention, at the formulation
-    // (#137), without the index of the command
+    // NeoHooke without a bulk modulus needs attention, at the formulation, without the
+    // index of the command
     const issue = field("Formulation").getAttribute("aria-describedby")!;
     expect(issue).toContain("field-formulation-error");
     const message = properties.querySelector("#field-formulation-error")!;
@@ -397,7 +397,7 @@ describe("editing in the properties panel", () => {
       constrained: ["x", "z"],
       value: [0.5, -0.1],
     });
-    // one number is a number for all components, as before
+    // one number is a number for all components
     boundary.type("Value", "0.2");
     fireEvent.click(boundary.button("Apply"));
     expect(boundary.store.get("fixed")).toMatchObject({ value: 0.2 });
@@ -509,7 +509,7 @@ describe("editing in the properties panel", () => {
     expect(step.properties.textContent).toContain("End 1: Required.");
     fireEvent.click(step.field("Ramp"));
     expect(within(step.properties).queryByLabelText("Increments")).toBeNull();
-    // All of the sections unchecked (#563), then the hard one
+    // All of the sections unchecked, then the hard one
     const sections = within(step.properties).getByRole("group", {
       name: "Sections",
     });
@@ -532,7 +532,7 @@ describe("editing in the properties panel", () => {
     });
     expect(points.field("Point ids").value).toBe("4, 8, 15");
 
-    // nodes by their coordinates, one per line (#92)
+    // nodes by their coordinates, one per line
     points.choose("Select", "points");
     const nodes = points.field<HTMLTextAreaElement>("Nodes");
     expect(nodes.tagName).toBe("TEXTAREA");
@@ -559,7 +559,7 @@ describe("the settings of a job (#133)", () => {
   it("switch the cutback and set its parameters", () => {
     const { store, properties, field, button, type } = edit("job_1");
     expect(field("Max. iterations").placeholder).toBe("8");
-    // the cutback is on by default (#653), with its parameters
+    // the cutback is on by default, with its parameters
     expect((field("Cutback") as HTMLInputElement).checked).toBe(true);
     expect(properties.textContent).toContain(
       "Retry a non-converged substep with smaller increments (on by default)",
@@ -800,7 +800,7 @@ describe("load cases", () => {
     const store = new ModelStore(fixture as CommandList);
     render(<App store={store} />);
     fireEvent.click(screen.getByRole("tab", { name: "Loads & BCs" }));
-    // the menu Load case of the ribbon (#454)
+    // the menu Load case of the ribbon
     fireEvent.click(screen.getByRole("button", { name: "Load case" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Planar" }));
     const dialog = screen.getByRole("dialog");
@@ -1002,7 +1002,7 @@ describe("the friction of a contact between bodies (#463)", () => {
         (r) =>
           (r.querySelector("label.check") ?? r.firstElementChild)!.textContent,
       );
-    // the maximum gap of the stress-based method (#670)
+    // the maximum gap of the stress-based method
     const slip = [
       "Max. gap",
       "Elastic slip",

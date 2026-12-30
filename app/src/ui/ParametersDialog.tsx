@@ -1,12 +1,6 @@
-// The parameters of a project (#183): when a project with parameters is opened, and
-// from the menu of a parameter. One row per parameter with its description, its value
-// with its unit and, with a range, a slider. The changed values are one undo step,
-// and the meshes of scripts follow them. A project with scripts that make meshes or
-// materials (ADR 0025) says so, and shows the scripts before they run. A parameter
-// shows the objects whose expressions use it, and the problems of the expressions
-// with the typed values (#242). The derived parameters follow, with their
-// expressions and their values, which follow the typed values; they are computed,
-// not set (ADR 0021).
+// The parameters of a project, shown when it is opened and from the menu of a
+// parameter. The changed values are one undo step. Derived parameters are computed, not
+// set (ADR 0021). A project with scripts (ADR 0025) shows them here before they run.
 import { useState } from "preact/hooks";
 import type { Command } from "../core/commands";
 import { type MeshFiles, projectFileNames, isScript } from "../core/meshfiles";
@@ -29,7 +23,7 @@ interface Props {
   /** Opened just now: the saved values may be kept. */
   opening: boolean;
   /**
-   * Python runs on this computer (`felupe-studio serve`, #240): the scripts run with
+   * Python runs on this computer (`felupe-studio serve`): the scripts run with
    * the rights of the user, so a project with scripts shows them before they run,
    * also without parameters.
    */
@@ -129,7 +123,7 @@ export function ParametersDialog({
   );
   const [shown, setShown] = useState<string>();
   const scripts = projectFileNames(store.commands).filter(isScript);
-  // what the scripts make: meshes (#182) and materials (ADR 0025)
+  // what the scripts make: meshes and materials (ADR 0025)
   const made = [
     store.commands.some((c) => c.command === "mesh.script") && "meshes",
     store.commands.some((c) => c.command === "material.script") && "materials",
@@ -149,7 +143,7 @@ export function ParametersDialog({
   const invalid = rows.some((r) => r.problem);
   const changed = rows.filter((r) => !r.problem && r.value !== r.p.value);
   // the objects whose expressions use a parameter, and the problems of the
-  // expressions with the typed values (#242)
+  // expressions with the typed values
   const usedBy = (name: string) =>
     store.commands.filter((c) => usesName(c, name)).map((c) => c.name);
   const typed = store.commands.map((c) => {

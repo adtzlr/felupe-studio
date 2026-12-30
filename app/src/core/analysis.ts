@@ -1,8 +1,5 @@
-// The type of the analysis of a model (#175): 3D, or 2D as plane strain or
-// axisymmetric, and the rules of a 2D model, like felupe_studio.analysis with the
-// same names. A 2D model has 2D cells and no z components, except the rotation
-// about z of the rotation points. The rule of a command type
-// (`PLANAR`) returns the first problem of the command.
+// The type of the analysis (3D, plane strain or axisymmetric) and the rules of a 2D
+// model, like felupe_studio.analysis.
 import type { Command } from "./commands";
 import type { Problem } from "./rules";
 
@@ -94,7 +91,7 @@ const planarLoad: PlanarRule<"load.add"> = (cmd, _, rotations) => {
     : [];
 };
 
-/** A surface load of a 2D model has no load in z (#702). */
+/** A surface load of a 2D model has no load in z. */
 const planarSurfaceload: PlanarRule<"surfaceload.add"> = (cmd) =>
   cmd.load[2] !== 0
     ? problem(
@@ -103,7 +100,7 @@ const planarSurfaceload: PlanarRule<"surfaceload.add"> = (cmd) =>
       )
     : [];
 
-/** A body force of a 2D model has no acceleration in z (#700). */
+/** A body force of a 2D model has no acceleration in z. */
 const planarBodyforce: PlanarRule<"bodyforce.add"> = (cmd) =>
   cmd.acceleration[2] !== 0
     ? problem(
@@ -178,7 +175,7 @@ const planarConstraint: PlanarRule<"mpc.add"> = (cmd, analysis) => {
 
 /**
  * The directions of a Cartesian constraint are in the xy-plane: e1 without a z
- * component, and e2 is e1 turned by 90° about z (#421).
+ * component, and e2 is e1 turned by 90° about z.
  */
 const planarCartesian: PlanarRule<"cartesian.add"> = (cmd) => {
   if (cmd.e1[2] !== 0)
@@ -201,7 +198,7 @@ const planarCartesian: PlanarRule<"cartesian.add"> = (cmd) => {
 
 /**
  * A cylindrical constraint of a 2D model is in polar coordinates about z, not
- * offered in an axisymmetric model (#422).
+ * offered in an axisymmetric model.
  */
 const planarCylindrical: PlanarRule<"cylindrical.add"> = (cmd, analysis) => {
   if (analysis === "axisymmetric")
@@ -300,11 +297,9 @@ export const PLANAR: { [K in Command["command"]]?: PlanarRule<K> } = {
 };
 
 /**
- * The problems of a command in a model of a type of analysis, with the field of
- * the command that has them: a 2D model has 2D cells and no z components, except
- * the rotation about z of the `rotations` (`rotationPoints()`).
- * The 2D cells of a mesh of a file or of a script in a 3D model are a construction
- * mesh (#438), without cell sets.
+ * The problems of a command in a model of a type of analysis, with the field that has
+ * them. Only `rotations` (`rotationPoints()`) have a z component in a 2D model. A mesh
+ * of 2D cells in a 3D model is a construction mesh, without cell sets.
  */
 export function analysisProblems(
   cmd: Command,

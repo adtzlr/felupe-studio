@@ -1,4 +1,4 @@
-// Keep the session of the app in the browser and restore it after a reload (#57).
+// Keep the session of the app in the browser and restore it after a reload.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type MeshFiles, projectFileNames } from "../core/meshfiles";
 import { keep, type Session, type SessionStorage } from "../core/session";

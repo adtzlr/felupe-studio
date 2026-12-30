@@ -140,7 +140,7 @@ describe("color by", () => {
     ]);
   });
 
-  // an own color of a cell set or a section (#376), like that of a mesh (#336)
+  // an own color of a cell set or a section, like that of a mesh
   const colored = (colors: Record<string, string>) =>
     model.map((c) =>
       c.name in colors ? ({ ...c, color: colors[c.name] } as Command) : c,

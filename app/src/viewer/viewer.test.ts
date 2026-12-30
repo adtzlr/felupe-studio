@@ -196,7 +196,7 @@ describe("Viewer", () => {
     await draw(1);
     handle.camera.zoom = 2;
 
-    // fitted with every scene, as before
+    // fitted with every scene
     await draw(3);
     expect(handle.camera.radius).toBe(3);
     expect(handle.camera.zoom).toBe(2);
@@ -603,7 +603,7 @@ describe("Viewer", () => {
             isPrimary: true,
           }),
         );
-      // without a listener, a long press of a finger picks (#273)
+      // without a listener, a long press of a finger picks
       pointer("pointerdown", 60, 70);
       vi.advanceTimersByTime(LONG_PRESS);
       expect(picks).toHaveBeenCalledTimes(1);
@@ -700,7 +700,7 @@ describe("Viewer", () => {
       ["surface", "#3987e5"],
       ["surface", VIEW_COLORS.dark.highlight],
     ]);
-    // in the colors of the light theme (#375)
+    // in the colors of the light theme
     viewer.setColors(VIEW_COLORS.light);
     await tick();
     expect(handle.update.mock.lastCall![0].objects[1].color).toBe(

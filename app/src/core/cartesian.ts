@@ -1,10 +1,10 @@
-// The coordinate systems of the Cartesian constraints (#421), like
+// The coordinate systems of the Cartesian constraints, like
 // felupe_studio.cartesian: the base vectors e1, e2 and e3 = e1 × e2, normalized and
 // fixed in space. In a 2D model, e2 is e1 turned by 90° about z.
 import { type Analysis, is2d } from "./analysis";
 import type { Command as ResolvedCommand } from "./resolved";
 
-/** A Cartesian constraint with the values of its expressions (#242). */
+/** A Cartesian constraint with the values of its expressions. */
 export type Cartesian = Extract<ResolvedCommand, { command: "cartesian.add" }>;
 
 /** The second base vector of a 3D model by default. */

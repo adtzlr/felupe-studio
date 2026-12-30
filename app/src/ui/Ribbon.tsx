@@ -41,10 +41,8 @@ const WORKSPACES: { id: Workspace; label: string; icon: IconName }[] = [
 ];
 
 /**
- * The icon of a command of the ribbon (#537): of the command or of its menu where
- * the kind of the object it makes repeats in a tab, e.g. the meshes, the
- * materials and the sections; else the icon of the kind, as in the tree and the
- * properties.
+ * The icon of a command of the ribbon: that of its kind, as in the tree, or one of its
+ * own where the kind repeats in a tab.
  */
 const GROUP_ICONS: Record<string, IconName> = {
   Primitives: "primitives",
@@ -80,9 +78,8 @@ interface Props {
   workspace: Workspace;
   tab: string;
   /**
-   * The compact layout of phones and short windows (#378): the workspaces are icons
-   * in the row of the tabs, and the commands of a tab open on a tap of the tab and
-   * close after a command, so that the view gets their height back.
+   * The compact layout of phones and short windows: the commands of a tab open on a tap
+   * of the tab and close after a command, so that the view gets their height.
    */
   compact?: boolean;
   onWorkspace: (workspace: Workspace) => void;
@@ -90,7 +87,7 @@ interface Props {
   onCreate: (item: RibbonItem) => void;
   /** The content of the Results tab. */
   results?: ComponentChildren;
-  /** The content of the Script tab of the Model workspace (#130). */
+  /** The content of the Script tab of the Model workspace. */
   script?: ComponentChildren;
 }
 
@@ -106,13 +103,13 @@ function Commands({
   const context = { commands: store.commands };
   return (
     <div class="ribbon-commands">
-      {/* a separator between the groups of purpose only (#523) */}
+      {/* a separator between the groups of purpose only */}
       {ribbonGroups(tab).map((group, index) => (
         <div key={group[0].id} class="ribbon-group">
           {index > 0 && <span class="ribbon-separator" aria-hidden="true" />}
           {ribbonEntries(group).map((entry) => {
             if (entry.kind === "menu") {
-              // a menu of the models of a group, e.g. Polynomial (#136)
+              // a menu of the models of a group, e.g. Polynomial
               const [first] = entry.items;
               return (
                 <Menu
@@ -125,7 +122,7 @@ function Commands({
                       <Icon name={ribbonIcon(first)} size={22} />
                       <span>
                         {entry.group}
-                        {/* a chevron, not a character: the name is the label (#523) */}
+                        {/* a chevron, not a character: the name is the label */}
                         <span class="ribbon-caret" aria-hidden="true">
                           <Icon name="chevronDown" size={12} />
                         </span>
@@ -160,7 +157,7 @@ function Commands({
                 class="ribbon-button"
                 aria-disabled={reason ? true : undefined}
                 aria-describedby={describedBy}
-                // the full name of the button of a group, e.g. Third medium (#578)
+                // the full name of the button of a group, e.g. Third medium
                 aria-label={label === item.label ? undefined : item.label}
                 title={reason ?? item.label}
                 onClick={() => !reason && onCreate(item)}
@@ -194,7 +191,7 @@ export function Ribbon({
 }: Props) {
   const tabs = TABS[workspace];
   const active = tabs.find((t) => t.id === tab) ?? tabs[0];
-  // the commands of a compact ribbon, closed until a tab is tapped (#378)
+  // the commands of a compact ribbon, closed until a tab is tapped
   const [open, setOpen] = useState(false);
   const commands = COMMAND_TABS.has(active.id);
 
@@ -203,7 +200,7 @@ export function Ribbon({
   }, [active.id, tab, onTab]);
 
   // the tabs scroll sideways in a narrow window, with faded edges, and the active
-  // tab is scrolled into view, e.g. after the switch of the workspace (#521)
+  // tab is scrolled into view, e.g. after the switch of the workspace
   const tablist = useScrollEdges<HTMLDivElement>();
   useEffect(() => {
     tablist.current
@@ -234,7 +231,7 @@ export function Ribbon({
 
   return (
     <div class="ribbon">
-      {/* the workspaces as a segmented control before the tabs (#528) */}
+      {/* the workspaces as a segmented control before the tabs */}
       <div class="workspace" role="group" aria-label="Workspace">
         {WORKSPACES.map((w) => (
           <button

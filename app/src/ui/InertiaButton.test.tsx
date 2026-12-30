@@ -10,7 +10,7 @@ function Toggle() {
   return <CameraMenu settings={[inertiaSetting(on, toggle)]} />;
 }
 
-/** The item Inertia of the menu Camera, opened (#530). */
+/** The item Inertia of the menu Camera, opened. */
 function item() {
   fireEvent.click(screen.getByRole("button", { name: "Camera" }));
   return screen.getByRole("menuitemcheckbox", { name: /Inertia/ });

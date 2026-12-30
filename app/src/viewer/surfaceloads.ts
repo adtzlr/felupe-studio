@@ -1,4 +1,4 @@
-// Surface loads in the viewport (#702): an arrow at the center of every face of the
+// Surface loads in the viewport: an arrow at the center of every face of the
 // face set in the direction of the traction, onto the face if the traction pushes
 // into the body, away from it otherwise (a pull or a shear).
 import type { Command, SurfaceLoadAdd } from "../core/resolved";
@@ -12,7 +12,7 @@ const LIMIT = 300;
 /**
  * The arrows of the surface loads, with a length relative to the size of the model;
  * the selected surface load is highlighted, those that are off in a selected step
- * are faded (#393).
+ * are faded.
  */
 export function surfaceLoadLines(
   commands: readonly Command[],
@@ -27,9 +27,9 @@ export function surfaceLoadLines(
     size: number;
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): Lines[] {

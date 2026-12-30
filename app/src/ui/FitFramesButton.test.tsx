@@ -14,7 +14,7 @@ function Toggle() {
   return <CameraMenu settings={[fitFramesSetting(fit, toggle)]} />;
 }
 
-/** The item Fit while playing of the menu Camera, opened (#530). */
+/** The item Fit while playing of the menu Camera, opened. */
 function item() {
   fireEvent.click(screen.getByRole("button", { name: "Camera" }));
   return screen.getByRole("menuitemcheckbox", { name: /Fit while playing/ });

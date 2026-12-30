@@ -1,6 +1,6 @@
-// The agent bridge in the app (#258, ADR 0015): Help ▸ Connect an agent connects the
-// tab to `felupe-studio serve --agent`, whose agent then acts on the open model with
-// the tools of the app; a Python script of the agent runs after the user agrees.
+// The agent bridge in the app (ADR 0015): Help ▸ Connect an agent lets the agent of
+// `felupe-studio serve --agent` act on the open model. Its Python scripts run after the
+// user agrees.
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   AgentConnection,
@@ -97,7 +97,7 @@ interface AppOptions extends Pick<
 }
 
 /**
- * The agent bridge of the app (#258, #312): the tools of an agent act on the open
+ * The agent bridge of the app: the tools of an agent act on the open
  * model, its selection and its results, like the user.
  */
 export function useAppAgent({

@@ -1,7 +1,5 @@
-// The setting **Perspective** of the view toolbars (#497, in the menu Camera, #530):
-// a perspective camera, or off, the parallel projection. A setting of the view,
-// shared by the Model and the Results workspace and kept in the browser, not a part
-// of the project.
+// The setting *Perspective* of the view toolbars: a perspective camera or a parallel
+// projection. Kept in the browser, not a part of the project.
 import { createSetting } from "./useSetting";
 import type { CameraSetting } from "./ViewTools";
 
@@ -13,7 +11,7 @@ export const usePerspective = setting.use;
 /** Forget the choice of the page, e.g. in tests. */
 export const resetPerspective = setting.reset;
 
-/** Perspective, a setting of the menu Camera of the toolbars (#530). */
+/** Perspective, a setting of the menu Camera of the toolbars. */
 export const perspectiveSetting = (
   on: boolean,
   toggle: () => void,

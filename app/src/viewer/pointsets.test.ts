@@ -272,7 +272,7 @@ describe("many points by nodes (#552)", () => {
     for (let j = 0; j <= n; j++)
       for (let k = 0; k <= n; k++) faces.push([x, j, k]);
 
-  /** The points at the nodes as before #552: every node with every point. */
+  /** The points at the nodes by comparing every node with every point. */
   const slowly = (
     points: number[][],
     nodes: readonly Float64Array[],

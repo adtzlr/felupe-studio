@@ -1,12 +1,9 @@
 // The directions of the constraints in local coordinates, like
-// felupe_studio.directions: of a Cartesian constraint (#421) the base vectors 1, 2
-// and 3 of its coordinate system, of a cylindrical constraint (#422) r, theta and z
-// about its axis. Their values are one number for all constrained directions or one
-// per constrained direction; a step ramps them like a boundary, and they may be the
-// curve of a job.
+// felupe_studio.directions: 1, 2 and 3 of a Cartesian constraint; r, theta and z of a
+// cylindrical one.
 import type { Command } from "./resolved";
 
-/** A constraint in local coordinates with the values of its expressions (#242). */
+/** A constraint in local coordinates with the values of its expressions. */
 export type Local = Extract<
   Command,
   { command: "cartesian.add" | "cylindrical.add" }
@@ -39,10 +36,8 @@ export const directionsOf = (c: Pick<Local, "command">, dim = 3) =>
   DIRECTIONS[c.command].slice(0, dim) as readonly string[];
 
 /**
- * The values of the directions of a constraint, one per direction of the model:
- * the given values of the constrained directions (one value for all of them, or
- * one per constrained direction in the order of the directions) and 0 of the free
- * ones.
+ * The values of a constraint, one per direction of the model: the given ones (one for
+ * all constrained directions, or one per direction) and 0 of the free ones.
  */
 export function components(
   c: Pick<Local, "command" | "constrained">,
@@ -63,10 +58,9 @@ export function components(
 }
 
 /**
- * The index of the direction of the curve of a constraint by default, like
- * `first_moved()` of felupe_studio.directions: of its constrained directions the
- * first that its value or a ramp of a step moves, else the first one; `moved` is
- * whether one moves.
+ * The index of the default direction of the curve of a constraint, like `first_moved()`
+ * of felupe_studio.directions: the first constrained one that its value or a ramp
+ * moves, else the first one. `moved` is whether one moves.
  */
 export function firstMoved(
   commands: readonly Command[],
@@ -78,7 +72,7 @@ export function firstMoved(
     if (step.command !== "step.add") continue;
     for (const item of step.ramp?.items ?? []) {
       if (item.target !== c.name) continue;
-      // the directions of the columns of a table move (#684)
+      // the directions of the columns of a table move
       if (item.column !== undefined) {
         values.push(components(c, item.column, dim));
         continue;

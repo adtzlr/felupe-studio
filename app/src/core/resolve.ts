@@ -1,7 +1,6 @@
-// The values of the expressions of the parameters in the commands (#242, ADR 0013),
-// like felupe_studio.expressions.resolve: the fields that may hold an expression
-// come from the schema (the types ["number", "string"]), their problems are issues
-// with the messages of the Python validation (the shared cases).
+// The values of the expressions in the commands (ADR 0013), like
+// felupe_studio.expressions.resolve. The schema says which fields may hold one (the
+// types ["number", "string"]).
 import type { Command } from "./commands";
 import { ExpressionError, evaluate, names, rename } from "./expressions";
 import type { Command as ResolvedCommand } from "./resolved";
@@ -84,7 +83,7 @@ class FieldWalker {
       for (const [key, child] of Object.entries(properties))
         if (key in object) this.walk(child, object[key], [...path, key]);
       // the values of keys that are not in the schema, e.g. the arguments of a
-      // strain energy function of a file (#424)
+      // strain energy function of a file
       const other = node.additionalProperties;
       if (other && typeof other === "object")
         for (const key of Object.keys(object))
@@ -162,7 +161,7 @@ function listed(items: string[]): string {
 }
 
 /**
- * The groups of derived parameters that depend on themselves (#333): the strongly
+ * The groups of derived parameters that depend on themselves: the strongly
  * connected components with more than one parameter or a parameter that uses
  * itself; `uses` maps a name to the derived parameters it uses.
  */
@@ -210,11 +209,9 @@ export interface Parameters {
 }
 
 /**
- * The values of the parameters (ADR 0021), like felupe_studio.expressions.Parameters:
- * a free parameter is its number, a derived parameter the value of its expression,
- * evaluated in the order of the dependencies (parameters without a dependency
- * between them in the order of the command list). Integer parameters are integers,
- * like the script.
+ * The values of the parameters (ADR 0021), like felupe_studio.expressions.Parameters.
+ * Derived parameters are evaluated in the order of their dependencies. Integer
+ * parameters are integers, like in the script.
  */
 export function evaluateParameters(commands: readonly Command[]): Parameters {
   const result: Parameters = {

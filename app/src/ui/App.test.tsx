@@ -42,7 +42,7 @@ import { commandLine } from "./Footer";
 
 afterEach(cleanup);
 
-// the samples of app/samples (#350), read like the build does; the working
+// the samples of app/samples, read like the build does; the working
 // directory of the tests is app/
 const SAMPLES = readSamples(resolve("samples"));
 
@@ -102,11 +102,11 @@ describe("App shell", () => {
     expect(screen.getByRole("main", { name: "Viewport" })).toBeTruthy();
     expect(screen.getByRole("contentinfo")).toBeTruthy();
     expect(screen.getByText(/^No model yet\./)).toBeTruthy();
-    // an empty model welcomes with the first steps and the samples (#127)
+    // an empty model welcomes with the first steps and the samples
     const welcome = screen.getByRole("region", {
       name: "Welcome to FElupe Studio",
     });
-    // the samples of the list of the app (#350), once it is loaded
+    // the samples of the list of the app, once it is loaded
     await waitFor(() =>
       expect(
         within(welcome)
@@ -115,7 +115,7 @@ describe("App shell", () => {
       ).toEqual([
         "Import mesh",
         "Open project",
-        // the whole card of a sample opens it (#531)
+        // the whole card of a sample opens it
         ...SAMPLES.map((s) => `Open ${s.title}`),
       ]),
     );
@@ -346,7 +346,7 @@ describe("App shell", () => {
         client={client(Promise.reject(new Error("offline")))}
       />,
     );
-    // in short in the status, the whole message behind Details (#526)
+    // in short in the status, the whole message behind Details
     await waitFor(() =>
       expect(screen.getByRole("status").textContent).toContain(
         "Python could not be loaded",
@@ -485,7 +485,7 @@ describe("compact windows (#378)", () => {
     commandLine.reset();
   });
 
-  /** A phone: a narrow window (#131) of the compact layout. */
+  /** A phone: a narrow window of the compact layout. */
   const phone = () =>
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === NARROW || query === COMPACT,
@@ -554,7 +554,7 @@ describe("compact windows (#378)", () => {
       }),
     );
 
-    // a command of a menu of the ribbon, e.g. Hyperelasticity (#136)
+    // a command of a menu of the ribbon, e.g. Hyperelasticity
     fireEvent.click(tab("Materials"));
     fireEvent.click(
       within(panel).getByRole("button", { name: "Hyperelasticity" }),
@@ -640,7 +640,7 @@ describe("compact windows (#378)", () => {
       "compact",
     );
     expect(document.getElementById("ribbon-panel")!.hidden).toBe(false);
-    // one bar below the view: the command line is closed by default (#527), the
+    // one bar below the view: the command line is closed by default, the
     // status at the end of the history bar
     const history = screen.getByRole("region", { name: "History" });
     expect(within(history).getByRole("status")).toBeTruthy();
@@ -886,7 +886,7 @@ describe("keyboard shortcuts (#129)", () => {
 describe("menus of the header", () => {
   it("has File and Help menus, operated with the keyboard", async () => {
     render(<App store={new ModelStore()} fetchSample={serve} />);
-    // the samples of the app, once their list is loaded (#350)
+    // the samples of the app, once their list is loaded
     await screen.findAllByRole("listitem");
     const file = screen.getByRole("button", { name: "File" });
     expect(file.getAttribute("aria-haspopup")).toBe("menu");
@@ -909,7 +909,7 @@ describe("menus of the header", () => {
       "Picture of the view",
     ]);
     expect(within(menu).getByRole("group", { name: "Export" })).toBeTruthy();
-    // the shortcuts of the items (#129)
+    // the shortcuts of the items
     expect(items[3].textContent).toBe("Save projectCtrl+S");
     expect(items[3].getAttribute("aria-keyshortcuts")).toBe("Control+S Meta+S");
     expect(items[4].textContent).toBe("Save project as…Ctrl+Shift+S");
@@ -1067,7 +1067,7 @@ describe("solve", () => {
       resolve: (results: Record<string, JobResult>) => void;
       reject: (error: Error) => void;
     };
-    // with the settings of the live scenes (#207), checked by the calls
+    // with the settings of the live scenes, checked by the calls
     const run = vi.fn<
       (
         document: string,
@@ -1347,7 +1347,7 @@ describe("solve", () => {
     });
     jobs.emit({ event: "iteration", iteration: 3, fnorm: 1.5e-7, xnorm: 1 });
     expect(panel.textContent).toContain("Solving job_1");
-    // the steps count from 1, the substeps from 0 (#656)
+    // the steps count from 1, the substeps from 0
     expect(panel.textContent).toContain("Step 1 of 1 · substep 2 of 4");
     expect(panel.textContent).toContain(
       "Newton iteration 3 of 8 · residuals 1.50e-7",
@@ -1355,7 +1355,7 @@ describe("solve", () => {
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
       "50",
     );
-    // the next substep keeps the line of the Newton iteration (#108)
+    // the next substep keeps the line of the Newton iteration
     const height = panel.querySelectorAll(".job-line").length;
     jobs.emit({
       event: "substep",
@@ -1416,7 +1416,7 @@ describe("solve", () => {
     expect(panel.querySelector(".error")?.textContent).toBe(
       "NewtonConvergenceError: The solution did not converge.",
     );
-    // the job has the cutback by default (#653)
+    // the job has the cutback by default
     expect(panel.textContent).toContain("a smaller factor or more cutbacks");
     expect(panel.querySelector("pre")?.textContent).toBe(traceback);
 
@@ -1596,7 +1596,7 @@ describe("solve", () => {
       label,
       at: "point",
       range: [0, 1],
-      // a control point with the force of a constraint and a rotation point (#101)
+      // a control point with the force of a constraint and a rotation point
       points: [
         {
           name: "plate",
@@ -1664,11 +1664,11 @@ describe("solve", () => {
     expect(results.textContent).toContain("Loading results");
 
     const panel = screen.getByRole("tabpanel");
-    // the last substep, counted from 0 (#656)
+    // the last substep, counted from 0
     expect(panel.textContent).toContain("Substep 5 of 6");
     expect(panel.textContent).toContain("step_1: 5 of 6");
     expect(panel.textContent).toContain("ux = 0.5, Fx = 5");
-    // one style of the controls (#529): toggle buttons instead of checkboxes, and
+    // one style of the controls: toggle buttons instead of checkboxes, and
     // the step and the values of the curve as readouts with a small label
     expect(within(panel).queryAllByRole("checkbox")).toEqual([]);
     for (const name of ["Undeformed", "Curve", "Live results"])
@@ -1685,7 +1685,7 @@ describe("solve", () => {
       ["Step", "step_1: 5 of 6"],
       ["Curve values", "ux = 0.5, Fx = 5"],
     ]);
-    // the readouts take the width of their longest texts over all substeps (#577)
+    // the readouts take the width of their longest texts over all substeps
     const widest = () =>
       [...panel.querySelectorAll(".readout output")].map((o) =>
         o.getAttribute("data-widest"),
@@ -1711,9 +1711,9 @@ describe("solve", () => {
     );
     await act(async () => resolveScene(scene("Von Mises")));
     expect(scenes).toHaveLength(3);
-    // the control points of the substep, without round-off noise (#101)
+    // the control points of the substep, without round-off noise
     const points = screen.getByRole("region", { name: "Control points" });
-    // a wide force scrolls inside the card (#511)
+    // a wide force scrolls inside the card
     expect(points.querySelector(".points-scroll table")).not.toBeNull();
     const cells = within(points)
       .getAllByRole("row")
@@ -1762,7 +1762,7 @@ describe("solve", () => {
         ),
       ),
     );
-    // the quantities of the axes (#197): any component over any other
+    // the quantities of the axes: any component over any other
     fireEvent.change(within(card).getByLabelText("Horizontal axis"), {
       target: { value: "uy" },
     });
@@ -1814,7 +1814,7 @@ describe("solve", () => {
     );
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(exportItem(/Results of the substep/));
-    // the data to export (#720): the tensors only if they are chosen, and nothing
+    // the data to export: the tensors only if they are chosen, and nothing
     // that the model does not have
     const dialog = () => screen.getByRole("dialog", { name: /Export results/ });
     const box = (name: string) =>
@@ -1844,8 +1844,8 @@ describe("solve", () => {
         expect.any(Blob),
       ),
     );
-    // (the strains and the stresses at the cells, as in the view, #231; the XDMF
-    // and the HDF5 file in the ZIP named like it, #659)
+    // (the strains and the stresses at the cells, as in the view; the XDMF and the HDF5
+    // file in the ZIP have its name)
     expect(exportResults.mock.calls).toEqual([
       ["job_1", "vtu", 4, "cells", undefined, ["strain", "stress", "mises"]],
       [
@@ -1864,7 +1864,7 @@ describe("solve", () => {
     fireEvent.click(within(dialog()).getByRole("button", { name: "Cancel" }));
     expect(exportResults).toHaveBeenCalledTimes(2);
 
-    // the substeps with the keyboard (#129), not while the focus is in the tree
+    // the substeps with the keyboard, not while the focus is in the tree
     const key = (k: string) => fireEvent.keyDown(document.body, { key: k });
     key("ArrowRight");
     expect(panel.textContent).toContain("Substep 5 of 6");
@@ -2019,7 +2019,7 @@ describe("solve", () => {
       (l) => l.textContent,
     );
     expect(labels).toEqual(["Displacement ux [mm]", "Force Fx [N]"]);
-    // the scalar bar of the app (#139), with the unit
+    // the scalar bar of the app, with the unit
     expect(
       document.querySelector(".app-scalar-bar .fv-bar-title")!.textContent,
     ).toBe("Displacement [mm]");
@@ -2099,7 +2099,7 @@ describe("solve", () => {
     expect(panel.textContent).toContain("Substep 3 of 4");
     expect(panel.textContent).not.toContain("changed after solving");
 
-    // with the HDF5 file of its data (#659), chosen together with it
+    // with the HDF5 file of its data, chosen together with it
     fireEvent.change(input, {
       target: {
         files: [
@@ -2265,7 +2265,7 @@ describe("solve", () => {
             }
           : {}),
       });
-    // the converged substeps count from 0 (#656)
+    // the converged substeps count from 0
     live(0, false);
     const results = () => screen.getByRole("main", { name: "Results" });
     expect(results().textContent).toContain(
@@ -2510,7 +2510,7 @@ describe("solve", () => {
     );
     expect(ticks().at(-1)).toBe("2");
 
-    // a manual range for the chosen sections (#627): it starts with their range,
+    // a manual range for the chosen sections: it starts with their range,
     // and the scalar bar names them
     fireEvent.click(screen.getByRole("button", { name: "Contour settings" }));
     const settings = screen.getByRole("dialog", { name: "Contour settings" });
@@ -2757,7 +2757,7 @@ describe("solve", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Show results" }));
     const panel = screen.getByRole("tabpanel");
-    // the substeps count from 0 (#656)
+    // the substeps count from 0
     await waitFor(() => expect(calls).toEqual([[5, "displacement"]]));
     // nothing is loaded ahead while not playing
     await act(async () => {});
@@ -3016,7 +3016,7 @@ describe("solve", () => {
         within(row).getByRole("combobox", { name: "Contour" }),
       ).toBeTruthy();
       expect(within(row).getByRole("button", { name: "Play" })).toBeTruthy();
-      // the last of 6 substeps, counted from 0 (#656)
+      // the last of 6 substeps, counted from 0
       const slider = within(row).getByRole("slider", {
         name: "Substep 5 of 6",
       });
@@ -3072,7 +3072,7 @@ describe("solve", () => {
 });
 
 describe("samples", () => {
-  /** File ▸ Samples… once the app has loaded the list of its samples (#350). */
+  /** File ▸ Samples… once the app has loaded the list of its samples. */
   async function openSamples() {
     fireEvent.click(screen.getByRole("button", { name: "File" }));
     const item = await screen.findByRole("menuitem", { name: "Samples…" });
@@ -3109,7 +3109,7 @@ describe("samples", () => {
       "utf8",
     );
     expect(store.commands).toEqual(JSON.parse(text).commands);
-    // a sample is an archive (#150)
+    // a sample is an archive
     expect(screen.getByRole("banner").textContent).toContain(
       "two-materials.felupe.zip",
     );
@@ -3239,7 +3239,7 @@ describe("samples", () => {
     const bar = cards.find((card) =>
       card.textContent?.includes("Bar of two materials"),
     )!;
-    // the whole card is the button (#531)
+    // the whole card is the button
     fireEvent.click(
       within(bar).getByRole("button", { name: "Open Bar of two materials" }),
     );
@@ -3571,12 +3571,12 @@ describe("session in the browser", () => {
           { name: "specimen.vtu", data: new Uint8Array([7]) },
         ]);
         expect(JSON.parse(kept!.project).commands).toEqual(fixture.commands);
-        // a new project with a mesh file is an archive (#150)
+        // a new project with a mesh file is an archive
         expect(kept?.fileName).toBe("untitled.felupe.zip");
       },
       { timeout: 3000 },
     );
-    // a renamed project is kept with its name (#205)
+    // a renamed project is kept with its name
     const banner = screen.getByRole("banner");
     fireEvent.click(
       within(banner).getByRole("button", { name: /untitled\.felupe\.zip/ }),

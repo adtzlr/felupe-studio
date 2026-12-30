@@ -32,10 +32,8 @@ export const MIGRATIONS: Record<
 > = { 1: rampItems, 2: cutbackSettings, 3: jobStarts, 4: cutbackByDefault };
 
 /**
- * Schema version 4 → 5: a job has the cutback by default and at most 8 Newton
- * iterations per substep (#653). Before, it had no cutback and the 16 iterations of
- * FElupe, so a job without them gets `"cutback": false` and `"maxiter": 16`: the
- * project runs as before.
+ * Schema version 4 → 5: the defaults of a job became the cutback and at most 8 Newton
+ * iterations. A job without them gets the former ones, so the project runs the same.
  */
 function cutbackByDefault(
   document: Record<string, unknown>,
@@ -58,10 +56,9 @@ function cutbackByDefault(
 }
 
 /**
- * Schema version 3 → 4: a job starts from the undeformed model, unless it has the
- * job that it starts from (`start`, #572). Before, every job started from the end of
- * the job before it, so every job but the first gets that one as its start: the
- * project runs as before.
+ * Schema version 3 → 4: a job starts from the undeformed model unless it has a `start`.
+ * Before, it started from the end of the job before it, so every job but the first gets
+ * that one, and the project runs the same.
  */
 function jobStarts(document: Record<string, unknown>): Record<string, unknown> {
   const commands = Array.isArray(document.commands) ? document.commands : [];
@@ -82,9 +79,9 @@ function jobStarts(document: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * Schema version 2 → 3: the cutback of a job has settings (#133), `"cutback": true`
+ * Schema version 2 → 3: the cutback of a job has settings, `"cutback": true`
  * becomes `"cutback": {}` (the defaults of FElupe) and `false` is removed. The
- * settings of the model (#132) are new.
+ * settings of the model are new.
  */
 function cutbackSettings(
   document: Record<string, unknown>,
@@ -105,7 +102,7 @@ function cutbackSettings(
 
 /**
  * Schema version 1 → 2: the ramp of a step has items with their own values
- * (`boundary` and `also` become items with the same `start` and `end`, #90).
+ * (`boundary` and `also` become items with the same `start` and `end`).
  */
 function rampItems(document: Record<string, unknown>): Record<string, unknown> {
   const commands = Array.isArray(document.commands) ? document.commands : [];
@@ -324,9 +321,9 @@ export function parse(text: string): CommandList {
   return migrated as unknown as CommandList;
 }
 
-// Projects of a newer version (#344), like felupe_studio.project: what a command
-// list uses that this version does not know. The schema version rises only with
-// changes that are not additive, so a newer project usually has the same one.
+// Projects of a newer version, like felupe_studio.project: what a command list uses
+// that this version does not know. The schema version rises only with changes that are
+// not additive, so it does not tell.
 
 type JsonObject = { [key: string]: Json };
 /** A part of a value that the schema does not know: a value or a property. */
@@ -352,9 +349,9 @@ function consts(option: SchemaNode): Record<string, unknown> {
 }
 
 /**
- * The first key of the value that tells the variants apart (e.g. `command`, `tool`
- * or `model`) and has a value that no variant has, else undefined. A missing key or
- * a value that is no string is an error of the schema, not a new variant.
+ * The first key that tells the variants apart (e.g. `command`, `tool` or `model`) with
+ * a value that no variant has, else undefined. A missing key is an error of the schema,
+ * not a new variant.
  */
 function unknownConst(
   variants: SchemaNode[],
@@ -446,9 +443,8 @@ function phrase([kind, path, value]: Part, command: unknown): string {
 }
 
 /**
- * What a command list uses that this version of the app does not know (#344):
- * a command type, a tool of `mesh.generate`, a material model, a value of an
- * enumeration or a property. The phrases of the message, without repeats.
+ * The phrases of the message about what a command list uses that this version does not
+ * know, without repeats.
  */
 export function newerFeatures(document: Record<string, unknown>): string[] {
   const root = schema as unknown as SchemaNode;

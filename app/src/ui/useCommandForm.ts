@@ -1,6 +1,6 @@
-// The state of a command form (#312): the draft of the command, the text of its
+// The state of a command form: the draft of the command, the text of its
 // fields as typed, the errors of the touched fields, the issues of the stored
-// command (#137), the units (#132) and the values of expressions (#242).
+// command, the units and the values of expressions.
 import { useState } from "preact/hooks";
 import type { Command } from "../core/commands";
 import {
@@ -33,7 +33,7 @@ export interface RawText {
 }
 
 /**
- * An action of the hint of a field (#453): its words in the hint are a link that
+ * An action of the hint of a field: its words in the hint are a link that
  * runs it, e.g. *Download template* in the hint of *Script* of a material of a file.
  */
 export interface FieldAction {
@@ -58,7 +58,7 @@ interface Options {
   onSubmit: (command: Command) => void;
   issues: Readonly<Record<string, string>>;
   idPrefix: string;
-  /** The actions of the hints of fields by their key (#453). */
+  /** The actions of the hints of fields by their key. */
   actions?: Readonly<Record<string, FieldAction>>;
 }
 
@@ -108,7 +108,7 @@ export function useCommandForm({
     setTouched(new Set(touched).add(spec.key));
   };
 
-  // the units of the values (#132): of the model, or of the edited settings
+  // the units of the values: of the model, or of the edited settings
   const units =
     type === "model.settings"
       ? (draft.units as Parameters<typeof unitOf>[1])
@@ -125,16 +125,16 @@ export function useCommandForm({
       const row = Array.isArray(items) ? items[spec.row ?? -1] : undefined;
       return rampedQuantity(context.commands, row?.target);
     }
-    // the load of a surface load is a traction, or a total force (#702)
+    // the load of a surface load is a traction, or a total force
     if (quantity === "surfaceload") return draft.total ? "force" : "stress";
-    // the numbers of a parameter have the quantity of the parameter (#180)
+    // the numbers of a parameter have the quantity of the parameter
     if (quantity === "parameter") return draft.quantity as Quantity | undefined;
     return quantity;
   };
   const unit = (spec: FieldSpec) => unitOf(quantityOf(spec), units);
 
   /**
-   * The value of the expressions of a field (#242), e.g. `= 12 mm` or
+   * The value of the expressions of a field, e.g. `= 12 mm` or
    * `= (0, 0, 32) mm`, if it has expressions and they have values.
    */
   const valueHint = (spec: FieldSpec): string | undefined => {
@@ -159,7 +159,7 @@ export function useCommandForm({
     return `= ${text}${suffix ? ` ${suffix}` : ""}`;
   };
 
-  // a field of a model with parameters takes text: an expression (#242)
+  // a field of a model with parameters takes text: an expression
   const parametric = context.commands.some(
     (c) => c.command === "parameter.add",
   );
@@ -196,7 +196,7 @@ export function useCommandForm({
     // Enter in an unchanged form of an object applies nothing
     if (requireChange && !changed) return;
     setSubmitted(true);
-    // a field or a cell of rows with an error, e.g. an expression (#242)
+    // a field or a cell of rows with an error, e.g. an expression
     const invalid =
       specs.find((spec) => errors[spec.key])?.key ?? Object.keys(errors)[0];
     if (invalid) {
@@ -224,7 +224,7 @@ export function useCommandForm({
     numberField,
     reset,
     submit,
-    /** The action of the hint of a field, if it has one (#453). */
+    /** The action of the hint of a field, if it has one. */
     actionOf: (spec: FieldSpec): FieldAction | undefined => actions[spec.key],
   };
 }

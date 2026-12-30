@@ -8,6 +8,7 @@ Thanks for your interest in felupe-studio!
 - Keep pull requests small and self-contained: one issue, one topic. Large features are split into several PRs.
 - Decisions that shape the architecture get an [architecture decision record](docs/adr/).
 - An entry of the [changelog](CHANGELOG.md) has one or two sentences: what changes for the users, and the name of a new command or parameter. The details belong to the user guide or to the pull request.
+- A comment says what the code is for, or gives a reason that the code does not show, in one or two sentences. How the code came about belongs to the commit and the pull request: no issue numbers and no "as before".
 - Wording follows FElupe: a mesh has points, cells and a cell type; a region applies a quadrature scheme to a finite element, mapped to the cells.
 - A label of a ribbon button fits into one line (#578), like *Point set* or *Hyperelasticity ▾*; the details go into its title or its hint, or into the items of its menu. A group of one item (`x-group`) shows the name of the group, e.g. *Third medium* for *Isochoric part only (third medium)*. `app/src/core/ribbon.test.ts` and `tests/e2e/test_ribbon_height.py` check it.
 

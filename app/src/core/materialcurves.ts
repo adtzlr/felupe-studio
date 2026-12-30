@@ -1,11 +1,7 @@
-// The force-stretch curves of the hyperelastic materials (#644, ADR 0028): the
-// normal force per undeformed area over the stretch of the load cases uniaxial (ux),
-// planar shear (ps) and biaxial (bx), like `plot()` of FElupe. Python evaluates them
-// (felupe_studio.curves) with the values of the parameters of the material; the
-// app keeps them by the material, so a material is evaluated once. A time-dependent
-// material (#683) is loaded and unloaded in cycles at a stretch rate, and not fitted;
-// an inelastic one like MORPH (#688) in the same cycles without a stretch rate. The
-// load cases and the resolution of the stretches are chosen (#704).
+// The force-stretch curves of the materials (ADR 0028): the normal force per undeformed
+// area over the stretch, uniaxial (ux), planar shear (ps) and biaxial (bx).
+// felupe_studio.curves evaluates them once per material. Time-dependent and inelastic
+// materials are loaded in cycles.
 import type { Command } from "./commands";
 import { MATERIAL_MODELS } from "./materials";
 import { resolveCommands, type ResolvedCommand } from "./resolve";
@@ -81,9 +77,8 @@ export function hasCurves(command: Command): boolean {
 }
 
 /**
- * True if the parameters of a material are fitted on measurements: a material with
- * curves whose response does not depend on its load history (not a time-dependent
- * one, #683, nor MORPH, #688), like `fittable` of Python.
+ * True if the parameters of a material are fitted on measurements: its response does
+ * not depend on its load history. Like `fittable` of Python.
  */
 export function fittable(command: Command): boolean {
   return hasCurves(command) && !modelOf(command)?.history;
@@ -97,13 +92,13 @@ export const loadCasesOf = (command: Command): readonly LoadCase[] =>
   "mullins" in command && command.mullins ? ["ux"] : LOAD_CASES;
 
 /**
- * The load cases of the curves of a material that are chosen by default (#704): all
+ * The load cases of the curves of a material that are chosen by default: all
  * of a hyperelastic material, uniaxial of one that depends on its load history.
  */
 export const defaultLoadCases = (command: Command): readonly LoadCase[] =>
   fittable(command) ? loadCasesOf(command) : ["ux"];
 
-/** True if the curves of a material have a stretch rate: it is time-dependent (#683). */
+/** True if the curves of a material have a stretch rate: it is time-dependent. */
 export const hasRate = (command: Command): boolean =>
   modelOf(command)?.timeDependent === true;
 

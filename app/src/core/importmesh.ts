@@ -1,7 +1,5 @@
-// Plan the commands of a mesh import: the mesh and its cell sets, with readable,
-// valid and unused names derived from the file and its cell tags. A file with more
-// than one type of solid cells gives one mesh per cell type. A file of 2D cells in a
-// 3D model may be a construction mesh, e.g. a profile to revolve (#438).
+// Plan the commands of a mesh import: the mesh and its cell sets, with valid and unused
+// names. A file with several types of solid cells gives one mesh per type.
 import { analysisOf, CELLS_2D, is2d } from "./analysis";
 import type { Command, MeshImport } from "./commands";
 import type { Units } from "./units";
@@ -46,10 +44,8 @@ export function suggestMeshName(
 }
 
 /**
- * Whether the file may be a construction mesh of the model (#438): its solid cells
- * are 2D cells, e.g. a profile, and the model is 3D. A construction mesh is an
- * input of the mesh tools (`revolve`, `expand`), without cell sets; the tools keep
- * its cell tag.
+ * Whether the file may be a construction mesh of a 3D model: its solid cells are 2D
+ * cells, e.g. a profile to revolve.
  */
 export function offersConstruction(
   info: MeshInfo,
@@ -90,9 +86,8 @@ export interface ScaleSuggestion {
 }
 
 /**
- * A scale for a mesh that is very small or very large for the units of the model
- * (#135): smaller than 1 mm (made in m?) or larger than 10 m (made in mm?). Without
- * units, only smaller than 0.01 or larger than 10000.
+ * A scale for a mesh that is very small or very large: below 1 mm (made in m?) or above
+ * 10 m (made in mm?), or without units below 0.01 or above 10000.
  */
 export function suggestScale(
   size: readonly number[],
@@ -173,11 +168,9 @@ function cellsetsOf(
 }
 
 /**
- * The commands that import a mesh and create its cell sets (one undo step). With
- * more than one type of solid cells in the file, every mesh takes one cell type and
- * is named `<name>_<cell type>`. A scale other than 1 multiplies the coordinates.
- * A `construction` mesh (#438) takes its cell type, without cell sets: with the
- * mode `tag`, it keeps the cell tag for the body that a tool makes of it.
+ * The commands that import a mesh and create its cell sets (one undo step). Several
+ * types of solid cells give the meshes `<name>_<cell type>`. A `construction` mesh has
+ * no cell sets, but keeps its cell tag for the body that a tool makes of it.
  */
 export function planImport(
   info: MeshInfo,
@@ -228,7 +221,7 @@ export function planImport(
 
 /**
  * What a planned command creates, e.g. `hexahedron, 96 cells`, and whether a mesh
- * is a construction mesh in the model, with the cell tag it keeps (#438).
+ * is a construction mesh in the model, with the cell tag it keeps.
  */
 export function describePlanned(
   command: Command,
@@ -251,7 +244,7 @@ export function describePlanned(
       const s = solid(command.name);
       if (!s) return "";
       const construction = isConstruction(command.name, [...commands, ...plan]);
-      // the cell tag that a construction mesh keeps for the tools (#438)
+      // the cell tag that a construction mesh keeps for the tools
       return [
         `${s.cell_type}, ${cells(s.cells)}`,
         ...(construction && command.tag ? [`tag ${command.tag}`] : []),

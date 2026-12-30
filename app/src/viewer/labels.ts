@@ -1,9 +1,6 @@
-// Labels at points of the 3D view (#140), e.g. of the minimum and the maximum of a
-// contour: buttons in the root of the viewer, placed at the projected points and
-// moved with the camera (checked once per frame while there are labels). A label
-// may have several points (e.g. the outer faces of a cell): once the camera rests,
-// it takes the nearest one to the camera that is not behind drawn faces, or it is
-// dimmed if all of them are. The picture export draws their boxes and texts
+// Labels at points of the 3D view, e.g. of the minimum and the maximum: buttons placed
+// at the projected points once per frame. A label with several points takes the nearest
+// one that is not behind drawn faces, or is dimmed. The picture export draws them
 // (`snapshot.ts`).
 import type { Vec3 } from "./picking";
 

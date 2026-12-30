@@ -219,7 +219,7 @@ describe("the local runtime (#240)", () => {
     const pending = later.client.script("{}");
     await new Promise((r) => setTimeout(r));
     later.socket().close();
-    // a pending request, and the runtime is not ready any more
+    // a pending request, and the runtime is not ready
     await expect(pending).rejects.toThrow(CLOSED);
     await expect(later.client.ready).rejects.toThrow(CLOSED);
     expect(restarts).toBe(1);

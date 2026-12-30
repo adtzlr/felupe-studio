@@ -128,8 +128,7 @@ describe("contour settings (#139)", () => {
       '{"map": "jet", "bands": 7, "range": "x", "values": "nodes", "others": "x", "othersColor": "gray"}',
     );
     expect(loadContour(storage)).toEqual(DEFAULT_CONTOUR);
-    // the settings of earlier versions: the values at the cells (#231) and the
-    // contour of the other sections (#396)
+    // settings without the values at the cells and the contour of the other sections
     storage.setItem("felupe-studio.contour", '{"map": "viridis"}');
     expect(loadContour(storage)).toEqual({
       ...DEFAULT_CONTOUR,
@@ -143,7 +142,7 @@ describe("contour settings (#139)", () => {
     const settings = { ...DEFAULT_CONTOUR, values: "project" as const };
     expect(methodOf("displacement_x", settings)).toBe("cells");
     expect(methodOf("stress_mises", settings)).toBe("project");
-    // further data of a file are its values (#659)
+    // further data of a file are its values
     expect(methodOf("data:Damage", settings)).toBe("cells");
   });
 });

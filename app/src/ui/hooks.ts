@@ -31,7 +31,7 @@ export type Runtime = (
   | { state: "ready"; ready: Ready; seconds: number }
   | { state: "error"; message: string }
 ) & {
-  /** Python of this computer (`felupe-studio serve`, #240), not Pyodide. */
+  /** Python of this computer (`felupe-studio serve`), not Pyodide. */
   local?: boolean;
 };
 
@@ -76,7 +76,7 @@ export function useRuntime(client: RuntimeClient | undefined): Runtime {
 }
 
 /**
- * The linear solvers of the runtime as issues of the jobs of the model (#308), e.g.
+ * The linear solvers of the runtime as issues of the jobs of the model, e.g.
  * PARDISO in the browser; kept while a restart loads the same runtime again.
  */
 export function useCapabilities(store: ModelStore, runtime: Runtime): void {
@@ -96,7 +96,7 @@ export function useJobs(jobs: JobRunner | undefined): JobRun {
 
 /**
  * The version of felupe_studio of the local runtime if it differs from that of the
- * app, e.g. of a clone with an older build (#240).
+ * app, e.g. of a clone with an older build.
  */
 export function otherVersion(runtime: Runtime): string | undefined {
   if (runtime.state !== "ready") return undefined;
@@ -121,14 +121,14 @@ export function runtimeText(runtime: Runtime): string {
       );
     }
     case "error":
-      // short in the status bar, the whole message in its details (#526)
+      // short in the status bar, the whole message in its details
       return runtime.local
         ? "Local Python not reachable"
         : "Python could not be loaded";
   }
 }
 
-/** The whole message of a runtime that could not be loaded, and what helps (#526). */
+/** The whole message of a runtime that could not be loaded, and what helps. */
 export function runtimeError(
   runtime: Runtime,
 ): { message: string; hint?: string } | undefined {
@@ -142,9 +142,9 @@ export function runtimeError(
 }
 
 /**
- * The keys of a view (#129): F fits the model, 1 to 4 set the views, N shows or hides
- * the nodes, C the constraints of the results (#335), T turns the view (#585) and
- * Esc stops it; only in the shown view, not while typing, in a menu or in a dialog.
+ * The keys of a view: F fits, 1 to 4 set the views, N toggles the nodes, C the
+ * constraints, T turns the view and Esc stops it. Not while typing, in a menu or in a
+ * dialog.
  */
 export function useViewKeys(
   active: boolean,
@@ -176,7 +176,7 @@ export function useViewKeys(
       else return;
       event.preventDefault();
     };
-    // Esc stops a turn (#585) before it closes a drawer or clears the selection
+    // Esc stops a turn before it closes a drawer or clears the selection
     const onEscape = (event: KeyboardEvent) => {
       if (
         matches(event, "escape") &&
@@ -201,7 +201,7 @@ export function useViewKeys(
   }, [active, viewer]);
 }
 
-/** Whether a media query matches, e.g. the narrow windows of the drawers (#131). */
+/** Whether a media query matches, e.g. the narrow windows of the drawers. */
 export function useMedia(query: string): boolean {
   const media = () =>
     typeof window.matchMedia === "function"

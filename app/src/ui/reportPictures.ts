@@ -1,10 +1,6 @@
-// The pictures of the report of a project (#631): the model from the preset
-// directions of the camera, and the results at the end of every step of every job,
-// of the displacement, the largest principal strain and stress and the von Mises
-// stress, at the points (the means of the cells). The shown views are driven like
-// the user would do: the workspace, the job, the substep, the quantity, the values
-// of the contour and the camera; afterwards they are shown as before, in the theme
-// chosen before (the pictures are taken in the light theme, for a printer).
+// The pictures of the report: the model, and the results at the end of every step. They
+// are taken from the shown views, driven like the user would do, in the light theme for
+// a printer; afterwards the views are restored.
 import type { ReportPicture } from "../core/report";
 import type { ContourSettings } from "../core/contour";
 import { quantityLabel, type ResultView } from "../core/results";
@@ -25,9 +21,8 @@ export const REPORT_QUANTITIES: readonly Quantity[] = [
 export const REPORT_METHOD: ValuesMethod = "mean";
 
 /**
- * The substeps at the ends of the steps of a job (counted from 0 over all its
- * steps, #656), from the substeps of every step; the last substep without them,
- * e.g. of a job that did not run again (#576) or of results of a file (#414).
+ * The substeps at the ends of the steps of a job, counted from 0 over all steps. Only
+ * the last one if the steps are unknown, e.g. of results of a file.
  */
 export function stepEnds(
   plan: readonly number[] | undefined,
@@ -96,9 +91,9 @@ const inside = (x: number, y: number, boxes: readonly Box[]) =>
   );
 
 /**
- * The box of the pixels that differ from the background (the color of the top
- * left pixel) in RGBA data, without the pixels in the boxes to skip (the
- * overlays), with a margin; none if all are background.
+ * The box with a margin of the pixels that differ from the background (the top left
+ * pixel) in RGBA data, without the boxes to skip (the overlays); none if all are
+ * background.
  */
 export function contentBox(
   data: Uint8ClampedArray,
@@ -143,9 +138,8 @@ export interface Part {
 }
 
 /**
- * The layout of a picture of a report (#631): the model cut out tightly, and
- * below it its overlays in a row (the axis triad, the scalar bars, the legend), so
- * the model is as large as the printed picture allows.
+ * The layout of a picture of a report: the model cut out tightly, and its overlays in a
+ * row below, so the model is as large as possible.
  */
 export function pictureLayout(
   model: Box,
@@ -179,7 +173,7 @@ export function pictureLayout(
 }
 
 /**
- * A picture of a report (#631) as a data URL of a JPEG: the model without the
+ * A picture of a report as a data URL of a JPEG: the model without the
  * margins of the background, its overlays below it.
  */
 export async function trimmed(picture: Picture): Promise<string | undefined> {
@@ -269,7 +263,7 @@ const matches = (shown: Shown | undefined, shot: ResultShot) =>
   shown.quantity === shot.quantity &&
   (shot.quantity.startsWith("displacement") || shown.method === REPORT_METHOD);
 
-/** Take the pictures of a report (#631), then show the views as before. */
+/** Take the pictures of a report, then show the views as before. */
 export async function takePictures(
   host: PictureHost,
   trim: (picture: Picture) => Promise<string | undefined> = trimmed,

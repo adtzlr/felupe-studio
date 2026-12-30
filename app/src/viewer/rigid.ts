@@ -1,10 +1,7 @@
-// Rigid surfaces (#219) in the viewport: a plane as a translucent rectangle around
-// the model, with its outward normal as an arrow at the reference point, and a
-// cylinder as a translucent tube along the model. In a 2D model (#175), whose view
-// is onto the xy-plane, a plane is a strip along its line on the rigid side and a
-// cylinder (a circle about z) a disc of a roller or a ring of a tube. In the
-// results, the surfaces move with their reference points and turn with their
-// rotation points.
+// Rigid surfaces in the viewport: a plane is a rectangle around the model with its
+// normal as an arrow, a cylinder a tube along the model. In a 2D model they are a strip
+// on the rigid side of a line, and a disc or a ring. In the results, they follow their
+// reference and rotation points.
 import { analysisOf, is2d } from "../core/analysis";
 import type { Command, ContactAdd, RigidAdd } from "../core/resolved";
 import { bounds } from "./boundaries";
@@ -241,10 +238,9 @@ function meshOf(
 }
 
 /**
- * The faces and the lines of the rigid surfaces: translucent shapes (the selected
- * one highlighted), their outlines and the normals of the planes; those whose
- * contacts are off in a selected step are faded (#393). A cylinder with a rotation
- * point has a line that shows its rotation.
+ * The faces and the lines of the rigid surfaces: the selected one highlighted, those
+ * whose contacts are off in a selected step faded. A cylinder with a rotation point has
+ * a line that shows its rotation.
  */
 export function rigidShapes(
   commands: readonly Command[],
@@ -257,9 +253,9 @@ export function rigidShapes(
   }: {
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): { faces: Highlight[]; lines: Lines[] } {
@@ -342,7 +338,7 @@ export function movedPoints(
 }
 
 /**
- * The points of a contact (#220), three coordinates each: of its point set, or the
+ * The points of a contact, three coordinates each: of its point set, or the
  * nodes of the faces of its face set.
  */
 export function contactPoints(

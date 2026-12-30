@@ -9,13 +9,13 @@ import { watchForUpdates } from "./updates";
 import { createClient } from "./worker/client";
 import { isLocal } from "./worker/local";
 
-// the app of felupe-studio serve is served by its version of the package (#240)
+// the app of felupe-studio serve is served by its version of the package
 if (!isLocal()) void registerServiceWorker();
-// start loading Python and FElupe right away (#40): Pyodide, or the local Python
+// start loading Python and FElupe right away: Pyodide, or the local Python
 const client = createClient();
 const store = new ModelStore();
 // mesh files are written into the project directory of Python and read with meshio;
-// scripts are written there and make meshes with the parameters of the model (#182)
+// scripts are written there and make meshes with the parameters of the model
 const files = new MeshFiles(
   async (name, data) => {
     await client.writeFile(name, data);
@@ -27,14 +27,14 @@ const files = new MeshFiles(
     // the meshes of the tools of FElupe (ADR 0019)
     generate: (commands, name, sources) =>
       client.generateMesh(commands, name, sources),
-    // the kept cells of a mesh, cut by the plane of a cut of the view (#395)
+    // the kept cells of a mesh, cut by the plane of a cut of the view
     cut: (source, cut) => client.cutMesh(source, cut),
-    // the scripts of materials, run once with the parameters (ADR 0025, #423)
+    // the scripts of materials, run once with the parameters (ADR 0025)
     inspect: (file, parameters, material) =>
       client.inspectMaterial(file, parameters, material),
     // the CSV files of measurements, read with their commands (ADR 0029)
     measure: (measurement) => client.inspectMeasurement(measurement),
-    // the CSV files of the tables of the ramps of steps (#684)
+    // the CSV files of the tables of the ramps of steps
     table: (step) => client.inspectTable(step),
   },
 );
@@ -44,7 +44,7 @@ render(
     store={store}
     client={client}
     files={files}
-    // the project and its mesh files survive a reload (#57)
+    // the project and its mesh files survive a reload
     session={"indexedDB" in window ? new IndexedDBSession() : undefined}
     // a newer deployment (not in the development server)
     updates={

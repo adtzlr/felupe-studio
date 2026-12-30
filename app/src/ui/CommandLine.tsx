@@ -35,7 +35,7 @@ export function CommandLine({ store, onSelect, onOpen }: Props) {
     edit(accept(line, completion, items[index]));
 
   // the lines run one after the other, in the order they were entered: a line
-  // entered while another one runs waits for it (#695)
+  // entered while another one runs waits for it
   const queue = useRef<Promise<void>>(Promise.resolve());
   const running = useRef<string[]>([]);
 

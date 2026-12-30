@@ -1,7 +1,5 @@
-// The run of the jobs and their results (#312): the shown view of the results,
-// the live results while the jobs run (#207), the player of the substeps (#141),
-// the settings of the contour (#139), solving the model and the results of a file
-// (#414).
+// The run of the jobs and their results: the shown view, the live results, the player,
+// the settings of the contour and the results of a file.
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   type ContourSettings,
@@ -65,9 +63,9 @@ interface Options {
   store: ModelStore;
   jobs?: JobRunner;
   workspace: Workspace;
-  /** The compact layout of a phone (#378): the curve is off by default. */
+  /** The compact layout of a phone: the curve is off by default. */
   compact?: boolean;
-  /** The cut of the view (#395), of the live scenes of a run. */
+  /** The cut of the view, of the live scenes of a run. */
   cut?: Cut;
 }
 
@@ -75,11 +73,11 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
   const run = useJobs(jobs);
   const finished = jobs?.results;
   const [view, setView] = useState<ResultView>();
-  // the last view of the results, also of the live results (#207): its choices
+  // the last view of the results, also of the live results: its choices
   // (e.g. the quantity) are kept for the next run
   const lastView = useRef<ResultView | undefined>(undefined);
   if (view) lastView.current = view;
-  // the choices of the first view: a phone shows the curve on request (#378), as
+  // the choices of the first view: a phone shows the curve on request, as
   // it would take much of the view
   const first = compact ? { curve: false } : undefined;
   // a finished run shows its last substep, with the choices of the previous view
@@ -91,7 +89,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
       ),
     [finished],
   );
-  // the live results of a run (#207): scenes of a quantity while the jobs run, if
+  // the live results of a run: scenes of a quantity while the jobs run, if
   // they are on, the curves always; the shown job and the choices of the view
   const [liveOn, setLiveOn] = useState(loadLiveOn);
   const [liveChoice, setLiveChoice] = useState<string>();
@@ -104,7 +102,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     lastView.current = view;
     setLiveBase(view);
   };
-  // the jobs whose end states the runtime kept from a run before (#576), for the
+  // the jobs whose end states the runtime kept from a run before, for the
   // hints of the menu of Solve: asked after a run and after a change of the model
   const [kept, setKept] = useState<ReadonlySet<string>>(NONE);
   const starts = store.resolved.some(
@@ -129,7 +127,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
       clearTimeout(timer);
     };
   }, [jobs, run.state, store.resolved, starts]);
-  // play the substeps (#141): the next one follows once the current one is shown
+  // play the substeps: the next one follows once the current one is shown
   const [shown, setShown] = useState<{ view: ResultView; ok: boolean }>();
   const substeps = finished && view ? substepsOf(finished, view.job) : 0;
   const player = usePlayer({
@@ -139,13 +137,13 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     shown: shown && shown.view === view ? shown.ok : undefined,
     onStep: (substep) => setView((view) => view && { ...view, substep }),
   });
-  // the settings of the contour of the results, kept in the browser (#139)
+  // the settings of the contour of the results, kept in the browser
   const [contour, setContour] = useState<ContourSettings>(loadContour);
   const [shownRange, setShownRange] = useState<readonly [number, number]>();
-  // the values of the shown results can be shifted to the points (#231)
+  // the values of the shown results can be shifted to the points
   const [shift, setShift] = useState<boolean>();
 
-  /** The previous or next substep, or the first or last one (from 0, #656). */
+  /** The previous or next substep, or the first or last one (from 0). */
   const moveSubstep = (to: "previous" | "next" | "first" | "last") => {
     if (!finished || !view) return;
     const last = substepsOf(finished, view.job) - 1;
@@ -158,7 +156,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     setView({ ...view, substep });
   };
 
-  /** A job with results in the browser (#196): it shows its last substep. */
+  /** A job with results in the browser: it shows its last substep. */
   const showJob = (job: string) => {
     if (!finished?.results[job] || !view) return false;
     setView({ ...view, job, substep: substepsOf(finished, job) - 1 });
@@ -166,7 +164,7 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
   };
 
   /**
-   * Show the results of a job at a substep with a quantity, for the agent (#258):
+   * Show the results of a job at a substep with a quantity, for the agent:
    * the shown view, or why it cannot be shown.
    */
   const showView = (
@@ -189,14 +187,14 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
     return shownView;
   };
 
-  /** Solve all jobs, or a job with the jobs that it starts from (#574). */
+  /** Solve all jobs, or a job with the jobs that it starts from. */
   const solve = async (job?: string) => {
     if (!jobs) return;
     const { serialize } = await import("../core/project");
     setLiveChoice(undefined);
-    // the scenes of the running jobs show the quantity of the view (#207), cut
-    // like the view (#395, not by z of a 2D model)
-    // the commands with the values of their expressions (#242), the document as
+    // the scenes of the running jobs show the quantity of the view, cut
+    // like the view (not by z of a 2D model)
+    // the commands with the values of their expressions, the document as
     // written: the script shows the expressions
     const liveCut = shownCut(cut, is2d(analysisOf(store.resolved)));
     await jobs.solve(
@@ -214,9 +212,9 @@ export function useResults({ store, jobs, workspace, compact, cut }: Options) {
   };
 
   /**
-   * Show the results of a job of an XDMF file exported before (#414), whatever
+   * Show the results of a job of an XDMF file exported before, whatever
    * model is loaded: they replace the results of the last run. The other files are
-   * those of its data, e.g. of HDF5 (#659).
+   * those of its data, e.g. of HDF5.
    */
   const importResults =
     jobs &&

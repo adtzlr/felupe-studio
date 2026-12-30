@@ -24,23 +24,19 @@ export interface FieldInfo {
   unique?: boolean;
   /**
    * The key of a field without which this one has no effect, e.g. the friction of
-   * the elastic slip (#463): grayed out while that field is empty or zero, with its
+   * the elastic slip: grayed out while that field is empty or zero, with its
    * value kept.
    */
   needs?: string;
   /**
-   * A field with an effect only at a value of another one, e.g. the elastic slip of
-   * the penalty method of a contact between bodies (#670): grayed out at other
-   * values (*Only with the penalty method*), with its value kept. `fallback` is the
-   * value without one.
+   * A field with an effect only at a value of another one: grayed out at other values,
+   * with its value kept. `fallback` is the value without one.
    */
   only?: { key: string; value: string; fallback?: string; label: string };
   /**
    * Rows whose columns go by another field, e.g. the ramped items of a step by its
-   * table (#684): with a value of `key`, the rows are like `row` (a column of the
-   * table instead of a start and an end value) and new rows start from it; without
-   * one, the columns `without` are not shown. The rows are converted when the
-   * field is set or removed.
+   * table: with a value of `key`, new rows start from `row`; without one, the columns
+   * `without` are not shown.
    */
   rowsBy?: { key: string; row: Record<string, unknown>; without: string[] };
 }
@@ -63,9 +59,8 @@ export interface CommandInfo {
   /** Noun of a new object in dialogs, if not its kind (a load case is a boundary). */
   noun?: string;
   /**
-   * A menu of the ribbon of this command and the next ones of its tab with the same
-   * menu, e.g. *Constraints* (#454), like the variants of a command of the same
-   * `x-group` of the schema. A command of a menu has no variants of its own groups.
+   * A menu of the ribbon for this command and the next ones of its tab with the same
+   * menu, e.g. *Constraints*. A command of a menu has no groups of its own.
    */
   menu?: string;
   /**
@@ -80,13 +75,13 @@ export interface CommandInfo {
   ) => Record<string, unknown>;
   /**
    * Why the model does not offer the command, if so, e.g. a cylindrical constraint
-   * in an axisymmetric model (#422).
+   * in an axisymmetric model.
    */
   unavailable?: (commands: readonly Command[]) => string | undefined;
 }
 
 /**
- * A new conversion of cells (#661) converts to the first cell type that the cells of
+ * A new conversion of cells converts to the first cell type that the cells of
  * its mesh convert to, e.g. `hexahedron20` of hexahedrons; none while the cell type
  * is unknown, e.g. of a file before its read.
  */
@@ -104,7 +99,7 @@ function initialConversion(
     : { ...draft, parameters: { ...parameters, cell_type: target } };
 }
 
-/** The components x and y of a 2D model (#175), instead of all three. */
+/** The components x and y of a 2D model, instead of all three. */
 /** New model settings take the units of the brand, if it has some (ADR 0020). */
 function brandUnits(draft: Record<string, unknown>): Record<string, unknown> {
   const units = BRAND.defaults?.units;
@@ -138,7 +133,7 @@ function initialConstraint(
 }
 
 /**
- * A new Cartesian constraint (#421) takes the latest point set; in a 2D model, it
+ * A new Cartesian constraint takes the latest point set; in a 2D model, it
  * holds the points normal to e1 (direction 2, e.g. a support on an inclined line
  * along e1).
  */
@@ -157,8 +152,8 @@ function initialCartesian(
 }
 
 /**
- * A new cylindrical constraint (#422) takes the latest point set, and of a point set
- * on a cylinder its axis and center (#181, e.g. of a picked cylinder, #189); it
+ * A new cylindrical constraint takes the latest point set, and of a point set
+ * on a cylinder its axis and center (e.g. of a picked cylinder); it
  * holds the points radially, like a rigid sleeve.
  */
 function initialCylindrical(
@@ -180,7 +175,7 @@ function initialCylindrical(
 }
 
 /**
- * A new contact (#220) takes the latest rigid surface and the latest face set (or
+ * A new contact takes the latest rigid surface and the latest face set (or
  * point set, without face sets).
  */
 function initialContact(
@@ -199,7 +194,7 @@ function initialContact(
 }
 
 /**
- * A new contact between bodies (#462) takes the last section as its section and the
+ * A new contact between bodies takes the last section as its section and the
  * section before it as its primary one, e.g. a rubber pad meshed after the plate.
  */
 function initialBodyContact(
@@ -213,7 +208,7 @@ function initialBodyContact(
   return { ...draft, section, primary };
 }
 
-/** A new pressure or surface load (#702) takes the last face set. */
+/** A new pressure or surface load takes the last face set. */
 function initialPressure(
   draft: Record<string, unknown>,
   commands: readonly Command[],
@@ -222,7 +217,7 @@ function initialPressure(
   return sets.length ? { ...draft, faces: sets.at(-1)!.name } : draft;
 }
 
-/** A new body force (#700) takes the last section. */
+/** A new body force takes the last section. */
 function initialBodyForce(
   draft: Record<string, unknown>,
   commands: readonly Command[],
@@ -241,10 +236,9 @@ function initialFaceSet(
 }
 
 /**
- * The first cell set without a section, and a material and a formulation that fit
- * (ADR 0024): the formulation of a button of the ribbon with the latest material
- * that it takes, else the first formulation that takes the material, e.g. u-p-J of
- * an incompressible material.
+ * The first cell set without a section, and a material and a formulation that fit (ADR
+ * 0024): the chosen formulation with the latest material that it takes, else the first
+ * formulation that takes the material.
  */
 function initialSection(
   draft: Record<string, unknown>,
@@ -303,8 +297,8 @@ export const KIND_LABELS: Record<Kind, string> = {
 
 const AXES = { x: "x", y: "y", z: "z" };
 
-// the framework of a strain-based material (#191), of the registry or of a file
-// (#425)
+// the framework of a strain-based material, of the registry or of a file
+//
 const FRAMEWORK: Record<string, FieldInfo> = {
   framework: {
     label: "Framework",
@@ -324,8 +318,8 @@ const FRAMEWORKS = {
   "seth-hill": "Seth-Hill (strain exponent m)",
 };
 
-// the volumetric part U(J) of a bulk modulus, of a section u-p-J (#134) and of a
-// material with a bulk modulus (#708)
+// the volumetric part U(J) of a bulk modulus, of a section u-p-J and of a
+// material with a bulk modulus
 const VOLUMETRIC = {
   "volume-ratio": "Volume ratio: K/2 (J − 1)²",
   stretch: "Stretch: 9K/2 (J^⅓ − 1)²",
@@ -361,7 +355,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
     },
   },
-  // a mesh made by a Python script with the parameters of the model (#182)
+  // a mesh made by a Python script with the parameters of the model
   // the labels, hints and defaults of the tools and their parameters are in the
   // registry of the mesh tools of the schema (ADR 0019)
   "mesh.generate": {
@@ -445,13 +439,13 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
   "cellset.from_tag": {
     label: "Cell set from tag",
     tab: "mesh",
-    // the menu Cell set of the ribbon, of the ways to a cell set (#544)
+    // the menu Cell set of the ribbon, of the ways to a cell set
     menu: "Cell set",
     prefix: "cells",
     fields: {
       mesh: { label: "Mesh" },
       value: { label: "Tag value", default: 1 },
-      // an own color (#376), like that of a mesh (#336)
+      // an own color, like that of a mesh
       color: {
         label: "Color",
         hint: "Cell set color in the viewport (Color by: Cell sets)",
@@ -466,7 +460,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     prefix: "cells",
     fields: {
       mesh: { label: "Mesh" },
-      // an own color (#376), like that of a mesh (#336)
+      // an own color, like that of a mesh
       color: {
         label: "Color",
         hint: "Cell set color in the viewport (Color by: Cell sets)",
@@ -483,12 +477,12 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       model: { label: "Model", default: "NeoHooke" },
       ...FRAMEWORK,
-      // an option of the hyperelastic materials (#346)
+      // an option of the hyperelastic materials
       mullins: {
         label: "Mullins effect",
         hint: "Stress softening after the first loading (Ogden-Roxburgh)",
       },
-      // the kind of the volumetric part of a bulk modulus (#708)
+      // the kind of the volumetric part of a bulk modulus
       volumetric: {
         label: "Volumetric part",
         hint: "Volumetric strain energy U(J) with the bulk modulus K",
@@ -504,15 +498,15 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     tab: "materials",
     prefix: "material",
     fields: {
-      // the kinds of user-defined materials, with the labels of the schema (#424)
+      // the kinds of user-defined materials, with the labels of the schema
       kind: { label: "Kind", default: "constitutive" },
-      // Download template of the hint is a link that saves the template (#453)
+      // Download template of the hint is a link that saves the template
       file: {
         label: "Script",
         hint: "Python file of the project, e.g. from Download template",
         placeholder: "e.g. material.py",
       },
-      // a function of a file (#424, #425): its arguments are fields of their own,
+      // a function of a file: its arguments are fields of their own,
       // from the run of the file; the placeholder is its default name of the schema
       function: {
         label: "Function",
@@ -526,7 +520,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "State variables",
         hint: "Number of state variables of a function with the argument statevars",
       },
-      // a strain-based function of a file (#425): the shapes of its state
+      // a strain-based function of a file: the shapes of its state
       // variables and its framework, like a strain-based model of the registry
       statevars: {
         label: "State variables",
@@ -624,7 +618,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       cellset: { label: "Cell set" },
       material: { label: "Material" },
-      // the hint of a formulation says when to use it (x-hint of the schema, #420)
+      // the hint of a formulation says when to use it (x-hint of the schema)
       formulation: { label: "Formulation", default: "u" },
       bulk: {
         label: "Bulk modulus",
@@ -653,7 +647,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         hint: "Penalty of the constraint θ = F − 1",
         default: 1e-2,
       },
-      // an own color (#376), like that of a mesh (#336)
+      // an own color, like that of a mesh
       color: {
         label: "Color",
         hint: "Section color in the viewport (Color by: Sections)",
@@ -832,7 +826,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     single: true,
     initial: brandUnits,
     fields: {
-      // the type of the model (#175): 3D, or 2D in the xy-plane
+      // the type of the model: 3D, or 2D in the xy-plane
       analysis: {
         label: "Analysis",
         hint: "Axisymmetric: x is the axis of rotation, y the radius, forces are totals over the circumference. Plane strain: forces per unit thickness",
@@ -844,7 +838,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       "units.length": { label: "Length", default: "mm" },
       "units.force": { label: "Force", default: "N" },
-      // the model in single precision (ADR 0016, #297)
+      // the model in single precision (ADR 0016)
       precision: {
         label: "Precision",
         hint: "Single precision (float32) halves the memory. Accuracy depends on the model and is estimated in the job panel. Use double precision for steel bonded to rubber",
@@ -865,7 +859,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "units.force": { N: "N", kN: "kN" },
     },
   },
-  // a parameter of the model (#180), e.g. a dimension of a mesh made by a script
+  // a parameter of the model, e.g. a dimension of a mesh made by a script
   "parameter.add": {
     label: "Parameter",
     tab: "mesh",
@@ -979,7 +973,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     options: { constrained: AXES },
     initial: initialConstraint,
   },
-  // a Cartesian constraint (#421): points held or moved in rotated directions
+  // a Cartesian constraint: points held or moved in rotated directions
   "cartesian.add": {
     label: "Cartesian constraint",
     tab: "loads",
@@ -1017,7 +1011,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     options: { constrained: { "1": "1 (e1)", "2": "2 (e2)", "3": "3 (e3)" } },
     initial: initialCartesian,
   },
-  // a cylindrical constraint (#422): points held or moved radially, around and along
+  // a cylindrical constraint: points held or moved radially, around and along
   // an axis
   "cylindrical.add": {
     label: "Cylindrical constraint",
@@ -1069,7 +1063,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         ? "Not available in axisymmetric models. Use a boundary to hold or move points radially (y) or axially (x)."
         : undefined,
   },
-  // a contact with a rigid surface (#220) and a contact between bodies (#462): the
+  // a contact with a rigid surface and a contact between bodies: the
   // menu Contact of the ribbon
   "contact.add": {
     label: "Rigid surface contact",
@@ -1101,7 +1095,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     },
     initial: initialContact,
   },
-  // a contact between the surfaces of sections (felupe-contact, #462): the
+  // a contact between the surfaces of sections (felupe-contact): the
   // arguments of SolidBodyContact, with the hints of its documentation
   "bodycontact.add": {
     label: "Contact between bodies",
@@ -1129,7 +1123,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         hint: "Limit the faces of the primary section to a point set",
         placeholder: "all faces on the outline",
       },
-      // the stress-based contact, Nitsche's method (#670)
+      // the stress-based contact, Nitsche's method
       method: {
         label: "Method",
         hint: "Penalty: springs between the surfaces. Stress-based (Nitsche's method): the contact pressure from the stresses of the bodies, with much less penetration",
@@ -1193,7 +1187,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Geometric stiffness",
         hint: "Required for quadratic convergence of Newton-Raphson",
       },
-      // the friction (#463)
+      // the friction
       friction: {
         label: "Friction",
         hint: "Coulomb friction coefficient. A point slides once its tangential traction exceeds this value times the contact pressure",
@@ -1315,7 +1309,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       sections: { label: "Sections", placeholder: "all" },
       constraints: { label: "Constraints", placeholder: "all" },
       loads: { label: "Loads", placeholder: "all" },
-      // steps that switch boundaries on and off (#393)
+      // steps that switch boundaries on and off
       boundaries: {
         label: "Boundaries",
         hint: "Active boundaries, load cases and symmetry planes. Inactive ones release their points",
@@ -1328,7 +1322,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       },
       ramp: { label: "Ramp" },
       "ramp.num": { label: "Increments", default: 5 },
-      // the time of the step (#683)
+      // the time of the step
       "ramp.duration": {
         label: "Duration",
         hint: "Time of the step from its start, for time-dependent materials. Without it, the step takes no time",
@@ -1337,13 +1331,13 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
       "ramp.items": {
         label: "Ramped",
         hint: "Boundaries, load cases or loads (as a force factor), each from start to end value, or by a column of the table times a factor. A boundary accepts one value or column per constrained component (x, y, z), e.g. 0.5, -0.1",
-        // Linear or Table (#684): the columns of a table instead of start and end
+        // Linear or Table: the columns of a table instead of start and end
         rowsBy: { key: "ramp.table", row: { column: 1 }, without: ["column"] },
       },
       "ramp.items.target": { label: "Item", unique: true },
       "ramp.items.start": { label: "Start", placeholder: "0" },
       "ramp.items.end": { label: "End", default: 1 },
-      // the columns of a table (#684)
+      // the columns of a table
       "ramp.items.column": { label: "Column", placeholder: "none" },
       "ramp.items.factor": { label: "Factor", placeholder: "1" },
       "ramp.table": {

@@ -69,9 +69,9 @@ interface Props {
   /** Download a file; the default downloads it in the browser. */
   download?: (name: string, data: string | Blob) => void;
   /**
-   * The save dialog of the system (#400); the default is that of the browser, if it
+   * The save dialog of the system; the default is that of the browser, if it
    * has one (Chrome, Edge), else the files are downloaded. So are they if the
-   * browser refuses the dialog (#439).
+   * browser refuses the dialog.
    */
   savePicker?: SavePicker;
   /** Reports a newer deployment of the app (see updates.ts). */
@@ -80,11 +80,11 @@ interface Props {
   reload?: () => void;
   /** Fetch the list and the files of the samples; the default is the browser's. */
   fetchSample?: typeof fetch;
-  /** Keeps the session in the browser, so that a reload restores it (#57). */
+  /** Keeps the session in the browser, so that a reload restores it. */
   session?: SessionStorage;
 }
 
-/** The fit of the parameters of a material in Python (#646), with a runtime. */
+/** The fit of the parameters of a material in Python, with a runtime. */
 const fitterOf = (client?: RuntimeClient): FitMaterial | undefined =>
   client &&
   ((material, measurements, fitted, relative) =>
@@ -105,7 +105,7 @@ function downloadFile(name: string, data: string | Blob) {
 }
 
 /**
- * Where *Save project* saves (#439): into the file of its last save, in the save
+ * Where *Save project* saves: into the file of its last save, in the save
  * dialog, or as a download.
  */
 export function saveHint(into: string | undefined, dialog: boolean): string {
@@ -114,21 +114,20 @@ export function saveHint(into: string | undefined, dialog: boolean): string {
   return dialog ? `In the save dialog, ${format}` : `As a download, ${format}`;
 }
 
-/** The windows in which the browser and the properties are drawers (#131). */
+/** The windows in which the browser and the properties are drawers. */
 export const NARROW = "(max-width: 1000px)";
 
-/** The browser of a wide window is shown (#579), a setting of the browser. */
+/** The browser of a wide window is shown, a setting of the browser. */
 export const BROWSER = createSetting("browser", true);
 
 /**
- * The windows of the compact layout (#378): phones in portrait and short windows,
- * e.g. a phone in landscape. The commands of the ribbon open on a tap of their tab,
- * and the command line is behind a button of the history bar.
+ * The windows of the compact layout: phones, and short windows. The commands of the
+ * ribbon open on a tap of their tab, the command line by a button of the history bar.
  */
 export const COMPACT = "(max-width: 600px), (max-height: 500px)";
 
 /**
- * The app (#312): it composes the state of its concerns (the project, the run and
+ * The app: it composes the state of its concerns (the project, the run and
  * the results, the selection, the exports, the dialogs, the agent bridge and the
  * shortcuts) and its layout.
  */
@@ -150,24 +149,24 @@ export function App({
   const runtime = useRuntime(client);
   useCapabilities(store, runtime);
   const [jobs] = useState(() => client && new JobRunner(client));
-  // the force-stretch curves of the hyperelastic materials, evaluated once (#644)
+  // the force-stretch curves of the hyperelastic materials, evaluated once
   const [curves] = useState(
     () =>
       client &&
       new CurvesCache((m, options) => client.materialCurves(m, options)),
   );
-  // and their fit on the measurements of the project (#646)
+  // and their fit on the measurements of the project
   const [fitMaterial] = useState(() => fitterOf(client));
   const [workspace, setWorkspace] = useState<Workspace>("model");
-  // the compact layout of phones and short windows (#378)
+  // the compact layout of phones and short windows
   const compact = useMedia(COMPACT);
-  // the cut of the view in both workspaces (#395), not of the project
+  // the cut of the view in both workspaces, not of the project
   const [cut, setCut] = useState<Cut>();
   const results = useResults({ store, jobs, workspace, compact, cut });
   const { run } = results;
   const dialogs = useDialogs();
   // every file is saved with the save dialog of the system where there is one and
-  // the browser allows it, else downloaded (#400, #439)
+  // the browser allows it, else downloaded
   const saving = useSaver({
     picker: savePicker,
     download,
@@ -186,7 +185,7 @@ export function App({
     // after the render, when `selection` below is there
     onReset: () => {
       selection.reset();
-      // the cut of the view is of the model before (#395)
+      // the cut of the view is of the model before
       setCut(undefined);
     },
     onImport: dialogs.importMesh,
@@ -195,7 +194,7 @@ export function App({
       dialogs.setParameters({ project: name, opening: true }),
   });
   const { fileName, modified } = project;
-  // the results of a file (#414), shown in the Results workspace
+  // the results of a file, shown in the Results workspace
   const resultsFile = useResultsFile({
     results,
     onShown: () => setWorkspace("results"),
@@ -217,25 +216,21 @@ export function App({
     save,
   });
   // the meshes of scripts with the parameters of the model, made in the worker
-  // (#182), and the scripts of materials run once (#423), after the parameters of
-  // an opened project are set (#183)
+  //, and the scripts of materials run once, after the parameters of
+  // an opened project are set
   useEffect(() => {
     if (dialogs.parameters?.opening) return;
     makeMeshes(store.commands, files);
     inspectMaterials(store.commands, files);
     // the CSV files of the measurements, read with their commands (ADR 0029)
     inspectMeasurements(store.commands, files);
-    // the CSV files of the tables of the ramps of steps (#684)
+    // the CSV files of the tables of the ramps of steps
     inspectTables(store.commands, files);
   }, [store.commands, files, files.revision, dialogs.parameters]);
-  // notes about the mesh files, about face sets on cells without faces (#142), about
-  // sections of cells that their formulation does not take (#420), about contacts
-  // between bodies of cells without a contact surface (#462), about repeated
-  // symmetry planes (#186), about curves that are off in a step (#393) and about
-  // the reversed and distorted cells of sections (#594); the symmetry planes, the
+  // notes that no rule of the command list gives; those of the symmetry planes, the
   // curves and the reversed cells do not block Solve
   const meshNotes = fileNotes(store.commands, files);
-  // the reads of the tables of the steps (#684) block Solve, like the mesh files
+  // the reads of the tables of the steps block Solve, like the mesh files
   for (const [name, messages] of tableNotes(store.commands, files))
     meshNotes.set(name, [...(meshNotes.get(name) ?? []), ...messages]);
   const faceNotes = faceSetNotes(store.commands, files);
@@ -256,19 +251,19 @@ export function App({
   for (const [name, messages] of orientations.notes) add(name, messages);
   for (const note of modelNotes(store.resolved)) add(note.name, [note.message]);
   const [tab, setTab] = useState("mesh");
-  // narrow windows show the browser and the properties as drawers (#131)
+  // narrow windows show the browser and the properties as drawers
   const narrow = useMedia(NARROW);
   const [browserOpen, setBrowserOpen] = useState(false);
-  // the browser of a wide window can be hidden (#579), a setting of the browser;
+  // the browser of a wide window can be hidden, a setting of the browser;
   // the drawer of a narrow window starts closed whatever it is
   const [browserShown, toggleBrowserShown] = BROWSER.use();
   const toggleBrowser = () =>
     narrow ? setBrowserOpen(!browserOpen) : toggleBrowserShown();
-  // dark or light (#375), a setting of the browser
-  // the script view replaces the viewport while its ribbon tab is open (#130)
+  // dark or light, a setting of the browser
+  // the script view replaces the viewport while its ribbon tab is open
   const scriptShown = workspace === "model" && tab === "script";
   const [dragging, setDragging] = useState(false);
-  // the nodes of the meshes in both workspaces (#91)
+  // the nodes of the meshes in both workspaces
   const [showNodes, setShowNodes] = useState(false);
   const [update, setUpdate] = useState<"available" | "dismissed">();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -282,7 +277,7 @@ export function App({
     dialogs.setSamplesOpen(false);
   };
 
-  // a click in the browser in the Results workspace (#196): a job with results
+  // a click in the browser in the Results workspace: a job with results
   // shows them, another object its properties in the Model workspace
   const selectInBrowser = (id: string | undefined) => {
     select(id);
@@ -292,10 +287,7 @@ export function App({
 
   const blocker = solveBlocker({
     commands: store.commands,
-    // a face set on cells without faces (#142), a section of cells that its
-    // formulation does not take (#420), a contact between bodies of cells without a
-    // contact surface (#462) and a section of distorted cells (#594) are issues of
-    // the model
+    // issues of the model that need the cells of the meshes
     issues:
       store.issues.length +
       faceNotes.size +
@@ -305,14 +297,14 @@ export function App({
     notes: meshNotes.size,
     runtime: runtime.state,
   });
-  // Solve this job (#574), in the browser and the properties
+  // Solve this job, in the browser and the properties
   const solveJob: SolveJob = {
     blocker:
       blocker ?? (run.state === "running" ? "Jobs are running." : undefined),
     onSolve: (job) => void results.solve(job),
   };
 
-  // the agent bridge of felupe-studio serve --agent (#258)
+  // the agent bridge of felupe-studio serve --agent
   const [agentAvailable] = useState(() => Boolean(client?.local) && hasAgent());
   const agent = useAppAgent({
     store,
@@ -393,7 +385,7 @@ export function App({
         saveHint={saveHint(project.savesInto, saving.dialog)}
         onSaveAs={() => dialogs.setSavingAs(true)}
         onImportResults={resultsFile.choose}
-        // a new name without saving: the next save and the exports take it (#205)
+        // a new name without saving: the next save and the exports take it
         onRename={project.rename}
         onShortcuts={() => dialogs.setHelp("shortcuts")}
         onAbout={() => dialogs.setHelp("about")}

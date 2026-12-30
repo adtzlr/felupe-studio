@@ -47,7 +47,7 @@ describe("progress", () => {
   it("follows the events of the runner", () => {
     let progress = startProgress();
     const states = events.map((event) => (progress = advance(progress, event)));
-    // the steps count from 1, the substeps from 0 (#656)
+    // the steps count from 1, the substeps from 0
     expect(states[1]).toMatchObject({
       job: "job_1",
       step: 1,

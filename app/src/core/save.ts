@@ -1,12 +1,9 @@
-// Saving a file (#400): with the save dialog of the system where the browser has it
-// (`showSaveFilePicker` of the File System Access API, in Chrome and Edge on the
-// desktop), else as a download, as before. The dialog needs the click of the user,
-// so it opens first; then the file is made, e.g. an archive with the script, and
-// written into the chosen file.
+// Saving a file: with the save dialog of the system where the browser has it
+// (`showSaveFilePicker`), else as a download. The dialog needs the click of the user,
+// so it opens before the file is made.
 //
-// A browser can have the dialog and still refuse it (#439): Chrome and Edge reject
-// it with a NotAllowedError if the site setting *File editing* or a policy blocks
-// the editing of files. Then the file is downloaded, and so are the next ones.
+// Chrome and Edge reject the dialog with a NotAllowedError if a site setting or a
+// policy blocks it. Then this file and the next ones are downloaded.
 import { ARCHIVE_SUFFIX, mediaType, RESULTS_SUFFIX, SUFFIX } from "./files";
 
 export type FileData = string | Blob;
@@ -47,7 +44,7 @@ export interface SaveRequest {
   /** The name of the file, suggested in the dialog or of the download. */
   name: string;
   kind: SaveKind;
-  /** A file of an earlier save, written again without the dialog. */
+  /** A saved file, written again without the dialog. */
   into?: SaveHandle;
 }
 
@@ -116,9 +113,9 @@ const named = (error: unknown, name: string) =>
   (error as { name?: unknown } | null)?.name === name;
 
 /**
- * Whether the app may write into a file of an earlier save: the browser may have
- * taken the permission back, e.g. after a time in the background, and asks again.
- * Asked before the file is made, while the click of the user still counts.
+ * Whether the app may write into a saved file. The browser may have taken the
+ * permission back and asks again, so this comes before the file is made, while the
+ * click of the user still counts.
  */
 async function writable(handle: SaveHandle): Promise<boolean> {
   const mode = { mode: "readwrite" } as const;
@@ -134,13 +131,10 @@ async function writable(handle: SaveHandle): Promise<boolean> {
 /**
  * Saving with the save dialog of `picker`, if any, else with `download`.
  *
- * - A browser that refuses the dialog (a NotAllowedError, #439) gets a download, and
- *   the next files too: `onRefused` is called once.
- * - A dialog without the click of the user (a SecurityError) also gets a download.
- * - A save while the dialog of another one is open is ignored, e.g. of a double
- *   click: the browser would refuse a second dialog.
- * - A file of an earlier save that the app may not write into anymore is saved
- *   with the dialog again.
+ * - A dialog that the browser refuses (NotAllowedError) or that has no click of the
+ *   user (SecurityError) gives a download. `onRefused` is called once.
+ * - A save while a dialog is open is ignored, e.g. of a double click.
+ * - A saved file without the permission to write is saved with the dialog.
  */
 export function saver({
   picker,

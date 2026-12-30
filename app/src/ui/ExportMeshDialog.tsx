@@ -1,7 +1,6 @@
-// Export a mesh of the project as a file of another format (#230): the name of the
-// file and the format, with what reads it. The mesh is the one of the model, e.g.
-// the mesh of a script with the values of the parameters; the file has its solid
-// cells with their tags, in 3D.
+// Export a mesh of the project as a file of another format: the name and the format,
+// with what reads it. The file has the solid cells of the mesh of the model with their
+// tags, in 3D.
 import { useState } from "preact/hooks";
 import { projectNameProblem } from "../core/files";
 import { MESH_FORMATS, type MeshFormat } from "../worker/protocol";

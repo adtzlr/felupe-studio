@@ -92,7 +92,7 @@ describe("ribbon commands", () => {
       "Operations",
       "Mesh script",
       "Merge points",
-      // the ways to a cell set in a menu (#544)
+      // the ways to a cell set in a menu
       "Cell set",
       "Point set",
       "Face set",
@@ -100,16 +100,16 @@ describe("ribbon commands", () => {
       "Parameter",
     ]);
     tab("Materials");
-    // the models in menus of their kind, so the ribbon stays one row (#136, #259)
+    // the models in menus of their kind, so the ribbon stays one row
     expect(names()).toEqual([
       "Linear elasticity",
       "Hyperelasticity",
-      // the time-dependent materials (#683)
+      // the time-dependent materials
       "Viscoelasticity",
-      // MORPH (#688), a group of one model
+      // MORPH, a group of one model
       "Inelasticity",
       "Strain-based elasticity",
-      // a material of a Python file (ADR 0025): of its kinds (#424)
+      // a material of a Python file (ADR 0025): of its kinds
       "User-defined",
       // the measurement of a test of a load case (ADR 0029)
       "Measurement",
@@ -170,7 +170,7 @@ describe("ribbon commands", () => {
       "Control point",
       "Rigid surface",
       "Constraints",
-      // the contacts with rigid surfaces and between bodies (#462)
+      // the contacts with rigid surfaces and between bodies
       "Contact",
       "Point load",
       "Pressure",
@@ -206,7 +206,7 @@ describe("ribbon commands", () => {
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    // the contacts with rigid surfaces and between bodies (#462): a contact between
+    // the contacts with rigid surfaces and between bodies: a contact between
     // bodies needs a section
     expect(labels("Contact")).toEqual([
       ["Rigid surface contact", "true"],
@@ -251,7 +251,7 @@ describe("ribbon commands", () => {
 
   it("explain why a command is not available yet", () => {
     const { tab, command } = setup();
-    // an item of a menu (#544)
+    // an item of a menu
     fireEvent.click(command("Cell set"));
     const cells = screen.getByRole("menuitem", { name: /^Cell set of a mesh/ });
     expect(cells.getAttribute("aria-disabled")).toBe("true");
@@ -315,9 +315,9 @@ describe("ribbon commands", () => {
         .map((i) => i.textContent),
     ).toEqual([
       "Constitutive model (Python)",
-      // a strain energy function of a file (#424)
+      // a strain energy function of a file
       "Strain energy function (Python)",
-      // a strain-based function of a file (#425)
+      // a strain-based function of a file
       "Strain-based function (Python)",
     ]);
     fireEvent.click(
@@ -346,8 +346,8 @@ describe("ribbon commands", () => {
     expect(
       within(properties).getByRole("button", { name: "Choose file…" }),
     ).toBeTruthy();
-    // a minimal script to edit and choose (#423): the button beside Choose file…,
-    // and the link in the hint of Script (#453)
+    // a minimal script to edit and choose: the button beside Choose file…,
+    // and the link in the hint of Script
     expect(
       within(properties).getAllByRole("button", { name: "Download template" }),
     ).toHaveLength(2);
@@ -361,7 +361,7 @@ describe("ribbon commands", () => {
       screen.getByRole("menuitem", { name: "Strain energy function (Python)" }),
     );
     // the function of the file and the options of fem.Hyperelastic; its
-    // arguments are fields once its file ran (#424)
+    // arguments are fields once its file ran
     expect(field("Function").placeholder).toBe("strain_energy");
     expect(field("K")).toBeTruthy();
     expect(field("Mullins effect")).toBeTruthy();
@@ -395,7 +395,7 @@ describe("ribbon commands", () => {
       new ModelStore({ ...document, commands: commands.slice(0, 5) }),
     );
     tab("Sections");
-    // the ways of u-p-J in a menu (#420)
+    // the ways of u-p-J in a menu
     fireEvent.click(command("Nearly incompressible"));
     const menu = screen.getByRole("menu", { name: "Nearly incompressible" });
     expect(
@@ -475,7 +475,7 @@ describe("ribbon commands", () => {
       fill: () => void = () => {},
     ) => {
       tab(tabName);
-      // a button of the ribbon, or an item of a menu of the ribbon (#136)
+      // a button of the ribbon, or an item of a menu of the ribbon
       const [menu, item] = button.split(" > ");
       fireEvent.click(command(menu));
       if (item) fireEvent.click(screen.getByRole("menuitem", { name: item }));

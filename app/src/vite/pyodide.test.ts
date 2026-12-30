@@ -67,7 +67,7 @@ const cacheFolder = () =>
 
 describe("the packages of a self-hosted Pyodide (ADR 0020)", () => {
   it("are those of the worker and their dependencies", () => {
-    // also those it loads when they are needed: h5py (#659)
+    // also those it loads when they are needed: h5py
     expect(packageFiles(LOCK).map((p) => p.name)).toEqual([
       "h5py",
       "numpy",

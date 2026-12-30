@@ -120,7 +120,7 @@ describe("the local runtime (#240)", () => {
     expect(runtimeText(local("0.0.1"))).toBe(
       `FElupe 12.1.0 ready, local Python 3.13.1 (1.3 s) · package 0.0.1, app ${__APP_VERSION__}`,
     );
-    // an error in short; the whole message is behind Details (#526)
+    // an error in short; the whole message is behind Details
     expect(
       runtimeText({ state: "error", local: true, message: "Not reachable." }),
     ).toBe("Local Python not reachable");
@@ -139,9 +139,9 @@ describe("the local runtime (#240)", () => {
       "RuntimePython of this computer (felupe-studio serve)",
     );
     expect(versions).toContain("felupe-studio0.0.1");
-    // the solver PARDISO of a job (#308)
+    // the solver PARDISO of a job
     expect(versions).toContain("PyPardisonot installed");
-    // the solver faer of a job (#617)
+    // the solver faer of a job
     expect(versions).toContain("felupe-faernot installed");
     expect(versions).not.toContain("Pyodide");
     expect(screen.getByRole("note").textContent).toContain(

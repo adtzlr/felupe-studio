@@ -1,4 +1,4 @@
-// Point loads in the viewport (#100): an arrow at every point of the load, in the
+// Point loads in the viewport: an arrow at every point of the load, in the
 // direction of its force.
 import type { Command, LoadAdd } from "../core/resolved";
 import { thinned } from "./boundaries";
@@ -7,8 +7,8 @@ import { selectedPoints } from "./pointsets";
 import { arrowSegments, type Lines } from "./scene";
 
 /**
- * The points of a point set or of a control point (#94), or the reference point of
- * a rigid surface (#219).
+ * The points of a point set or of a control point, or the reference point of
+ * a rigid surface.
  */
 function pointsOf(
   name: string,
@@ -23,10 +23,9 @@ function pointsOf(
 }
 
 /**
- * The arrows of the point loads: at every point (thinned out for many points), in
- * the direction of the force, with a length relative to the size of the model; the
- * selected load is highlighted, those that are off in a selected step are faded
- * (#393).
+ * The arrows of the point loads (thinned out for many points), with a length relative
+ * to the size of the model. The selected load is highlighted, those that are off in a
+ * selected step are faded.
  */
 export function loadLines(
   commands: readonly Command[],
@@ -41,9 +40,9 @@ export function loadLines(
     size: number;
     hidden?: ReadonlySet<string>;
     selected?: string;
-    /** The colors of the view in its theme (#375). */
+    /** The colors of the view in its theme. */
     colors: ViewColors;
-    /** What is off in a selected step, drawn faded (#393). */
+    /** What is off in a selected step, drawn faded. */
     faded?: ReadonlySet<string>;
   },
 ): Lines[] {

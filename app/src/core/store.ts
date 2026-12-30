@@ -59,7 +59,7 @@ export class ModelStore {
   }
 
   /**
-   * The commands with the values of the expressions of the parameters (#242), e.g.
+   * The commands with the values of the expressions of the parameters, e.g.
    * for the viewer; a command with a problem of an expression is left out. The
    * same list for the same commands.
    */
@@ -109,7 +109,7 @@ export class ModelStore {
 
   /**
    * Apply one edit or several edits as one undo step. A command that references an
-   * object after it moves behind it, with the commands that depend on it (#80).
+   * object after it moves behind it, with the commands that depend on it.
    */
   apply(edits: Edit | Edit[]): void {
     let list = [...this.list];
@@ -126,7 +126,7 @@ export class ModelStore {
   /**
    * Change a command as one undo step. If the command is renamed, the references
    * of the other commands follow, and so do their expressions of a parameter
-   * (#242).
+   *.
    */
   update(name: string, command: Command): void {
     const edits: Edit[] = [{ type: "update", name, command }];
@@ -146,7 +146,7 @@ export class ModelStore {
   }
 
   /**
-   * Duplicate an object (#138): a copy with the next free name after the original,
+   * Duplicate an object: a copy with the next free name after the original,
    * as one undo step. Returns the name of the copy, or undefined if the object
    * cannot be duplicated (e.g. the model settings).
    */
@@ -190,7 +190,7 @@ export class ModelStore {
   }
 
   /**
-   * Store what the runtime has, from its `ready` message (#308): the jobs with a
+   * Store what the runtime has, from its `ready` message: the jobs with a
    * linear solver it does not have, e.g. PARDISO in the browser, are issues.
    */
   setCapabilities(capabilities: Capabilities | undefined): void {
@@ -230,7 +230,7 @@ export class ModelStore {
     ) {
       const resolution = this.resolve();
       const errors = validateResolution(resolution);
-      // the issues of the runtime after the errors of the model (#308)
+      // the issues of the runtime after the errors of the model
       const issues = errors.length
         ? errors
         : capabilityIssues(resolution.commands, this.runtime);

@@ -1,8 +1,6 @@
-// The sample models of the app (#32, #350): the folder of samples of the build,
-// app/samples or SAMPLES_DIR, where every sample describes itself (its sample.json)
-// and the prefix of its folder gives the order. The app loads their list at runtime,
-// `samples/index.json`, which the build writes (src/vite/samples.ts) and
-// `felupe-studio serve` makes from the folder it serves; no list is compiled in.
+// The sample models of the app. Every folder of app/samples (or SAMPLES_DIR) describes
+// itself by its sample.json. The app loads their list `samples/index.json` at runtime,
+// so a deployment may have samples of its own.
 import type { Command } from "./commands";
 import { SUFFIX } from "./files";
 import { projectFileNames } from "./kinds";
@@ -26,7 +24,7 @@ export const INDEX = "samples/index.json";
 
 /**
  * The samples of the app: its `samples/index.json`. Without one, or with one that
- * cannot be read, the app has no samples (#279).
+ * cannot be read, the app has no samples.
  */
 export async function loadSamples(
   base: string,
@@ -57,7 +55,7 @@ export const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0
 </svg>
 `;
 
-/** The URL of the picture of a sample (made by scripts/make_samples.py, #127). */
+/** The URL of the picture of a sample (made by scripts/make_samples.py). */
 export const thumbnailUrl = (sample: Sample, base: string) =>
   sample.thumbnail
     ? sampleUrl(sample, "thumbnail.svg", base)
@@ -81,12 +79,9 @@ function filesOfProject(text: string): string[] | undefined {
 }
 
 /**
- * The files of a sample, like files opened by the user: the project file (named
- * after the sample) and the files that it names: its mesh files, its scripts and
- * the CSV files of its measurements. They are those of the loaded project, not of
- * the list of the samples (#681): the app loads the list when it starts, and after
- * a deployment, or with a cached list, it may be older than the project. A project
- * that cannot be read takes the files of the list, and opening it shows the error.
+ * The project file of a sample and the files that it names. They are those of the
+ * project, not of the list, which may be older (cached, or loaded before a deployment).
+ * For a project that cannot be read, the files of the list: opening it shows the error.
  */
 export async function sampleFiles(
   sample: Sample,

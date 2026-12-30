@@ -1,7 +1,5 @@
-// The exports of the app (#312): the script, the results, the control points and a
-// picture of the view (the menu File ▸ Export), and a mesh as a file of another
-// format (#230). Each asks with the save dialog of the system where there is one,
-// before it is made, else it is downloaded (#400).
+// The exports of the app: script, results, control points, picture and mesh. The save
+// dialog opens before a file is made; without one, the file is downloaded.
 import { useRef, useState } from "preact/hooks";
 import { exportName, mediaType, stemOf } from "../core/files";
 import {
@@ -17,7 +15,7 @@ import type { Command as ResolvedCommand } from "../core/resolved";
 import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
 
-/** A mesh of a file or a script, with the values of its expressions (#242). */
+/** A mesh of a file or a script, with the values of its expressions. */
 type ResolvedMesh = Extract<
   ResolvedCommand,
   { command: "mesh.import" | "mesh.script" }
@@ -43,7 +41,7 @@ interface Options {
   project: Project;
   workspace: Workspace;
   setWorkspace: (workspace: Workspace) => void;
-  /** Shows the light theme for the pictures of a report (#631). */
+  /** Shows the light theme for the pictures of a report. */
   borrowTheme: (theme: "light" | undefined) => void;
   save: Save;
 }
@@ -68,13 +66,13 @@ export function useExports({
   const captureResults = useRef<Capture>({}).current;
 
   /**
-   * Save an export (#400): the save dialog first, where there is one, then `make`
+   * Save an export: the save dialog first, where there is one, then `make`
    * makes the file; nothing after *Cancel*.
    */
   const exportFile = (name: string, make: Parameters<Save>[1]) =>
     save({ name, kind: "export" }, make);
 
-  // the report of the project, with the pictures of the views (#631)
+  // the report of the project, with the pictures of the views
   const report = useReport({
     store,
     client,
@@ -103,21 +101,21 @@ export function useExports({
   };
 
   /**
-   * Export a mesh of the model as a file of another format (#230): the mesh file, or
+   * Export a mesh of the model as a file of another format: the mesh file, or
    * the mesh of a script with the values of the parameters.
    */
   const exportMesh = async (
     name: string,
     { name: file, format }: MeshExport,
   ) => {
-    // with the values of the expressions of its scale (#242)
+    // with the values of the expressions of its scale
     const mesh = store.getResolved(name);
     if (!client || !mesh || !isMeshObject(mesh)) return;
     setMeshFormat(format);
     const commands = store.commands;
     await exportFile(file, async () => {
       // a mesh made by tools: the commands of its tools (ADR 0019), and the meshes
-      // of files and scripts that they take (#438)
+      // of files and scripts that they take
       const sources =
         mesh.command === "mesh.generate"
           ? generateSources(mesh, commands, files)
@@ -132,7 +130,7 @@ export function useExports({
     });
   };
 
-  /** Export the mesh of a file or a script (#230). */
+  /** Export the mesh of a file or a script. */
   const exportFileMesh = (mesh: ResolvedMesh, format: MeshFormat) =>
     client!.exportMesh(mesh.file, format, {
       ...(mesh.command === "mesh.script"
@@ -146,7 +144,7 @@ export function useExports({
       ...(mesh.cell_type ? { cellType: mesh.cell_type } : {}),
     });
 
-  /** Where the mesh to export comes from, for the export dialog (#230). */
+  /** Where the mesh to export comes from, for the export dialog. */
   const meshSource = (name: string): string => {
     const mesh = store.get(name);
     if (!mesh || !isMeshObject(mesh)) return "";
@@ -161,7 +159,7 @@ export function useExports({
     return `Created by ${mesh.file} with ${count} parameter${count === 1 ? "" : "s"}${item}`;
   };
 
-  /** Why a mesh cannot be exported, if so (#230). */
+  /** Why a mesh cannot be exported, if so. */
   const meshBlocker = (name: string): string | undefined => {
     const mesh = store.get(name);
     if (!mesh || !isMeshObject(mesh)) return "Not a mesh.";
@@ -196,7 +194,7 @@ export function useExports({
   const scriptExport = () =>
     void exportScript().catch(failed("The script could not be exported."));
 
-  // captured after the save dialog, which needs the click of the user (#439)
+  // captured after the save dialog, which needs the click of the user
   const exportPicture = async () => {
     const shown = workspace === "results" && view;
     const suffix = shown ? `-${view.job}-${view.substep}.png` : ".png";
@@ -285,12 +283,12 @@ export function useExports({
   return {
     exports,
     scriptExport,
-    /** The dialog of an export of the results (#720), if it is open. */
+    /** The dialog of an export of the results, if it is open. */
     resultsDialog: resultsExport.dialog,
-    /** The pictures of a report being taken (#631), and how to stop them. */
+    /** The pictures of a report being taken, and how to stop them. */
     reporting: report.reporting,
     stopReport: report.stop,
-    /** Save a file that is made, e.g. the CSV of a curve (#400). */
+    /** Save a file that is made, e.g. the CSV of a curve. */
     saveFile: (name: string, data: string) =>
       void exportFile(name, () => data).catch(
         failed(`${name} could not be saved.`),

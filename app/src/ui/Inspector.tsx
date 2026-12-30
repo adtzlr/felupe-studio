@@ -15,13 +15,13 @@ interface Props {
   selected?: string;
   onSelect: (id: string | undefined) => void;
   onClose: () => void;
-  /** Saves a file, e.g. the template of the script of a material (#423). */
+  /** Saves a file, e.g. the template of the script of a material. */
   save: Save;
-  /** Solve the selected job with the jobs that it starts from (#574). */
+  /** Solve the selected job with the jobs that it starts from. */
   solveJob?: SolveJob;
-  /** The force-stretch curves of the hyperelastic materials (#644). */
+  /** The force-stretch curves of the hyperelastic materials. */
   curves?: CurvesCache;
-  /** Fits the parameters of a material on the measurements (#646). */
+  /** Fits the parameters of a material on the measurements. */
   fitMaterial?: FitMaterial;
 }
 
@@ -33,7 +33,7 @@ const LEAST = 120;
 const SLOP = 4;
 
 /**
- * The height of a sheet from the bottom (#534): half or full, toggled by a tap on
+ * The height of a sheet from the bottom: half or full, toggled by a tap on
  * its handle, or dragged and snapped to the nearer one.
  */
 function useSheet() {
@@ -93,9 +93,9 @@ function useSheet() {
 
 /**
  * The properties of the selected object in a panel on the right of the viewport
- * (#83). It opens when an object is selected and can be closed. On a phone in
+ *. It opens when an object is selected and can be closed. On a phone in
  * portrait it is a sheet from the bottom at half the height, with a handle to the
- * full height (#534).
+ * full height.
  */
 export function Inspector({
   store,

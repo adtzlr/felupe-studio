@@ -36,11 +36,11 @@ describe("surface of Python", () => {
     expect([...surface.isNode!]).toEqual([1, 1, 0]);
     expect(surface.isCorner).toBeUndefined();
     expect(transferables(surface)).toHaveLength(8);
-    // the corners of quadratic 2D cells (#175)
+    // the corners of quadratic 2D cells
     const corners = toSurface({ ...raw, corners: new Uint8Array([1, 0, 1]) });
     expect([...corners.isCorner!]).toEqual([1, 0, 1]);
     expect(transferables(corners)).toHaveLength(9);
-    // the triangles of the outer surface of a cut, -1 on the cut face (#395)
+    // the triangles of the outer surface of a cut, -1 on the cut face
     expect(surface.sources).toBeUndefined();
     const cut = toSurface({ ...raw, sources: bytes(new Int32Array([-1])) });
     expect([...cut.sources!]).toEqual([-1]);
@@ -107,7 +107,7 @@ describe("result scene of Python", () => {
     expect(surface.uncut).toBeUndefined();
     expect(resultTransferables(scene)).toHaveLength(7);
 
-    // of a cut (#395): the triangles of the outer surface, the nodes of all of it
+    // of a cut: the triangles of the outer surface, the nodes of all of it
     const cut = toResultScene(meta, [
       {
         ...raw,

@@ -55,7 +55,7 @@ const run: Finished = {
 
 const units = { length: "mm", force: "N" } as const;
 
-/** The results of a file (#414). */
+/** The results of a file. */
 const imported: Finished = {
   state: "finished",
   commands: [],
@@ -76,7 +76,7 @@ describe("results view", () => {
   it("starts at the last substep and keeps the choices", () => {
     expect(viewOf(run, undefined)).toEqual({
       job: "job_1",
-      // the last of 5 substeps, counted from 0 (#656)
+      // the last of 5 substeps, counted from 0
       substep: 4,
       quantity: "displacement",
       scale: 1,
@@ -94,7 +94,7 @@ describe("results view", () => {
     };
     expect(viewOf(run, previous)).toEqual({ ...previous, substep: 1 });
     expect(viewOf(run, { ...previous, job: "gone" }).job).toBe("job_1");
-    // the choices of a first view, e.g. without the curve on a phone (#378)
+    // the choices of a first view, e.g. without the curve on a phone
     expect(viewOf(run, { curve: false })).toEqual({
       job: "job_1",
       substep: 4,
@@ -103,7 +103,7 @@ describe("results view", () => {
       undeformed: true,
       curve: false,
     });
-    // the sections of the range of the contour (#377): a removed or renamed
+    // the sections of the range of the contour: a removed or renamed
     // section leaves them, none left is all sections
     const sections = [
       ...commands,
@@ -138,7 +138,7 @@ describe("results view", () => {
     expect(
       viewOf(imported, { rangeSections: ["steel", "sleeve"] }).rangeSections,
     ).toEqual(["sleeve"]);
-    // a file without displacements (#659): its first quantity
+    // a file without displacements: its first quantity
     const strains: Finished = {
       ...imported,
       imported: { ...imported.imported!, quantities: ["strain_max"] },
@@ -160,7 +160,7 @@ describe("results view", () => {
   });
 
   it("finds the step of a substep", () => {
-    // the steps count from 1, the substeps from 0 (#656)
+    // the steps count from 1, the substeps from 0
     expect(stepOf(run, "job_1", 0)).toEqual({
       name: "load",
       step: 1,
@@ -221,7 +221,7 @@ describe("results view", () => {
 
 describe("the substeps ahead (#141)", () => {
   it("loop after the last substep", () => {
-    // counted from 0 (#656)
+    // counted from 0
     expect(nextSubstep(1, 5)).toBe(2);
     expect(nextSubstep(4, 5)).toBe(0);
     expect(substepsAhead(2, 5, 4)).toEqual([3, 4, 0, 1]);
@@ -383,7 +383,7 @@ describe("quantities of the contour", () => {
       ] as unknown as Command[];
     expect(ids([])).not.toContain("plastic_strain");
     expect(ids(material("LinearElastic"))).not.toContain("plastic_strain");
-    // the state variables of a Prony series are no plastic strain (#683)
+    // the state variables of a Prony series are no plastic strain
     expect(ids(material("LinearElasticViscoelastic"))).not.toContain(
       "plastic_strain",
     );

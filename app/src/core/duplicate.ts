@@ -1,4 +1,4 @@
-// Duplicate an object (#138): a copy of its command with the next free name, placed
+// Duplicate an object: a copy of its command with the next free name, placed
 // after the original. Other objects keep referencing the original.
 import type { Command } from "./commands";
 import { REGISTRY } from "./registry";

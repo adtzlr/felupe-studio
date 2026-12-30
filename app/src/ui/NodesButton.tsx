@@ -1,4 +1,4 @@
-// The toggle **Nodes** of the view toolbars (#91): shows the nodes of the meshes, in
+// The toggle **Nodes** of the view toolbars: shows the nodes of the meshes, in
 // the model and in the results.
 import { useState } from "preact/hooks";
 import { withHint } from "../core/shortcuts";

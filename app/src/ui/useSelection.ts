@@ -1,5 +1,5 @@
-// The selected object and the hidden objects of the model (#312): selecting,
-// the properties panel (#83), showing and hiding, renaming, duplicating (#138)
+// The selected object and the hidden objects of the model: selecting,
+// the properties panel, showing and hiding, renaming, duplicating
 // and deleting an object, and the context menu of an object in the browser.
 import { useMemo, useState } from "preact/hooks";
 import { duplicateBlocker } from "../core/duplicate";
@@ -21,7 +21,7 @@ export function useSelection(
   onError: (banner: Banner) => void,
 ) {
   const [selection, setSelection] = useState<string | undefined>();
-  // the properties panel on the right opens when an object is selected (#83)
+  // the properties panel on the right opens when an object is selected
   const [inspecting, setInspecting] = useState(false);
   const select = (id: string | undefined) => {
     setSelection(id);
@@ -34,7 +34,7 @@ export function useSelection(
     () => hiddenObjects(store.commands, toggled),
     [store.commands, toggled],
   );
-  // the hidden groups of the tree (#473): `group:<kind>`
+  // the hidden groups of the tree: `group:<kind>`
   const [hiddenGroups, setHiddenGroups] = useState<ReadonlySet<string>>(
     new Set(),
   );
@@ -98,7 +98,7 @@ export function useSelection(
     select(undefined);
   };
 
-  /** Duplicate an object and select the copy (#138). */
+  /** Duplicate an object and select the copy. */
   const duplicate = (name: string) => {
     const copy = store.duplicate(name);
     if (copy) select(copy);
@@ -150,21 +150,21 @@ export function useSelection(
 export type Selection = ReturnType<typeof useSelection>;
 
 interface MenuOptions {
-  /** Why the mesh cannot be exported, if it is a mesh (#230). */
+  /** Why the mesh cannot be exported, if it is a mesh. */
   exportBlocker: (name: string) => string | undefined;
   onExportMesh: (name: string) => void;
   onParameters: () => void;
   solve?: SolveJob;
 }
 
-/** Solve a job with the jobs that it starts from (#574). */
+/** Solve a job with the jobs that it starts from. */
 export interface SolveJob {
   /** Why the jobs cannot be run, if so. */
   blocker?: string;
   onSolve: (job: string) => void;
 }
 
-/** The items of the context menu of an object in the browser (#138). */
+/** The items of the context menu of an object in the browser. */
 export function objectMenu(
   store: ModelStore,
   selection: Selection,
@@ -241,7 +241,7 @@ export function objectMenu(
   ];
 }
 
-/** The items of the context menu of a group of the tree (#473). */
+/** The items of the context menu of a group of the tree. */
 export function groupMenu(selection: Selection, id: string): MenuItem[] {
   if (!VISIBLE_KINDS.has(id.replace("group:", ""))) return [];
   return [

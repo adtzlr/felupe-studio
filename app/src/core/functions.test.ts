@@ -13,7 +13,7 @@ import { schema } from "./schema";
 import { inspectMaterials, materialRun, MeshFiles } from "./meshfiles";
 import type { MaterialInfo } from "../worker/protocol";
 
-// a file of two functions, run before a job (#424)
+// a file of two functions, run before a job
 const info: MaterialInfo = {
   file: "soft.py",
   functions: {
@@ -152,7 +152,7 @@ describe("strain energy functions of files (#424)", () => {
   });
 });
 
-// a file of a strain-based function (#425), run before a job: its arguments after
+// a file of a strain-based function, run before a job: its arguments after
 // dε, εn, σn and ζn; its **kwargs take the keyword argument tangent
 const steel: MaterialInfo = {
   file: "steel.py",

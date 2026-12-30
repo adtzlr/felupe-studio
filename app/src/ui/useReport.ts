@@ -1,6 +1,5 @@
-// The report of the project (#631): the model and the jobs with their curves, and
-// the pictures of the views of the model and of the results at the end of every
-// step, as an HTML file that the browser prints as a PDF.
+// The report of the project: the model, the jobs with their curves and the pictures of
+// the views, as an HTML file that the browser prints as a PDF.
 import { useRef, useState } from "preact/hooks";
 import { analysisOf, is2d } from "../core/analysis";
 import { exportName, stemOf } from "../core/files";
@@ -19,7 +18,7 @@ interface Options {
   fileName: string;
   workspace: Workspace;
   setWorkspace: (workspace: Workspace) => void;
-  /** Shows the light theme for the pictures (#631). */
+  /** Shows the light theme for the pictures. */
   borrowTheme: (theme: "light" | undefined) => void;
   captureModel: Capture;
   captureResults: Capture;
@@ -47,7 +46,7 @@ export function useReport({
   const stopped = useRef(false);
 
   /**
-   * The report of the project (#631): the model, the jobs with their curves, as an
+   * The report of the project: the model, the jobs with their curves, as an
    * HTML file that the browser prints as a PDF.
    */
   const exportReport = async () => {
@@ -57,7 +56,7 @@ export function useReport({
         import("../core/curve"),
         import("./reportPictures"),
       ]);
-      // the results of a run, not of a file (#414): those have no model
+      // the results of a run, not of a file: those have no model
       const solved = finished && !finished.imported ? finished : undefined;
       const taken = await reportPictures(pictures, solved);
       const html = reportHtml({
@@ -86,7 +85,7 @@ export function useReport({
   };
 
   /**
-   * The pictures of the report (#631): of the model, and of the end of every step
+   * The pictures of the report: of the model, and of the end of every step
    * of the jobs of a run; none without WebGL or without Python.
    */
   const reportPictures = async (

@@ -9,14 +9,14 @@ interface Props {
   notes: Map<string, string[]>;
   selected?: string;
   hidden: ReadonlySet<string>;
-  /** The hidden groups of the tree (#473). */
+  /** The hidden groups of the tree. */
   hiddenGroups: ReadonlySet<string>;
   onToggleGroup: (id: string) => void;
   onSelect: (id: string | undefined) => void;
   onToggleVisible: (id: string) => void;
-  /** The items of the context menu of an object (#138). */
+  /** The items of the context menu of an object. */
   menuItems?: (id: string) => MenuItem[];
-  /** Close the browser where it is a drawer (narrow windows, #131). */
+  /** Close the browser where it is a drawer (narrow windows). */
   onClose?: () => void;
 }
 

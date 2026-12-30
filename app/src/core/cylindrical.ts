@@ -1,13 +1,11 @@
-// The axes of the cylindrical constraints (#422), like felupe_studio.cylindrical: a
-// cylindrical constraint holds or moves its points radially (r), around (theta) and
-// along (z) an axis through a center. The directions are those of each point about
-// the axis; FElupe evaluates them in the deformed configuration. In a 2D model, the
-// axis is z.
+// The axes of the cylindrical constraints, like felupe_studio.cylindrical: radially
+// (r), around (theta) and along (z) an axis through a center, for each point in the
+// deformed configuration. In a 2D model, the axis is z.
 import { type Analysis, is2d } from "./analysis";
 import { norm, unit } from "./cartesian";
 import type { Command as ResolvedCommand } from "./resolved";
 
-/** A cylindrical constraint with the values of its expressions (#242). */
+/** A cylindrical constraint with the values of its expressions. */
 export type Cylindrical = Extract<
   ResolvedCommand,
   { command: "cylindrical.add" }

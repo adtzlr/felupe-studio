@@ -1,4 +1,4 @@
-// Help ▸ About (#126): the versions of the app and of the Python packages, the load
+// Help ▸ About: the versions of the app and of the Python packages, the load
 // time, the license and the links of the project.
 import {
   APP_NAME,
@@ -21,7 +21,7 @@ interface Props {
 /**
  * The version of a wheel of the app, e.g. "5.3.5" of "wheels/meshio-5.3.5-py3…". The
  * name of the package is normalized like in the file name of its wheel, e.g.
- * felupe-contact of "wheels/felupe_contact-0.1.0-py3…" (#461).
+ * felupe-contact of "wheels/felupe_contact-0.1.0-py3…".
  */
 export function wheelVersion(
   name: string,
@@ -43,7 +43,7 @@ export function pardisoText(capabilities: Capabilities | undefined): string {
   return `${pardiso.version} (${pardiso.single ? "single and double" : "double"} precision)`;
 }
 
-/** The version of felupe-faer of the local runtime (#617), e.g. "0.1.1". */
+/** The version of felupe-faer of the local runtime, e.g. "0.1.1". */
 export function faerText(capabilities: Capabilities | undefined): string {
   return capabilities?.faer?.version ?? "not installed";
 }
@@ -51,22 +51,22 @@ export function faerText(capabilities: Capabilities | undefined): string {
 export function AboutDialog({ runtime, onClose }: Props) {
   const ready = runtime.state === "ready" ? runtime.ready : undefined;
   const other = otherVersion(runtime);
-  // the whole message of Python that could not be loaded, of Details (#526)
+  // the whole message of Python that could not be loaded, of Details
   const error = runtimeError(runtime);
-  // the local runtime (#240): the packages of the Python of this computer
+  // the local runtime: the packages of the Python of this computer
   const rows: [string, string | undefined][] = runtime.local
     ? [
         ["Runtime", "Python of this computer (felupe-studio serve)"],
         ["felupe-studio", ready?.versions.felupe_studio],
         ["FElupe", ready?.versions.felupe],
-        // the contact between bodies (#461)
+        // the contact between bodies
         ["felupe-contact", ready?.versions.felupe_contact],
         ["Python", ready?.versions.python],
         ["NumPy", ready?.versions.numpy],
         ["SciPy", ready?.versions.scipy],
-        // the solver PARDISO of a job (#308), with or without single precision
+        // the solver PARDISO of a job, with or without single precision
         ["PyPardiso", ready && pardisoText(ready.capabilities)],
-        // the solver faer of a job (#617)
+        // the solver faer of a job
         ["felupe-faer", ready && faerText(ready.capabilities)],
       ]
     : [
@@ -77,9 +77,9 @@ export function AboutDialog({ runtime, onClose }: Props) {
         ["SciPy", ready?.versions.scipy],
         ["meshio", wheelVersion("meshio")],
         ["tensortrax", wheelVersion("tensortrax")],
-        // loaded for the contact between bodies only (#461), like tensortrax
+        // loaded for the contact between bodies only, like tensortrax
         ["felupe-contact", wheelVersion("felupe-contact")],
-        // the solver faer of a job (#617), a wheel for WebAssembly
+        // the solver faer of a job, a wheel for WebAssembly
         ["felupe-faer", wheelVersion("felupe-faer")],
       ];
   return (

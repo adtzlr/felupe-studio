@@ -1,11 +1,11 @@
-// The text of the fields of a command form (#312): numbers, lists of numbers,
+// The text of the fields of a command form: numbers, lists of numbers,
 // integers and coordinates as typed, also with expressions of the parameters
-// (#242), and the text of their values.
+//, and the text of their values.
 
 export const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
 
 /**
- * A number, or an expression of the parameters as written (#242), without a leading
+ * A number, or an expression of the parameters as written, without a leading
  * `=` (like a spreadsheet); a field without expressions takes numbers only.
  */
 export const parseValue = (text: string, expressions = false): unknown => {
@@ -31,7 +31,7 @@ export function splitCommas(text: string): string[] {
 
 /**
  * Numbers separated by commas or spaces, or with expressions of the parameters
- * separated by commas (#242), e.g. `0, 0, 2 * height`.
+ * separated by commas, e.g. `0, 0, 2 * height`.
  */
 export const parseValues = (text: string, expressions = false): unknown[] =>
   splitCommas(text).flatMap((part) => {
@@ -52,11 +52,11 @@ export const parseIntegers = (text: string) =>
     .map(Number);
 
 /**
- * The shapes of the state variables of a strain-based function of a file (#425) as
- * typed: a tuple of Python like `statevars` of fem.MaterialStrain, e.g. `(1, (3, 3))`
- * for a scalar and a tensor, also with brackets or without the outer parentheses. As
- * in Python, `(3, 3)` are two state variables of 3 values, `((3, 3),)` one tensor.
- * Undefined if empty; the text if it is no tuple, for the error of the field.
+ * The shapes of the state variables of a strain-based function as typed: a tuple of
+ * Python like `statevars` of fem.MaterialStrain, e.g. `(1, (3, 3))` for a scalar and a
+ * tensor. As in Python, `(3, 3)` are two state variables of 3 values, `((3, 3),)` is
+ * one tensor. Undefined if empty; the text if it is no tuple, for the error of the
+ * field.
  */
 export function parseShapes(text: string): unknown {
   const trimmed = text.trim();
@@ -82,7 +82,7 @@ export function parseShapes(text: string): unknown {
 const tuple = (items: string[]) =>
   items.length === 1 ? `(${items[0]},)` : `(${items.join(", ")})`;
 
-/** The shapes of state variables as a tuple of Python (#425), e.g. `(1, (3, 3))`. */
+/** The shapes of state variables as a tuple of Python, e.g. `(1, (3, 3))`. */
 export const shapesText = (value: unknown): string =>
   Array.isArray(value)
     ? tuple(
@@ -120,6 +120,6 @@ export const numberText = (value: unknown) =>
       ? String(value)
       : "";
 
-/** The hint of a field that takes expressions of the parameters (#242). */
+/** The hint of a field that takes expressions of the parameters. */
 export const EXPRESSION_HINT =
   "Number or parameter expression, e.g. 2 * height";

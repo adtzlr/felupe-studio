@@ -54,14 +54,14 @@ describe("fieldSpecs", () => {
       "tag:text",
       "cell_type:choice",
       "scale:number",
-      // an own color of the mesh (#336)
+      // an own color of the mesh
       "color:color",
     ]);
     expect(summary("cellset.from_tag", find("hard"))).toEqual([
       "name:name*",
       "mesh:reference*",
       "value:number*",
-      // an own color of the cell set (#376)
+      // an own color of the cell set
       "color:color",
     ]);
     expect(summary("material.add", find("umat_hard"))).toEqual([
@@ -75,7 +75,7 @@ describe("fieldSpecs", () => {
       "model:variant*",
       "parameters.mu:number*",
       "parameters.bulk:number",
-      // the Mullins effect of a hyperelastic material, off (#346)
+      // the Mullins effect of a hyperelastic material, off
       "mullins:toggle",
     ]);
     expect(summary("pointset.add", find("left"))).toEqual([
@@ -107,7 +107,7 @@ describe("fieldSpecs", () => {
     const curve = fieldSpecs("job.add", find("job_1")).find(
       (s) => s.key === "curve",
     )!;
-    // a curve of a Cartesian constraint (#421), not of another constraint
+    // a curve of a Cartesian constraint, not of another constraint
     expect(curve.input).toMatchObject({
       kind: ["boundary", "load", "constraint"],
     });
@@ -125,7 +125,7 @@ describe("fieldSpecs", () => {
       "ramp:toggle",
       "ramp.num:number*",
       "ramp.duration:number",
-      // a table of the ramp (#684)
+      // a table of the ramp
       "ramp.table:toggle",
       "ramp.items:rows*",
     ]);
@@ -162,7 +162,7 @@ describe("fieldSpecs", () => {
       "cutback.max_cutbacks:number",
       "cutback.growth:number",
     ]);
-    // the settings of a cutback (#133), on by default (#653) and off with false
+    // the settings of a cutback, on by default and off with false
     expect(
       summary("job.add", { ...find("job_1"), cutback: {} } as Draft).slice(-4),
     ).toEqual([
@@ -195,7 +195,7 @@ describe("fieldSpecs", () => {
     const volumetric = fieldSpecs("material.add", bulk).find(
       (spec) => spec.key === "volumetric",
     )!;
-    // the default volume ratio is the empty choice, like of a section (#134)
+    // the default volume ratio is the empty choice, like of a section
     expect(choiceOptions(volumetric, undefined)).toMatchObject({
       empty: "Volume ratio: K/2 (J − 1)² (default)",
       options: [
@@ -302,10 +302,10 @@ describe("fieldSpecs", () => {
       "formulation:variant*",
       "bulk:number*",
       "volumetric:choice",
-      // an own color of the section (#376)
+      // an own color of the section
       "color:color",
     ]);
-    // the bulk modulus and the volumetric part only with u-p-J (#134)
+    // the bulk modulus and the volumetric part only with u-p-J
     expect(summary("section.add", find("section_hard"))).toEqual([
       "name:name*",
       "cellset:reference*",
@@ -375,7 +375,7 @@ describe("fieldSpecs", () => {
     });
     const model = specs.find((s) => s.key === "model")!;
     expect(model.input).toMatchObject({
-      // the groups of the menus of the ribbon (#259)
+      // the groups of the menus of the ribbon
       options: [
         {
           value: "LinearElasticSmallStrain",
@@ -438,7 +438,7 @@ describe("fieldSpecs", () => {
         },
       ],
     });
-    // the lists of Ogden (#136): one to three values, no exponent of zero
+    // the lists of Ogden: one to three values, no exponent of zero
     const ogden = fieldSpecs("material.add", {
       ...find("umat_hard"),
       model: "Ogden",
@@ -476,17 +476,17 @@ describe("fieldSpecs", () => {
     const ramp = fieldSpecs("step.add", find("step_1")).find(
       (s) => s.key === "ramp.items",
     )!;
-    // no ramped items in a step with a duration (#683)
+    // no ramped items in a step with a duration
     expect(ramp.input).toMatchObject({ type: "rows", minItems: 0 });
     const columns = ramp.input.type === "rows" ? ramp.input.columns : [];
     expect(
       columns.map((c) => [c.path.join("."), c.key, c.input.type, c.required]),
     ).toEqual([
       ["target", "ramp.items.target", "reference", true],
-      // a number or one per constrained component of a boundary (#225)
+      // a number or one per constrained component of a boundary
       ["start", "ramp.items.start", "numbers", false],
       ["end", "ramp.items.end", "numbers", true],
-      // the column of a table only with a table (#684)
+      // the column of a table only with a table
     ]);
     expect(columns[0]).toMatchObject({ unique: true, label: "Item" });
     expect(columns[0].input).toMatchObject({
@@ -542,7 +542,7 @@ describe("fieldSpecs", () => {
 describe("the default of a choice", () => {
   it("is offered once: its placeholder is the value of an option, not its label", () => {
     // a placeholder of a label of an option gave the default twice, e.g. Penalty
-    // (springs) of the method of a contact between bodies (#670) and 3D of the
+    // (springs) of the method of a contact between bodies and 3D of the
     // analysis
     const labels = Object.entries(REGISTRY).flatMap(([type, info]) =>
       Object.entries(info.options ?? {}).flatMap(([key, options]) => {
@@ -956,7 +956,7 @@ describe("drafts", () => {
       type: "reference",
       kind: ["boundary", "symmetry"],
       multiple: true,
-      // none of them is a step without boundaries (#563)
+      // none of them is a step without boundaries
       minItems: 0,
     });
     expect(spec("boundaries").placeholder).toBe("all");
@@ -1017,7 +1017,7 @@ describe("editing a draft", () => {
       context,
     );
     expect(linear.parameters).toEqual({ E: 1, nu: 0.3 });
-    // a strain-based material (#191): its framework, small strain by default
+    // a strain-based material: its framework, small strain by default
     const plastic = setValue(
       "material.add",
       linear,
@@ -1114,7 +1114,7 @@ describe("editing a draft", () => {
       context,
     );
     expect(keys(two)).toEqual(["name", "axes", "x", "z"]);
-    // a plane that is no longer chosen loses its coordinate
+    // a plane that is not chosen loses its coordinate
     const one = setValue(
       "symmetry.add",
       { ...two, z: 2 },
@@ -1154,7 +1154,7 @@ describe("editing a draft", () => {
     );
     expect(axis.select).toEqual({ axis: "x", value: 0 });
 
-    // at a bound and on a cylinder (#181): the variant with the other required
+    // at a bound and on a cylinder: the variant with the other required
     // properties filled
     const bound = setValue(
       "pointset.add",
@@ -1190,7 +1190,7 @@ describe("editing a draft", () => {
     ]);
     expect(schemaAccepts(cylinder)).toBe(true);
 
-    // on the outer surface (#222): no fields
+    // on the outer surface: no fields
     const surface = setValue(
       "pointset.add",
       cylinder,

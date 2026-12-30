@@ -1,6 +1,5 @@
-// The value under the pointer in the results (#85): the hit on the drawn (deformed
-// and scaled) surfaces, the point of the surface nearest to the hit, the position of
-// a point in the view, and the text of the value of a cell or of a point.
+// The value under the pointer in the results: the hit on the drawn surfaces, the
+// nearest point of the surface, and the text of its value.
 import type { ResultScene } from "../worker/protocol";
 import { type Camera, firstHit, type Ray, type Vec3, vertex } from "./picking";
 
@@ -129,7 +128,7 @@ export function probeInfo(scene: ResultScene, probe: Probe): ProbeInfo {
     };
   }
   const node = surface.nodes[probe.point];
-  // a point of the cut face of a cut scene (#395), on an edge of a cell
+  // a point of the cut face of a cut scene, on an edge of a cell
   const cut = surface.outer !== undefined && probe.triangle >= surface.outer;
   return {
     label: scene.label,
@@ -144,10 +143,8 @@ export function probeInfo(scene: ResultScene, probe: Probe): ProbeInfo {
 }
 
 /**
- * The drawn node nearest to a point of the view (pixels from its top left corner),
- * within a radius in pixels (#93). With a hit of the ray on the drawn faces, nodes
- * that are further away along the ray than the hit (by more than `depth`) are behind
- * the faces and are left out.
+ * The drawn node nearest to a point of the view (px), within a radius in px. Nodes more
+ * than `depth` behind a hit of the ray on the faces are left out.
  */
 export function nearestNode(
   camera: Camera,

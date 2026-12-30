@@ -1,7 +1,6 @@
-// The messages of the Python side of the app (felupe_studio.requests, #311) as the
-// worker posts them: the bytes of surfaces, scenes and files as typed arrays and
-// ArrayBuffers, and the buffers to transfer to the main thread. The same for the
-// Pyodide worker and the local runtime of `felupe-studio serve`.
+// The messages of felupe_studio.requests as the worker posts them: bytes as typed
+// arrays and ArrayBuffers, and the buffers to transfer. The same for the Pyodide worker
+// and the local runtime.
 import type { FromWorker, ResultScene } from "./protocol";
 import {
   type RawResultSurface,

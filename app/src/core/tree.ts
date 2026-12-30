@@ -45,7 +45,7 @@ export interface TreeNode {
 
 /**
  * The groups of the browser: by kind, the control points and the rigid surfaces
- * (#219) in groups of their own.
+ * in groups of their own.
  */
 const GROUPS: { kind: Kind | "point" | "contact"; label: string }[] = [
   { kind: "settings", label: "Settings" },
@@ -96,7 +96,7 @@ const components = (constrained: readonly string[]) =>
   AXES.filter((a) => constrained.includes(a)).join(", ");
 
 /**
- * The detail of a Cartesian constraint (#421): its points, its constrained
+ * The detail of a Cartesian constraint: its points, its constrained
  * directions with e1 (in 3D also e2) and its displacement if not zero, e.g.
  * `bottom · 3 of e1 (0.87, 0, -0.5) · u = -0.1 mm`.
  */
@@ -113,9 +113,9 @@ const cartesianDetail: Detail<"cartesian.add"> = (cmd, { units }) => {
 };
 
 /**
- * The detail of a cylindrical constraint (#422): its points, its constrained
- * directions about its axis (through its center, if not the origin) and its
- * displacement if not zero, e.g. `end · r, θ, z about (1, 0, 0) · u = (0, 0.5, 0) mm`.
+ * The detail of a cylindrical constraint: its points, directions, axis (with a center
+ * other than the origin) and displacement, e.g. `end · r, θ, z about (1, 0, 0) · u =
+ * (0, 0.5, 0) mm`.
  */
 const cylindricalDetail: Detail<"cylindrical.add"> = (cmd, { units }) => {
   const value = cmd.value ?? 0;
@@ -136,7 +136,7 @@ const cylindricalDetail: Detail<"cylindrical.add"> = (cmd, { units }) => {
   );
 };
 
-/** One value, or one value per constrained component of a boundary (#225). */
+/** One value, or one value per constrained component of a boundary. */
 const valueText = (v: unknown) =>
   Array.isArray(v) ? `(${v.join(", ")})` : String(v);
 
@@ -193,7 +193,7 @@ const facesetDetail: Detail<"faceset.add"> = (
 };
 
 const boundaryDetail: Detail<"boundary.add"> = (cmd, { commands, units }) => {
-  // one value for all constrained components, or one per component (#225)
+  // one value for all constrained components, or one per component
   const value = cmd.value ?? 0;
   const zero = Array.isArray(value) ? !value.some((v) => v !== 0) : value === 0;
   const unit = unitOf(boundaryQuantity(commands, cmd.pointset), units);
@@ -203,13 +203,13 @@ const boundaryDetail: Detail<"boundary.add"> = (cmd, { commands, units }) => {
 
 /**
  * The detail of a step: its ramp, and the boundaries, constraints and loads that
- * are off in it (#393).
+ * are off in it.
  */
 const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
   const { ramp } = step;
   const off = offIn(step, commands);
   const items = (ramp?.items ?? []).map((i) => {
-    // the column of a table (#684), times its factor
+    // the column of a table, times its factor
     if (i.column !== undefined) {
       const factor = i.factor === undefined ? "" : ` × ${valueText(i.factor)}`;
       return `${i.target}: column ${valueText(i.column)}${factor}`;
@@ -218,7 +218,7 @@ const stepDetail: Detail<"step.add"> = (step, { commands, units }) => {
     const from = valueText(i.start ?? 0);
     return `${i.target}: ${from} to ${valueWithUnit(valueText(i.end), unit)}`;
   });
-  // the duration of the step (#683), or the time column of its table (#684)
+  // the duration of the step, or the time column of its table
   if (ramp?.duration !== undefined)
     items.push(valueWithUnit(valueText(ramp.duration), unitOf("time", units)));
   if (ramp?.table?.time_column !== undefined)
@@ -255,13 +255,13 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       isConstruction(cmd.name, commands) && "construction",
     ),
   // a mesh made by a tool (ADR 0019): the tool with its inputs, its points per
-  // axis, the cell tag of its inputs (#438), and whether it is a construction mesh
+  // axis, the cell tag of its inputs, and whether it is a construction mesh
   "mesh.generate": (cmd, { commands }) => {
     const n = (cmd.parameters as { n?: unknown }).n;
     const points = Array.isArray(n) ? n.join(" × ") : n;
     const inputs = (cmd as { inputs?: string[] }).inputs ?? [];
     const tag = tagNames(commands).get(cmd.name);
-    // the cell types of a conversion of cells, from that of its mesh (#661)
+    // the cell types of a conversion of cells, from that of its mesh
     const to =
       cmd.tool === CONVERT_CELLS && (cmd.parameters as { cell_type?: string });
     const from = to && dimensions(commands).get(inputs[0])?.cell_type;
@@ -276,15 +276,15 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
   "mesh.merge": (cmd) => `decimals = ${cmd.decimals}`,
   "cellset.from_tag": (cmd) => `tag = ${cmd.value}`,
   "cellset.from_file": () => "all cells",
-  // the label of the model, and the Mullins effect (#346)
+  // the label of the model, and the Mullins effect
   "material.add": (cmd) =>
     joined(
       MATERIAL_MODELS.find((m) => m.name === cmd.model)?.label ?? cmd.model,
       "mullins" in cmd && "Mullins",
     ),
   // a material of a file (ADR 0025): its file, and if it has no volumetric part;
-  // of a strain energy function (#424) its function and the Mullins effect, of a
-  // strain-based function (#425) its function and its framework
+  // of a strain energy function its function and the Mullins effect, of a
+  // strain-based function its function and its framework
   "material.script": (cmd) => {
     if (cmd.kind === "hyperelastic")
       return joined(cmd.file, functionName(cmd), cmd.mullins && "Mullins");
@@ -312,7 +312,7 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
     `${cmd.points} · ${valueWithUnit(`(${cmd.force.join(", ")})`, unitOf("force", units))}`,
   "pressure.add": (cmd, { units }) =>
     `${cmd.faces} · ${valueWithUnit(String(cmd.pressure), unitOf("stress", units))}`,
-  // a surface load (#702): its face set and its traction, or its total force
+  // a surface load: its face set and its traction, or its total force
   "surfaceload.add": (cmd, { units }) =>
     joined(
       cmd.faces,
@@ -322,7 +322,7 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       ),
       cmd.total && "total",
     ),
-  // a body force (#700): its section, its acceleration and its density
+  // a body force: its section, its acceleration and its density
   "bodyforce.add": (cmd, { units }) =>
     joined(
       cmd.section,
@@ -337,8 +337,8 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
       `${cmd.points} with ${cmd.surface}`,
       cmd.friction && `μ = ${cmd.friction}`,
     ),
-  // the sections of a contact between bodies (#462), or one section with itself,
-  // its stress-based method (#670) and its friction (#463)
+  // the sections of a contact between bodies, or one section with itself,
+  // its stress-based method and its friction
   "bodycontact.add": (cmd) =>
     joined(
       cmd.primary && cmd.primary !== cmd.section
@@ -360,12 +360,12 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
   "loadcase.add": (cmd) => describeLoadcase(cmd),
   "symmetry.add": (cmd, { length }) => describeSymmetry(cmd, length),
   "step.add": stepDetail,
-  // the job that a job starts from (#572)
+  // the job that a job starts from
   "job.add": (cmd) =>
     joined(
       cmd.steps.join(", "),
       cmd.curve && `curve ${cmd.curve}`,
-      // the cutback is on by default (#653)
+      // the cutback is on by default
       cmd.cutback === false && "no cutback",
       describeSolver(cmd),
       cmd.tol !== undefined && `tol ${cmd.tol}`,
@@ -375,7 +375,7 @@ const DETAILS: { [C in Command["command"]]: Detail<C> } = {
 };
 
 function detail(cmd: Command, commands: readonly Command[]): string {
-  // the values with the units of the model (#132)
+  // the values with the units of the model
   const units = unitsOf(commands);
   const describe = DETAILS[cmd.command] as Detail<Command["command"]>;
   return describe(cmd, { commands, units, length: unitOf("length", units) });
@@ -418,7 +418,7 @@ function groupOf(
     return "contact";
   // cell sets without a valid mesh are shown at the top of the mesh group
   if (kind === "cellset") return "mesh";
-  // symmetry planes are boundaries of all steps (#186)
+  // symmetry planes are boundaries of all steps
   if (kind === "symmetry") return "boundary";
   return kind;
 }
@@ -488,7 +488,7 @@ export function deriveTree(
   );
 
   // a mesh that one tool takes below the mesh that it makes, with its cell sets:
-  // made by tools (ADR 0019), of a file or of a script (#438)
+  // made by tools (ADR 0019), of a file or of a script
   const users = usersOf(commands);
   const placed = new Set<string>();
   for (const cmd of commands) {

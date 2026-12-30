@@ -172,7 +172,7 @@ describe("the cells of the analysis (#175)", () => {
     expect(fileNotes(mesh, quads).get("specimen")).toEqual([
       "The file 'specimen.vtu' has quad cells, which are 2D cells: set the analysis of the settings to plane strain or axisymmetric, or take them as a construction mesh with the cell type quad, e.g. a profile to revolve.",
     ]);
-    // a construction mesh of a 3D model, by its cell type (#438)
+    // a construction mesh of a 3D model, by its cell type
     const profile = mesh.map((c) =>
       c.command === "mesh.import" ? { ...c, cell_type: "quad" } : c,
     ) as Command[];
@@ -498,7 +498,7 @@ describe("materials of scripts (ADR 0025)", () => {
 });
 
 describe("sections without volume (#429)", () => {
-  // a sandwich of a script, its metal one degenerate cell without sheets (#418)
+  // a sandwich of a script, its metal one degenerate cell without sheets
   const sandwich: Command[] = [
     { command: "parameter.add", name: "sheets", value: 0, integer: true },
     {
@@ -565,7 +565,7 @@ describe("sections without volume (#429)", () => {
           points: 8,
           solids: [
             item === "metal" && parameters.sheets === 0
-              ? // a degenerate cell is distorted (#594)
+              ? // a degenerate cell is distorted
                 { ...solid(1, 0), distorted: 1 }
               : solid(8, 1.5),
           ],
@@ -578,7 +578,7 @@ describe("sections without volume (#429)", () => {
     expect(sectionVolume(sandwich, "soft", files)).toBe(1.5);
     expect(sectionVolume(sandwich, "metal", files)).toBe(0);
     expect(sectionsWithoutVolume(sandwich, files)).toEqual(new Set(["metal"]));
-    // its degenerate cell is no issue (#594)
+    // its degenerate cell is no issue
     expect(orientationNotes(sandwich, files).issues.size).toBe(0);
     // a parameter that gives the section a volume and takes it away again
     await make(sheets(1), files);
@@ -811,7 +811,7 @@ describe("cuts of the meshes (#395)", () => {
     expect(asked).toHaveLength(2);
     expect(files.cutError(mesh)).toBeUndefined();
 
-    // an error keeps the latest surfaces, is told (#442) and is not asked for again
+    // an error keeps the latest surfaces, is told and is not asked for again
     files.cutMeshes([{ ...mesh, cut: cut(-1) }]);
     await arrive();
     expect(files.cutSurfaces(mesh)!.hexahedron.positions[0]).toBe(3);

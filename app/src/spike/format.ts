@@ -23,7 +23,7 @@ export function parseSizes(text: string): number[] {
   });
 }
 
-/** The formulation of a benchmark: a way of u-p-J (#420), or the compressible u. */
+/** The formulation of a benchmark: a way of u-p-J, or the compressible u. */
 export const formulationOf = (result: BenchmarkResult): string =>
   result.formulation ?? "u";
 
@@ -42,7 +42,7 @@ export interface Environment {
 
 /** Markdown summary of a benchmark run, ready to paste into docs/benchmarks.md. */
 /**
- * The parts of the FElupe step of the worker (#49), as rows below it, if the worker
+ * The parts of the FElupe step of the worker, as rows below it, if the worker
  * measured them.
  */
 export function loadParts(timings: LoadTimings): [string, number][] {

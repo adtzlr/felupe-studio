@@ -1,9 +1,6 @@
 // Adapter of the vendored FElupe viewer (ADR 0004): the only module that talks to it.
-// Content is set in parts (meshes, markers, arrows); changes of the same task are
-// drawn together. The camera fits the model when it is first shown and keeps its
-// rotation, zoom and pan afterwards; a fit also fits the width of a view that is
-// higher than wide (#378). A click (not a drag) picks the face under the
-// pointer; the faces of a picked plane are highlighted.
+// Changes of the same task are drawn together. The camera fits the model when it is
+// first shown and stays afterwards.
 import {
   createViewer,
   type ViewerHandle,
@@ -88,18 +85,18 @@ export interface Pick {
   triangle: number;
 }
 
-/** How a click picked: a node (with **Nodes** shown, #93) and the Shift key. */
+/** How a click picked: a node (with **Nodes** shown) and the Shift key. */
 export interface Click {
   /** The drawn node within a few pixels of the click, if the nodes are shown. */
   node?: Vec3;
-  /** The name of a target (a control point, #95) within a few pixels. */
+  /** The name of a target (a control point) within a few pixels. */
   target?: string;
   shift: boolean;
-  /** A right click (without a drag), to deselect or exclude surfaces (#195). */
+  /** A right click (without a drag), to deselect or exclude surfaces. */
   right?: boolean;
 }
 
-/** A point that a click picks by its name, e.g. a control point (#95). */
+/** A point that a click picks by its name, e.g. a control point. */
 export interface Target {
   name: string;
   position: Vec3;
@@ -110,7 +107,7 @@ const CLICK = 4;
 
 /**
  * A pointer held still for this time (ms) is a long press, which picks like
- * Shift+click, also on a touch screen without Shift (#273).
+ * Shift+click, also on a touch screen without Shift.
  */
 export const LONG_PRESS = 500;
 
@@ -175,7 +172,7 @@ function drawnTriangles(layer: MeshLayer): Uint32Array {
   return Uint32Array.from(kept);
 }
 
-/** The drawn triangles of the outer surface, not of the cut face of a cut (#395). */
+/** The drawn triangles of the outer surface, not of the cut face of a cut. */
 function outerTriangles(layer: MeshLayer): Uint32Array {
   const { sources, triangles, owners } = layer.surface;
   if (!sources) return drawnTriangles(layer);
@@ -191,15 +188,15 @@ function outerTriangles(layer: MeshLayer): Uint32Array {
 export interface Capture {
   current?: () => Promise<Blob | undefined>;
   /**
-   * A PNG of the view from a preset direction of the camera, fitted (#631): the
+   * A PNG of the view from a preset direction of the camera, fitted: the
    * camera stays there.
    */
   from?: (view: CameraView) => Promise<Picture | undefined>;
-  /** What the view shows, and whether it is drawn (#631), e.g. of a report. */
+  /** What the view shows, and whether it is drawn, e.g. of a report. */
   shown?: () => Shown;
 }
 
-/** What a view shows (#631): of the results, the substep and the quantity. */
+/** What a view shows: of the results, the substep and the quantity. */
 export interface Shown {
   /** The scene is loaded and drawn, with its scalar bar. */
   ready: boolean;
@@ -210,10 +207,8 @@ export interface Shown {
 }
 
 /**
- * A picture of a viewer from a preset direction of the camera (#631). The views
- * onto the planes XY, XZ and YZ are drawn without perspective, with the parallel
- * projection, whatever the choice of *Perspective* (#640); the 3D view keeps it.
- * Afterwards the camera has the projection of the choice again.
+ * A picture of a viewer from a preset direction of the camera. The views onto the
+ * planes are drawn without perspective, whatever the setting, which is restored.
  */
 export async function pictureFrom(
   viewer: Viewer | null,
@@ -231,7 +226,7 @@ export async function pictureFrom(
   }
 }
 
-/** A PNG of a view and the boxes of its overlays (#631). */
+/** A PNG of a view and the boxes of its overlays. */
 export interface Picture {
   png: Blob;
   /** The scalar bars, the legend and the axis triad, in the pixels of the PNG. */
@@ -244,7 +239,7 @@ export class Viewer {
   private markers: readonly Markers[] = [];
   private arrows: readonly Arrows[] = [];
   private lines: readonly Lines[] = [];
-  /** The outline of the cell under the pointer in the results (#475). */
+  /** The outline of the cell under the pointer in the results. */
   private hoverOutline?: Float32Array;
   private legend: readonly LegendEntry[] | undefined;
   private result: ResultContent | undefined;
@@ -263,10 +258,10 @@ export class Viewer {
   private targets: readonly Target[] = [];
   private scheduled = false;
   private down: { x: number; y: number } | undefined;
-  /** The timer of a long press (#273), and whether one picked (its click is dropped). */
+  /** The timer of a long press, and whether one picked (its click is dropped). */
   private press: ReturnType<typeof setTimeout> | undefined;
   private pressed = false;
-  /** The pointer of the press is a finger (#476). */
+  /** The pointer of the press is a finger. */
   private touch = false;
   /** A finger that stays down after a long press reads values, it does not turn the view. */
   private probing = false;
@@ -276,24 +271,24 @@ export class Viewer {
   >();
   /** The camera fits the model on the next draw (e.g. after it was empty). */
   private fitNext = true;
-  /** The default view of the scene: onto the xy-plane for a 2D model (#175). */
+  /** The default view of the scene: onto the xy-plane for a 2D model. */
   private view: "xy" | "default" = "default";
-  /** Labels at points of the view, e.g. of the extremes of a contour (#140). */
+  /** Labels at points of the view, e.g. of the extremes of a contour. */
   private labels: LabelLayer;
-  /** The colors of the view in its theme (#375). */
+  /** The colors of the view in its theme. */
   private colors: ViewColors = VIEW_COLORS.dark;
-  /** A perspective camera; off is the parallel projection (#497). */
+  /** A perspective camera; off is the parallel projection. */
   private perspective = true;
   /**
    * The camera follows the size of every new scene, e.g. of every substep of the
-   * results (the default); off keeps the camera as it is (#495).
+   * results (the default); off keeps the camera as it is.
    */
   private fitFrames = true;
-  /** The viewer draws a flat model parallel, whatever the choice (#175). */
+  /** The viewer draws a flat model parallel, whatever the choice. */
   private planar = false;
-  /** The camera goes on after a drag and slows down (#513). */
+  /** The camera goes on after a drag and slows down. */
   private inertia: Inertia;
-  /** The camera turns slowly about an axis until it is stopped (#585). */
+  /** The camera turns slowly about an axis until it is stopped. */
   private turntable: Turntable;
 
   constructor(element: HTMLElement, create: CreateViewer = createViewer) {
@@ -322,7 +317,7 @@ export class Viewer {
         this.cancelPress();
         this.touch = event.pointerType === "touch";
         this.probing = false;
-        // a long press of the primary pointer (#273); a second finger (a pinch)
+        // a long press of the primary pointer; a second finger (a pinch)
         // cancels it
         if (event.button === 0 && event.isPrimary !== false) {
           const at = { x: event.clientX, y: event.clientY };
@@ -360,7 +355,7 @@ export class Viewer {
         true,
       );
     root.addEventListener("click", (event) => {
-      // the click after a long press, which picked already (#273)
+      // the click after a long press, which picked already
       if (this.pressed) {
         this.pressed = false;
         this.down = undefined;
@@ -368,9 +363,9 @@ export class Viewer {
       }
       this.click(event);
     });
-    // a double click fits the model, after the viewer (#378)
+    // a double click fits the model, after the viewer
     root.addEventListener("dblclick", () => this.fitWidth());
-    // a right click without a drag (which pans) deselects or excludes (#195)
+    // a right click without a drag (which pans) deselects or excludes
     root.addEventListener(
       "pointerup",
       (event) => {
@@ -398,18 +393,18 @@ export class Viewer {
     return (await this.snapshotParts())?.png;
   }
 
-  /** A PNG of the view and the boxes of its overlays in it (#631). */
+  /** A PNG of the view and the boxes of its overlays in it. */
   async snapshotParts(): Promise<Picture | undefined> {
     const redraw = this.handle.redraw;
     if (!this.available || !redraw) return undefined;
-    // the picture and the view do not differ by a camera that moves on (#513)
+    // the picture and the view do not differ by a camera that moves on
     this.inertia.stop();
     return snapshotParts(this.handle.root, () => redraw());
   }
 
   /**
    * The point of the result under a point of the view (pixels from its top left
-   * corner): the hit triangle of a section and its nearest point (#85).
+   * corner): the hit triangle of a section and its nearest point.
    */
   probeAt(
     x: number,
@@ -424,7 +419,7 @@ export class Viewer {
 
   /**
    * The drawn (deformed and scaled) surfaces of the result, or none: a hidden
-   * section (#396) without triangles, so the indices stay those of the scene.
+   * section without triangles, so the indices stay those of the scene.
    */
   private drawnSurfaces() {
     const result = this.result;
@@ -510,7 +505,7 @@ export class Viewer {
   }
 
   /**
-   * The outline of the cell under the pointer (#475), in the color of the highlight,
+   * The outline of the cell under the pointer, in the color of the highlight,
    * or none. The same outline is not drawn again.
    */
   setHoverOutline(outline: Float32Array | undefined): void {
@@ -525,7 +520,7 @@ export class Viewer {
     this.schedule();
   }
 
-  /** Show the nodes of the drawn meshes and of the result (#91). */
+  /** Show the nodes of the drawn meshes and of the result. */
   setNodes(show: boolean): void {
     if (show === this.nodes) return;
     this.nodes = show;
@@ -533,7 +528,7 @@ export class Viewer {
   }
 
   /**
-   * The colors of the view in the theme of the app (#375): of the picked plane, the
+   * The colors of the view in the theme of the app: of the picked plane, the
    * ghost of results and the markers and arrows without a color of their own.
    */
   setColors(colors: ViewColors): void {
@@ -548,17 +543,16 @@ export class Viewer {
     this.schedule();
   }
 
-  /** Faces drawn over the meshes, e.g. of the face sets (#142). */
+  /** Faces drawn over the meshes, e.g. of the face sets. */
   setFaces(faces: readonly Highlight[]): void {
     this.faces = faces;
     this.schedule();
   }
 
   /**
-   * Read values under a finger (#476): a long press of a finger shows the point
-   * under it to the listener instead of picking, and while the finger stays down
-   * and moves, the listener gets its points and the view does not turn. Only one
-   * listener; it is removed by the returned function.
+   * Read values under a finger: after a long press, the listener gets the points of the
+   * finger, and the view neither picks nor turns. Only one listener; the returned
+   * function removes it.
    */
   onProbe(listener: (at: { x: number; y: number }) => void): () => void {
     this.probeListener = listener;
@@ -610,7 +604,7 @@ export class Viewer {
     );
   }
 
-  /** Points that a click picks by their name, e.g. the control points (#95). */
+  /** Points that a click picks by their name, e.g. the control points. */
   setTargets(targets: readonly Target[]): void {
     this.targets = targets;
   }
@@ -680,9 +674,9 @@ export class Viewer {
   }
 
   /**
-   * Turn the camera slowly about an axis through the center of the view (#585):
-   * the vertical of the view, or an axis of the model, which is first made
-   * vertical. A press in the view, a view of *Views* and *Fit* stop it.
+   * Turn the camera slowly about the vertical of the view, or about an axis of the
+   * model, which is first made vertical. A press in the view, a view of *Views* and
+   * *Fit* stop it.
    */
   turn(axis: TurnAxis): void {
     this.inertia.stop();
@@ -698,7 +692,7 @@ export class Viewer {
     this.turntable.stop(smooth && this.inertia.on && !reducedMotion());
   }
 
-  /** Whether the camera turns (#585). */
+  /** Whether the camera turns. */
   get turning(): boolean {
     return this.turntable.turning;
   }
@@ -731,10 +725,8 @@ export class Viewer {
   }
 
   /**
-   * Fit the model into the view with every new scene, e.g. every substep of the
-   * results (the default). Off keeps the camera (rotation, pan, zoom and size) while
-   * the substeps change, so the motion of the model is seen against a fixed view; a
-   * fit by hand (*Fit*, the views) works either way (#495).
+   * Fit the model into the view with every new scene (the default), or keep the camera,
+   * so the motion of the model is seen against a fixed view.
    */
   setFitFrames(on: boolean): void {
     this.fitFrames = on;
@@ -742,19 +734,19 @@ export class Viewer {
 
   /**
    * The rotation, the pan and the zoom of a drag go on after the release and slow
-   * down (the default), or stop with the pointer (#513).
+   * down (the default), or stop with the pointer.
    */
   setInertia(on: boolean): void {
     this.inertia.setEnabled(on);
   }
 
-  /** Whether the camera is a perspective camera by the choice (#497, #640). */
+  /** Whether the camera is a perspective camera by the choice. */
   hasPerspective(): boolean {
     return this.perspective;
   }
 
   /**
-   * A perspective camera (the default), or off, the parallel projection (#497). A
+   * A perspective camera (the default), or off, the parallel projection. A
    * flat model is drawn parallel either way. The direction, the target and the zoom
    * of the camera stay.
    */
@@ -781,10 +773,8 @@ export class Viewer {
   }
 
   /**
-   * Fit the model into the width of a view that is higher than wide, e.g. of a phone
-   * in portrait (#378): the vendored viewer fits it into the height of the view, so
-   * the sides of the model were cut off there. The zoom out is the ratio of the
-   * width and the height of the view.
+   * Fit the model into the width of a view that is higher than wide, e.g. of a phone:
+   * the vendored viewer fits the height only and cuts off the sides.
    */
   private fitWidth() {
     const { camera, root } = this.handle;
@@ -796,7 +786,7 @@ export class Viewer {
     this.handle.redraw?.();
   }
 
-  /** Labels at points of the view, moved with the camera (#140). */
+  /** Labels at points of the view, moved with the camera. */
   setLabels(labels: readonly ViewLabel[]): void {
     this.labels.set(labels);
   }
@@ -814,7 +804,7 @@ export class Viewer {
     this.press = undefined;
   }
 
-  /** A long press picks like Shift+click and shows a ring at the pointer (#273). */
+  /** A long press picks like Shift+click and shows a ring at the pointer. */
   private longPress(at: { x: number; y: number }) {
     this.press = undefined;
     this.pressed = true;
@@ -929,7 +919,7 @@ export class Viewer {
     });
     this.view = scene.view === "xy" ? "xy" : "default";
     // the vendored viewer sets the size of the camera (its radius) from the bounds of
-    // every scene, so a deforming model is fitted again with every substep (#495)
+    // every scene, so a deforming model is fitted again with every substep
     const camera = this.handle.camera;
     const frozen =
       !this.fitFrames && !this.fitNext && camera
@@ -944,7 +934,7 @@ export class Viewer {
     if (frozen && this.handle.camera) Object.assign(this.handle.camera, frozen);
     this.projection(true);
     if (this.fitNext) this.fitWidth();
-    // the scalar bar of a contour with settings (#139), drawn by the app
+    // the scalar bar of a contour with settings, drawn by the app
     const look = this.result?.look;
     renderScalarBar(
       this.handle.root,

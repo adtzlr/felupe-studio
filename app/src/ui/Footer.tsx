@@ -48,18 +48,18 @@ interface Props {
   selected?: string;
   onSelect: (name: string) => void;
   onOpen: (type: CommandType) => void;
-  /** The connection to the agent bridge (#258), and how to end it. */
+  /** The connection to the agent bridge, and how to end it. */
   agent?: { state: AgentState; onDisconnect: () => void };
-  /** Show the whole message of a runtime that could not be loaded (#526). */
+  /** Show the whole message of a runtime that could not be loaded. */
   onRuntimeDetails?: () => void;
   /**
-   * The compact layout of phones and short windows (#378): the command line is
+   * The compact layout of phones and short windows: the command line is
    * behind a button of the history bar, and the status is one line.
    */
   compact?: boolean;
 }
 
-/** The connection to an agent, for the status bar (#258). */
+/** The connection to an agent, for the status bar. */
 function agentText(state: AgentState): string | undefined {
   switch (state.state) {
     case "off":
@@ -77,7 +77,7 @@ function agentText(state: AgentState): string | undefined {
 
 /**
  * The state of Python in the status bar: an error in short, with its whole message
- * as the tooltip and behind *Details* (#526).
+ * as the tooltip and behind *Details*.
  */
 function RuntimeStatus({
   runtime,
@@ -171,12 +171,12 @@ function Status({
 }
 
 /**
- * Whether the command line is open (#527): closed by default, behind its button and
+ * Whether the command line is open: closed by default, behind its button and
  * Ctrl+K, so that the desktop has one bar below the view; kept in the browser.
  */
 export const commandLine = createSetting("command-line", false);
 
-/** Open the command line and put the focus into it, e.g. with Ctrl+K (#527). */
+/** Open the command line and put the focus into it, e.g. with Ctrl+K. */
 export function focusCommandLine() {
   commandLine.set(true);
   requestAnimationFrame(() => document.getElementById("command")?.focus());
