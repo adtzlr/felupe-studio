@@ -64,3 +64,4 @@ No record is needed for what follows from a decision, e.g. a new tool or a new m
 | [0032](0032-stress-based-materials-of-tensortrax.md) | Stress-based materials of tensortrax | 2026-12-17 | Accepted |
 | [0033](0033-rotation-points-of-rigid-surfaces.md) | Rotation points of rigid surfaces | 2026-12-29 | Accepted |
 | [0034](0034-wheels-loaded-on-demand.md) | Wheels loaded on demand | 2026-11-26 | Accepted |
+| [0035](0035-faer-as-the-default-linear-solver.md) | faer as the default linear solver | 2026-12-10 | Accepted |
