@@ -6,7 +6,7 @@ Thanks for your interest in felupe-studio!
 
 - Every change starts from an issue. Pick one from the [roadmaps](https://github.com/adtzlr/felupe-studio/issues?q=is%3Aissue+in%3Atitle+Roadmap) or open a new one.
 - Keep pull requests small and self-contained: one issue, one topic. Large features are split into several PRs.
-- Decisions that shape the architecture get an [architecture decision record](docs/adr/).
+- Decisions that shape the architecture get an [architecture decision record](docs/adr/), by the rules of its README.
 - An entry of the [changelog](CHANGELOG.md) has one or two sentences: what changes for the users, and the name of a new command or parameter. The details belong to the user guide or to the pull request.
 - A comment says what the code is for, or gives a reason that the code does not show, in one or two sentences. How the code came about belongs to the commit and the pull request: no issue numbers and no "as before".
 - Wording follows FElupe: a mesh has points, cells and a cell type; a region applies a quadrature scheme to a finite element, mapped to the cells.
