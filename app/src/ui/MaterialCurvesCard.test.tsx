@@ -207,16 +207,17 @@ describe("the force-stretch curves of a material (#644)", () => {
 });
 
 describe("the curves of a time-dependent material (#683)", () => {
+  const viscoelastic = [
+    commands[0],
+    {
+      command: "material.add",
+      name: "rubber",
+      model: "FiniteStrainViscoelastic",
+      parameters: { mu: 1, eta: 10 },
+    } as Command,
+  ];
+
   it("are evaluated in the cycles of the chosen loading, without a fit", async () => {
-    const viscoelastic = [
-      commands[0],
-      {
-        command: "material.add",
-        name: "rubber",
-        model: "FiniteStrainViscoelastic",
-        parameters: { mu: 1, eta: 10 },
-      } as Command,
-    ];
     const evaluate = vi.fn(async () => ({ ...result, loading: LOADING }));
     const measured = [
       {
@@ -273,14 +274,35 @@ describe("the curves of a time-dependent material (#683)", () => {
       }),
     );
     // a value that makes no loading is not taken
+    const enter = (label: string, value: string) => {
+      fireEvent.input(field(label), { target: { value } });
+      fireEvent.change(field(label));
+    };
     const calls = evaluate.mock.calls.length;
-    fireEvent.change(field("Stretch rate [1/s]"), { target: { value: "0" } });
-    fireEvent.change(field("Min. stretch"), { target: { value: "1.2" } });
-    fireEvent.change(field("Max. stretch"), { target: { value: "0.5" } });
+    enter("Stretch rate [1/s]", "0");
+    enter("Min. stretch", "1.2");
+    enter("Max. stretch", "0.5");
     expect(field("Stretch rate [1/s]").value).toBe("2");
     expect(field("Min. stretch").value).toBe("0.7");
     expect(field("Max. stretch").value).toBe("3");
     expect(evaluate).toHaveBeenCalledTimes(calls);
+  });
+
+  it("keep a typed value of the loading while other curves are evaluated", async () => {
+    const curves = new CurvesCache(vi.fn(async () => result));
+    const card = () => (
+      <MaterialCurvesCard
+        name="rubber"
+        commands={viscoelastic}
+        curves={curves}
+      />
+    );
+    const { rerender } = render(card());
+    await screen.findByRole("img");
+    const rate = screen.getByLabelText("Stretch rate [1/s]");
+    fireEvent.input(rate, { target: { value: "2" } });
+    rerender(card());
+    expect((rate as HTMLInputElement).value).toBe("2");
   });
 
   it("of a material that is not time-dependent have no loading", async () => {
