@@ -36,6 +36,7 @@ import {
   isChosen,
   MaterialFit,
 } from "./MaterialFit";
+import { NumberInput } from "./NumberInput";
 import { StretchChart, StretchLegend } from "./StretchChart";
 import type { LoadCaseCurve } from "../worker/protocol";
 
@@ -306,19 +307,12 @@ function LoadingFields({
             {label}
             {key === "rate" && time ? ` [1/${time}]` : ""}
           </span>
-          <input
-            type="number"
-            min={0}
-            step="any"
+          <NumberInput
             value={loading[key]}
             title={title}
-            onChange={(event) => {
-              const changed = {
-                ...loading,
-                [key]: Number(event.currentTarget.value),
-              };
+            onEnter={(value) => {
+              const changed = { ...loading, [key]: value };
               if (loadingProblem(changed) === undefined) onLoading(changed);
-              else event.currentTarget.value = String(loading[key]);
             }}
           />
         </label>

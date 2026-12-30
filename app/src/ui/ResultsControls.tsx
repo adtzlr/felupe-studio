@@ -25,6 +25,7 @@ import type { Quantity } from "../worker/protocol";
 import { viewColors } from "../viewer/palette";
 import { ContourSettings } from "./ContourSettings";
 import { Icon } from "./icons";
+import { NumberInput } from "./NumberInput";
 import { type Player, type Speed, SPEEDS } from "./usePlayer";
 
 interface Props {
@@ -461,14 +462,10 @@ function ShapeFields({ run, view, set }: Shown) {
     <>
       <label class="field scale">
         <span>Scale</span>
-        <input
-          type="number"
-          min={0}
-          step="any"
+        <NumberInput
           value={view.scale}
           title="Displacement scale factor of the deformed shape"
-          onChange={(event) => {
-            const scale = Number(event.currentTarget.value);
+          onEnter={(scale) => {
             if (Number.isFinite(scale) && scale >= 0) set({ scale });
           }}
         />

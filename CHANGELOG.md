@@ -21,6 +21,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Fixed
 
 - Text typed right after a dialog opened could end up in its first field (#738).
+- A number typed into the loading of the force-stretch curves or into *Scale* of the results could be lost when new results arrived before Enter (#741).
 
 ## [0.19.0] - 2026-12-18
 
