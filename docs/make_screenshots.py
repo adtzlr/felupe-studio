@@ -349,8 +349,8 @@ def capture(context, url, out, theme="dark"):
         page.get_by_role("textbox", name="Color", exact=True).fill(color)
         page.get_by_role("button", name="Apply", exact=True).click()
     page.keyboard.press("Escape")
-    # the sleeves without the symbols of the boundary, the constraint and the points
-    for name in ["fixed", "connect", "inner", "outer"]:
+    # the sleeves without the symbols of the boundary and the constraint
+    for name in ["fixed", "connect"]:
         hide(browser, name)
     page.get_by_label("Color by").select_option("section")
     page.mouse.move(500, 20)
@@ -506,12 +506,11 @@ def shot_mount(page, shot, solve):
     the mount and the top of the plate, and the menu *Contact* of Loads & BCs with
     both kinds of contact (``contact-bodies.png``). Then the von Mises stress at the
     end, of the plate bent under the mount, and the force-displacement curve
-    (``mount.png``). The point sets and the boundaries are hidden, so that the
-    surfaces show; the bottom of the mount is beneath it."""
+    (``mount.png``). The boundaries are hidden, so that the surfaces show; the
+    bottom of the mount is beneath it."""
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
-    hidden = ["edge_x", "edge_y", "plate_top", "mount_bottom", "top"]
-    for name in [*hidden, "clamped_x", "clamped_y", "held", "press"]:
+    for name in ["clamped_x", "clamped_y", "held", "press"]:
         hide(browser, name)
     browser.get_by_text("contact", exact=True).click()
     page.get_by_role("tab", name="Loads & BCs").click()
