@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Changed
+
+- **Sample *Hyperelastic mount on a plate*** (#747): the contact takes the side of the mount too, so it is pressed down by 6 mm instead of 3 mm.
+
 ## [0.20.0] - 2026-12-30
 
 Contact pressure, components of the strain and stress tensors, and rotation points of rigid surfaces.
