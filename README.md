@@ -21,12 +21,12 @@ Every node in the GUI is a FElupe object. Every action is a command: the list of
 
 <p align="center"><img src="docs/images/phone.png" width="420" alt="The app on a phone in portrait: the model, and the results with the von Mises stress and the force-displacement curve below the view"></p>
 
-## New in 0.19
+## New in 0.20
 
-- **Time-dependent materials:** the duration of a step, finite strain viscoelasticity and the Prony series, and the ramp of a step from a CSV table, e.g. the load history of a test.
-- **The MORPH model** and the volumetric part of the bulk modulus, with force-stretch curves in cycles and checkboxes of the load cases.
-- **Body forces and surface loads**, e.g. gravity, a traction or a total force on a face set, also of axisymmetric models.
-- **A third medium with the mixed field θ** and the sample *Third medium contact*.
+- **Contact pressure** as a contour of all contacts.
+- **Components of the logarithmic strain and the Cauchy stress** as contours, and as an option of the XDMF and VTU exports.
+- **Rotation points of rigid surfaces**, e.g. to tilt a plate, or to turn a roller or let it roll.
+- **IBM Plex** as the font of the app, built in.
 
 Earlier versions are in the [changelog](CHANGELOG.md).
 

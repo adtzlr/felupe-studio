@@ -4,6 +4,16 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-30
+
+Contact pressure, components of the strain and stress tensors, and rotation points of rigid surfaces.
+
+**Schema version 5 stays:** a project of v0.19 opens in v0.20 as it is. A project of v0.20 opens in v0.19 unless it uses a rotation point: *This project uses the property `rotation` of `rigid.add`, which FElupe Studio 0.19.0 does not know.*
+
+**Brands:** `brand_version` 1 stays, so a brand of v0.19 builds with `FELUPE_STUDIO_VERSION: "0.20.0"`.
+
+FElupe 12.8.0 (`felupe>=12.8.0`, was 12.7.1); felupe-contact 0.6.1, felupe-faer 0.3.0 and Pyodide 314.0.7 are unchanged.
+
 ### Added
 
 - **Contact pressure** (#719): the contour *Contact pressure* of all contacts, at the points and per deformed area, also as `Contact Pressure` in the VTU and XDMF exports.
@@ -858,6 +868,7 @@ The first release: a model of hyperelastic solids, from mesh files to results, i
 - `felupe_studio.codegen()`: the command list as a readable FElupe script, checked by golden tests against reference curves.
 - JSON schema of the command list (schema version 1) as the single source of the app and of the package.
 
+[0.20.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.20.0
 [0.19.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.19.0
 [0.18.0]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.18.0
 [0.17.1]: https://github.com/adtzlr/felupe-studio/releases/tag/v0.17.1
