@@ -17,6 +17,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Increasing amplitudes** (#710): the force-stretch curves repeat the cycle of the largest amplitude once, which shows e.g. the softening of the Mullins effect.
 - **FElupe 12.8.0** (#727, was 12.7.1). An axisymmetric model with a negative radius (y < 0) is an error now; its forces had the wrong sign before. Round-off of the mesh tools is moved onto the axis.
 
+### Fixed
+
+- Text typed right after a dialog opened could end up in its first field (#738).
+
 ## [0.19.0] - 2026-12-18
 
 Time-dependent materials, tables of the ramps, body forces and surface loads, and the third medium with the mixed field θ:
