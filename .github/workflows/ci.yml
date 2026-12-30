@@ -111,7 +111,8 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -e ".[test,serve,mcp]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}" "felupe-faer==${FELUPE_FAER_VERSION}" playwright
-      - run: playwright install --with-deps chromium
+      # without --with-deps: the runner has the libraries of Chromium (#745)
+      - run: playwright install chromium
       # a sample opened from felupe-studio serve, solved with CPython (#240), and an
       # agent on the open app (#258); the pages of the failed tests (#690)
       - run: pytest -m e2e tests/e2e -v
@@ -146,7 +147,8 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -e ".[test,serve]" "felupe==${FELUPE_VERSION}" "felupe-contact==${FELUPE_CONTACT_VERSION}" playwright build
-      - run: playwright install --with-deps chromium
+      # without --with-deps: the runner has the libraries of Chromium (#745)
+      - run: playwright install chromium
       # its name, its manifest and its samples, solved without internet
       - run: pytest -m e2e tests/e2e/test_example_brand.py -v
         env:
