@@ -1,36 +1,28 @@
 # 0005 Worker protocol
 
-Status: Accepted
+- Status: Accepted
+- Date: 2026-11-09
 
 ## Context
 
-Pyodide and FElupe run in a Web Worker so that the UI stays responsive. The main thread and the worker exchange messages.
+Pyodide and FElupe run in a web worker, so that the user interface stays responsive. The main thread and the worker exchange messages.
 
 ## Decision
 
-Messages from the main thread to the worker:
-
-| Type | Payload |
-| --- | --- |
-| `init` | packages and versions to load |
-| `run` | `{ id, commands }` |
-
-Messages from the worker to the main thread:
-
-| Type | Payload |
-| --- | --- |
-| `ready` | versions of Pyodide, FElupe, NumPy, SciPy |
-| `progress` | `{ id, step, substep, iteration, norm }` |
-| `result` | `{ id, arrays }`, typed arrays as transferables (points, cells, point and cell data) |
-| `error` | `{ id, message, traceback }` |
-
-Cancelling a job terminates the worker and starts a new one (Pyodide cannot interrupt running Python code otherwise).
+- The main thread sends requests with an `id`. The worker answers with messages of the same `id`: the progress, then a result or an `error` with its message and its traceback.
+- `app/src/worker/protocol.ts` defines all messages.
+- Large arrays (points, cells, point and cell data) are sent as transferable typed arrays, without a copy.
+- Cancelling a job terminates the worker and starts a new one, because Pyodide cannot interrupt running Python code otherwise.
 
 ## Consequences
 
-- Large arrays are transferred without copies.
-- A cancelled job costs a new Pyodide start; the warm load time is measured in the spike (#9).
+- The protocol does not depend on Pyodide. The local Python runtime answers the same messages over a WebSocket ([ADR 0014](0014-local-python-runtime.md)).
+- A cancelled job costs a new start of Pyodide, and the client has to write its files into the new worker.
 
 ## Alternatives
 
-- `SharedArrayBuffer` interrupts: need cross-origin isolation headers, which GitHub Pages does not set.
+- **Interrupts by a `SharedArrayBuffer`:** need the headers of cross-origin isolation, which GitHub Pages does not set.
+
+## Amendments
+
+- 2026-12-30: The list of the messages is in `protocol.ts` only. The table of this record had the six of the first version.

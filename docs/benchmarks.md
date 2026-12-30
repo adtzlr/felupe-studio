@@ -296,6 +296,18 @@ Container with 2 cores (x86_64), CPython 3.13, FElupe 12.1.1, SuperLU. Best of t
 
 The forces are those of double precision (four digits). Without Python and FElupe, the model in single precision takes 188 MB at n = 17 instead of 317 MB in double precision (and 257 MB with the linear system in single precision). The cube with u-p-J of the section above (n = 21, 27,783 DOF) takes 17 s and 575 MB with FElupe 12.1.1, instead of 45 s and 1083 MB.
 
+**The accuracy** depends on the model. Every job reports an estimate of the round-off of the forces relative to the reaction forces. The curves deviate from double precision by about a tenth of it (FElupe 12.1.1, relative to the largest force of a curve):
+
+| Model                                   | Estimate | Deviation |
+| --------------------------------------- | -------: | --------: |
+| bushing                                 |     8e-4 |      5e-5 |
+| material test                           |     4e-3 |      2e-4 |
+| metacone                                |     3e-2 |      3e-3 |
+| shear mount                             |     8e-2 |      3e-3 |
+| sandwich spring (steel bonded to rubber) |     0.43 |      4e-2 |
+
+The golden case of a block with friction does not converge in single precision.
+
 ### Elastic-plastic materials (#345)
 
 FElupe 12.1.2 returns the tangent of the elastic-plastic material in the precision of the strain (adtzlr/felupe#1301). Before, it was in double precision, and so were the matrix and the factorization of a model in single precision. A cube of steel (`fem.MaterialStrain` of `fem.linear_elastic_plastic_isotropic_hardening`, E = 210000, ν = 0.3, σy = 250, K = 1000, small strain), clamped and pulled to 0.5 % in five increments into the plastic range, tolerance 0.01, SuperLU.

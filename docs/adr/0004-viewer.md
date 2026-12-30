@@ -1,23 +1,24 @@
 # 0004 Viewer source
 
-Status: Accepted
+- Status: Accepted
+- Date: 2026-11-09
 
 ## Context
 
-FElupe ships a dependency-free WebGL2 viewer (`felupe/view/_backends/_webgl/viewer.js`, plot backend `"webgl"`). The GUI needs the same rendering in its viewport.
+FElupe has a WebGL2 viewer without dependencies (`felupe/view/_backends/_webgl/viewer.js`, the plotting backend `"webgl"`). The GUI needs the same rendering in its viewport.
 
 ## Decision
 
-- A pinned copy of `viewer.js` lives in `app/src/vendor/felupe-viewer/` with a README naming the FElupe version and commit it was taken from.
-- The app uses it only through a small `Viewer` adapter (set mesh, cell colors, point markers, arrows, camera presets).
+- A pinned, unmodified copy of `viewer.js` is in `app/src/vendor/felupe-viewer/`, with a README that names the version of FElupe it was taken from.
+- The app uses it only through an adapter (`app/src/viewer/`).
 
 ## Consequences
 
-- The copy keeps FElupe's license header (GPL-3.0-or-later, same as felupe-studio, see [0001](0001-license.md)).
-- Updating the viewer means replacing the copy and adjusting the adapter.
-- Later, the viewer may move to an ES module in the FElupe repository; only the adapter changes then.
+- The copy keeps the license of FElupe, which is that of felupe-studio ([ADR 0001](0001-license.md)).
+- An update of the viewer replaces the copy and adjusts the adapter.
+- What the viewer cannot do is made as data for it, e.g. a cut through the model ([ADR 0022](0022-cut-through-the-model.md)), or needs a change in FElupe.
 
 ## Alternatives
 
-- Loading the JS from the FElupe wheel in Pyodide's file system: the viewer would only be available after Pyodide has loaded.
-- A shared ES module right away: needs a stable viewer API first.
+- **The file of the FElupe wheel in Pyodide:** the viewer would only be available after Pyodide has loaded.
+- **A shared ES module in the repository of FElupe:** needs a stable API of the viewer first. Only the adapter would change.
