@@ -92,7 +92,7 @@ def test_long_names_and_vectors_stay_in_the_cards(url, size):
         assert curve.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
         if not phone:
             # one line on the desktop: the long name is cut, y does not wrap (#628),
-            # also in a wider font where Inter is not installed
+            # also in a wider font, e.g. of a brand
             for font in [None, "DejaVu Sans"]:
                 if font:
                     page.evaluate(

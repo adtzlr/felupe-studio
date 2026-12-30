@@ -1,5 +1,6 @@
 import { defineConfig } from "vitest/config";
 import pkg from "./package.json" with { type: "json" };
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { brand, brandOptions, pageBrand } from "./src/vite/brand";
 import { pyodide } from "./src/vite/pyodide";
@@ -34,6 +35,8 @@ const PYODIDE_VERSION = pkg.devDependencies.pyodide;
 const BUILD_ID =
   process.env.GITHUB_SHA?.slice(0, 12) ?? new Date().toISOString();
 
+const FONT = "@fontsource-variable/ibm-plex-sans";
+
 export default defineConfig({
   // Relative base: works on GitHub Pages below /felupe-studio/ and locally
   base: "./",
@@ -65,6 +68,18 @@ export default defineConfig({
           type: "asset",
           fileName: "version.json",
           source: JSON.stringify({ build: BUILD_ID }) + "\n",
+        });
+      },
+    },
+    {
+      name: "font-license",
+      apply: "build",
+      generateBundle() {
+        // the license of the fonts has to be distributed with them
+        this.emitFile({
+          type: "asset",
+          fileName: "assets/ibm-plex-LICENSE.txt",
+          source: readFileSync(`${ROOT}node_modules/${FONT}/LICENSE`),
         });
       },
     },

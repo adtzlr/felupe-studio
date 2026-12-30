@@ -150,7 +150,15 @@ export function AboutDialog({ runtime, onClose }: Props) {
           <a href={LINKS.license} target="_blank" rel="noopener">
             GPL-3.0-or-later
           </a>
-          , like FElupe.
+          , like FElupe. Fonts: IBM Plex,{" "}
+          <a
+            href="./assets/ibm-plex-LICENSE.txt"
+            target="_blank"
+            rel="noopener"
+          >
+            SIL Open Font License 1.1
+          </a>
+          .
         </p>
         <ul class="about-links">
           <li>

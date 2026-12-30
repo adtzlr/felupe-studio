@@ -488,7 +488,7 @@ export function changedSinceRun(input: ReportInput): boolean {
 
 /** The stylesheet of the report: on the screen and printed on A4. */
 export const REPORT_CSS = `
-:root { color-scheme: light; font-family: Inter, system-ui, sans-serif; font-size: 11pt; color: #1b1f24; }
+:root { color-scheme: light; font-family: system-ui, sans-serif; font-size: 11pt; color: #1b1f24; }
 body { margin: 0 auto; max-width: 960px; padding: 24px; background: #fff; }
 h1 { font-size: 20pt; margin: 0 0 4px; }
 h2 { font-size: 15pt; margin: 28px 0 8px; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
