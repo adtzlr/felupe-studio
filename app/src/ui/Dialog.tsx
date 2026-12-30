@@ -1,7 +1,7 @@
 // Modal dialog: keeps the focus inside, closes with Escape and returns the focus to
 // the element that opened it.
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 
 interface Props {
   title: string;
@@ -18,7 +18,8 @@ const FOCUSABLE =
 export function Dialog({ title, subtitle, onClose, children, wide }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // before the paint, so that the focus does not jump while the user types
+  useLayoutEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     const first = ref.current?.querySelector<HTMLElement>(
       "input:not([type=checkbox]), select, textarea",
