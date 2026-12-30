@@ -3,7 +3,8 @@
 // cylinder as a translucent tube along the model. In a 2D model (#175), whose view
 // is onto the xy-plane, a plane is a strip along its line on the rigid side and a
 // cylinder (a circle about z) a disc of a roller or a ring of a tube. In the
-// results, the surfaces are moved by the displacements of their reference points.
+// results, the surfaces move with their reference points and turn with their
+// rotation points.
 import { analysisOf, is2d } from "../core/analysis";
 import type { Command, ContactAdd, RigidAdd } from "../core/resolved";
 import { bounds } from "./boundaries";
@@ -190,6 +191,25 @@ function circle(
   return { positions, triangles, outline };
 }
 
+/** A line on a cylinder that shows its rotation: along it, or from its center. */
+function mark(
+  { radius = 1, axis = [0, 0, 1], inside }: Shape,
+  point: Vec3,
+  { outline }: Mesh,
+  half: number,
+  planar: boolean,
+): number[] {
+  if (!planar) {
+    // from the first point of a ring to that of the other one
+    const n = unit(axis).map((x) => 2 * half * x);
+    return [0, 1].flatMap((end) => along(outline.slice(0, 3), n, end));
+  }
+  const [x, y, z] = point;
+  const inner = inside ? radius : 0;
+  const outer = inside ? radius + 0.04 * half : radius;
+  return [x + inner, y, z, x + outer, y, z];
+}
+
 /** The shape of a rigid surface. */
 interface Shape {
   normal?: number[];
@@ -223,8 +243,8 @@ function meshOf(
 /**
  * The faces and the lines of the rigid surfaces: translucent shapes (the selected
  * one highlighted), their outlines and the normals of the planes; those whose
- * contacts are off in a selected step are faded (#393). `offsets` move the surfaces,
- * e.g. by the displacements of their reference points in the results.
+ * contacts are off in a selected step are faded (#393). A cylinder with a rotation
+ * point has a line that shows its rotation.
  */
 export function rigidShapes(
   commands: readonly Command[],
@@ -233,14 +253,12 @@ export function rigidShapes(
     hidden = new Set<string>(),
     selected,
     colors,
-    offsets = new Map<string, readonly number[]>(),
     faded = new Set<string>(),
   }: {
     hidden?: ReadonlySet<string>;
     selected?: string;
     /** The colors of the view in its theme (#375). */
     colors: ViewColors;
-    offsets?: ReadonlyMap<string, readonly number[]>;
     /** What is off in a selected step, drawn faded (#393). */
     faded?: ReadonlySet<string>;
   },
@@ -253,11 +271,11 @@ export function rigidShapes(
   const faces: Highlight[] = [];
   const lines: Lines[] = [];
   for (const rigid of rigids) {
-    const offset = offsets.get(rigid.name) ?? [0, 0, 0];
-    const point = rigid.coordinates.map((x, k) => x + offset[k]) as Vec3;
-    const center = model ? (model.map((x, k) => x + offset[k]) as Vec3) : point;
+    const point = [...rigid.coordinates] as Vec3;
     const shape = rigid.shape as Shape;
-    const mesh = meshOf(shape, point, center, half, planar);
+    const mesh = meshOf(shape, point, model ?? point, half, planar);
+    if (rigid.rotation !== undefined && !shape.normal)
+      mesh.outline.push(...mark(shape, point, mesh, half, planar));
     const chosen = rigid.name === selected;
     const color = chosen ? colors.highlight : colors.rigid;
     const fade = faded.has(rigid.name) ? { opacity: FADED } : {};
@@ -289,6 +307,38 @@ export function rigidShapes(
     }
   }
   return { faces, lines };
+}
+
+/** The motion of a rigid surface: it turns about a point and moves with it. */
+export interface Motion {
+  point: readonly number[];
+  displacement: readonly number[];
+  /** The rotation vector in rad. */
+  rotation?: readonly number[];
+}
+
+/** Points moved like a rigid surface (three coordinates each). */
+export function movedPoints(
+  positions: ArrayLike<number>,
+  { point, displacement, rotation = [0, 0, 0] }: Motion,
+): Float32Array {
+  const angle = Math.hypot(...rotation);
+  const n = unit(rotation);
+  const [sin, cos] = [Math.sin(angle), Math.cos(angle)];
+  const result = new Float32Array(positions.length);
+  for (let p = 0; p + 2 < positions.length; p += 3) {
+    const arm = [0, 1, 2].map((k) => positions[p + k] - point[k]);
+    const lateral = cross(n, arm);
+    const axial = (1 - cos) * dot(n, arm);
+    for (let k = 0; k < 3; k++)
+      result[p + k] =
+        point[k] +
+        displacement[k] +
+        cos * arm[k] +
+        sin * lateral[k] +
+        axial * n[k];
+  }
+  return result;
 }
 
 /**

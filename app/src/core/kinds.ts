@@ -206,6 +206,7 @@ export const REFERENCES: Partial<
   "pointset.add": { "select.section": ["section", false] },
   // the reference point of a rigid surface is moved by boundaries (#219)
   "boundary.add": { pointset: [["pointset", "rigid"], false] },
+  "rigid.add": { rotation: ["pointset", false] },
   "mpc.add": {
     points: ["pointset", false],
     center: ["pointset", false],

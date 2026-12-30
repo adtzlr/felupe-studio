@@ -2,7 +2,7 @@
 axisymmetric, and the rules of a 2D model, like ``app/src/core/analysis.ts``.
 
 A 2D model has 2D cells and no z components, except the rotation about z of the
-rotation points of the constraints. The rule of a command type (:data:`PLANAR`) is a
+rotation points. The rule of a command type (:data:`PLANAR`) is a
 function ``(command, analysis, rotations) -> problems`` that returns the first
 problem of the command.
 """
@@ -24,6 +24,22 @@ def analysis_of(commands):
     """
     settings = [c for c in commands if c["command"] == "model.settings"]
     return settings[0].get("analysis", "3d") if settings else "3d"
+
+
+def rotation_points(commands):
+    """Return the names of the rotation points of the multi-point constraints and of
+    the rigid surfaces of a command list.
+
+    Examples
+    --------
+    >>> rotation_points([{"command": "mpc.add", "name": "c", "rotation": "turn"}])
+    {'turn'}
+    """
+    return {
+        c["rotation"]
+        for c in commands
+        if c["command"] in ("mpc.add", "rigid.add") and "rotation" in c
+    }
 
 
 def planar_boundary(cmd, analysis, rotations):
@@ -116,6 +132,11 @@ def planar_rigid(cmd, analysis, rotations):
         return [
             f"rigid surface '{name}' has an axis that is not z: the cylinders of a 2D "
             "model are circles in the xy-plane."
+        ]
+    if "rotation" in cmd and analysis == "axisymmetric":
+        return [
+            f"rigid surface '{name}' has a rotation point: a rotation about z is no "
+            "motion of an axisymmetric model."
         ]
     return []
 
@@ -253,7 +274,7 @@ PLANAR = {
 def analysis_problems(cmd, analysis, rotations=()):
     """Return the problems of a command in a model of a type of analysis (#175): a
     2D model (plane strain or axisymmetric) has 2D cells and no z components, except
-    the rotation about z of the ``rotations`` (the rotation points of constraints).
+    the rotation about z of the ``rotations`` (:func:`rotation_points`).
     The 2D cells of a mesh of a file or of a script in a 3D model are a construction
     mesh (#438), without cell sets.
 

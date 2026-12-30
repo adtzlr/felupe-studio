@@ -113,6 +113,8 @@ def contact(context, command):
         f"centerpoint={single_point(rigid['name'])}",
         *shape,
     ]
+    if "rotation" in rigid:
+        args.append(f"rotationpoint={single_point(rigid['rotation'])}")
     for key in ("friction", "multiplier", "elastic_slip"):
         if key in command:
             args.append(f"{key}={command[key]!r}")
@@ -283,12 +285,19 @@ BODYFORCES = {"bodyforce.add": bodyforce}
 def constraints(context):
     """The part of the multi-point constraints."""
     comment = "# multi-point constraints"
-    if context.dim == 2 and context.rotations:
-        comment += (
-            "\n# a rotation point of a 2D model: its first component is the rotation "
-            "about z"
-        )
+    if any("rotation" in c for c in context.get("mpc.add")):
+        comment += planar_rotation(context)
     return context.emit(CONSTRAINTS, comment)
+
+
+def planar_rotation(context):
+    """The comment on the rotation points of a 2D model."""
+    if context.dim == 3:
+        return ""
+    return (
+        "\n# a rotation point of a 2D model: its first component is the rotation "
+        "about z"
+    )
 
 
 def cartesians(context):
@@ -314,11 +323,13 @@ def contacts(context):
     """The part of the contacts with rigid surfaces. The penalties are factors of the
     initial stiffness of the solid bodies, which FElupe 12.2 assembles with their own
     fields at the first evaluation of a contact and keeps for the whole analysis."""
-    return context.emit(
-        CONTACTS,
+    comment = (
         "# contacts with rigid surfaces (#220): the points of a point set (of the "
-        "sections)\n# or of a face set",
+        "sections)\n# or of a face set"
     )
+    if any("rotation" in r for r in context.rigids.values()):
+        comment += planar_rotation(context)
+    return context.emit(CONTACTS, comment)
 
 
 def bodycontacts(context):

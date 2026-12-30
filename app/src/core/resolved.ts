@@ -1936,7 +1936,7 @@ export interface PointAdd {
   coordinates: Coordinates2;
 }
 /**
- * A rigid surface (#219): a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface; it does not rotate. Contacts connect points of the model to it.
+ * A rigid surface (#219): a reference point with a plane or a cylinder. The reference point is a vertex like the control points and a point set of one point, so boundaries move the surface. With a rotation point, it also rotates about the reference point. Contacts connect points of the model to it.
  *
  * This interface was referenced by `CommandList`'s JSON-Schema
  * via the `definition` "RigidAdd".
@@ -1960,6 +1960,10 @@ export interface RigidAdd {
          */
         inside?: boolean;
       };
+  /**
+   * Name of an object, unique within the command list. Used as a Python identifier in the generated script; at most 24 characters keep the script readable.
+   */
+  rotation?: string;
 }
 /**
  * Faces of the boundary of a section, e.g. for a pressure: on a plane, or the faces with the given centers (picked in the viewport). The script makes a boundary region of the faces and a field of it, linked to the merged field. The faces of linear and quadratic hexahedrons and tetrahedrons, and the edges of quads and triangles (FElupe 12.5, #664), also of the MINI element, linear tetrahedrons and triangles on mixed fields (FElupe 12.6).

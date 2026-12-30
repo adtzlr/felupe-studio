@@ -1,6 +1,7 @@
 // The units of the model (#132): FElupe has no units, but the settings of a model may
 // say what its numbers mean. Lengths and forces give the other units; nothing is
 // converted. Rotations are always in rad.
+import { rotationPoints } from "./analysis";
 import type { Command } from "./commands";
 
 export interface Units {
@@ -129,16 +130,8 @@ export const withUnit = (label: string, unit: string | undefined) =>
 export const valueWithUnit = (value: string, unit: string | undefined) =>
   unit ? `${value} ${unit}` : value;
 
-/** The rotation points of the constraints of a command list (#98). */
-export const rotationPoints = (commands: readonly Command[]): Set<string> =>
-  new Set(
-    commands.flatMap((c) =>
-      c.command === "mpc.add" && c.rotation ? [c.rotation] : [],
-    ),
-  );
-
 /**
- * The quantity of a boundary: a rotation at a rotation point of a constraint, else
+ * The quantity of a boundary: a rotation at a rotation point, else
  * a displacement.
  */
 export function boundaryQuantity(

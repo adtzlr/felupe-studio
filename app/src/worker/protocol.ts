@@ -707,6 +707,8 @@ export interface ResultPoint {
   displacement: [number, number, number];
   force?: [number, number, number];
   rotation?: boolean;
+  /** Of the rotation point of a rigid surface: its rotation vector in rad. */
+  orientation?: [number, number, number];
 }
 
 export type ToWorker =

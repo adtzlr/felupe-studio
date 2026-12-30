@@ -2137,6 +2137,70 @@ CHANGES |= {
     ),
 }
 
+
+def rolling(document, boundary=(), **contact):
+    """A cylinder about z with the rotation point ``turn`` on the plate of a 2D model,
+    with a boundary of the rotation point and the fields of its contact."""
+    tool(document, "Rectangle")
+    planar(document)
+    document["commands"] += [
+        {"command": "point.add", "name": "turn", "coordinates": [0, 5, 0]},
+        {
+            "command": "rigid.add",
+            "name": "roller",
+            "coordinates": [1, 3, 0],
+            "shape": {"radius": 2, "axis": [0, 0, 1]},
+            "rotation": "turn",
+        },
+        {
+            "command": "boundary.add",
+            "name": "guide",
+            "pointset": "roller",
+            "constrained": ["x", "y"],
+        },
+        {
+            "command": "contact.add",
+            "name": "touch",
+            "points": "right",
+            "surface": "roller",
+            **contact,
+        },
+    ]
+    if boundary:
+        document["commands"].append(
+            {
+                "command": "boundary.add",
+                "name": "hold",
+                "pointset": "turn",
+                "constrained": list(boundary),
+            }
+        )
+
+
+# the rotation points of rigid surfaces
+CHANGES |= {
+    "rotation of a cylinder held by friction": lambda d: rolling(d, friction=0.5),
+    "rotation of a cylinder without friction": lambda d: rolling(d),
+    "rotation of a cylinder held by a boundary": lambda d: rolling(d, ["z"]),
+    "rotation of a cylinder in x": lambda d: rolling(d, ["x"], friction=0.5),
+    "rotation of a plate without friction": lambda d: (
+        rolling(d),
+        find(d, "roller").update(shape={"normal": [0, -1, 0]}),
+    ),
+    "rotation of a rigid surface without a contact": lambda d: (
+        rolling(d),
+        remove(d, "touch"),
+    ),
+    "rotation of a rigid surface about an unknown point": lambda d: (
+        rolling(d, friction=0.5),
+        find(d, "roller").update(rotation="nowhere"),
+    ),
+    "rotation of a rigid surface of an axisymmetric model": lambda d: (
+        rolling(d, friction=0.5),
+        find(d, "settings").update(analysis="axisymmetric"),
+    ),
+}
+
 # every formulation of the registry with every kind of material (ADR 0024): the rule
 # that the material fits the formulation, the same in both languages
 MATERIAL_KINDS = {

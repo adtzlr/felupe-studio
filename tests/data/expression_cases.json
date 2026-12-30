@@ -10308,6 +10308,290 @@
     {
       "command": {
         "command": "point.add",
+        "name": "turn",
+        "coordinates": [
+          "1.5",
+          "4",
+          "0"
+        ]
+      },
+      "fields": [
+        {
+          "path": [
+            "coordinates",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "coordinates",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "coordinates",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "rigid.add",
+        "name": "roller",
+        "coordinates": [
+          "1.2",
+          "3",
+          "0"
+        ],
+        "shape": {
+          "radius": "2",
+          "axis": [
+            "0",
+            "0",
+            "1"
+          ]
+        },
+        "rotation": "turn"
+      },
+      "fields": [
+        {
+          "path": [
+            "coordinates",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "coordinates",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "coordinates",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "shape",
+            "radius"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "shape",
+            "axis",
+            0
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "shape",
+            "axis",
+            1
+          ],
+          "integer": false,
+          "bounds": {}
+        },
+        {
+          "path": [
+            "shape",
+            "axis",
+            2
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "boundary.add",
+        "name": "hold",
+        "pointset": "turn",
+        "constrained": [
+          "z"
+        ]
+      },
+      "fields": []
+    },
+    {
+      "command": {
+        "command": "contact.add",
+        "name": "touch",
+        "points": "top",
+        "surface": "roller",
+        "multiplier": "10",
+        "friction": "0.5",
+        "elastic_slip": "0.01"
+      },
+      "fields": [
+        {
+          "path": [
+            "friction"
+          ],
+          "integer": false,
+          "bounds": {
+            "minimum": 0
+          }
+        },
+        {
+          "path": [
+            "multiplier"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "elastic_slip"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "pressing",
+        "ramp": {
+          "num": "4",
+          "items": [
+            {
+              "target": "press",
+              "end": "-0.2"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "step.add",
+        "name": "rolling",
+        "boundaries": [
+          "fixed",
+          "press",
+          "guide"
+        ],
+        "ramp": {
+          "num": "6",
+          "items": [
+            {
+              "target": "guide",
+              "end": "0.6"
+            }
+          ]
+        }
+      },
+      "fields": [
+        {
+          "path": [
+            "ramp",
+            "num"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        },
+        {
+          "path": [
+            "ramp",
+            "items",
+            0,
+            "end"
+          ],
+          "integer": false,
+          "bounds": {}
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "job.add",
+        "name": "job_1",
+        "steps": [
+          "pressing",
+          "rolling"
+        ],
+        "curve": "guide",
+        "tol": "1.49e-08",
+        "maxiter": "25",
+        "cutback": false
+      },
+      "fields": [
+        {
+          "path": [
+            "tol"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        {
+          "path": [
+            "maxiter"
+          ],
+          "integer": true,
+          "bounds": {
+            "minimum": 1
+          }
+        }
+      ]
+    },
+    {
+      "command": {
+        "command": "point.add",
         "name": "center",
         "coordinates": [
           "3.5",

@@ -104,6 +104,7 @@ REFERENCES = {
     "pointset.add": {"select.section": ("section", False)},
     # the reference point of a rigid surface is moved by boundaries (#219)
     "boundary.add": {"pointset": (("pointset", "rigid"), False)},
+    "rigid.add": {"rotation": ("pointset", False)},
     "mpc.add": {
         "points": ("pointset", False),
         "center": ("pointset", False),

@@ -1,7 +1,7 @@
 // The type of the analysis of a model (#175): 3D, or 2D as plane strain or
 // axisymmetric, and the rules of a 2D model, like felupe_studio.analysis with the
 // same names. A 2D model has 2D cells and no z components, except the rotation
-// about z of the rotation points of the constraints. The rule of a command type
+// about z of the rotation points. The rule of a command type
 // (`PLANAR`) returns the first problem of the command.
 import type { Command } from "./commands";
 import type { Problem } from "./rules";
@@ -33,6 +33,16 @@ export function analysisOf(
 
 /** Whether a type of analysis is 2D. */
 export const is2d = (analysis: Analysis) => analysis !== "3d";
+
+/** The rotation points of the multi-point constraints and of the rigid surfaces. */
+export const rotationPoints = (commands: readonly Command[]): Set<string> =>
+  new Set(
+    commands.flatMap((c) =>
+      (c.command === "mpc.add" || c.command === "rigid.add") && c.rotation
+        ? [c.rotation]
+        : [],
+    ),
+  );
 
 type CommandOf<K extends Command["command"]> = Extract<Command, { command: K }>;
 
@@ -142,6 +152,11 @@ const planarRigid: PlanarRule<"rigid.add"> = (cmd, analysis) => {
     return problem(
       `rigid surface '${cmd.name}' has an axis that is not z: the cylinders of a 2D model are circles in the xy-plane.`,
       "shape.axis",
+    );
+  if (cmd.rotation !== undefined && analysis === "axisymmetric")
+    return problem(
+      `rigid surface '${cmd.name}' has a rotation point: a rotation about z is no motion of an axisymmetric model.`,
+      "rotation",
     );
   return [];
 };
@@ -287,7 +302,7 @@ export const PLANAR: { [K in Command["command"]]?: PlanarRule<K> } = {
 /**
  * The problems of a command in a model of a type of analysis, with the field of
  * the command that has them: a 2D model has 2D cells and no z components, except
- * the rotation about z of the `rotations` (the rotation points of constraints).
+ * the rotation about z of the `rotations` (`rotationPoints()`).
  * The 2D cells of a mesh of a file or of a script in a 3D model are a construction
  * mesh (#438), without cell sets.
  */

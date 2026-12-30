@@ -123,6 +123,7 @@ def main():
         "plate_contact_plane_strain",
         "cylinder_contact_axisymmetric",
         "plate_contact_roller",
+        "plate_rolling_cylinder",
     ):
         meshio.Mesh(
             np.pad(plate.points, ((0, 0), (0, 1))), [("quad", plate.cells)]

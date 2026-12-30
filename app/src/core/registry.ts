@@ -938,6 +938,11 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
         label: "Inside",
         hint: "Points inside the cylinder (tube); otherwise outside (roller)",
       },
+      rotation: {
+        label: "Rotation point",
+        hint: "Control point whose values are rotations about the reference point in rad",
+        placeholder: "none (rotations locked)",
+      },
     },
     options: {
       shape: { normal: "Plane", radius: "Cylinder" },

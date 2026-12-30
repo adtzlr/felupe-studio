@@ -89,16 +89,17 @@ export function Properties({
           ? { icon: "contact", label: REGISTRY[command.command].label }
           : undefined;
   // the values of a rotation point are rotations (#98)
-  const rotation =
+  const point =
     command.command === "boundary.add"
-      ? store.commands.find(
-          (c) => c.command === "mpc.add" && c.rotation === command.pointset,
-        )
-      : command.command === "point.add"
-        ? store.commands.find(
-            (c) => c.command === "mpc.add" && c.rotation === command.name,
-          )
-        : undefined;
+      ? command.pointset
+      : command.command === "point.add" && command.name;
+  const rotated = store.commands.find(
+    (c) =>
+      (c.command === "mpc.add" || c.command === "rigid.add") &&
+      c.rotation !== undefined &&
+      c.rotation === point,
+  );
+  const center = rotated?.command === "rigid.add" ? "reference" : "center";
 
   return (
     <div class="properties-content">
@@ -189,11 +190,11 @@ export function Properties({
       />
       {/* the table of the ramp of a step (#684) */}
       <TableCard command={command} commands={store.commands} files={files} />
-      {rotation && (
+      {rotated && (
         <p class="muted note">
           {command.command === "boundary.add"
-            ? `${command.pointset} is the rotation point of ${rotation.name}. Values are rotations in rad about its center point; the curve shows moment over rotation.`
-            : `Rotation point of ${rotation.name}. Values are rotations in rad about the center point; the coordinates are not used.`}
+            ? `${command.pointset} is the rotation point of ${rotated.name}. Values are rotations in rad about its ${center} point; the curve shows moment over rotation.`
+            : `Rotation point of ${rotated.name}. Values are rotations in rad about the ${center} point; the coordinates are not used.`}
         </p>
       )}
       {volume === 0 && (

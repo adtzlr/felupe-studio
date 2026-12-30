@@ -1,0 +1,172 @@
+{
+  "schema_version": 5,
+  "commands": [
+    {
+      "command": "model.settings",
+      "name": "settings",
+      "analysis": "plane-strain"
+    },
+    {
+      "command": "mesh.import",
+      "name": "plate",
+      "file": "plate.vtu"
+    },
+    {
+      "command": "cellset.from_file",
+      "name": "all_cells",
+      "mesh": "plate"
+    },
+    {
+      "command": "material.add",
+      "name": "soft",
+      "model": "NeoHookeCompressible",
+      "parameters": {
+        "mu": 1.0,
+        "lmbda": 2.0
+      }
+    },
+    {
+      "command": "section.add",
+      "name": "body",
+      "cellset": "all_cells",
+      "material": "soft",
+      "formulation": "u"
+    },
+    {
+      "command": "pointset.add",
+      "name": "x_min",
+      "select": {
+        "axis": "x",
+        "value": 0
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "y_min",
+      "select": {
+        "axis": "y",
+        "value": 0
+      }
+    },
+    {
+      "command": "pointset.add",
+      "name": "top",
+      "select": {
+        "axis": "y",
+        "value": 1
+      }
+    },
+    {
+      "command": "point.add",
+      "name": "turn",
+      "coordinates": [
+        1.5,
+        4,
+        0
+      ]
+    },
+    {
+      "command": "rigid.add",
+      "name": "roller",
+      "coordinates": [
+        1.2,
+        3,
+        0
+      ],
+      "shape": {
+        "radius": 2,
+        "axis": [
+          0,
+          0,
+          1
+        ]
+      },
+      "rotation": "turn"
+    },
+    {
+      "command": "boundary.add",
+      "name": "fixed",
+      "pointset": "y_min",
+      "constrained": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "press",
+      "pointset": "roller",
+      "constrained": [
+        "y"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "guide",
+      "pointset": "roller",
+      "constrained": [
+        "x"
+      ]
+    },
+    {
+      "command": "boundary.add",
+      "name": "hold",
+      "pointset": "turn",
+      "constrained": [
+        "z"
+      ]
+    },
+    {
+      "command": "contact.add",
+      "name": "touch",
+      "points": "top",
+      "surface": "roller",
+      "multiplier": 10,
+      "friction": 0.5,
+      "elastic_slip": 0.01
+    },
+    {
+      "command": "step.add",
+      "name": "pressing",
+      "ramp": {
+        "num": 4,
+        "items": [
+          {
+            "target": "press",
+            "end": -0.2
+          }
+        ]
+      }
+    },
+    {
+      "command": "step.add",
+      "name": "rolling",
+      "boundaries": [
+        "fixed",
+        "press",
+        "guide"
+      ],
+      "ramp": {
+        "num": 6,
+        "items": [
+          {
+            "target": "guide",
+            "end": 0.6
+          }
+        ]
+      }
+    },
+    {
+      "command": "job.add",
+      "name": "job_1",
+      "steps": [
+        "pressing",
+        "rolling"
+      ],
+      "curve": "guide",
+      "tol": 1.49e-08,
+      "maxiter": 25,
+      "cutback": false
+    }
+  ]
+}

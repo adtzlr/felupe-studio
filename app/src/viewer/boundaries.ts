@@ -5,7 +5,7 @@
 // test compares them with FElupe (`boundaries.fixture.json`). A Cartesian constraint
 // (#421) is drawn like a boundary along the directions of its coordinate system, a
 // cylindrical constraint (#422) along r, θ and z of each of its points.
-import { analysisOf, is2d } from "../core/analysis";
+import { analysisOf, is2d, rotationPoints } from "../core/analysis";
 import { directions3d } from "../core/cartesian";
 import { cylinderOf, frameAt } from "../core/cylindrical";
 import { DIRECTIONS } from "../core/directions";
@@ -409,11 +409,7 @@ export function boundarySymbols(
   // a 2D model has no displacements in z (#175), except the rotation about z of a
   // rotation point
   const dim = is2d(analysisOf(commands)) ? 2 : 3;
-  const rotations = new Set(
-    commands.flatMap((c) =>
-      c.command === "mpc.add" && c.rotation !== undefined ? [c.rotation] : [],
-    ),
-  );
+  const rotations = rotationPoints(commands);
   const pointsets = new Map(
     commands.flatMap((c) =>
       c.command === "boundary.add" ? [[c.name, c.pointset] as const] : [],

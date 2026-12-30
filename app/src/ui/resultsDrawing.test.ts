@@ -111,7 +111,10 @@ const view: ResultView = {
   curve: false,
 };
 
-const draw = (plane?: ReturnType<typeof planeOf>) => {
+const draw = (
+  plane?: ReturnType<typeof planeOf>,
+  model: { scene?: ResultScene; commands?: Command[] } = {},
+) => {
   const { viewer, drawn } = fakeViewer();
   drawResults(viewer, {
     scene,
@@ -124,6 +127,7 @@ const draw = (plane?: ReturnType<typeof planeOf>) => {
     commands,
     colors: VIEW_COLORS.dark,
     plane,
+    ...model,
   });
   return drawn;
 };
@@ -148,4 +152,25 @@ describe("the results of a cut scene (#395)", () => {
     expect(xs(drawn.faces)).toEqual([0.75]);
     expect(drawn.faces).toHaveLength(1);
   });
+});
+
+it("turns a rigid surface by the orientation of its rotation point", () => {
+  const rotated = commands.map((c) =>
+    c.command === "rigid.add" && c.name === "wall"
+      ? { ...c, rotation: "turn" }
+      : c,
+  );
+  const turn = {
+    name: "turn",
+    position: [0, 2, 0],
+    displacement: [0, 0, 0],
+    orientation: [0, 0, Math.PI / 2],
+  } as const;
+  const drawn = draw(undefined, {
+    scene: { ...scene, points: [...scene.points!, turn] } as ResultScene,
+    commands: rotated,
+  });
+  // the wall normal to x is normal to y, through its moved reference point
+  const wall = drawn.faces[1].positions;
+  for (let i = 1; i < wall.length; i += 3) expect(wall[i]).toBeCloseTo(0.5, 6);
 });
