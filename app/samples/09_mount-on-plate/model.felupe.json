@@ -147,14 +147,6 @@
     },
     {
       "command": "pointset.add",
-      "name": "mount_bottom",
-      "select": {
-        "axis": "z",
-        "value": 1.2
-      }
-    },
-    {
-      "command": "pointset.add",
       "name": "top",
       "select": {
         "axis": "z",
@@ -203,7 +195,6 @@
       "name": "contact",
       "section": "mount",
       "primary": "plate",
-      "points": "mount_bottom",
       "points_primary": "plate_top",
       "friction": 0.3
     },
@@ -211,11 +202,11 @@
       "command": "step.add",
       "name": "pressing",
       "ramp": {
-        "num": 6,
+        "num": 20,
         "items": [
           {
             "target": "press",
-            "end": -3.2
+            "end": -6.2
           }
         ]
       }

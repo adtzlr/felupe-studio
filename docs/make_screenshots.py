@@ -502,12 +502,11 @@ def shot_torsion(page, shot, solve):
 
 def shot_mount(page, shot, solve):
     """The mount pressed onto a plate that bends (#464): its contact between
-    bodies selected, with its form and the faces of its two surfaces, the bottom of
-    the mount and the top of the plate, and the menu *Contact* of Loads & BCs with
-    both kinds of contact (``contact-bodies.png``). Then the von Mises stress at the
-    end, of the plate bent under the mount, and the force-displacement curve
-    (``mount.png``). The boundaries are hidden, so that the surfaces show; the
-    bottom of the mount is beneath it."""
+    bodies selected, with its form and the faces of its two surfaces, the outer
+    faces of the mount and the top of the plate, and the menu *Contact* of Loads &
+    BCs with both kinds of contact (``contact-bodies.png``). Then the von Mises stress
+    at the end, of the plate bent under the mount, and the force-displacement curve
+    (``buffer.png``). The boundaries are hidden, so that the surfaces show."""
     page.get_by_role("button", name="Model", exact=True).click()
     browser = page.get_by_role("navigation", name="Model browser")
     for name in ["clamped_x", "clamped_y", "held", "press"]:

@@ -196,10 +196,10 @@ def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):
     np.testing.assert_allclose(energy(43), 0.5, rtol=1e-3)
 
 
-def test_mount_bends_the_plate_and_slides(monkeypatch):
+def test_mount_bends_the_plate_and_comes_down_on_its_side(monkeypatch):
     """The hyperelastic mount pressed onto a plate (#464), by a contact between
-    bodies with friction (#462, #463): the plate bends under it, and the bulging
-    mount slides outwards on the plate, except in its middle."""
+    bodies with friction (#462, #463): the plate bends under it, the mount slides on
+    the plate, except in its middle, and its bulging side touches the plate."""
     from felupe_studio import runner
 
     folder = folder_of("mount-on-plate")
@@ -207,11 +207,17 @@ def test_mount_bends_the_plate_and_slides(monkeypatch):
     result = run(loads((folder / "model.felupe.json").read_text()))["job"]
     force = np.array(result["y"])[:, 2]
     # the gap of 0.2 mm is closed in the first substep, then the force increases
-    assert np.all(np.diff(force) < 0) and round(force[-1]) == -98
+    assert np.all(np.diff(force) < 0) and round(force[-1]) == -276
     field = runner.LAST["field"][0]
     points, z = field.region.mesh.points, field.values[:, 2]
     center = np.isclose(points, [0, 0, 0]).all(axis=1)
-    assert -0.24 < z[center][0] < -0.2
+    assert -0.62 < z[center][0] < -0.58
+    # the side of the mount 2 mm above its bottom lies on the plate
+    side = np.isclose(points, [10, 0, 3.2]).all(axis=1)
+    plate = np.isclose(points[:, 1:], [0, 1]).all(axis=1)
+    x, _, height = (points + field.values)[side][0]
+    top = (points + field.values)[plate]
+    assert height == pytest.approx(np.interp(x, top[:, 0], top[:, 2]), abs=0.05)
     contact = runner.LAST["contact"]
     sliding = sum(int(s.sum()) for s in contact.results.slip)
     assert 0 < sliding < contact.results.npoints_in_contact

@@ -142,7 +142,7 @@ SAMPLES = [
         "description": "A hyperelastic mount pressed onto a thin steel plate that is "
         "clamped at its edges, a quarter with two symmetry planes. The mount touches "
         "the plate by a contact between bodies with friction: the plate bends under "
-        "it, and the bulging mount slides outwards on the plate.",
+        "it, and the bulging side of the mount comes down on the plate.",
         "topics": [
             "contact between bodies",
             "friction",
@@ -1488,10 +1488,11 @@ def mount_on_plate():
     tools. A quarter of a steel plate of 80 x 80 x 1 mm, clamped at its edges, and of
     a mount of a diameter of 20 mm and a height of 12 mm, 0.2 mm above the plate
     (meshes that touch would share their points). The top of the mount is held in
-    x and y and pressed down by 3 mm after the gap is closed, in 6 substeps; the
-    curve is the force of the quarter. The bulging mount slides outwards on the plate
-    (Coulomb friction of 0.3), by up to 0.44 mm at its rim, and only its middle
-    sticks; the plate bends by about 0.23 mm."""
+    x and y and pressed down by 6 mm after the gap is closed, in 20 substeps; the
+    curve is the force of the quarter. The contact takes all outer faces of the mount,
+    so its bulging side comes down on the plate too, from about 4.5 mm. The mount
+    slides on the plate (Coulomb friction of 0.3), except in its middle; the plate
+    bends by about 0.6 mm."""
     thickness, gap, height = 1, 0.2, 12
     bottom = thickness + gap
     commands = [
@@ -1555,11 +1556,6 @@ def mount_on_plate():
         },
         {
             "command": "pointset.add",
-            "name": "mount_bottom",
-            "select": {"axis": "z", "value": bottom},
-        },
-        {
-            "command": "pointset.add",
             "name": "top",
             "select": {"axis": "z", "value": bottom + height},
         },
@@ -1592,14 +1588,13 @@ def mount_on_plate():
             "name": "contact",
             "section": "mount",
             "primary": "plate",
-            "points": "mount_bottom",
             "points_primary": "plate_top",
             "friction": 0.3,
         },
         {
             "command": "step.add",
             "name": "pressing",
-            "ramp": {"num": 6, "items": [{"target": "press", "end": -3 - gap}]},
+            "ramp": {"num": 20, "items": [{"target": "press", "end": -6 - gap}]},
         },
         {
             "command": "job.add",
