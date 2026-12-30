@@ -13,6 +13,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Changed
 
+- **Fonts** (#736): the app has IBM Plex Sans and IBM Plex Mono built in, so it looks the same on every computer.
 - **Components of imported tensors** (#720) are named 11, 22, … instead of xx, yy, …, and *γ12*, … for the shear strains of the `Logarithmic Strain` of FElupe.
 - **Increasing amplitudes** (#710): the force-stretch curves repeat the cycle of the largest amplitude once, which shows e.g. the softening of the Mullins effect.
 - **FElupe 12.8.0** (#727, was 12.7.1). An axisymmetric model with a negative radius (y < 0) is an error now; its forces had the wrong sign before. Round-off of the mesh tools is moved onto the axis.

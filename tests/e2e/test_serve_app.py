@@ -541,6 +541,23 @@ def test_a_light_app_does_not_start_dark(url, page):
     assert theme_color.get_attribute("content") == "#171a21"
 
 
+def test_the_fonts_of_the_app(url, page):
+    """The app brings its fonts, and their license, which *Help ▸ About* links."""
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    loaded = page.evaluate(
+        "[...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)"
+    )
+    font = page.evaluate("getComputedStyle(document.documentElement).fontFamily")
+    assert font.split(",")[0].strip('"') in {name.strip('"') for name in loaded}
+
+    page.get_by_role("button", name="Help", exact=True).click()
+    page.get_by_role("menuitem", name=re.compile("^About")).click()
+    link = page.get_by_role("link", name="SIL Open Font License 1.1")
+    license_url = link.evaluate("link => link.href")
+    assert "SIL OPEN FONT LICENSE" in page.request.get(license_url).text()
+
+
 # the pixels of a PNG: its size, its corners and how many differ from the top left
 PIXELS = """async (data) => {
     const image = new Image();

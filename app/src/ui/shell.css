@@ -51,8 +51,8 @@
   --color-code-call: #e6df9c;
 
   /* typography */
-  --font-sans: Inter, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* four steps of type: captions and the status, the body (the tree,
      the forms, the ribbon), the titles of panels and dialogs, the welcome */
   --text-sm: 11px;
@@ -3300,7 +3300,7 @@ button {
 
 .curve-axes .curve-of {
   flex: 1 1 0;
-  /* with room for x and y also in a wider font than Inter, e.g. DejaVu Sans */
+  /* with room for x and y also in a wider font, e.g. DejaVu Sans */
   min-width: 7em;
 }
 
