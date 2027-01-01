@@ -18,6 +18,7 @@ function host(): AgentHost {
     modified: () => false,
     samples: async () => [],
     openSample: async () => {},
+    writeFile: async () => {},
     solveBlocker: () => undefined,
     solve: async () => {},
     selection: () => ({ selected: [], workspace: "model" }),

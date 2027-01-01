@@ -227,6 +227,9 @@ interface Made<S> {
 /** What Python made, by its key. */
 type Kept<S> = Map<string, Made<S>>;
 
+const sameBytes = (a: Uint8Array, b: Uint8Array) =>
+  a.length === b.length && a.every((byte, i) => byte === b[i]);
+
 /** The state of an error, with the traceback of a script. */
 const failed = (message: string, traceback?: string) => ({
   state: "error" as const,
@@ -276,6 +279,7 @@ export class MeshFiles {
   private listeners = new Set<() => void>();
   private version = 0;
   private cutVersion = 0;
+  private replaced = 0;
 
   constructor(
     private inspector?: Inspector,
@@ -297,6 +301,11 @@ export class MeshFiles {
   /** Changes with every change of the files, for re-rendering. */
   get revision(): number {
     return this.version;
+  }
+
+  /** Counts the files that were replaced by another content. */
+  get replacements(): number {
+    return this.replaced;
   }
 
   get(name: string): MeshFile | undefined {
@@ -610,6 +619,8 @@ export class MeshFiles {
    */
   async add(name: string, data: Uint8Array): Promise<MeshFile> {
     const key = safeName(name);
+    const before = this.dataOf(key);
+    if (before && !sameBytes(before, data)) this.replaced++;
     const set = (status: FileState) => {
       const file = { name: key, size: data.byteLength, status };
       this.files.set(key, { data, file });

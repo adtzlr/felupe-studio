@@ -11,6 +11,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Sharp pictures in the report** (#752): every picture is 1600 px wide with the model as large as possible, for every size of the window. The file of a report is 2 to 3 times larger.
 - **Sample *Material test: uniaxial tension*** (#754): the published measurements of Treloar (1944) in uniaxial and equi-biaxial tension instead of invented ones.
 
+### Fixed
+
+- **Replaced files are unsaved changes** (#756): the app asks before a new or another project replaces them. A project file (`.felupe.json`) becomes an archive when an agent writes one of its files.
+
 ## [0.20.0] - 2026-12-30
 
 Contact pressure, components of the strain and stress tensors, and rotation points of rigid surfaces.

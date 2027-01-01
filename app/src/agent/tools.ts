@@ -51,6 +51,8 @@ export interface AgentHost {
   /** The samples of the app, once they are loaded. */
   samples(): Promise<readonly Sample[]>;
   openSample(sample: Sample): Promise<void>;
+  /** Write a file of the project. */
+  writeFile(name: string, data: Uint8Array): Promise<void>;
   /** Why the model cannot be solved now, if it cannot. */
   solveBlocker(): string | undefined;
   /**
@@ -390,7 +392,7 @@ export function agentTools(host: AgentHost): Handler {
           `The user did not accept the Python script '${name}'; it does not run.`,
         );
       const data = new TextEncoder().encode(content);
-      await files.add(name, data);
+      await host.writeFile(name, data);
       return { written: name, bytes: data.length };
     },
 

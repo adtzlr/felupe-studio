@@ -37,6 +37,9 @@ function setup(overrides: Partial<AgentHost> = {}) {
     // the samples of app/samples
     samples: async () => readSamples(join(__dirname, "../../samples")),
     openSample: vi.fn(async () => {}),
+    writeFile: async (name, data) => {
+      await host.files.add(name, data);
+    },
     solveBlocker: () => undefined,
     solve: async () => {},
     selection: () => ({ selected: [], workspace: "model" }),

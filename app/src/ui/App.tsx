@@ -315,6 +315,7 @@ export function App({
     modified,
     samples: () => samples.loaded,
     openSample,
+    writeFile: project.writeFile,
     blocker,
     results,
     selection,

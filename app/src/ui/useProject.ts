@@ -113,16 +113,19 @@ export function useProject(options: Options) {
   const [fresh, setFresh] = useState(() => store.commands.length === 0);
   const meshCount = projectFileNames(store.commands).length;
   const meshesBefore = useRef(meshCount);
+  /** Keep the files in the project from now on: a project file has only their names. */
+  const becomeArchive = () => {
+    if (isArchiveName(fileName)) return;
+    const archive = `${stemOf(fileName)}${ARCHIVE_SUFFIX}`;
+    // the format of a new project changes, it is not renamed
+    if (fresh && savedName === fileName) setSavedName(archive);
+    setFileName(archive);
+  };
   useEffect(() => {
     const before = meshesBefore.current;
     meshesBefore.current = meshCount;
     if (!fresh || before > 0 || meshCount === 0) return;
-    if (!isArchiveName(fileName)) {
-      // the format of a new project changes, it is not renamed
-      const archive = `${stemOf(fileName)}${ARCHIVE_SUFFIX}`;
-      if (savedName === fileName) setSavedName(archive);
-      setFileName(archive);
-    }
+    becomeArchive();
     setFresh(false);
   }, [meshCount]);
   // the command list of the last saved or opened project file; none for a restored
@@ -130,7 +133,13 @@ export function useProject(options: Options) {
   const [saved, setSaved] = useState<typeof store.commands | undefined>(
     store.commands,
   );
-  const modified = store.commands !== saved || fileName !== savedName;
+  const [savedReplacements, setSavedReplacements] = useState(
+    files.replacements,
+  );
+  const modified =
+    store.commands !== saved ||
+    fileName !== savedName ||
+    files.replacements !== savedReplacements;
   // the file of the last save in the save dialog, written again by *Save
   // project*; in memory only, so the first save after a reload asks again
   const [file, setFile] = useState<SaveHandle>();
@@ -155,6 +164,7 @@ export function useProject(options: Options) {
         setFileName(name);
         setSavedName(name);
         setSaved(store.commands);
+        setSavedReplacements(files.replacements);
         setFile(undefined);
         setError(undefined);
         return true;
@@ -318,6 +328,7 @@ export function useProject(options: Options) {
     setFileName(`untitled${SUFFIX}`);
     setSavedName(`untitled${SUFFIX}`);
     setSaved(store.commands);
+    setSavedReplacements(files.replacements);
     setFile(undefined);
     latest.current.onReset();
     setError(undefined);
@@ -359,6 +370,7 @@ export function useProject(options: Options) {
     // the project when it is saved: the dialog is modal
     const document = store.document;
     const commands = store.commands;
+    const { replacements } = files;
     let missing: string[] = [];
     let noScript = false;
     const make = async (chosen: string) => {
@@ -413,6 +425,15 @@ export function useProject(options: Options) {
     setFile(done.handle);
     setFresh(false);
     setSaved(commands);
+    setSavedReplacements(replacements);
+  };
+  /**
+   * Write a file made in the app, e.g. by an agent. It exists nowhere else, so a
+   * project file becomes an archive.
+   */
+  const writeFile = async (name: string, data: Uint8Array) => {
+    becomeArchive();
+    await files.add(name, data);
   };
   /** Save the project: into the file of its last save, if any, else as a new one. */
   const saveCurrent = () =>
@@ -444,6 +465,7 @@ export function useProject(options: Options) {
     requestNew,
     cancelNew: () => setConfirmNew(false),
     openSample,
+    writeFile,
     saveProject,
     save: saveCurrent,
   };
