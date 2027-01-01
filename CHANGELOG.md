@@ -9,6 +9,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Sample *Hyperelastic mount on a plate*** (#747): the contact takes the side of the mount too, so it is pressed down by 6 mm instead of 3 mm.
 - **Shorter texts** (#750): the page has a short description for search engines, the welcome text of the brand. The status bar mentions the storage of the browser only if something is not stored.
 - **Sharp pictures in the report** (#752): every picture is 1600 px wide with the model as large as possible, for every size of the window. The file of a report is 2 to 3 times larger.
+- **Sample *Material test: uniaxial tension*** (#754): the published measurements of Treloar (1944) in uniaxial and equi-biaxial tension instead of invented ones.
 
 ## [0.20.0] - 2026-12-30
 

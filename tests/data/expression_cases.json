@@ -22417,29 +22417,19 @@
     {
       "command": {
         "command": "measurement.import",
-        "name": "tension_test",
-        "file": "tension.csv",
+        "name": "uniaxial_test",
+        "file": "uniaxial.csv",
         "load_case": "ux",
-        "x_column": "2",
-        "x_quantity": "displacement",
-        "gauge_length": "20",
-        "y_column": "3",
-        "y_quantity": "force",
-        "area": "8"
+        "x_column": "1",
+        "x_quantity": "stretch",
+        "y_column": "2",
+        "y_quantity": "stress",
+        "factor": "0.0980665"
       },
       "fields": [
         {
           "path": [
-            "gauge_length"
-          ],
-          "integer": false,
-          "bounds": {
-            "exclusiveMinimum": 0
-          }
-        },
-        {
-          "path": [
-            "area"
+            "factor"
           ],
           "integer": false,
           "bounds": {
@@ -22451,15 +22441,26 @@
     {
       "command": {
         "command": "measurement.import",
-        "name": "compression_test",
-        "file": "compression.csv",
-        "load_case": "ux",
+        "name": "biaxial_test",
+        "file": "biaxial.csv",
+        "load_case": "bx",
         "x_column": "1",
-        "x_quantity": "strain_percent",
+        "x_quantity": "stretch",
         "y_column": "2",
-        "y_quantity": "stress"
+        "y_quantity": "stress",
+        "factor": "0.0980665"
       },
-      "fields": []
+      "fields": [
+        {
+          "path": [
+            "factor"
+          ],
+          "integer": false,
+          "bounds": {
+            "exclusiveMinimum": 0
+          }
+        }
+      ]
     },
     {
       "command": {

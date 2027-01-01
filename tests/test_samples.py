@@ -28,7 +28,7 @@ def folder_of(sample_id):
 
 sys.path.insert(0, str(APP / "scripts"))
 
-from make_samples import RUBBER, nominal_stress, thumbnail  # noqa: E402
+from make_samples import TRELOAR, thumbnail  # noqa: E402
 
 
 def test_every_sample_describes_itself():
@@ -106,44 +106,37 @@ def test_material_test_is_analytical(monkeypatch):
 
 
 def test_material_test_has_measurements(monkeypatch):
-    """The invented measurements of the material test (#679): a dumbbell in tension
-    (force and displacement, semicolon and decimal comma) and a button in compression
-    (strain in % and stress), read as the stretches and the nominal stresses of the
-    Yeoh rubber of make_samples.py. A fit of the Yeoh model on both gives its
-    parameters back, one of the Neo-Hooke model of the sample about its μ."""
+    """The measurements of Treloar in the material test (#754): read with their source
+    in the header and in MPa. The Extended Tube model fits both of them, like in the
+    example ex14 of FElupe."""
     from felupe_studio.fit import fit
     from felupe_studio.measurements import inspect
 
     folder = folder_of("material-test")
     document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
     named = {c["name"]: c for c in document["commands"]}
-    measurements = [named["tension_test"], named["compression_test"]]
+    measurements = [named["uniaxial_test"], named["biaxial_test"]]
     # the files of the measurements are next to the project
     monkeypatch.chdir(folder)
-    tension, compression = (inspect(c["file"], c) for c in measurements)
-    assert (tension["delimiter"], tension["decimal"]) == ("semicolon", "comma")
-    assert tension["columns"] == ["Time (s)", "Displacement (mm)", "Force (N)"]
-    assert (compression["delimiter"], compression["decimal"]) == ("comma", "point")
-    assert compression["columns"] == ["Strain (%)", "Nominal stress (MPa)"]
-    for info, end in [(tension, 3.0), (compression, 0.75)]:
+    for command, published in zip(measurements, TRELOAR.values(), strict=True):
+        assert "Treloar" in Path(command["file"]).read_text(encoding="utf-8")
+        info = inspect(command["file"], command)
+        assert info["columns"] == ["Stretch", "Nominal stress (kg/cm²)"]
         assert info["used"] == info["rows"] and "error" not in info
-        stretch, stress = np.array(info["stretch"]), np.array(info["stress"])
-        assert stretch[0] == 1 and stretch[-1] == pytest.approx(end)
-        expected = nominal_stress(stretch, **RUBBER)
-        assert np.all(abs(stress - expected) < 0.02 + 0.03 * abs(expected))
+        stretch, stress = np.transpose(published)
+        np.testing.assert_allclose(info["stretch"], stretch)
+        np.testing.assert_allclose(info["stress"], 0.0980665 * stress)
 
-    yeoh = {
+    tube = {
         "command": "material.add",
-        "name": "yeoh",
-        "model": "Yeoh",
-        "parameters": {"C10": 0.5, "C20": 0, "C30": 0},
+        "name": "tube",
+        "model": "ExtendedTube",
+        "parameters": {"Gc": 0.1, "delta": 0.1, "Ge": 0.1, "beta": 1},
     }
-    result = fit(yeoh, measurements)
-    assert result["success"] and result["points"]["ux"] > 300
-    for key, value in RUBBER.items():
-        assert result["values"][key] == pytest.approx(value, rel=0.05)
-    result = fit(named["hyperelastic"], measurements)
-    assert result["values"]["mu"] == pytest.approx(0.5, rel=0.05)
+    result = fit(tube, measurements)
+    assert result["success"] and result["points"] == {"ux": 25, "bx": 17}
+    # in MPa, of stresses up to 6.3 MPa
+    assert result["rms"] < 0.1
 
 
 def test_tutorial_of_a_load_cycle_with_the_mullins_effect(monkeypatch):
