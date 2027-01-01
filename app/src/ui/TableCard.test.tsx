@@ -91,7 +91,6 @@ describe("the card of the table of a step (#684)", () => {
         command={step}
         commands={[step]}
         files={files}
-        save={async () => {}}
         onEditScript={() => {}}
       />,
     );

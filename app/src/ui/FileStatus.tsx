@@ -16,9 +16,7 @@ import {
   materialStatus,
   meshStatus,
 } from "../core/meshfiles";
-import type { Save } from "../core/save";
 import { hasTable, type TableStep, tableStatus } from "../core/tables";
-import { saveTemplate } from "../core/templates";
 import type { MaterialInfo } from "../worker/protocol";
 import { useMeshFiles } from "./hooks";
 import { Icon } from "./icons";
@@ -96,20 +94,16 @@ export function FileStatus({
   command,
   commands,
   files,
-  save,
   onEditScript,
 }: {
   command: FileCommand;
   commands: readonly Command[];
   files: MeshFiles;
-  /** Saves the template of the script of a material. */
-  save: Save;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
 }) {
   useMeshFiles(files);
   const input = useRef<HTMLInputElement>(null);
-  const [saveError, setSaveError] = useState<string>();
   // the name of the chosen file, if it differs from the name it is stored under
   const [chosenName, setChosenName] = useState<{
     file: string;
@@ -126,16 +120,6 @@ export function FileStatus({
   const status = mesh ?? run ?? measured(command, commands, files);
   const read = mesh?.state === "ready" ? mesh.info : undefined;
   const made = run?.state === "ready" ? run.info : undefined;
-
-  // the template under the name of the file, to edit and choose it
-  const downloadTemplate = async (material: MaterialScript) => {
-    setSaveError(undefined);
-    try {
-      await saveTemplate(save, material.kind, material.file);
-    } catch (error) {
-      setSaveError(`Template not saved: ${(error as Error).message}`);
-    }
-  };
 
   return (
     <div class="file-status">
@@ -188,24 +172,12 @@ export function FileStatus({
             Edit
           </button>
         )}
-        {material && (
-          <button
-            type="button"
-            class="button"
-            title={`Save a minimal script of this kind as ${command.file}. Edit it, then choose it`}
-            onClick={() => void downloadTemplate(command)}
-          >
-            <Icon name="export" size={14} />
-            Download template
-          </button>
-        )}
       </div>
       {renamed && (
         <span class="muted file-renamed" role="status">
           {renamed} is stored as {name}
         </span>
       )}
-      {saveError && <span class="field-error">{saveError}</span>}
       <input
         ref={input}
         type="file"

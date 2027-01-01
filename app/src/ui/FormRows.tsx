@@ -1,7 +1,6 @@
 // The rows of a command form: a field with its label, control, value,
 // hint and message, a boolean, an optional object (a toggle) and a table of rows.
 import { Fragment } from "preact";
-import { useState } from "preact/hooks";
 import {
   addRow,
   cells,
@@ -56,43 +55,6 @@ const Hint = ({ id, hint }: { id: string; hint?: string }) =>
       {hint}
     </small>
   ) : null;
-
-/**
- * The hint of a field whose words of its action are a link that runs it, e.g.
- * *Download template* of the script of a material, with its error below.
- */
-function ActionHint({ form, spec, id }: FieldProps & { id: string }) {
-  const [error, setError] = useState<string>();
-  const action = form.actionOf(spec);
-  const hint = spec.hint ?? "";
-  const at = action ? hint.indexOf(action.label) : -1;
-  if (!action || at < 0) return <Hint id={id} hint={spec.hint} />;
-  const run = async () => {
-    setError(undefined);
-    try {
-      await action.run(form, spec);
-    } catch (failure) {
-      setError((failure as Error).message);
-    }
-  };
-  return (
-    <>
-      <small id={`${id}-hint`} class="muted">
-        {hint.slice(0, at)}
-        <button
-          type="button"
-          class="link"
-          title={action.title}
-          onClick={() => void run()}
-        >
-          {action.label}
-        </button>
-        {hint.slice(at + action.label.length)}
-      </small>
-      {error && <small class="field-error">{error}</small>}
-    </>
-  );
-}
 
 /**
  * The class of the row of a field: nested in an object, or grayed out without the
@@ -319,11 +281,7 @@ export function FieldRow({ form, spec }: FieldProps) {
           </small>
         )}
         {/* a field without an effect says why instead of its hint */}
-        {spec.off ? (
-          <Hint id={id} hint={spec.off} />
-        ) : (
-          <ActionHint form={form} spec={spec} id={id} />
-        )}
+        <Hint id={id} hint={spec.off ?? spec.hint} />
         <Message id={id} error={error} issue={form.issueOf(spec)} />
       </div>
     </div>

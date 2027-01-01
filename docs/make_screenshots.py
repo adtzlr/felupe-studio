@@ -433,9 +433,9 @@ def shot_material_script(page, shot):
     dialog.get_by_label("Script", exact=True).fill("plasticity.py")
     dialog.get_by_role("button", name="Create").click()
     properties = page.get_by_role("region", name="Properties")
-    properties.get_by_text("not loaded").wait_for()
     page.get_by_test_id("mesh-file").set_input_files(str(path))
-    properties.get_by_label("E", exact=True).wait_for(timeout=60_000)
+    properties.get_by_label("σy", exact=True).wait_for(timeout=60_000)
+    page.get_by_role("tab", name="Materials").click()
     values = {"E": "210000", "nu": "0.3", "σy": "250", "K": "1000"}
     for name, value in values.items():
         properties.get_by_label(name, exact=True).fill(value)

@@ -500,10 +500,9 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       // the kinds of user-defined materials, with the labels of the schema
       kind: { label: "Kind", default: "constitutive" },
-      // Download template of the hint is a link that saves the template
       file: {
         label: "Script",
-        hint: "Python file of the project, e.g. from Download template",
+        hint: "Python file of the project",
         placeholder: "e.g. material.py",
       },
       // a function of a file: its arguments are fields of their own,

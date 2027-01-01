@@ -3,7 +3,6 @@ import { useRef, useState } from "preact/hooks";
 import type { CurvesCache } from "../core/materialcurves";
 import type { FitMaterial } from "../core/materialfit";
 import type { MeshFiles } from "../core/meshfiles";
-import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
 import { Properties } from "./Properties";
 
@@ -15,8 +14,6 @@ interface Props {
   selected?: string;
   onSelect: (id: string | undefined) => void;
   onClose: () => void;
-  /** Saves a file, e.g. the template of the script of a material. */
-  save: Save;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
   /** Solve the selected job with the jobs that it starts from. */
@@ -106,7 +103,6 @@ export function Inspector({
   selected,
   onSelect,
   onClose,
-  save,
   onEditScript,
   solveJob,
   curves,
@@ -156,7 +152,6 @@ export function Inspector({
         notes={notes}
         selected={selected}
         onSelect={onSelect}
-        save={save}
         onEditScript={onEditScript}
         solveJob={solveJob}
         curves={curves}

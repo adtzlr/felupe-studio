@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import fixture from "../../../tests/data/two_sections.json";
 import type { CommandList } from "../core/commands";
 import { MeshFiles } from "../core/meshfiles";
-import type { Save } from "../core/save";
 import { ModelStore } from "../core/store";
 import { Inspector } from "./Inspector";
 
@@ -19,7 +18,6 @@ function sheet() {
         selected="umat_hard"
         onSelect={() => {}}
         onClose={() => {}}
-        save={{} as Save}
         onEditScript={() => {}}
       />
     </div>,

@@ -8,11 +8,9 @@ import {
   sectionVolume,
 } from "../core/meshfiles";
 import { KIND_LABELS, REGISTRY } from "../core/registry";
-import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
 import { KINDS } from "../core/validate";
 import { CommandForm } from "./CommandForm";
-import { formActions } from "./formActions";
 import { Icon, type IconName } from "./icons";
 import { FileStatus, hasFile } from "./FileStatus";
 import { MaterialCurvesCard } from "./MaterialCurvesCard";
@@ -29,8 +27,6 @@ interface Props {
   notes: Map<string, string[]>;
   selected?: string;
   onSelect: (id: string) => void;
-  /** Saves a file, e.g. the template of the script of a material. */
-  save: Save;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
   /** Solve the job with the jobs that it starts from. */
@@ -47,7 +43,6 @@ export function Properties({
   notes,
   selected,
   onSelect,
-  save,
   onEditScript,
   solveJob,
   curves,
@@ -121,7 +116,6 @@ export function Properties({
           command={command}
           commands={store.commands}
           files={files}
-          save={save}
           onEditScript={onEditScript}
         />
       )}
@@ -142,7 +136,6 @@ export function Properties({
         submitLabel="Apply"
         requireChange
         issues={fieldIssues}
-        actions={formActions(command.command, save)}
         onSubmit={(next) => {
           store.update(command.name, next);
           onSelect(next.name);

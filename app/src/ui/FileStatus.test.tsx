@@ -6,11 +6,9 @@ import {
   screen,
   waitFor,
 } from "@testing-library/preact";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Command, MaterialScript } from "../core/commands";
 import { inspectMaterials, MeshFiles } from "../core/meshfiles";
-import type { Save } from "../core/save";
-import { TEMPLATES } from "../core/templates";
 import type { MaterialInfo } from "../worker/protocol";
 import { FileStatus, madeMaterial } from "./FileStatus";
 
@@ -28,10 +26,7 @@ const commands: Command[] = [
 ];
 
 /** The status of the material, its script run in a fake of Python. */
-function setup(
-  answer: MaterialInfo,
-  save: Save = vi.fn(async () => undefined),
-) {
+function setup(answer: MaterialInfo) {
   const files = new MeshFiles(undefined, {
     write: async () => {},
     inspect: async () => answer,
@@ -41,7 +36,6 @@ function setup(
       command={material}
       commands={commands}
       files={files}
-      save={save}
       onEditScript={() => {}}
     />,
   );
@@ -50,7 +44,7 @@ function setup(
     await files.add("soft.py", new Uint8Array([1]));
     inspectMaterials(commands, files);
   };
-  return { files, save, choose };
+  return { files, choose };
 }
 
 describe("the script of a material in its properties (#423)", () => {
@@ -118,81 +112,6 @@ describe("the script of a material in its properties (#423)", () => {
     expect(document.querySelector(".traceback pre")!.textContent).toBe(
       traceback,
     );
-  });
-
-  it("downloads its template under the name of its file", async () => {
-    let content: string | undefined;
-    const save = vi.fn<Save>(async (request, make) => {
-      content = await (make(request.name) as Blob).text();
-      return { name: request.name };
-    });
-    setup({ file: "soft.py", type: "NeoHooke" }, save);
-    fireEvent.click(screen.getByRole("button", { name: "Download template" }));
-    await waitFor(() => expect(save).toHaveBeenCalledOnce());
-    expect(save.mock.calls[0][0]).toEqual({ name: "soft.py", kind: "project" });
-    expect(content).toBe(TEMPLATES.constitutive);
-    expect(content).toContain("umat = fem.NeoHooke(mu=mu, bulk=bulk)");
-  });
-
-  it.each([
-    // a strain energy function and a strain-based function
-    ["hyperelastic", "def strain_energy(C, mu):"],
-    ["strain", "def material(dε, εn, σn, ζn, E, nu, **kwargs):"],
-  ] as const)(
-    "downloads the template of a function of the kind %s",
-    async (kind, line) => {
-      let content: string | undefined;
-      const save = vi.fn<Save>(async (request, make) => {
-        content = await (make(request.name) as Blob).text();
-        return { name: request.name };
-      });
-      const files = new MeshFiles();
-      render(
-        <FileStatus
-          command={{ ...material, kind }}
-          commands={commands}
-          files={files}
-          save={save}
-          onEditScript={() => {}}
-        />,
-      );
-      fireEvent.click(
-        screen.getByRole("button", { name: "Download template" }),
-      );
-      await waitFor(() => expect(save).toHaveBeenCalledOnce());
-      expect(content).toBe(TEMPLATES[kind]);
-      expect(content).toContain(line);
-    },
-  );
-
-  it("says why its template was not saved", async () => {
-    const save = vi.fn<Save>(async () => {
-      throw new Error("The disk is full.");
-    });
-    setup({ file: "soft.py", type: "NeoHooke" }, save);
-    fireEvent.click(screen.getByRole("button", { name: "Download template" }));
-    await waitFor(() =>
-      expect(
-        screen.getByText("Template not saved: The disk is full."),
-      ).toBeTruthy(),
-    );
-  });
-
-  it("is not offered for a mesh", () => {
-    const files = new MeshFiles();
-    render(
-      <FileStatus
-        command={{ command: "mesh.script", name: "spring", file: "spring.py" }}
-        commands={[]}
-        files={files}
-        save={vi.fn()}
-        onEditScript={() => {}}
-      />,
-    );
-    expect(screen.getByRole("button", { name: "Choose file…" })).toBeTruthy();
-    expect(
-      screen.queryByRole("button", { name: "Download template" }),
-    ).toBeNull();
   });
 });
 

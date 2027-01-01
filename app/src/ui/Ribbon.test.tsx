@@ -340,17 +340,6 @@ describe("ribbon commands", () => {
         file: "soft.py",
       },
     ]);
-    const properties = screen.getByRole("region", { name: "Properties" });
-    expect(properties.textContent).toContain("soft.py");
-    expect(properties.textContent).toContain("not loaded");
-    expect(
-      within(properties).getByRole("button", { name: "Choose file…" }),
-    ).toBeTruthy();
-    // a minimal script to edit and choose: the button beside Choose file…,
-    // and the link in the hint of Script
-    expect(
-      within(properties).getAllByRole("button", { name: "Download template" }),
-    ).toHaveLength(2);
   });
 
   it("create a strain energy function of a script (#424)", () => {
@@ -378,10 +367,6 @@ describe("ribbon commands", () => {
         bulk: 50,
       },
     ]);
-    const properties = screen.getByRole("region", { name: "Properties" });
-    expect(
-      within(properties).getAllByRole("button", { name: "Download template" }),
-    ).toHaveLength(2);
   });
 
   it("create a section of the formulation of a button (ADR 0024)", () => {
