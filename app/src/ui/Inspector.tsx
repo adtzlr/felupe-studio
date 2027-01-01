@@ -4,6 +4,7 @@ import type { CurvesCache } from "../core/materialcurves";
 import type { FitMaterial } from "../core/materialfit";
 import type { MeshFiles } from "../core/meshfiles";
 import type { ModelStore } from "../core/store";
+import type { ScriptCommand } from "../core/templates";
 import { Properties } from "./Properties";
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   onClose: () => void;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
+  /** Create the missing script of an object and show it in the editor. */
+  onCreateScript: (command: ScriptCommand) => void;
   /** Solve the selected job with the jobs that it starts from. */
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials. */
@@ -104,6 +107,7 @@ export function Inspector({
   onSelect,
   onClose,
   onEditScript,
+  onCreateScript,
   solveJob,
   curves,
   fitMaterial,
@@ -153,6 +157,7 @@ export function Inspector({
         selected={selected}
         onSelect={onSelect}
         onEditScript={onEditScript}
+        onCreateScript={onCreateScript}
         solveJob={solveJob}
         curves={curves}
         fitMaterial={fitMaterial}

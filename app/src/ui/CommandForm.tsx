@@ -30,6 +30,8 @@ interface Props {
    * point to its own fields while the properties show another form.
    */
   idPrefix?: string;
+  /** The file of a new object by its name, which it follows until it is edited. */
+  fileOf?: (name: string) => string;
 }
 
 /** The row of a field in the form, by the type of its input. */
@@ -57,6 +59,7 @@ export function CommandForm({
   children,
   issues = {},
   idPrefix = "",
+  fileOf,
 }: Props) {
   const form = useCommandForm({
     type,
@@ -66,6 +69,7 @@ export function CommandForm({
     onSubmit,
     issues,
     idPrefix,
+    fileOf,
   });
   const { changed, reset } = form;
   return (

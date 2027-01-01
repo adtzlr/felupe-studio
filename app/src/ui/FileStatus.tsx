@@ -17,7 +17,8 @@ import {
   meshStatus,
 } from "../core/meshfiles";
 import { hasTable, type TableStep, tableStatus } from "../core/tables";
-import type { MaterialInfo } from "../worker/protocol";
+import { isScriptCommand, type ScriptCommand } from "../core/templates";
+import type { MaterialInfo, MeshInfo } from "../worker/protocol";
 import { useMeshFiles } from "./hooks";
 import { Icon } from "./icons";
 
@@ -36,6 +37,14 @@ export function madeMaterial({
       : `${statevars.toLocaleString("en")} state variable${statevars === 1 ? "" : "s"}`;
   const time = time_dependent ? " · time-dependent" : "";
   return `umat: ${type} · ${variables}${time}`;
+}
+
+/** The cells and points of a read or made mesh. */
+export function madeMesh({ solids = [], points }: MeshInfo): string {
+  const cells = solids
+    .map((s) => `${s.cells.toLocaleString("en")} ${s.cell_type}`)
+    .join(", ");
+  return `${cells} cells · ${points?.toLocaleString("en")} points`;
 }
 
 /** The accepted files of a command: scripts, CSV files, or any mesh file. */
@@ -95,12 +104,15 @@ export function FileStatus({
   commands,
   files,
   onEditScript,
+  onCreateScript,
 }: {
   command: FileCommand;
   commands: readonly Command[];
   files: MeshFiles;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
+  /** Create the missing script of an object and show it in the editor. */
+  onCreateScript: (command: ScriptCommand) => void;
 }) {
   useMeshFiles(files);
   const input = useRef<HTMLInputElement>(null);
@@ -135,14 +147,7 @@ export function FileStatus({
                 : "reading…"}
           </span>
         )}
-        {read && (
-          <span class="muted">
-            {(read.solids ?? [])
-              .map((s) => `${s.cells.toLocaleString("en")} ${s.cell_type}`)
-              .join(", ")}{" "}
-            cells · {read.points?.toLocaleString("en")} points
-          </span>
-        )}
+        {read && <span class="muted">{madeMesh(read)}</span>}
         {made && <span class="muted">{madeMaterial(made)}</span>}
         {status?.state === "error" && (
           <span class="field-error">{status.message}</span>
@@ -170,6 +175,17 @@ export function FileStatus({
           >
             <Icon name="script" size={14} />
             Edit
+          </button>
+        )}
+        {!file && isScriptCommand(command) && (
+          <button
+            type="button"
+            class="button"
+            title={`Create ${name} from a template and open it in the script editor`}
+            onClick={() => onCreateScript(command)}
+          >
+            <Icon name="script" size={14} />
+            Create script
           </button>
         )}
       </div>

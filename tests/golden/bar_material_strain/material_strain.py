@@ -16,7 +16,7 @@ from felupe.constitution import lame_converter
 from felupe.math import cdya_ik, dya, identity, trace
 
 
-def material(dε, εn, σn, ζn, E, nu, **kwargs):
+def material(dε, εn, σn, ζn, E=1.0, nu=0.3, **kwargs):
     "Linear elastic, of Young's modulus E and Poisson's ratio nu."
     λ, μ = lame_converter(E, nu)
     # of the data type of dε, so a model in single precision stays in it

@@ -2360,12 +2360,9 @@ def test_a_strain_energy_function_of_a_script_solved(url, page):
     dialog.get_by_label("K", exact=True).fill("bulk")
     dialog.get_by_role("button", name="Create").click()
     properties = page.get_by_role("region", name="Properties")
-    # the file ran: its argument mu is a field, which needs a value
-    properties.get_by_text(
-        "material_hyperelastic.py: The function strain_energy needs a value of its "
-        "argument 'mu'."
-    ).wait_for(timeout=60_000)
+    # the file ran: its argument mu is a field
     field = properties.get_by_label("mu", exact=True)
+    field.wait_for(timeout=60_000)
     field.fill("mu")
     properties.get_by_role("button", name="Apply").click()
     properties.get_by_text(
@@ -2427,18 +2424,13 @@ def test_a_strain_based_function_of_a_script_solved(url, page):
     assert dialog.get_by_label("Function", exact=True).get_attribute("placeholder") == (
         "material"
     )
-    script = dialog.get_by_label("Script", exact=True)
-    assert script.input_value() == "material_1.py"
-    script.fill("steel.py")
+    assert dialog.get_by_label("Script", exact=True).input_value() == "steel.py"
     dialog.get_by_label("Framework").select_option(
         label="Total Lagrange (large rotations)"
     )
     dialog.get_by_role("button", name="Create").click()
     properties = page.get_by_role("region", name="Properties")
-    # the file ran: its arguments E and nu are fields, which need values
-    properties.get_by_text(
-        "steel.py: The function material needs a value of its arguments 'E' and 'nu'."
-    ).wait_for(timeout=60_000)
+    # the file ran: its arguments E and nu are fields
     properties.get_by_label("E", exact=True).fill("E")
     properties.get_by_label("nu", exact=True).fill("nu")
     # the shapes of the state variables as a tuple of Python: none of the template

@@ -45,6 +45,8 @@ interface Options {
   onSubmit: (command: Command) => void;
   issues: Readonly<Record<string, string>>;
   idPrefix: string;
+  /** The file of a new object by its name, which it follows until it is edited. */
+  fileOf?: (name: string) => string;
 }
 
 export function useCommandForm({
@@ -55,6 +57,7 @@ export function useCommandForm({
   onSubmit,
   issues,
   idPrefix,
+  fileOf,
 }: Options) {
   const idOf = (key: string) => idPrefix + fieldId(key);
   const [start] = useState(
@@ -79,7 +82,9 @@ export function useCommandForm({
       : undefined;
 
   const change = (spec: FieldSpec, value: unknown, raw?: RawText) => {
-    const next = setValue(type, draft, spec.path, value, context);
+    let next = setValue(type, draft, spec.path, value, context);
+    if (fileOf && spec.key === "name" && value && !touched.has("file"))
+      next = { ...next, file: fileOf(value as string) };
     // keep the typed text of a field only while it still matches its value
     const kept = Object.entries({
       ...texts,

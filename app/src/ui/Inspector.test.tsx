@@ -19,6 +19,7 @@ function sheet() {
         onSelect={() => {}}
         onClose={() => {}}
         onEditScript={() => {}}
+        onCreateScript={() => {}}
       />
     </div>,
   );

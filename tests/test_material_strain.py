@@ -251,7 +251,10 @@ def test_the_inspection_of_a_strain_based_function(steel):
         "file": "linear.py",
         "functions": {
             "material": {
-                "arguments": [{"name": "E"}, {"name": "nu"}],
+                "arguments": [
+                    {"name": "E", "default": 1.0},
+                    {"name": "nu", "default": 0.3},
+                ],
                 "tangent": True,
             }
         },
@@ -288,6 +291,11 @@ def test_a_strain_based_function_that_does_not_fit_its_material(steel):
         "ValueError: not enough values to unpack (expected 2, got 1). It gets the "
         "state variables ζn of the shapes of statevars (0,)."
     )
+    # a function that the file does not have gets no state variables
+    assert error(function="soft").startswith(
+        "ValueError: The script 'steel.py' has no function 'soft'. Its functions: "
+    )
+    assert "state variables" not in error(function="soft")
     # the keyword argument tangent; the time increment comes from the steps (#683)
     (steel / "steel.py").write_text(
         "def material(dε, εn, σn, ζn, dtime):\n    return None, σn, ζn\n"

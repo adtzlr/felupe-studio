@@ -9,6 +9,7 @@ import {
 } from "../core/meshfiles";
 import { KIND_LABELS, REGISTRY } from "../core/registry";
 import type { ModelStore } from "../core/store";
+import type { ScriptCommand } from "../core/templates";
 import { KINDS } from "../core/validate";
 import { CommandForm } from "./CommandForm";
 import { Icon, type IconName } from "./icons";
@@ -29,6 +30,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** Show a script of the project in the script editor. */
   onEditScript: (name: string) => void;
+  /** Create the missing script of an object and show it in the editor. */
+  onCreateScript: (command: ScriptCommand) => void;
   /** Solve the job with the jobs that it starts from. */
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials. */
@@ -44,6 +47,7 @@ export function Properties({
   selected,
   onSelect,
   onEditScript,
+  onCreateScript,
   solveJob,
   curves,
   fitMaterial,
@@ -117,6 +121,7 @@ export function Properties({
           commands={store.commands}
           files={files}
           onEditScript={onEditScript}
+          onCreateScript={onCreateScript}
         />
       )}
       <CommandForm

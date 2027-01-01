@@ -13,7 +13,7 @@ sections take it with the displacement formulation u, else with u-p-J.
 import tensortrax.math as tm
 
 
-def strain_energy(C, mu):
+def strain_energy(C, mu=1.0):
     "The strain energy density of Neo-Hooke, of the first invariant of C."
     I1 = tm.linalg.det(C) ** (-1 / 3) * tm.trace(C)
     return mu / 2 * (I1 - 3)
@@ -21,7 +21,7 @@ def strain_energy(C, mu):
 
 # Any function of C of tensortrax works, e.g. with a term of its own:
 #
-#     def strain_energy(C, mu, k):
+#     def strain_energy(C, mu=1.0, k=0.1):
 #         I1 = tm.linalg.det(C) ** (-1 / 3) * tm.trace(C)
 #         return mu / 2 * (I1 - 3) + k * (I1 - 3) ** 2
 #

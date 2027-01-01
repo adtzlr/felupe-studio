@@ -136,3 +136,25 @@ describe("the script of a new mesh (#763)", () => {
     expect(onCreateScript).not.toHaveBeenCalled();
   });
 });
+
+describe("the name of a new script (#765)", () => {
+  const name = (field: (label: string) => HTMLInputElement, value: string) =>
+    fireEvent.input(field("Name"), { target: { value } });
+
+  it("follows the name of the object, if it is free", async () => {
+    const { field } = await setup("material.script:strain", ["rubber.py"]);
+    name(field, "steel");
+    expect(field("Script").value).toBe("steel.py");
+    name(field, "rubber");
+    expect(field("Script").value).toBe("rubber_2.py");
+    name(field, "");
+    expect(field("Script").value).toBe("rubber_2.py");
+  });
+
+  it("stays as it was typed", async () => {
+    const { field } = await setup("mesh.script");
+    fireEvent.input(field("Script"), { target: { value: "spring.py" } });
+    name(field, "soft");
+    expect(field("Script").value).toBe("spring.py");
+  });
+});

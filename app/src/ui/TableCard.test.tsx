@@ -92,6 +92,7 @@ describe("the card of the table of a step (#684)", () => {
         commands={[step]}
         files={files}
         onEditScript={() => {}}
+        onCreateScript={() => {}}
       />,
     );
     expect(screen.getByText("history.csv")).toBeTruthy();

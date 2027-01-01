@@ -236,15 +236,11 @@ assert not hasattr(fem, "Hyperelastic")
 del sys.modules["tensortrax"]
 os.chdir({str(tmp_path)!r})
 answers = []
-for kind, arguments in [
-    ("constitutive", None),
-    ("strain", {{"E": 210000.0, "nu": 0.3}}),
-    ("hyperelastic", {{"mu": 1.0}}),
-]:
+for kind in ["constitutive", "strain", "hyperelastic"]:
     name = "material_" + kind + ".py"
     shutil.copy(files("felupe_studio") / "templates" / name, name)
     material = {{"command": "material.script", "name": kind, "kind": kind,
-        "file": name, "arguments": arguments}}
+        "file": name}}
     request = {{"type": "inspect-material", "id": 1, "file": name,
         "parameters": {{"mu": 1.0, "bulk": 50.0}}, "material": material}}
     handle(request, answers.append)
