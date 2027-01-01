@@ -2191,6 +2191,7 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
 
     page.get_by_role("tab", name="Script", exact=True).click()
+    page.get_by_role("button", name="Model (read-only)").click()
     page.get_by_text(
         'rubber = run_material_script("material_constitutive.py", {"mu": mu, "bulk": '
         "bulk})"
