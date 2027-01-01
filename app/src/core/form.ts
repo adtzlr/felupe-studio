@@ -1667,6 +1667,11 @@ export function draftErrors(
     Object.assign(errors, loadcaseFieldErrors(draft as unknown as Loadcase));
   }
   if (type === "material.add") Object.assign(errors, sameLengthErrors(draft));
+  if (type === "mesh.script" || type === "material.script") {
+    const file = draft.file as string | undefined;
+    if (file && !file.endsWith(".py"))
+      errors.file = "Enter a file name that ends with .py.";
+  }
   return errors;
 }
 

@@ -24,6 +24,8 @@ import type { UpdateWatcher } from "../updates";
 import type { RuntimeClient } from "../worker/client";
 import type { Cut } from "../worker/protocol";
 import { hasAgent } from "../agent/connection";
+import type { MaterialScript } from "../core/commands";
+import { TEMPLATES } from "../core/templates";
 import { ErrorBanner, ReportBanner, UpdateBanner } from "./Banners";
 import { Dialogs, useDialogs } from "./Dialogs";
 import { Footer, focusCommandLine } from "./Footer";
@@ -272,6 +274,17 @@ export function App({
   // dark or light, a setting of the browser
   // the script view replaces the viewport while its ribbon tab is open
   const scriptShown = workspace === "model" && tab === "script";
+  const editScript = (name: string) => {
+    scripts.show(name);
+    setWorkspace("model");
+    setTab("script");
+    // the sheet of a phone covers the editor
+    if (compact) selection.closeInspector();
+  };
+  const createScript = ({ kind, file }: MaterialScript) => {
+    void project.writeFile(file, new TextEncoder().encode(TEMPLATES[kind]));
+    editScript(file);
+  };
   const [dragging, setDragging] = useState(false);
   // the nodes of the meshes in both workspaces
   const [showNodes, setShowNodes] = useState(false);
@@ -629,13 +642,7 @@ export function App({
             selected={selected}
             onSelect={select}
             onClose={selection.closeInspector}
-            save={save}
-            onEditScript={(name) => {
-              scripts.show(name);
-              setTab("script");
-              // the sheet of a phone covers the editor
-              if (compact) selection.closeInspector();
-            }}
+            onEditScript={editScript}
             solveJob={solveJob}
             curves={curves}
             fitMaterial={fitMaterial}
@@ -668,7 +675,7 @@ export function App({
         project={project}
         exports={exports}
         saveDialog={saving.dialog}
-        save={save}
+        onCreateScript={createScript}
         script={agent.script}
         samples={samples.list}
         onOpenSample={openSample}

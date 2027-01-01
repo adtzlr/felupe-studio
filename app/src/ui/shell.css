@@ -2583,7 +2583,6 @@ button {
   background: var(--color-bar);
 }
 
-/* Choose file… and, of the script of a material, Download template */
 .file-actions {
   display: flex;
   flex-wrap: wrap;

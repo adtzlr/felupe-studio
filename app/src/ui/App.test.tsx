@@ -20,6 +20,7 @@ import { INDEX } from "../core/samples";
 import { IndexedDBSession, type SessionStorage } from "../core/session";
 import type { FileData, PickerOptions, SaveHandle } from "../core/save";
 import { ModelStore } from "../core/store";
+import { TEMPLATES } from "../core/templates";
 import type {
   RuntimeClient,
   Ready,
@@ -897,6 +898,37 @@ describe("script editor (#756)", () => {
     expect(again.value).toBe("if x:\n    ");
     fireEvent.keyDown(again, { key: "Escape" });
     expect(fireEvent.keyDown(again, { key: "Tab" })).toBe(true);
+  });
+
+  it("creates a user-defined material with its script (#761)", async () => {
+    const store = new ModelStore();
+    const inspect = vi.fn(async (file: string) => ({
+      file,
+      type: "NeoHooke",
+    }));
+    const files = new MeshFiles(undefined, { write: async () => {}, inspect });
+    render(<App store={store} files={files} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Materials" }));
+    fireEvent.click(screen.getByRole("button", { name: "User-defined" }));
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "Constitutive model (Python)" }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Create",
+      }),
+    );
+
+    // the template is a file of the project, which runs at once
+    const view = screen.getByRole("main", { name: "Script" });
+    const editor = await within(view).findByRole<HTMLTextAreaElement>(
+      "textbox",
+      { name: "material_1.py" },
+    );
+    expect(editor.value).toBe(TEMPLATES.constitutive);
+    await screen.findByText("umat: NeoHooke · no state variables");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("untitled.felupe.zip")).toBeTruthy();
   });
 });
 

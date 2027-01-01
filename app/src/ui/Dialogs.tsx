@@ -4,7 +4,7 @@ import { REGISTRY } from "../core/registry";
 import type { RibbonItem } from "../core/ribbon";
 import type { MeshFiles } from "../core/meshfiles";
 import type { Sample } from "../core/samples";
-import type { Save } from "../core/save";
+import type { MaterialScript } from "../core/commands";
 import type { ModelStore } from "../core/store";
 import type { RuntimeClient } from "../worker/client";
 import type { CommandType } from "../core/validate";
@@ -73,8 +73,8 @@ interface Props {
   exports: Exports;
   /** Files are saved with the save dialog of the system. */
   saveDialog?: boolean;
-  /** Saves a file of an action of a form, e.g. the template of a material. */
-  save: Save;
+  /** Create the script of a new material and show it in the script editor. */
+  onCreateScript: (material: MaterialScript) => void;
   script?: ScriptRequest;
   /** The samples of the app. */
   samples: readonly Sample[];
@@ -91,7 +91,7 @@ export function Dialogs({
   project,
   exports,
   saveDialog,
-  save,
+  onCreateScript,
   script,
   samples,
   onOpenSample,
@@ -196,7 +196,7 @@ export function Dialogs({
           store={store}
           onClose={() => dialogs.setCreating(undefined)}
           onCreated={created}
-          save={save}
+          onCreateScript={onCreateScript}
           files={files}
         />
       )}

@@ -1,11 +1,15 @@
+import type { Command, MaterialScript } from "../core/commands";
 import { initialDraft } from "../core/form";
-import { type MeshFiles, meshDimensions } from "../core/meshfiles";
+import {
+  type MeshFiles,
+  meshDimensions,
+  projectFileNames,
+} from "../core/meshfiles";
 import { dialogTitle, type RibbonItem } from "../core/ribbon";
-import type { Save } from "../core/save";
 import type { ModelStore } from "../core/store";
+import { scriptName } from "../core/templates";
 import { CommandForm } from "./CommandForm";
 import { Dialog } from "./Dialog";
-import { formActions } from "./formActions";
 
 interface Props {
   item: RibbonItem;
@@ -13,10 +17,10 @@ interface Props {
   onClose: () => void;
   /** Called with the name of the created object. */
   onCreated: (name: string) => void;
-  /** Saves a file of an action of the form, e.g. the template of a material. */
-  save: Save;
-  /** The read mesh files, for the cell types of their meshes. */
-  files?: MeshFiles;
+  /** Create the missing script of a new material and show it in the editor. */
+  onCreateScript: (material: MaterialScript) => void;
+  /** The files of the project, e.g. for the cell types of its meshes. */
+  files: MeshFiles;
 }
 
 export function CreateDialog({
@@ -24,18 +28,29 @@ export function CreateDialog({
   store,
   onClose,
   onCreated,
-  save,
+  onCreateScript,
   files,
 }: Props) {
   const context = {
     commands: store.commands,
-    ...(files ? { meshes: meshDimensions(store.commands, files) } : {}),
+    meshes: meshDimensions(store.commands, files),
   };
   const draft = initialDraft(item.type, context, item.preset);
+  if (item.type === "material.script")
+    draft.file ??= scriptName(draft.name as string, [
+      ...files.names,
+      ...projectFileNames(store.commands),
+    ]);
   const subtitle =
     item.label === dialogTitle(item)
       ? item.type
       : `${item.label} · ${item.type}`;
+  const create = (command: Command) => {
+    store.apply({ type: "add", command });
+    onCreated(command.name);
+    if (command.command === "material.script" && !files.get(command.file))
+      onCreateScript(command);
+  };
   return (
     <Dialog title={dialogTitle(item)} subtitle={subtitle} onClose={onClose}>
       <CommandForm
@@ -44,12 +59,8 @@ export function CreateDialog({
         context={context}
         submitLabel="Create"
         idPrefix="new-"
-        actions={formActions(item.type, save)}
         onCancel={onClose}
-        onSubmit={(command) => {
-          store.apply({ type: "add", command });
-          onCreated(command.name);
-        }}
+        onSubmit={create}
       />
     </Dialog>
   );

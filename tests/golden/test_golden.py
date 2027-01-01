@@ -398,7 +398,7 @@ def test_material_script_like_the_registry(tmp_path, monkeypatch):
 
 
 def test_template_of_a_constitutive_model_in_the_golden_case():
-    # the golden case runs the template of the package that Download template gives
+    # the golden case runs the template of the package that a new material gets
     # (ADR 0025), so a template that no longer runs fails
     template = files("felupe_studio").joinpath("templates/material_constitutive.py")
     copy = HERE / "bar_material_script" / "material_constitutive.py"
@@ -425,7 +425,7 @@ def test_material_function_like_the_registry():
 
 
 def test_template_of_a_strain_energy_function_in_the_golden_case():
-    # the golden case runs the template that Download template gives (#424)
+    # the golden case runs the template that a new material gets (#424)
     template = files("felupe_studio").joinpath("templates/material_hyperelastic.py")
     copy = HERE / "bar_material_function" / "material_hyperelastic.py"
     assert copy.read_text("utf-8") == template.read_text("utf-8"), (
@@ -462,7 +462,7 @@ def test_strain_based_function_like_the_registry(tmp_path, monkeypatch):
 
 
 def test_template_of_a_strain_based_function_in_the_golden_case():
-    # the golden case runs the template that Download template gives (#425)
+    # the golden case runs the template that a new material gets (#425)
     template = files("felupe_studio").joinpath("templates/material_strain.py")
     copy = HERE / "bar_material_strain" / "material_strain.py"
     assert copy.read_text("utf-8") == template.read_text("utf-8"), (

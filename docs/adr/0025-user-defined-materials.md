@@ -38,4 +38,4 @@ The registry of the schema has the common material models. A user may need anoth
 
 ## Amendments
 
-- 2027-01-01: The app has a simple editor of the files, as for the mesh scripts ([ADR 0009](0009-mesh-scripts.md)).
+- 2027-01-01: The app has a simple editor of the files, as for the mesh scripts ([ADR 0009](0009-mesh-scripts.md)). A new material starts with the template of its kind in this editor.

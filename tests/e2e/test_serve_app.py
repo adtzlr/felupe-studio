@@ -2121,10 +2121,9 @@ def test_a_cylindrical_constraint_turned_and_recorded(url, page):
 
 def test_a_material_of_a_script_solved(url, page, tmp_path):
     """A user-defined material of a Python file (ADR 0025): the template of a
-    constitutive model, created with the ribbon, downloaded and chosen in its
-    properties, run once with the parameters of the model (#423), and solved: the
-    curve of the golden case."""
-    page.context.add_init_script(RECORD_SAVES)
+    constitutive model, created with the material and opened in the script editor
+    (#761), run once with the parameters of the model (#423), and solved: the curve
+    of the golden case."""
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
@@ -2155,20 +2154,11 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     tree = page.get_by_role("navigation", name="Model browser")
     tree.get_by_text("material_constitutive.py").wait_for()
     properties = page.get_by_role("region", name="Properties")
-    properties.get_by_text("not loaded").wait_for()
-    template = (
-        Path(__file__).parents[2]
-        / "python"
-        / "felupe_studio"
-        / "templates"
-        / "material_constitutive.py"
-    )
-    # the template of the package, under the name of the file of the material
-    # the button beside Choose file…, and the link in the hint of Script (#453)
-    downloads = properties.get_by_role("button", name="Download template")
-    assert downloads.count() == 2
-    name, data = saved(page, downloads.first.click)
-    assert (name, data) == ("material_constitutive.py", template.read_bytes())
+    made = properties.get_by_text("umat: NeoHooke · no state variables")
+    made.wait_for(timeout=60_000)
+    editor = page.get_by_role("textbox", name="material_constitutive.py")
+    template = editor.input_value()
+    assert "umat = fem.NeoHooke(mu=mu, bulk=bulk)" in template
 
     # a file with an error: an issue of the material before a job, with its traceback
     broken = tmp_path / "broken.py"
@@ -2180,10 +2170,9 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     properties.get_by_text("Script traceback").click()
     assert "line 3, in <module>" in properties.locator(".traceback pre").inner_text()
 
-    page.get_by_test_id("mesh-file").set_input_files(str(template))
-    properties.get_by_text("umat: NeoHooke · no state variables").wait_for(
-        timeout=60_000
-    )
+    editor.fill(template)
+    editor.press("Control+s")
+    made.wait_for(timeout=60_000)
     assert properties.get_by_text("Script traceback").count() == 0
 
     for text in [
@@ -2315,10 +2304,8 @@ def test_the_page_of_a_failed_test(page, tmp_path, monkeypatch):
 
 def test_a_strain_energy_function_of_a_script_solved(url, page):
     """A strain energy function of a Python file (#424): the template, created with
-    the ribbon, downloaded and chosen in its properties, whose argument mu is a field
-    of the material once the file ran, an expression of a parameter; solved: the
-    curve of the golden case."""
-    page.context.add_init_script(RECORD_SAVES)
+    the material (#761), whose argument mu is a field of the material, an expression
+    of a parameter; solved: the curve of the golden case."""
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
@@ -2347,22 +2334,7 @@ def test_a_strain_energy_function_of_a_script_solved(url, page):
     dialog.get_by_label("K", exact=True).fill("bulk")
     dialog.get_by_role("button", name="Create").click()
     properties = page.get_by_role("region", name="Properties")
-    properties.get_by_text("not loaded").wait_for()
-    template = (
-        Path(__file__).parents[2]
-        / "python"
-        / "felupe_studio"
-        / "templates"
-        / "material_hyperelastic.py"
-    )
-    # the button beside Choose file…, and the link in the hint of Script (#453)
-    downloads = properties.get_by_role("button", name="Download template")
-    assert downloads.count() == 2
-    name, data = saved(page, downloads.first.click)
-    assert (name, data) == ("material_hyperelastic.py", template.read_bytes())
-
-    # the file runs: its argument mu is a field, which needs a value
-    page.get_by_test_id("mesh-file").set_input_files(str(template))
+    # the file ran: its argument mu is a field, which needs a value
     properties.get_by_text(
         "material_hyperelastic.py: The function strain_energy needs a value of its "
         "argument 'mu'."
@@ -2397,13 +2369,11 @@ def test_a_strain_energy_function_of_a_script_solved(url, page):
     assert page.errors == []
 
 
-def test_a_strain_based_function_of_a_script_solved(url, page, tmp_path):
-    """A strain-based function of a Python file (#425): its template saved from the
-    dialog of the ribbon as material.py (#453), created in the Total-Lagrange
-    framework and the file chosen in its properties, whose arguments E and nu are
-    fields of the material once the file ran, expressions of parameters; solved: the
-    curve of the golden case."""
-    page.context.add_init_script(RECORD_SAVES)
+def test_a_strain_based_function_of_a_script_solved(url, page):
+    """A strain-based function of a Python file (#425): its template, created
+    with the material in the Total-Lagrange framework (#761), whose arguments E and nu
+    are fields of the material, expressions of parameters; solved: the curve of the
+    golden case."""
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
 
@@ -2431,34 +2401,17 @@ def test_a_strain_based_function_of_a_script_solved(url, page, tmp_path):
     assert dialog.get_by_label("Function", exact=True).get_attribute("placeholder") == (
         "material"
     )
-    # the template of the kind from the link in the hint of Script (#453), saved as
-    # material.py, which Script takes
-    template = (
-        Path(__file__).parents[2]
-        / "python"
-        / "felupe_studio"
-        / "templates"
-        / "material_strain.py"
-    )
     script = dialog.get_by_label("Script", exact=True)
-    assert script.get_attribute("placeholder") == "e.g. material.py"
-    download = dialog.get_by_role("button", name="Download template")
-    name, data = saved(page, download.click)
-    assert (name, data) == ("material.py", template.read_bytes())
-    assert script.input_value() == "material.py"
+    assert script.input_value() == "material_1.py"
+    script.fill("steel.py")
     dialog.get_by_label("Framework").select_option(
         label="Total Lagrange (large rotations)"
     )
     dialog.get_by_role("button", name="Create").click()
     properties = page.get_by_role("region", name="Properties")
-    properties.get_by_text("not loaded").wait_for()
-
-    # the saved file runs: its arguments E and nu are fields, which need values
-    (tmp_path / name).write_bytes(data)
-    page.get_by_test_id("mesh-file").set_input_files(str(tmp_path / name))
+    # the file ran: its arguments E and nu are fields, which need values
     properties.get_by_text(
-        "material.py: The function material needs a value of its arguments "
-        "'E' and 'nu'."
+        "steel.py: The function material needs a value of its arguments 'E' and 'nu'."
     ).wait_for(timeout=60_000)
     properties.get_by_label("E", exact=True).fill("E")
     properties.get_by_label("nu", exact=True).fill("nu")
