@@ -1,25 +1,86 @@
 name: Deploy to GitHub Pages
 
+# the last release at the root of the page, main below /latest/ (#759); a deployment
+# replaces the whole page, so it always has both
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  RELEASE_APP: felupe-studio-app.zip
+
 jobs:
-  build:
+  # the environment github-pages takes deployments of main, not of a tag
+  published:
+    name: Deploy main after a release
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
-    defaults:
-      run:
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # built once and kept as a file of the release
+  release:
+    name: App of the last release
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.last.outputs.tag }}
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - id: last
+        run: |
+          gh release view --json tagName,assets --jq \
+            '"tag=\(.tagName)", "built=\(any(.assets[]; .name == env.RELEASE_APP))"' \
+            | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@v7
+        if: steps.last.outputs.built == 'false'
+        with:
+          ref: ${{ steps.last.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.last.outputs.built == 'false'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build the app of the release
+        if: steps.last.outputs.built == 'false'
         working-directory: app
+        run: |
+          npm ci
+          GITHUB_SHA=$(git rev-parse HEAD) npm run build
+          cd dist && zip -qr "$RUNNER_TEMP/$RELEASE_APP" .
+      - name: Keep it as a file of the release
+        if: steps.last.outputs.built == 'false'
+        run: gh release upload "$TAG" "$RUNNER_TEMP/$RELEASE_APP"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.last.outputs.tag }}
+
+  build:
+    name: Page of the release and of main
+    needs: release
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -27,16 +88,29 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v6
+      - run: npm ci && npm run build
+        working-directory: app
+        env:
+          BRAND_DIR: brand-latest
+      - name: Put both versions together
+        run: |
+          gh release download "$TAG" --pattern "$RELEASE_APP"
+          unzip -q "$RELEASE_APP" -d site
+          mv app/dist site/latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: app/dist
+          path: site
 
   deploy:
+    name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

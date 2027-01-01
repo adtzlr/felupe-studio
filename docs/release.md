@@ -1,6 +1,6 @@
 # Releasing FElupe Studio
 
-The web app and the Python package `felupe_studio` are released together with one version (`app/package.json` and `python/felupe_studio/__about__.py`; `tests/test_versions.py` checks that they agree). A release is a tag `vX.Y.Z` on `main` with a GitHub release; GitHub Pages always serves `main`. The tag also publishes the Python package on [PyPI](https://pypi.org/p/felupe-studio) (`.github/workflows/release.yml`, #275).
+The web app and the Python package `felupe_studio` are released together with one version (`app/package.json` and `python/felupe_studio/__about__.py`; `tests/test_versions.py` checks that they agree). A release is a tag `vX.Y.Z` on `main` with a GitHub release; GitHub Pages serves the last release at <https://adtzlr.github.io/felupe-studio/> and `main` below [`/latest/`](https://adtzlr.github.io/felupe-studio/latest/) (`.github/workflows/pages.yml`, #759). The tag also publishes the Python package on [PyPI](https://pypi.org/p/felupe-studio) (`.github/workflows/release.yml`, #275).
 
 **Once, before the first release on PyPI:** a *pending publisher* of the project `felupe-studio` on PyPI (*Your projects ▸ Publishing*, or *Account settings ▸ Publishing*): the owner `adtzlr`, the repository `felupe-studio`, the workflow `release.yml` and the environment `pypi`. Then an environment `pypi` in the settings of the repository (*Settings ▸ Environments*), optionally with the maintainer as a required reviewer. Trusted publishing needs no token.
 
@@ -16,7 +16,7 @@ The web app and the Python package `felupe_studio` are released together with on
 
 ### Smoke test of the deployed page
 
-With real Pyodide, after the deployment of `main` has finished. Use the cases in `tests/golden` (a `commands.json` and its mesh files, opened together).
+With real Pyodide, on [`/latest/`](https://adtzlr.github.io/felupe-studio/latest/) after the deployment of `main` has finished. Use the cases in `tests/golden` (a `commands.json` and its mesh files, opened together).
 
 - [ ] Desktop Chrome and Firefox, and one phone: the page loads, the status bar shows the versions of FElupe and the load time.
 - [ ] The phone in portrait and in landscape: the layout is compact and the page does not scroll; a tap on a tab opens its commands and a command closes them; the button of the command line opens it with the keyboard; nothing lies under the notch or the home indicator.
@@ -131,6 +131,6 @@ With real Pyodide, after the deployment of `main` has finished. Use the cases in
 
 - [ ] Tag `main`: `git tag -a vX.Y.Z -m "FElupe Studio X.Y.Z"` and `git push origin vX.Y.Z`.
 - [ ] The workflow *Release* of the tag passes: the tag is the version, the wheel (with the built app) works outside of a clone, also `felupe-studio serve`, and the package is on PyPI (`pip install "felupe-studio[mcp,serve]==X.Y.Z"` in a fresh environment).
-- [ ] GitHub release of the tag with the section of `CHANGELOG.md` as notes and the link to the app.
+- [ ] GitHub release of the tag with the section of `CHANGELOG.md` as notes and the link to the app. Publishing it runs *Deploy to GitHub Pages*, which builds the app of the tag, keeps it as `felupe-studio-app.zip` of the release and deploys it: the root of the page shows the version in *Help ▸ About*. If the tag is set again, delete the file, and the next deployment builds it anew.
 - [ ] The example brand from the tag, as a brand deploys it ([your own deployment](deployment.md)): a repository with `brands/example` as `brand/` and `brands/github-actions.yml` (or `gitlab-ci.yml`) of the tag builds the release `X.Y.Z` and deploys it to its Pages. The page has the name, the logo and the two samples of the brand, it starts in the light theme of the brand (`defaults.theme`) with a darker shade of its orange accent, *Help ▸ About* says *Based on FElupe Studio X.Y.Z*, and with its self-hosted Pyodide a sample solves without a request to `cdn.jsdelivr.net` (the network tab of the browser). A tag of that repository keeps the wheel of the brand as a file: installed from it with `[serve]`, `felupe-studio serve` shows the app and the samples of the brand.
 - [ ] Set the date of the version in `CHANGELOG.md` (if it was not set before) and close the release issue.

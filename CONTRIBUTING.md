@@ -56,7 +56,7 @@ A new case is a new folder with a `commands.json` and its mesh files; run the co
 
 ## Brands
 
-A build of the app has a brand (ADR 0020): a folder with a `brand.json`, given with `BRAND_DIR`; without it, the build takes the default brand `app/brand/`, which is FElupe Studio itself. [Your own deployment](docs/deployment.md) describes the fields of `brand.json`, the samples, Pyodide, the CI files and the wheel of a brand for those who deploy one; this section is about the code.
+A build of the app has a brand (ADR 0020): a folder with a `brand.json`, given with `BRAND_DIR`; without it, the build takes the default brand `app/brand/`, which is FElupe Studio itself. `app/brand-latest/` is the development version below [`/latest/`](https://adtzlr.github.io/felupe-studio/latest/), with a name and a browser storage of its own. [Your own deployment](docs/deployment.md) describes the fields of `brand.json`, the samples, Pyodide, the CI files and the wheel of a brand for those who deploy one; this section is about the code.
 
 ```bash
 cd app && BRAND_DIR=~/my-brand npm run build   # or npm run dev

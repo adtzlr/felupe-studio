@@ -28,6 +28,8 @@ export interface Brand {
   accent_light?: string;
   /** The text below the title of the welcome panel, also the description of the page. */
   welcome?: string;
+  /** Whether search engines may list the page; they may by default. */
+  indexed?: boolean;
   links: {
     help: string;
     documentation?: string;
