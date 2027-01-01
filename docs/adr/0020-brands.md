@@ -39,3 +39,4 @@ An institute or a company wants to run FElupe Studio under its own name, e.g. on
 
 - 2026-11-21: An accent color for the light theme, and a default theme.
 - 2026-12-08: A brand may add commands of its own name beside `felupe-studio` and `felupe-studio-mcp` to its wheel.
+- 2027-01-01: FElupe Studio itself is deployed twice, the last release and below `/latest/` the version of `main`. The latter is a brand (`app/brand-latest/`), so the two keep their data apart. A brand may keep its page out of search engines.

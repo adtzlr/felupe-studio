@@ -86,6 +86,10 @@
       "minLength": 1,
       "maxLength": 400
     },
+    "indexed": {
+      "description": "Whether search engines may list the page (true, the default).",
+      "type": "boolean"
+    },
     "links": {
       "description": "The links of the app. help, issues and source are required: a brand inherits no links of FElupe Studio.",
       "type": "object",

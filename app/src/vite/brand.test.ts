@@ -75,6 +75,24 @@ describe("the default brand (ADR 0020)", () => {
     expect(options.samples).toBe(join(APP, "samples"));
   });
 
+  it("is the version of main below /latest/, with a storage of its own (#759)", () => {
+    const upstream = brandOptions({}, APP);
+    const latest = brandOptions({ BRAND_DIR: join(APP, "brand-latest") }, APP);
+    expect(latest.samples).toBe(upstream.samples);
+    expect(latest.brand).toEqual({
+      ...upstream.brand,
+      name: "FElupe Studio (latest)",
+      short_name: "FElupe Studio (latest)",
+      logo: "../brand/logo.svg",
+      icons: {
+        "192": "../brand/icon-192.png",
+        "512": "../brand/icon-512.png",
+      },
+      storage: "felupe-studio-latest",
+      indexed: false,
+    });
+  });
+
   it("takes the samples of SAMPLES_DIR (#350)", () => {
     expect(brandOptions({ SAMPLES_DIR: "/my/samples" }, APP).samples).toBe(
       "/my/samples",
@@ -257,6 +275,17 @@ describe("the plugin of the brand", () => {
       content: "Simulate rubber.",
     });
     expect(description({ ...acme, welcome: undefined })).toBeUndefined();
+  });
+
+  it("keeps a page out of search engines if the brand says so (#759)", () => {
+    const robots = (value: Brand) =>
+      transform(value).tags.filter(
+        (t) => (t.attrs as { name?: string }).name === "robots",
+      );
+    expect(robots(acme)).toEqual([]);
+    expect(robots({ ...acme, indexed: false })).toMatchObject([
+      { attrs: { content: "noindex" } },
+    ]);
   });
 
   it("sets the theme before the first paint (#375)", () => {

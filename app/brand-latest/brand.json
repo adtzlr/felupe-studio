@@ -1,0 +1,22 @@
+{
+  "$schema": "../src/vite/brand.schema.json",
+  "brand_version": 1,
+  "name": "FElupe Studio (latest)",
+  "short_name": "FElupe Studio (latest)",
+  "logo": "../brand/logo.svg",
+  "icons": {
+    "192": "../brand/icon-192.png",
+    "512": "../brand/icon-512.png"
+  },
+  "storage": "felupe-studio-latest",
+  "welcome": "Build, solve and evaluate finite element models of solids with FElupe.",
+  "indexed": false,
+  "links": {
+    "help": "https://github.com/adtzlr/felupe-studio/blob/main/docs/guide.md",
+    "documentation": "https://github.com/adtzlr/felupe-studio/blob/main/docs/reference.md",
+    "tutorial": "https://github.com/adtzlr/felupe-studio/blob/main/docs/guide.md#tutorial-a-hyperelastic-block-with-a-rigid-plate",
+    "issues": "https://github.com/adtzlr/felupe-studio/issues/new",
+    "source": "https://github.com/adtzlr/felupe-studio"
+  },
+  "samples": "../samples"
+}

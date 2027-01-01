@@ -360,6 +360,15 @@ function headTags(value: Brand) {
           },
         ]
       : []),
+    ...(value.indexed === false
+      ? [
+          {
+            tag: "meta",
+            attrs: { name: "robots", content: "noindex" },
+            injectTo: "head" as const,
+          },
+        ]
+      : []),
     link("icon", `${BRAND_FOLDER}/logo.svg`, "image/svg+xml"),
     ...(value.icons
       ? [link("apple-touch-icon", `${BRAND_FOLDER}/icon-192.png`)]
