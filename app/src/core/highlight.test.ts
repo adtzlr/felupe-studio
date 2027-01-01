@@ -44,6 +44,11 @@ describe("highlightPython", () => {
     ]);
   });
 
+  it("colors a triple-quoted string without an end up to the end", () => {
+    const lines = highlightPython('def f():\n    """A docstring\nx = 1\n');
+    expect(kinds(lines[2])).toEqual([["string", "x = 1"]]);
+  });
+
   it("knows numbers with exponents and names with digits", () => {
     const [line] = highlightPython("tol = 1.5e-08 + x2 + .5");
     expect(kinds(line)).toEqual([

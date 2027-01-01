@@ -39,10 +39,12 @@ import { Inspector } from "./Inspector";
 import { JobPanel } from "./JobPanel";
 import { ResultsPane, ResultsRibbon } from "./ResultsPane";
 import { Ribbon, type Workspace } from "./Ribbon";
-import { ScriptView } from "./ScriptView";
+import { fileOf, hasFile } from "./FileStatus";
+import { ScriptPane } from "./ScriptPane";
 import { Sidebar } from "./Sidebar";
 import { useAppAgent } from "./useAgent";
 import { useExports } from "./useExports";
+import { useScripts } from "./useScripts";
 import { useProject } from "./useProject";
 import { REFUSED, useSaver } from "./useSaver";
 import { useResults } from "./useResults";
@@ -174,9 +176,11 @@ export function App({
     onRefused: () => project.setError(REFUSED),
   });
   const { save } = saving;
+  const scripts = useScripts(store.commands, files);
   const project = useProject({
     store,
     files,
+    scripts,
     client,
     jobs,
     session,
@@ -185,6 +189,7 @@ export function App({
     // after the render, when `selection` below is there
     onReset: () => {
       selection.reset();
+      scripts.reset();
       // the cut of the view is of the model before
       setCut(undefined);
     },
@@ -250,6 +255,11 @@ export function App({
   for (const [name, messages] of orientations.issues) add(name, messages);
   for (const [name, messages] of orientations.notes) add(name, messages);
   for (const note of modelNotes(store.resolved)) add(note.name, [note.message]);
+  for (const command of store.commands)
+    if (hasFile(command) && scripts.edited.includes(fileOf(command)))
+      add(command.name, [
+        `The changes of '${fileOf(command)}' in the script editor are not saved.`,
+      ]);
   const [tab, setTab] = useState("mesh");
   // narrow windows show the browser and the properties as drawers
   const narrow = useMedia(NARROW);
@@ -527,7 +537,7 @@ export function App({
           }
         />
         <div class="views">
-          <ScriptView
+          <ScriptPane
             store={store}
             client={client}
             runtime={runtime}
@@ -535,6 +545,15 @@ export function App({
             selected={selected}
             onSelect={select}
             onDownload={exports.scriptExport}
+            files={files}
+            scripts={scripts}
+            onSaveScript={project.saveScript}
+            onDownloadScript={(name, text) =>
+              void save(
+                { name, kind: "project" },
+                () => new Blob([text], { type: "text/x-python" }),
+              ).catch(project.failed("The script could not be saved."))
+            }
           />
           <Viewport
             store={store}
@@ -611,6 +630,12 @@ export function App({
             onSelect={select}
             onClose={selection.closeInspector}
             save={save}
+            onEditScript={(name) => {
+              scripts.show(name);
+              setTab("script");
+              // the sheet of a phone covers the editor
+              if (compact) selection.closeInspector();
+            }}
             solveJob={solveJob}
             curves={curves}
             fitMaterial={fitMaterial}

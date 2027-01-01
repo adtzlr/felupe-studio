@@ -31,6 +31,8 @@ interface Props {
   onSelect: (id: string) => void;
   /** Saves a file, e.g. the template of the script of a material. */
   save: Save;
+  /** Show a script of the project in the script editor. */
+  onEditScript: (name: string) => void;
   /** Solve the job with the jobs that it starts from. */
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials. */
@@ -46,6 +48,7 @@ export function Properties({
   selected,
   onSelect,
   save,
+  onEditScript,
   solveJob,
   curves,
   fitMaterial,
@@ -119,6 +122,7 @@ export function Properties({
           commands={store.commands}
           files={files}
           save={save}
+          onEditScript={onEditScript}
         />
       )}
       <CommandForm

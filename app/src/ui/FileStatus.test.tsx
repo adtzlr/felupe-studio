@@ -42,6 +42,7 @@ function setup(
       commands={commands}
       files={files}
       save={save}
+      onEditScript={() => {}}
     />,
   );
   // like the app, once the file is written
@@ -152,6 +153,7 @@ describe("the script of a material in its properties (#423)", () => {
           commands={commands}
           files={files}
           save={save}
+          onEditScript={() => {}}
         />,
       );
       fireEvent.click(
@@ -184,6 +186,7 @@ describe("the script of a material in its properties (#423)", () => {
         commands={[]}
         files={files}
         save={vi.fn()}
+        onEditScript={() => {}}
       />,
     );
     expect(screen.getByRole("button", { name: "Choose file…" })).toBeTruthy();

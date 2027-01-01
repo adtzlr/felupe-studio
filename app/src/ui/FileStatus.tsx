@@ -10,6 +10,7 @@ import type {
 import { FILE_COMMANDS } from "../core/kinds";
 import { measurementStatus } from "../core/measurements";
 import {
+  isScript,
   type MeshCommand,
   type MeshFiles,
   materialStatus,
@@ -83,17 +84,28 @@ const measured = (
       ? tableStatus(command, commands, files)
       : undefined;
 
+/** The traceback of a script, closed at first. */
+export const Traceback = ({ text }: { text: string }) => (
+  <details class="traceback">
+    <summary>Script traceback</summary>
+    <pre>{text}</pre>
+  </details>
+);
+
 export function FileStatus({
   command,
   commands,
   files,
   save,
+  onEditScript,
 }: {
   command: FileCommand;
   commands: readonly Command[];
   files: MeshFiles;
   /** Saves the template of the script of a material. */
   save: Save;
+  /** Show a script of the project in the script editor. */
+  onEditScript: (name: string) => void;
 }) {
   useMeshFiles(files);
   const input = useRef<HTMLInputElement>(null);
@@ -153,10 +165,7 @@ export function FileStatus({
         )}
       </div>
       {status?.state === "error" && status.traceback && (
-        <details class="traceback">
-          <summary>Script traceback</summary>
-          <pre>{status.traceback}</pre>
-        </details>
+        <Traceback text={status.traceback} />
       )}
       <div class="file-actions">
         <button
@@ -168,6 +177,17 @@ export function FileStatus({
           <Icon name="open" size={14} />
           {file ? "Replace file…" : "Choose file…"}
         </button>
+        {file && isScript(name) && (
+          <button
+            type="button"
+            class="button"
+            title={`Edit ${name} in the script editor`}
+            onClick={() => onEditScript(name)}
+          >
+            <Icon name="script" size={14} />
+            Edit
+          </button>
+        )}
         {material && (
           <button
             type="button"

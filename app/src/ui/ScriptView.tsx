@@ -6,6 +6,7 @@ import { highlightPython } from "../core/highlight";
 import type { ModelStore } from "../core/store";
 import type { RuntimeClient, ScriptView as View } from "../worker/client";
 import type { Runtime } from "./hooks";
+import { PythonTokens } from "./PythonTokens";
 
 interface Props {
   store: ModelStore;
@@ -124,7 +125,7 @@ export function ScriptView({
               : undefined;
 
   return (
-    <main class="script-view" aria-label="Script" hidden={!active}>
+    <>
       <div class="script-bar">
         <span class="muted" role="status">
           {view && !message
@@ -194,22 +195,12 @@ export function ScriptView({
                 <span class="script-number" aria-hidden="true">
                   {number}
                 </span>
-                <code>
-                  {tokens.map((token, j) =>
-                    token.kind ? (
-                      <span key={j} class={`py-${token.kind}`}>
-                        {token.text}
-                      </span>
-                    ) : (
-                      token.text
-                    ),
-                  )}
-                </code>
+                <PythonTokens tokens={tokens} />
               </div>
             );
           })}
         </div>
       )}
-    </main>
+    </>
   );
 }

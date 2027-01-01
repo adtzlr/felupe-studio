@@ -45,11 +45,11 @@ const KEYWORDS = new Set([
 
 const CONSTANTS = new Set(["None", "True", "False"]);
 
-// strings with an optional prefix (f, r, b, …), triple-quoted ones first; then
-// comments, numbers and names
+// strings with an optional prefix (f, r, b, …), triple-quoted ones first, also while
+// they are typed and have no end yet; then comments, numbers and names
 const PATTERN = new RegExp(
   [
-    String.raw`(?<string>[rRbBfFuU]{0,2}(?:"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))`,
+    String.raw`(?<string>[rRbBfFuU]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'))`,
     String.raw`(?<comment>#[^\n]*)`,
     String.raw`(?<number>\b\d+(?:\.\d*)?(?:[eE][+-]?\d+)?\b|\.\d+(?:[eE][+-]?\d+)?\b)`,
     String.raw`(?<name>[A-Za-z_][A-Za-z0-9_]*)`,

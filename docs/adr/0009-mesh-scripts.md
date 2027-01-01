@@ -11,7 +11,7 @@ Parametric projects need meshes that follow parameters, e.g. the radius of a dis
 
 A mesh made by a script is a command of its own, `mesh.script {name, file, parameters, item, tag, cell_type}`, next to `mesh.import`.
 
-- The script is a **file next to the project**, like a mesh file. It can be edited and run with any editor and Python.
+- The script is a **file next to the project**, like a mesh file. It can be edited and run with any editor and Python, or edited in the app.
 - It runs with the **parameters of the model** as variables and makes a variable `mesh`: a mesh of FElupe or meshio, or a **dict of names and meshes**, of which one mesh object takes **one item**.
 - The generated script calls an embedded helper:
 
@@ -38,3 +38,4 @@ rubber_mesh = run_mesh_script(
 ## Amendments
 
 - 2026-12-01: A script runs once for all of its items, and *Solve* takes the shown mesh. Before, it ran once per item and again for *Solve*.
+- 2027-01-01: The app has a simple editor of the scripts. The code stays in the file, and a script runs only after it is saved.

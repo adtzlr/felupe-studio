@@ -827,6 +827,79 @@ describe("script view (#130)", () => {
   });
 });
 
+describe("script editor (#756)", () => {
+  it("edits the script of a mesh and runs it after saving", async () => {
+    const mesh = (item: string) => ({
+      command: "mesh.script",
+      name: item,
+      file: "disc.py",
+      item,
+    });
+    const store = new ModelStore({
+      schema_version: 5,
+      commands: [mesh("soft"), mesh("metal")],
+    } as CommandList);
+    const make = vi.fn(async (file: string) => ({
+      info: { file, error: "ValueError: no mesh", traceback: "line 1" },
+    }));
+    const files = new MeshFiles(undefined, { write: async () => {}, make });
+    const saved = () => new TextDecoder().decode(files.dataOf("disc.py"));
+    await files.add("disc.py", new TextEncoder().encode("mesh = 1\n"));
+    render(<App store={store} files={files} />);
+    await waitFor(() => expect(make).toHaveBeenCalledTimes(2));
+
+    const tree = screen.getByRole("navigation", { name: "Model browser" });
+    fireEvent.click(within(tree).getByText("soft"));
+    const properties = screen.getByRole("region", { name: "Properties" });
+    fireEvent.click(within(properties).getByRole("button", { name: "Edit" }));
+    const view = screen.getByRole("main", { name: "Script" });
+    const editor = within(view).getByRole<HTMLTextAreaElement>("textbox", {
+      name: "disc.py",
+    });
+    expect(editor.value).toBe("mesh = 1\n");
+    expect(view.querySelector(".py-number")?.textContent).toBe("1");
+    // the error of both meshes once
+    expect(within(view).getAllByText("ValueError: no mesh")).toHaveLength(1);
+
+    // typing keeps the saved script, also in another view
+    fireEvent.input(editor, { target: { value: "if x:" } });
+    editor.setSelectionRange(5, 5);
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(editor.value).toBe("if x:\n    ");
+    expect(within(view).getByRole("status").textContent).toBe(
+      "2 lines · not saved",
+    );
+    expect(saved()).toBe("mesh = 1\n");
+    expect(
+      within(properties).getByText(/changes of 'disc.py' .* are not saved/),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(view).getByRole("button", { name: "Model (read-only)" }),
+    );
+    fireEvent.click(within(view).getByRole("button", { name: /disc.py/ }));
+    const again = within(view).getByRole<HTMLTextAreaElement>("textbox");
+    expect(again.value).toBe("if x:\n    ");
+
+    // Ctrl+S saves the script, not the project
+    fireEvent.keyDown(again, { key: "s", ctrlKey: true });
+    expect(saved()).toBe("if x:\n    ");
+    await waitFor(() => expect(make).toHaveBeenCalledTimes(4));
+    expect(screen.getByLabelText("modified")).toBeTruthy();
+    expect(
+      within(view).getByRole<HTMLButtonElement>("button", {
+        name: "Save",
+      }).disabled,
+    ).toBe(true);
+
+    // Tab indents, but leaves the editor after Escape
+    expect(fireEvent.keyDown(again, { key: "Tab" })).toBe(false);
+    fireEvent.click(within(view).getByRole("button", { name: "Discard" }));
+    expect(again.value).toBe("if x:\n    ");
+    fireEvent.keyDown(again, { key: "Escape" });
+    expect(fireEvent.keyDown(again, { key: "Tab" })).toBe(true);
+  });
+});
+
 describe("keyboard shortcuts (#129)", () => {
   const key = (init: KeyboardEventInit, target: Element = document.body) =>
     fireEvent.keyDown(target, init);
