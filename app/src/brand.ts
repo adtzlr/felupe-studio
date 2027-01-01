@@ -26,7 +26,7 @@ export interface Brand {
    * of `accent` with a contrast of 4.5:1 on the light surfaces.
    */
   accent_light?: string;
-  /** The text below the title of the welcome panel. */
+  /** The text below the title of the welcome panel, also the description of the page. */
   welcome?: string;
   links: {
     help: string;

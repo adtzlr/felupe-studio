@@ -1,7 +1,7 @@
 // The brand of the build (ADR 0020): a folder with a brand.json, given with BRAND_DIR,
 // else app/brand. An invalid brand fails the build.
 //
-// The plugin writes the title, the accent colors, the first theme and the brand into
+// The plugin writes the title, the description, the accent colors, the first theme and the brand into
 // index.html. This module runs in Node, not in the app.
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -350,6 +350,16 @@ function headTags(value: Brand) {
       children: json,
       injectTo: "head" as const,
     },
+    // the text of the entry in a search engine
+    ...(value.welcome
+      ? [
+          {
+            tag: "meta",
+            attrs: { name: "description", content: value.welcome },
+            injectTo: "head" as const,
+          },
+        ]
+      : []),
     link("icon", `${BRAND_FOLDER}/logo.svg`, "image/svg+xml"),
     ...(value.icons
       ? [link("apple-touch-icon", `${BRAND_FOLDER}/icon-192.png`)]

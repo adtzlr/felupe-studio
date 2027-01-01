@@ -121,7 +121,7 @@ Start from a copy of the example brand [`brands/example`](../brands/example) of 
 | `storage` | required | The prefix of the browser storage of the app ([below](#the-storage-of-a-brand)): lowercase letters, digits, `.`, `_` and `-`. |
 | `accent` | | The accent color of the dark theme, `#rrggbb`, e.g. of buttons and selections; without it, that of FElupe Studio. |
 | `accent_light` | | The accent color of the light theme, `#rrggbb`, for a contrast of at least 4.5:1 on its light surfaces (the build takes it as it is). Without it, the light theme takes `accent` or, if that is too light, the first darker shade of it with that contrast, e.g. a brown `#905423` of the orange `#f08c3a`; without both, the accent of FElupe Studio. |
-| `welcome` | | The text below the title of the welcome panel. |
+| `welcome` | | The text below the title of the welcome panel, also the description of the page for search engines; keep it short. |
 | `links.help` | required | *Help ▸ User guide* and the welcome panel. |
 | `links.documentation` | | *Help ▸ Command reference*; without it, no item. |
 | `links.tutorial` | | The tutorial of the welcome panel; without it, no link. |

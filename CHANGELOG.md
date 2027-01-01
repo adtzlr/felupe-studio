@@ -7,6 +7,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Changed
 
 - **Sample *Hyperelastic mount on a plate*** (#747): the contact takes the side of the mount too, so it is pressed down by 6 mm instead of 3 mm.
+- **Shorter texts** (#750): the page has a short description for search engines, the welcome text of the brand. The status bar mentions the storage of the browser only if something is not stored.
 
 ## [0.20.0] - 2026-12-30
 
