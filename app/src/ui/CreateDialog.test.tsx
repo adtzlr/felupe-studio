@@ -7,17 +7,17 @@ import {
   within,
 } from "@testing-library/preact";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { MaterialScript } from "../core/commands";
 import { MeshFiles } from "../core/meshfiles";
 import { ribbonGroups } from "../core/ribbon";
 import { ModelStore } from "../core/store";
+import type { ScriptCommand } from "../core/templates";
 import { CreateDialog } from "./CreateDialog";
 
 afterEach(cleanup);
 
-/** The item of the ribbon of a kind of a material of a file, e.g. `strain`. */
+/** The item of the ribbon of a script, e.g. `material.script:strain`. */
 const itemOf = (id: string) => {
-  const item = ribbonGroups("materials")
+  const item = [...ribbonGroups("mesh"), ...ribbonGroups("materials")]
     .flat()
     .find((i) => i.id === id);
   if (!item) throw new Error(`no item ${id}`);
@@ -30,7 +30,7 @@ async function setup(id: string, loaded: string[] = []) {
   const files = new MeshFiles();
   for (const name of loaded) await files.add(name, new Uint8Array([1]));
   const onCreated = vi.fn();
-  const onCreateScript = vi.fn<(material: MaterialScript) => void>();
+  const onCreateScript = vi.fn<(command: ScriptCommand) => void>();
   render(
     <CreateDialog
       item={itemOf(id)}
@@ -100,5 +100,39 @@ describe("the script of a new user-defined material (#761)", () => {
     expect(
       screen.getByText("Enter a file name that ends with .py."),
     ).toBeTruthy();
+  });
+});
+
+describe("the script of a new mesh (#763)", () => {
+  it("is created with the mesh, under a free name", async () => {
+    const { store, field, create, onCreated, onCreateScript } = await setup(
+      "mesh.script",
+      ["mesh_1.py"],
+    );
+    expect(field("Script").value).toBe("mesh_1_2.py");
+    create();
+    const mesh = {
+      command: "mesh.script",
+      name: "mesh_1",
+      file: "mesh_1_2.py",
+    };
+    expect(store.commands).toEqual([mesh]);
+    expect(onCreated).toHaveBeenCalledWith("mesh_1");
+    expect(onCreateScript).toHaveBeenCalledExactlyOnceWith(mesh);
+  });
+
+  it("is a script of the project for another item", async () => {
+    const { store, field, create, onCreateScript } = await setup(
+      "mesh.script",
+      ["spring.py"],
+    );
+    fireEvent.input(field("Script"), { target: { value: "spring.py" } });
+    fireEvent.input(field("Item"), { target: { value: "metal" } });
+    create();
+    expect(store.commands[0]).toMatchObject({
+      file: "spring.py",
+      item: "metal",
+    });
+    expect(onCreateScript).not.toHaveBeenCalled();
   });
 });

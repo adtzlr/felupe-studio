@@ -4,10 +4,10 @@ import { REGISTRY } from "../core/registry";
 import type { RibbonItem } from "../core/ribbon";
 import type { MeshFiles } from "../core/meshfiles";
 import type { Sample } from "../core/samples";
-import type { MaterialScript } from "../core/commands";
 import type { ModelStore } from "../core/store";
 import type { RuntimeClient } from "../worker/client";
 import type { CommandType } from "../core/validate";
+import type { ScriptCommand } from "../core/templates";
 import { AboutDialog } from "./AboutDialog";
 import { CreateDialog } from "./CreateDialog";
 import { ExportMeshDialog } from "./ExportMeshDialog";
@@ -73,8 +73,8 @@ interface Props {
   exports: Exports;
   /** Files are saved with the save dialog of the system. */
   saveDialog?: boolean;
-  /** Create the script of a new material and show it in the script editor. */
-  onCreateScript: (material: MaterialScript) => void;
+  /** Create the script of a new mesh or material and show it in the script editor. */
+  onCreateScript: (command: ScriptCommand) => void;
   script?: ScriptRequest;
   /** The samples of the app. */
   samples: readonly Sample[];

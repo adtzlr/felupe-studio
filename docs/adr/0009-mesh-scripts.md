@@ -38,4 +38,4 @@ rubber_mesh = run_mesh_script(
 ## Amendments
 
 - 2026-12-01: A script runs once for all of its items, and *Solve* takes the shown mesh. Before, it ran once per item and again for *Solve*.
-- 2027-01-01: The app has a simple editor of the scripts. The code stays in the file, and a script runs only after it is saved.
+- 2027-01-01: The app has a simple editor of the scripts. The code stays in the file, and a script runs only after it is saved. A new mesh script starts with a template in this editor.

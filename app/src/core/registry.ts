@@ -393,7 +393,7 @@ export const REGISTRY: Record<CommandType, CommandInfo> = {
     fields: {
       file: {
         label: "Script",
-        hint: "Python file of the project that defines a variable mesh",
+        hint: "Python file of the project that makes the variable mesh; several meshes can share one",
         placeholder: "e.g. bushing.py",
       },
       parameters: {

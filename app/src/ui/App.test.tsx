@@ -20,7 +20,6 @@ import { INDEX } from "../core/samples";
 import { IndexedDBSession, type SessionStorage } from "../core/session";
 import type { FileData, PickerOptions, SaveHandle } from "../core/save";
 import { ModelStore } from "../core/store";
-import { TEMPLATES } from "../core/templates";
 import type {
   RuntimeClient,
   Ready,
@@ -925,7 +924,7 @@ describe("script editor (#756)", () => {
       "textbox",
       { name: "material_1.py" },
     );
-    expect(editor.value).toBe(TEMPLATES.constitutive);
+    expect(editor.value).toContain("umat = fem.NeoHooke(mu=mu, bulk=bulk)");
     await screen.findByText("umat: NeoHooke · no state variables");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("untitled.felupe.zip")).toBeTruthy();

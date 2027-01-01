@@ -7,7 +7,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Added
 
 - **Script editor** (#756): the Python scripts of meshes and materials are edited in the ribbon tab *Script*, with syntax highlighting. A saved script runs again.
-- **Scripts of user-defined materials** (#761): a new material comes with a minimal script of its kind, opened in the script editor, instead of *Download template*.
+- **New scripts from templates** (#761, #763): a new mesh script or user-defined material comes with a minimal script, opened in the script editor. *Download template* is gone.
 - **Development version** (#759): <https://adtzlr.github.io/felupe-studio/> is the last release now. The version of `main` is below [`/latest/`](https://adtzlr.github.io/felupe-studio/latest/), with a browser storage of its own.
 
 ### Changed
