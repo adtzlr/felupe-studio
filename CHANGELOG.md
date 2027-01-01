@@ -4,6 +4,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ## [Unreleased]
 
+### Added
+
+- **Script editor** (#756): the Python scripts of meshes and materials are edited in the ribbon tab *Script*, with syntax highlighting. A saved script runs again.
+
 ### Changed
 
 - **Sample *Hyperelastic mount on a plate*** (#747): the contact takes the side of the mount too, so it is pressed down by 6 mm instead of 3 mm.
@@ -13,7 +17,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 
 ### Fixed
 
-- **Replaced files are unsaved changes** (#756): the app asks before a new or another project replaces them. A project file (`.felupe.json`) becomes an archive when an agent writes one of its files.
+- **Replaced files are unsaved changes** (#756): the app asks before a new or another project replaces them. A project file (`.felupe.json`) becomes an archive when one of its files is edited in the app or written by an agent.
 
 ## [0.20.0] - 2026-12-30
 

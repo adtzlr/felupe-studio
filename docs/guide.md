@@ -58,7 +58,7 @@ A project is saved in one of two formats; the header shows its name with the suf
 - a **project file** (`.felupe.json`): the commands as text, e.g. for version control. Keep it next to its mesh files and open them together.
 - a **project archive** (`.felupe.zip`): one ZIP file with the project and its mesh files, to open it anywhere in one step. Any tool unpacks it; with the Python script inside, the unpacked folder runs with `python <name>.py`.
 
-**Save project** (Ctrl+S) saves in the format of the project without asking. A project opened from an archive or a sample is an archive, one opened from a project file stays a project file, and a new project becomes an archive with its first mesh file. A project file has only the names of its files, so it becomes an archive too when an agent writes one of them. **Save project as…** (Ctrl+Shift+S) chooses the name and the format, for an archive also *Include the Python script*, and lists the mesh files with their sizes (a mesh file that is not loaded is missing in the archive). To **rename** the project without saving, click its name in the middle of the header (or **File ▸ Rename project…**), type the new name and press Enter; Escape keeps the old one. The format stays; the next save and the exports take the new name, and the project counts as not saved (•) until it is saved under it.
+**Save project** (Ctrl+S) saves in the format of the project without asking. A project opened from an archive or a sample is an archive, one opened from a project file stays a project file, and a new project becomes an archive with its first mesh file. A project file has only the names of its files, so it becomes an archive too when one of them is edited in the app or written by an agent. **Save project as…** (Ctrl+Shift+S) chooses the name and the format, for an archive also *Include the Python script*, and lists the mesh files with their sizes (a mesh file that is not loaded is missing in the archive). To **rename** the project without saving, click its name in the middle of the header (or **File ▸ Rename project…**), type the new name and press Enter; Escape keeps the old one. The format stays; the next save and the exports take the new name, and the project counts as not saved (•) until it is saved under it.
 
 **Where the files go:** in Chrome and Edge on the desktop, saving opens the **save dialog** of the system: choose the folder and the name, and the file is written there. It suggests the name of the project and opens in the folder of the last saved project; the exports keep a folder of their own. A name chosen there is the name of the project, and **Save project** then writes into the same file again without asking, as long as the project is open. *Save project as…* asks every time, first for the format in the dialog of the app, then for the place in the save dialog. A renamed or a new project, a project opened from a file or a sample, and a reload ask again on the next save: the app keeps the file in memory only. *Cancel* in the save dialog saves nothing. Firefox and Safari have no such dialog: there, the app downloads the files into the download folder, with the name of the project. To be asked where to save each download, turn on the setting of the browser for it, e.g. *Always ask you where to save files* in Firefox or *Ask for each download* in Safari. Chrome and Edge refuse the dialog where the site setting *File editing* or a policy of the browser blocks the editing of files, e.g. on a managed computer: then the app downloads the files too, and says so once. After a change of the setting, reload the page. The hint of *Save project* in the *File* menu says where it saves: into the file of its last save, in the save dialog, or as a download.
 
@@ -397,6 +397,15 @@ The **Results** workspace shows the deformed shape of a substep:
 
 The ribbon tab **Script** shows the FElupe script of the model instead of the viewport, exactly as it is exported, and updates it after every change. Selecting an object highlights its lines (e.g. a section: its region, field and solid body); a click on a line selects its object, so you can change a value in the properties and see the code change. *Copy* and *Download* take the whole script.
 
+### Edit the scripts of meshes and materials
+
+The **Python scripts of the project** are listed above the script of the model, which is read-only. Choose one there, or *Edit* in the properties of its mesh or material, to change it in a simple editor with syntax highlighting.
+
+- **Save** (Ctrl+S in the editor) keeps the text in the project and runs it: its meshes and materials are made again. An error is shown below the editor, with the traceback, and at the objects of the script.
+- Until then, the model uses the saved script, also for *Solve*. A script with changes that are not saved is marked with •, and its objects have a note. *Discard* goes back to the saved script.
+- **Save project** saves the changed scripts too. A project file (`.felupe.json`) has only the names of its files, so it becomes an archive with an edited script. To keep a project file, take the script with *Download* and save the project with *Save project as…*.
+- Tab and Shift+Tab indent and dedent. To leave the editor with the keyboard, press Esc, then Tab.
+
 ## Exports
 
 The **Export** menu has
@@ -456,7 +465,7 @@ It prints a link like `http://127.0.0.1:8765/?token=…` and opens it in your br
 | ←, →, Home, End | The previous, next, first or last substep of the results |
 | Space | Play or pause the substeps of the results |
 
-While you type in a field, only Ctrl+S and Ctrl+Enter are shortcuts.
+While you type in a field, only Ctrl+S and Ctrl+Enter are shortcuts. In the editor of a script, Ctrl+S saves the script, not the project.
 
 ## The command line
 

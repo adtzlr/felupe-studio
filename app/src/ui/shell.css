@@ -3693,6 +3693,7 @@ button {
 
 .script-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-6) var(--space-12);
@@ -3703,6 +3704,7 @@ button {
 .script-bar [role="status"] {
   margin-right: auto;
   font-size: var(--text-md);
+  white-space: nowrap;
 }
 
 .script-code {
@@ -3746,6 +3748,99 @@ button {
 
 .script-line code {
   font: inherit;
+}
+
+/* the scripts of the project, above the shown one */
+.script-files {
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-12);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.script-file {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: var(--control-height-xs);
+  padding: 0 var(--space-10);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.script-file:hover {
+  color: var(--color-text);
+  background: var(--color-hover);
+}
+
+.script-file[aria-pressed="true"] {
+  color: var(--color-text);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-segment);
+}
+
+/* the text area lies over the highlighted lines, which give the size, right of their
+   numbers */
+.script-editor {
+  display: grid;
+  grid-template-columns: calc(4ch + var(--space-8) + var(--space-12)) 1fr;
+  position: relative;
+  min-width: max-content;
+  min-height: 100%;
+}
+
+/* below, the room of the next line */
+.script-editor > [aria-hidden] {
+  grid-area: 1 / 1 / 2 / 3;
+  padding-bottom: var(--space-24);
+}
+
+/* the numbers stay while long lines scroll; the cursor is not below them */
+.script-code:has(textarea) {
+  border: 1px solid transparent;
+  scroll-padding-left: calc(4ch + var(--space-8) + var(--space-12));
+}
+
+.script-editor .script-number {
+  position: sticky;
+  left: 0;
+  background: var(--color-bar);
+}
+
+.script-editor textarea {
+  grid-area: 1 / 2;
+  min-height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  overflow: hidden;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--color-text);
+  font: inherit;
+  font-variant-numeric: inherit;
+  white-space: pre;
+}
+
+.script-code:has(textarea:focus-visible) {
+  border-color: var(--color-accent);
+}
+
+.script-errors {
+  flex: 0 0 auto;
+  max-height: 40%;
+  padding: var(--space-8) var(--space-12);
+  overflow: auto;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .script-message {
@@ -4301,7 +4396,8 @@ kbd {
       .view-toolbar *
     ),
   .shell select:not(.view-toolbar *),
-  .shell textarea {
+  .shell textarea,
+  .script-code:has(textarea) {
     font-size: var(--text-input);
   }
 }

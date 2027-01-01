@@ -21,6 +21,7 @@ import type { ModelStore } from "../core/store";
 import type { RuntimeClient } from "../worker/client";
 import { safeName } from "../worker/files";
 import { parametersOf } from "./ParametersDialog";
+import type { Scripts } from "./useScripts";
 import { useSession } from "./useSession";
 
 /** An error, or a note (`info`), e.g. of the files of an archive that were not used. */
@@ -33,6 +34,8 @@ export interface Banner {
 interface Options {
   store: ModelStore;
   files: MeshFiles;
+  /** The scripts in the editor: saving the project saves them too. */
+  scripts: Pick<Scripts, "edited" | "text" | "discard">;
   client?: RuntimeClient;
   jobs?: JobRunner;
   session?: SessionStorage;
@@ -99,7 +102,8 @@ async function unpack(
 }
 
 export function useProject(options: Options) {
-  const { store, files, client, jobs, session, save, fetchSample } = options;
+  const { store, files, scripts, client, jobs, session, save, fetchSample } =
+    options;
   // the callbacks of the latest render, e.g. for the memoized openFiles
   const latest = useRef(options);
   latest.current = options;
@@ -113,13 +117,13 @@ export function useProject(options: Options) {
   const [fresh, setFresh] = useState(() => store.commands.length === 0);
   const meshCount = projectFileNames(store.commands).length;
   const meshesBefore = useRef(meshCount);
+  const archiveName = `${stemOf(fileName)}${ARCHIVE_SUFFIX}`;
   /** Keep the files in the project from now on: a project file has only their names. */
   const becomeArchive = () => {
     if (isArchiveName(fileName)) return;
-    const archive = `${stemOf(fileName)}${ARCHIVE_SUFFIX}`;
     // the format of a new project changes, it is not renamed
-    if (fresh && savedName === fileName) setSavedName(archive);
-    setFileName(archive);
+    if (fresh && savedName === fileName) setSavedName(archiveName);
+    setFileName(archiveName);
   };
   useEffect(() => {
     const before = meshesBefore.current;
@@ -139,7 +143,8 @@ export function useProject(options: Options) {
   const modified =
     store.commands !== saved ||
     fileName !== savedName ||
-    files.replacements !== savedReplacements;
+    files.replacements !== savedReplacements ||
+    scripts.edited.length > 0;
   // the file of the last save in the save dialog, written again by *Save
   // project*; in memory only, so the first save after a reload asks again
   const [file, setFile] = useState<SaveHandle>();
@@ -367,6 +372,7 @@ export function useProject(options: Options) {
       into,
     }: { script?: boolean; into?: SaveHandle } = {},
   ) => {
+    scripts.edited.forEach(saveScript);
     // the project when it is saved: the dialog is modal
     const document = store.document;
     const commands = store.commands;
@@ -435,9 +441,16 @@ export function useProject(options: Options) {
     becomeArchive();
     await files.add(name, data);
   };
+  /** Save the edited text of a script in the project, which runs it. */
+  const saveScript = (name: string) => {
+    void writeFile(name, new TextEncoder().encode(scripts.text(name)));
+    scripts.discard(name);
+  };
   /** Save the project: into the file of its last save, if any, else as a new one. */
-  const saveCurrent = () =>
-    saveProject(fileName, { into: file?.name === fileName ? file : undefined });
+  const saveCurrent = () => {
+    const name = scripts.edited.length > 0 ? archiveName : fileName;
+    return saveProject(name, { into: file?.name === name ? file : undefined });
+  };
 
   return {
     fileName,
@@ -466,6 +479,7 @@ export function useProject(options: Options) {
     cancelNew: () => setConfirmNew(false),
     openSample,
     writeFile,
+    saveScript,
     saveProject,
     save: saveCurrent,
   };

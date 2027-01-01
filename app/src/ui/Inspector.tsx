@@ -17,6 +17,8 @@ interface Props {
   onClose: () => void;
   /** Saves a file, e.g. the template of the script of a material. */
   save: Save;
+  /** Show a script of the project in the script editor. */
+  onEditScript: (name: string) => void;
   /** Solve the selected job with the jobs that it starts from. */
   solveJob?: SolveJob;
   /** The force-stretch curves of the hyperelastic materials. */
@@ -105,6 +107,7 @@ export function Inspector({
   onSelect,
   onClose,
   save,
+  onEditScript,
   solveJob,
   curves,
   fitMaterial,
@@ -154,6 +157,7 @@ export function Inspector({
         selected={selected}
         onSelect={onSelect}
         save={save}
+        onEditScript={onEditScript}
         solveJob={solveJob}
         curves={curves}
         fitMaterial={fitMaterial}

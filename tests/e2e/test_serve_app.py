@@ -2217,6 +2217,71 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     assert page.errors == []
 
 
+def test_a_script_edited_in_the_app_and_solved(url, page):
+    """The script of a sample changed in the script editor (#756): a mesh with an
+    error, and one with a layer less that is saved with the project and solved."""
+    page.context.add_init_script(RECORD_SAVES)
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    page.get_by_role("button", name=re.compile("^Open Sandwich spring with")).click()
+    page.get_by_role("dialog").get_by_role("button", name="Open", exact=True).click()
+    tree = page.get_by_role("navigation", name="Model browser")
+    tree.get_by_text("soft_mesh", exact=True).click()
+    properties = page.get_by_role("region", name="Properties")
+    cells = properties.get_by_text(re.compile("hexahedron cells"))
+    before = cells.inner_text(timeout=60_000)
+
+    properties.get_by_role("button", name="Edit", exact=True).click()
+    view = page.get_by_role("main", name="Script")
+    editor = view.get_by_role("textbox", name="sandwich_spring.py")
+    script = editor.input_value()
+    status = view.get_by_role("status")
+    save = view.get_by_role("button", name="Save", exact=True)
+    assert save.is_disabled()
+
+    # the text lies over its highlighted lines
+    sizes = editor.evaluate(
+        "(area) => [area.scrollWidth - area.clientWidth,"
+        " area.scrollHeight - area.clientHeight]"
+    )
+    assert sizes == [0, 0]
+
+    # an error after the end of the script: of its meshes, and in the editor
+    editor.press("Control+End")
+    editor.press_sequentially("if True:\nraise ValueError('no mesh')")
+    assert editor.input_value().endswith("if True:\n    raise ValueError('no mesh')")
+    assert "not saved" in status.inner_text()
+    assert cells.inner_text() == before
+    editor.press("Control+s")
+    errors = view.get_by_role("alert")
+    errors.get_by_text("ValueError: no mesh").first.wait_for(timeout=60_000)
+    properties.get_by_text("ValueError: no mesh").first.wait_for()
+
+    # the undo of the browser, also of the indentation
+    while editor.input_value() != script:
+        editor.press("Control+z")
+    editor.press("Control+s")
+    errors.wait_for(state="detached", timeout=60_000)
+    assert cells.inner_text(timeout=60_000) == before
+
+    # one layer less, saved with the project
+    layers = 'globals().get("layers", 3)'
+    editor.fill(script.replace(layers, f"{layers} - 1"))
+    editor.press("Control+s")
+    page.wait_for_function(
+        "([cells, before]) => cells.innerText !== before",
+        arg=[cells.element_handle(), before],
+        timeout=60_000,
+    )
+    save_project = page.get_by_role("button", name="Save project", exact=True)
+    _, data = saved(page, save_project.click)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert f"{layers} - 1" in archive.read("sandwich_spring.py").decode()
+
+    page.get_by_role("button", name="Solve", exact=True).click()
+    page.get_by_role("button", name="Show results").wait_for(timeout=180_000)
+
+
 def test_the_page_of_a_failed_test(page, tmp_path, monkeypatch):
     # a screenshot and the text of the page of a failed test, for CI (#690): the
     # properties, the open dialogs, the errors and the console messages

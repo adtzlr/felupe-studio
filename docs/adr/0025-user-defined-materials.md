@@ -9,7 +9,7 @@ The registry of the schema has the common material models. A user may need anoth
 
 ## Decision
 
-- **A user-defined material is a Python file next to the project,** like a mesh script. It can be edited and tried with any editor and Python.
+- **A user-defined material is a Python file next to the project,** like a mesh script. It can be edited and tried with any editor and Python, or edited in the app.
 - **One command, `material.script {name, file, kind, …}`,** with a registry of its kinds:
   - `constitutive`: the file makes a variable `umat`, any constitutive model of FElupe, with the parameters of the model as variables;
   - `hyperelastic`: the file defines a strain energy function of tensortrax, which the script passes to `fem.Hyperelastic`;
@@ -35,3 +35,7 @@ The registry of the schema has the common material models. A user may need anoth
 - **Young's modulus and Poisson's ratio as fields,** converted by the script: a convention that the function does not show. The template converts them itself.
 - **The shapes of the state variables from the function:** it needs the state variables before it can run. The run before a job checks the shapes instead.
 - **The volumetric part from a run of the file:** the validation would need Python.
+
+## Amendments
+
+- 2027-01-01: The app has a simple editor of the files, as for the mesh scripts ([ADR 0009](0009-mesh-scripts.md)).

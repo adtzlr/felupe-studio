@@ -188,6 +188,15 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
+    title: "Script editor",
+    shortcuts: [
+      { keys: [["Mod", "S"]], action: "Save script and run it" },
+      { keys: [["Tab"]], action: "Indent" },
+      { keys: [["Shift", "Tab"]], action: "Dedent" },
+      { keys: [["Esc"]], action: "Leave the editor with the next Tab" },
+    ],
+  },
+  {
     title: "Ribbon and menus",
     shortcuts: [
       { keys: [["←"], ["→"]], action: "Previous or next tab" },

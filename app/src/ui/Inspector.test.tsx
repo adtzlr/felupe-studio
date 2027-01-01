@@ -20,6 +20,7 @@ function sheet() {
         onSelect={() => {}}
         onClose={() => {}}
         save={{} as Save}
+        onEditScript={() => {}}
       />
     </div>,
   );
