@@ -247,6 +247,18 @@ describe("the plugin of the brand", () => {
     );
   });
 
+  it("describes the page with the welcome text", () => {
+    const description = (value: Brand) =>
+      transform(value).tags.find(
+        (t) => (t.attrs as { name?: string }).name === "description",
+      )?.attrs;
+    expect(description({ ...acme, welcome: "Simulate rubber." })).toEqual({
+      name: "description",
+      content: "Simulate rubber.",
+    });
+    expect(description({ ...acme, welcome: undefined })).toBeUndefined();
+  });
+
   it("sets the theme before the first paint (#375)", () => {
     const { tags } = transform(acme);
     const script = tags.find(

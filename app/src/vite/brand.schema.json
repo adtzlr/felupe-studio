@@ -81,7 +81,7 @@
       "pattern": "^#[0-9a-fA-F]{6}$"
     },
     "welcome": {
-      "description": "The text below the title of the welcome panel.",
+      "description": "The text below the title of the welcome panel, also the description of the page for search engines.",
       "type": "string",
       "minLength": 1,
       "maxLength": 400

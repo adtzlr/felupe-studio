@@ -3550,10 +3550,9 @@ describe("session in the browser", () => {
     await waitFor(() =>
       expect(files.dataOf("specimen.vtu")).toEqual(new Uint8Array([1, 2])),
     );
-    await waitFor(() => expect(status()).toContain("Stored in browser"));
-    expect(screen.getByText("Stored in browser").title).toContain(
-      "stored in this browser only",
-    );
+    // the status bar mentions only a session that is not kept
+    await waitFor(() => expect(status()).not.toContain("Restoring"));
+    expect(status()).not.toContain("browser");
   });
 
   it("keeps the project and its mesh files after changes", async () => {

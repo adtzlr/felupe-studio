@@ -10,21 +10,18 @@ import { type Runtime, runtimeError, runtimeText } from "./hooks";
 import type { Kept } from "./useSession";
 import { createSetting } from "./useSetting";
 
-const KEPT =
-  "The project and its mesh files are stored in this browser only and restored on reload. Save the project to keep a copy.";
-
-/** Where the session is kept, for the status bar. */
+/** The restoring of the session and what it does not keep, for the status bar. */
 function keptText(
   kept: Kept,
-): { text: string; title: string; warning?: boolean } | undefined {
+): { text: string; title?: string; warning?: boolean } | undefined {
   switch (kept.state) {
     case "off":
       return undefined;
     case "restoring":
-      return { text: "Restoring last session…", title: KEPT };
+      return { text: "Restoring last session…" };
     case "kept":
       return kept.files
-        ? { text: "Stored in browser", title: KEPT }
+        ? undefined
         : {
             text: "Stored in browser without mesh files",
             title:
