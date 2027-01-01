@@ -495,9 +495,9 @@ export function App({
         }
         script={
           <p class="ribbon-note muted">
-            The exported FElupe script of the model, updated with every change.
-            Select an object to highlight its lines, or click a line to select
-            its object.
+            {scripts.shown === undefined
+              ? "The exported FElupe script of the model, updated with every change. Select an object to highlight its lines, or click a line to select its object."
+              : "A Python script of the project. Save runs it, and its meshes and materials are made again."}
           </p>
         }
         results={
@@ -643,6 +643,7 @@ export function App({
             onSelect={select}
             onClose={selection.closeInspector}
             onEditScript={editScript}
+            onCreateScript={createScript}
             solveJob={solveJob}
             curves={curves}
             fitMaterial={fitMaterial}

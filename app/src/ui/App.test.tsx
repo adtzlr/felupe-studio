@@ -926,6 +926,10 @@ describe("script editor (#756)", () => {
     );
     expect(editor.value).toContain("umat = fem.NeoHooke(mu=mu, bulk=bulk)");
     await screen.findByText("umat: NeoHooke · no state variables");
+    await within(view).findByText(
+      "material_1 · umat: NeoHooke · no state variables",
+    );
+    expect(screen.getByText(/^A Python script of the project\./)).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("untitled.felupe.zip")).toBeTruthy();
   });

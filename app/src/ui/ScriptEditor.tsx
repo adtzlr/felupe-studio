@@ -11,8 +11,9 @@ import {
   type MeshFiles,
   meshStatus,
 } from "../core/meshfiles";
+import { isScriptCommand } from "../core/templates";
 import { matches, withHint } from "../core/shortcuts";
-import { Traceback } from "./FileStatus";
+import { madeMaterial, madeMesh, Traceback } from "./FileStatus";
 import { PythonTokens } from "./PythonTokens";
 import type { Scripts } from "./useScripts";
 
@@ -25,21 +26,40 @@ interface Props {
   onDownload: (name: string, text: string) => void;
 }
 
-/** What the meshes and the materials of a script made of it. */
-function statesOf(
+interface Result {
+  /** The mesh or the material of the script. */
+  object: string;
+  state?: (FileState | MaterialState)["state"];
+  /** What the script made for it, if it ran. */
+  made?: string;
+  error?: { message: string; traceback?: string };
+}
+
+/** What a script made for each of its meshes and materials. */
+function resultsOf(
   name: string,
   commands: readonly Command[],
   files: MeshFiles,
-): (FileState | MaterialState)[] {
-  return commands.flatMap((command) => {
-    const state =
-      command.command === "mesh.script" && command.file === name
-        ? meshStatus(command, commands, files)
-        : command.command === "material.script" && command.file === name
-          ? materialStatus(command, commands, files)
-          : undefined;
-    return state ?? [];
-  });
+): Result[] {
+  return commands
+    .filter(isScriptCommand)
+    .filter((command) => command.file === name)
+    .map((command) => {
+      let status, made;
+      if (command.command === "mesh.script") {
+        status = meshStatus(command, commands, files);
+        if (status?.state === "ready") made = madeMesh(status.info);
+      } else {
+        status = materialStatus(command, commands, files);
+        if (status?.state === "ready") made = madeMaterial(status.info);
+      }
+      return {
+        object: command.name,
+        state: status?.state,
+        made,
+        error: status?.state === "error" ? status : undefined,
+      };
+    });
 }
 
 /** Edit a text area like the keyboard does, so that the browser can undo it. */
@@ -79,21 +99,23 @@ export function ScriptEditor({
   if (text === undefined)
     return (
       <p class="script-message muted">
-        {name} is not loaded. Choose the file in the properties of its object.
+        {name} is not loaded. Choose the file or create it in the properties of
+        its object.
       </p>
     );
 
   const edited = scripts.edited.includes(name);
-  const states = statesOf(name, commands, files);
+  const results = resultsOf(name, commands, files);
   // the objects of a script share its error
   const errors = new Map(
-    states.flatMap((s) => (s.state === "error" ? [[s.message, s]] : [])),
+    results.flatMap(({ error }) => (error ? [[error.message, error]] : [])),
   );
+  const made = results.filter((result) => result.made);
   const status = [
     `${lines.length} lines`,
     edited &&
       (scripts.replaced(name) ? "not saved, file replaced" : "not saved"),
-    states.some((s) => s.state === "reading") && "running…",
+    results.some((result) => result.state === "reading") && "running…",
   ];
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -182,9 +204,22 @@ export function ScriptEditor({
           </span>
         </div>
       </div>
+      {made.length > 0 && (
+        <div
+          class="script-results muted"
+          role="group"
+          aria-label="Results of the script"
+        >
+          {made.map(({ object, made }) => (
+            <div key={object}>
+              {object} · {made}
+            </div>
+          ))}
+        </div>
+      )}
       {errors.size > 0 && (
         <div
-          class="script-errors"
+          class="script-results"
           role="alert"
           aria-label="Errors of the script"
         >

@@ -6,7 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/preact";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Command, MaterialScript } from "../core/commands";
 import { inspectMaterials, MeshFiles } from "../core/meshfiles";
 import type { MaterialInfo } from "../worker/protocol";
@@ -31,12 +31,14 @@ function setup(answer: MaterialInfo) {
     write: async () => {},
     inspect: async () => answer,
   });
+  const onCreateScript = vi.fn();
   render(
     <FileStatus
       command={material}
       commands={commands}
       files={files}
       onEditScript={() => {}}
+      onCreateScript={onCreateScript}
     />,
   );
   // like the app, once the file is written
@@ -44,7 +46,7 @@ function setup(answer: MaterialInfo) {
     await files.add("soft.py", new Uint8Array([1]));
     inspectMaterials(commands, files);
   };
-  return { files, choose };
+  return { files, choose, onCreateScript };
 }
 
 describe("the script of a material in its properties (#423)", () => {
@@ -112,6 +114,20 @@ describe("the script of a material in its properties (#423)", () => {
     expect(document.querySelector(".traceback pre")!.textContent).toBe(
       traceback,
     );
+  });
+});
+
+describe("a script that is not loaded (#765)", () => {
+  it("is created from the template, until it is a file of the project", async () => {
+    const { choose, onCreateScript } = setup({
+      file: "soft.py",
+      type: "NeoHooke",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create script" }));
+    expect(onCreateScript).toHaveBeenCalledExactlyOnceWith(material);
+    await choose();
+    await screen.findByRole("button", { name: "Edit" });
+    expect(screen.queryByRole("button", { name: "Create script" })).toBeNull();
   });
 });
 

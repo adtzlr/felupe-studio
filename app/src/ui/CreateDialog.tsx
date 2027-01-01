@@ -40,11 +40,13 @@ export function CreateDialog({
     meshes: meshDimensions(store.commands, files),
   };
   const draft = initialDraft(item.type, context, item.preset);
-  if (item.type === "mesh.script" || item.type === "material.script")
-    draft.file ??= scriptName(draft.name as string, [
-      ...files.names,
-      ...projectFileNames(store.commands),
-    ]);
+  // a new script is named like its object, unless one was opened for it
+  const scripted =
+    (item.type === "mesh.script" || item.type === "material.script") &&
+    !draft.file;
+  const fileOf = (name: string) =>
+    scriptName(name, [...files.names, ...projectFileNames(store.commands)]);
+  if (scripted) draft.file = fileOf(draft.name as string);
   const subtitle =
     item.label === dialogTitle(item)
       ? item.type
@@ -63,6 +65,7 @@ export function CreateDialog({
         context={context}
         submitLabel="Create"
         idPrefix="new-"
+        fileOf={scripted ? fileOf : undefined}
         onCancel={onClose}
         onSubmit={create}
       />

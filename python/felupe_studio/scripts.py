@@ -426,7 +426,11 @@ def inspect_function(file, material):
         evaluate(umat)
     except (Exception, SystemExit) as error:
         info = {**result, **error_of(error, file)}
-        if kind == "strain" and isinstance(error, ValueError | IndexError):
+        if (
+            kind == "strain"
+            and signature
+            and isinstance(error, ValueError | IndexError)
+        ):
             # e.g. of state variables unpacked from ζn of other shapes
             statevars = shapes(material.get("statevars", [0]))
             info["error"] += (
