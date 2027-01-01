@@ -5,8 +5,9 @@ import type { ReportPicture } from "../core/report";
 import type { ContourSettings } from "../core/contour";
 import { quantityLabel, type ResultView } from "../core/results";
 import type { Quantity, ValuesMethod } from "../worker/protocol";
-import type { Box } from "../viewer/snapshot";
-import type { CameraView, Capture, Picture, Shown } from "../viewer/viewer";
+import { contentOf, REPORT_MODEL, REPORT_RATIO } from "../viewer/reportView";
+import type { Picture } from "../viewer/snapshot";
+import type { CameraView, Capture, Shown } from "../viewer/viewer";
 import { VIEWS } from "../viewer/viewer";
 
 /** The quantities of the pictures of the results, if the results have them. */
@@ -85,130 +86,79 @@ export const resultCaption = (shot: ResultShot, view: CameraView): string =>
 export const modelCaption = (view: CameraView): string =>
   `Model · ${viewLabel(view)}`;
 
-const inside = (x: number, y: number, boxes: readonly Box[]) =>
-  boxes.some(
-    (b) => x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height,
-  );
+/** The gap between the model and its overlays, and around the model, in pixels. */
+const GAP = 16 * REPORT_RATIO;
+const MARGIN = 4 * REPORT_RATIO;
 
-/**
- * The box with a margin of the pixels that differ from the background (the top left
- * pixel) in RGBA data, without the boxes to skip (the overlays); none if all are
- * background.
- */
-export function contentBox(
-  data: Uint8ClampedArray,
-  width: number,
-  height: number,
-  skip: readonly Box[] = [],
-  margin = 8,
-): Box | undefined {
-  const [r, g, b] = [data[0], data[1], data[2]];
-  let [left, top, right, bottom] = [width, height, -1, -1];
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const i = 4 * (y * width + x);
-      const differs =
-        Math.abs(data[i] - r) +
-          Math.abs(data[i + 1] - g) +
-          Math.abs(data[i + 2] - b) >
-        12;
-      if (!differs || inside(x, y, skip)) continue;
-      if (x < left) left = x;
-      if (x > right) right = x;
-      if (y < top) top = y;
-      if (y > bottom) bottom = y;
-    }
-  }
-  if (right < 0) return undefined;
-  const x = Math.max(0, left - margin);
-  const y = Math.max(0, top - margin);
-  return {
-    x,
-    y,
-    width: Math.min(width, right + margin + 1) - x,
-    height: Math.min(height, bottom + margin + 1) - y,
-  };
-}
-
-/** A part of a picture copied to a position of the composed picture. */
-export interface Part {
-  from: Box;
-  x: number;
-  y: number;
+interface Size {
+  width: number;
+  height: number;
 }
 
 /**
- * The layout of a picture of a report: the model cut out tightly, and its overlays in a
- * row below, so the model is as large as possible.
+ * The layout of a picture of a report: the model, and its overlays in a row below, so
+ * the model is as large as possible. All pictures have the same width, so the report
+ * shows them, and their texts, in the same scale; only wider parts widen a picture.
  */
 export function pictureLayout(
-  model: Box,
-  overlays: readonly Box[],
-  gap = 16,
-): { width: number; height: number; parts: Part[] } {
-  // in the order of the picture: the triad at the left, then the bars
-  const row = [...overlays].sort((a, b) => a.x - b.x);
+  model: Size,
+  overlays: readonly Size[],
+): Size & { model: { x: number; y: number }; row: { x: number; y: number }[] } {
   const rowWidth =
-    row.reduce((sum, b) => sum + b.width, 0) +
-    gap * Math.max(row.length - 1, 0);
-  const rowHeight = Math.max(0, ...row.map((b) => b.height));
-  const width = Math.max(model.width, rowWidth);
-  const parts: Part[] = [
-    { from: model, x: Math.round((width - model.width) / 2), y: 0 },
-  ];
+    overlays.reduce((sum, o) => sum + o.width, 0) +
+    GAP * Math.max(overlays.length - 1, 0);
+  const rowHeight = Math.max(0, ...overlays.map((o) => o.height));
+  const width = Math.max(
+    REPORT_MODEL.width * REPORT_RATIO,
+    model.width,
+    rowWidth,
+  );
+  const top = model.height + 2 * MARGIN;
   let x = Math.round((width - rowWidth) / 2);
-  for (const box of row) {
-    parts.push({
-      from: box,
-      x,
-      y: model.height + gap + Math.round((rowHeight - box.height) / 2),
-    });
-    x += box.width + gap;
-  }
+  const row = overlays.map((overlay) => {
+    const at = { x, y: top + Math.round((rowHeight - overlay.height) / 2) };
+    x += overlay.width + GAP;
+    return at;
+  });
   return {
     width,
-    height: model.height + (row.length ? gap + rowHeight : 0),
-    parts,
+    height: top + rowHeight,
+    model: { x: Math.round((width - model.width) / 2), y: MARGIN },
+    row,
   };
 }
 
 /**
- * A picture of a report as a data URL of a JPEG: the model without the
- * margins of the background, its overlays below it.
+ * A picture of a report as a data URL of a JPEG: the model without the background
+ * around it, its overlays below it. None if the model is not drawn yet.
  */
-export async function trimmed(picture: Picture): Promise<string | undefined> {
-  const bitmap = await createImageBitmap(picture.png);
-  const canvas = document.createElement("canvas");
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  const context = canvas.getContext("2d")!;
-  context.drawImage(bitmap, 0, 0);
-  bitmap.close();
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  const model = contentBox(data, canvas.width, canvas.height, picture.overlays);
-  // nothing drawn yet but the overlays
-  if (!model) return undefined;
-  const layout = pictureLayout(model, picture.overlays);
+export function composed(picture: Picture): string | undefined {
+  const content = contentOf(picture.model);
+  if (!content) return undefined;
+  const { x, y, width, height } = content;
+  const layout = pictureLayout(content, picture.overlays);
   const out = document.createElement("canvas");
   out.width = layout.width;
   out.height = layout.height;
-  const target = out.getContext("2d")!;
-  // the background of the view
-  target.fillStyle = `rgb(${data[0]}, ${data[1]}, ${data[2]})`;
-  target.fillRect(0, 0, out.width, out.height);
-  for (const { from, x, y } of layout.parts)
-    target.drawImage(
-      canvas,
-      from.x,
-      from.y,
-      from.width,
-      from.height,
-      x,
-      y,
-      from.width,
-      from.height,
-    );
-  return out.toDataURL("image/jpeg", 0.92);
+  const context = out.getContext("2d")!;
+  context.fillStyle = picture.background;
+  context.fillRect(0, 0, out.width, out.height);
+  const at = layout.model;
+  context.drawImage(
+    picture.model,
+    x,
+    y,
+    width,
+    height,
+    at.x,
+    at.y,
+    width,
+    height,
+  );
+  picture.overlays.forEach((overlay, i) =>
+    context.drawImage(overlay, layout.row[i].x, layout.row[i].y),
+  );
+  return out.toDataURL("image/jpeg", 0.8);
 }
 
 const frame = () =>
@@ -266,7 +216,7 @@ const matches = (shown: Shown | undefined, shot: ResultShot) =>
 /** Take the pictures of a report, then show the views as before. */
 export async function takePictures(
   host: PictureHost,
-  trim: (picture: Picture) => Promise<string | undefined> = trimmed,
+  compose: (picture: Picture) => string | undefined = composed,
 ): Promise<ReportPictures> {
   const views = reportViews(host.planar);
   const total = views.length * (1 + host.shots.length);
@@ -277,7 +227,7 @@ export async function takePictures(
     for (let attempt = 0; attempt < 40; attempt++) {
       const picture = await capture.from?.(view);
       if (!picture) throw new Error("The view shows nothing.");
-      const src = await trim(picture);
+      const src = compose(picture);
       if (src) {
         result.taken++;
         host.progress(result.taken, result.total);

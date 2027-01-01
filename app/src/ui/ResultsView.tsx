@@ -20,7 +20,6 @@ import { viewColors } from "../viewer/palette";
 import {
   type Capture,
   type CreateViewer,
-  pictureFrom,
   type Shown,
   Viewer,
 } from "../viewer/viewer";
@@ -427,7 +426,7 @@ export function ResultsView({
   const drawn = useRef<Shown>({ ready: false });
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
-    capture.from = (camera) => pictureFrom(viewer.current, camera);
+    capture.from = async (camera) => viewer.current?.pictureFrom(camera);
     capture.shown = () => drawn.current;
   }
   const [available, setAvailable] = useState(true);

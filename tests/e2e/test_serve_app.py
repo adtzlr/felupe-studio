@@ -468,7 +468,21 @@ def test_the_report_of_the_jobs(url, page):
     assert html.count('<figure class="picture">') == 4
     assert "<figcaption>Model · XY</figcaption>" in html
     assert "<figcaption>Model · 3D</figcaption>" in html
-    assert 'src="data:image/jpeg;base64,' in html
+    # in the same width, whatever the size of the window (#752)
+    widths = page.evaluate(
+        """(html) => {
+            const report = new DOMParser().parseFromString(html, "text/html");
+            const pictures = [...report.querySelectorAll(".picture img")];
+            return Promise.all(pictures.map(async ({ src }) => {
+                const picture = new Image();
+                picture.src = src;
+                await picture.decode();
+                return picture.naturalWidth;
+            }));
+        }""",
+        html,
+    )
+    assert all(1600 <= width < 1700 for width in widths), widths
 
     page.get_by_role("button", name="Solve", exact=True).click()
     page.get_by_role("button", name="Show results").wait_for(timeout=180_000)

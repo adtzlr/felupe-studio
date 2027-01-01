@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_CONTOUR } from "../core/contour";
-import type { Capture, Picture, Shown } from "../viewer/viewer";
+import { REPORT_MODEL, REPORT_RATIO } from "../viewer/reportView";
+import type { Picture } from "../viewer/snapshot";
+import type { Capture, Shown } from "../viewer/viewer";
 import {
-  contentBox,
   modelCaption,
   type PictureHost,
   pictureLayout,
@@ -54,63 +55,29 @@ describe("the pictures of a report (#631)", () => {
     expect(reportViews(true)).toEqual(["xy"]);
   });
 
-  it("cuts the model out of the background, without the overlays", () => {
-    // 10 × 6 pixels of white, the model at (4..5, 2..3), a scalar bar at (0..2, 5)
-    const [width, height] = [10, 6];
-    const data = new Uint8ClampedArray(4 * width * height).fill(255);
-    const paint = (x: number, y: number) => {
-      data.set([0, 0, 255, 255], 4 * (y * width + x));
-    };
-    for (const [x, y] of [
-      [4, 2],
-      [5, 2],
-      [4, 3],
-      [5, 3],
-      [0, 5],
-      [1, 5],
-      [2, 5],
-    ])
-      paint(x, y);
-    const bar = { x: 0, y: 5, width: 3, height: 1 };
-    expect(contentBox(data, width, height, [bar], 1)).toEqual({
-      x: 3,
-      y: 1,
-      width: 4,
-      height: 4,
-    });
-    // only the overlays: nothing drawn yet
-    expect(
-      contentBox(data, width, height, [
-        bar,
-        { x: 4, y: 2, width: 2, height: 2 },
-      ]),
-    ).toBeUndefined();
-  });
-
-  it("sets the overlays in a row below the model", () => {
-    const model = { x: 100, y: 50, width: 400, height: 300 };
-    const triad = { x: 10, y: 500, width: 60, height: 60 };
-    const bar = { x: 90, y: 520, width: 300, height: 40 };
-    const layout = pictureLayout(model, [bar, triad], 10);
-    expect(layout.width).toBe(400);
-    expect(layout.height).toBe(300 + 10 + 60);
-    expect(layout.parts).toEqual([
-      { from: model, x: 0, y: 0 },
-      // the triad first, as at the left of the view, the row centered
-      { from: triad, x: 15, y: 310 },
-      { from: bar, x: 85, y: 320 },
+  it("sets the overlays in a row below the model, in the same width", () => {
+    const width = REPORT_MODEL.width * REPORT_RATIO;
+    const triad = { width: 60, height: 60 };
+    const bar = { width: 300, height: 40 };
+    const layout = pictureLayout({ width: 400, height: 300 }, [triad, bar]);
+    expect(layout.width).toBe(width);
+    expect(layout.model).toEqual({ x: (width - 400) / 2, y: 10 });
+    expect(layout.height).toBe(10 + 300 + 10 + 60);
+    // the row is centered, with a gap of 40
+    expect(layout.row).toEqual([
+      { x: (width - 400) / 2, y: 320 },
+      { x: (width - 400) / 2 + 100, y: 330 },
     ]);
-    // a row wider than the model widens the picture
-    expect(pictureLayout({ ...model, width: 100 }, [bar]).width).toBe(300);
+    // only wider parts widen the picture
+    expect(pictureLayout({ width: 2000, height: 300 }, []).width).toBe(2000);
   });
 });
 
 /** A view that shows what it is told, drawn at once. */
 function fakeHost(planar = false) {
   const shown: Shown = { ready: true };
-  const picture: Picture = { png: new Blob(), overlays: [] };
   const capture = (label: string): Capture => ({
-    from: vi.fn(async () => ({ ...picture, label }) as Picture),
+    from: vi.fn(async () => ({ label }) as unknown as Picture),
     shown: () => shown,
   });
   const calls: string[] = [];
@@ -149,10 +116,10 @@ function fakeHost(planar = false) {
 describe("taking the pictures of a report (#631)", () => {
   it("drives the views in the light theme and shows them as before", async () => {
     const { host, calls } = fakeHost();
-    const trim = vi.fn(
-      async (p: Picture) => (p as unknown as { label: string }).label,
+    const compose = vi.fn(
+      (p: Picture) => (p as unknown as { label: string }).label,
     );
-    const taken = await takePictures(host, trim);
+    const taken = await takePictures(host, compose);
     expect(calls).toEqual([
       "theme light",
       "model",
@@ -184,8 +151,8 @@ describe("taking the pictures of a report (#631)", () => {
   it("takes a view again until it is drawn", async () => {
     const { host } = fakeHost(true);
     let attempts = 0;
-    const trim = async () => (++attempts < 3 ? undefined : "drawn");
-    const taken = await takePictures({ ...host, shots: [] }, trim);
+    const compose = () => (++attempts < 3 ? undefined : "drawn");
+    const taken = await takePictures({ ...host, shots: [] }, compose);
     expect(attempts).toBe(3);
     expect(taken.model).toEqual([{ src: "drawn", caption: "Model · XY" }]);
   });
@@ -195,7 +162,7 @@ describe("taking the pictures of a report (#631)", () => {
     let count = 0;
     const taken = await takePictures(
       { ...host, cancelled: () => count >= 6 },
-      async () => `picture ${++count}`,
+      () => `picture ${++count}`,
     );
     expect(taken.taken).toBe(6);
     expect(taken.total).toBe(20);
@@ -211,7 +178,7 @@ describe("taking the pictures of a report (#631)", () => {
         model: { shown: () => ({ ready: false }) },
         timeout: 100,
       },
-      async () => "x",
+      () => "x",
     );
     expect(taken).toMatchObject({ model: [], taken: 0, total: 0 });
   });

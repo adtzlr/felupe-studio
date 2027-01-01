@@ -4,7 +4,12 @@ import type { Scene, ViewerHandle } from "../vendor/felupe-viewer/viewer.js";
 import { contourLook, DEFAULT_CONTOUR } from "../core/contour";
 import type { MeshSurface, ResultScene } from "../worker/protocol";
 import { VIEW_COLORS } from "./palette";
-import { type CreateViewer, LONG_PRESS, pictureFrom, Viewer } from "./viewer";
+import { contentOf } from "./reportView";
+import { type Picture, snapshotParts } from "./snapshot";
+import { type CreateViewer, LONG_PRESS, Viewer } from "./viewer";
+
+vi.mock("./snapshot", { spy: true });
+vi.mock("./reportView", { spy: true });
 
 const surface: MeshSurface = {
   positions: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
@@ -147,27 +152,43 @@ describe("Viewer", () => {
     const viewer = new Viewer(document.createElement("div"), create);
     viewer.setMeshes([{ name: "bar", surface, color: "#3987e5" }]);
     await tick();
-    // the projection of the camera when the picture is taken
-    const drawn: boolean[] = [];
-    vi.spyOn(viewer, "snapshotParts").mockImplementation(async () => {
-      drawn.push(handle.camera.parallel);
-      return { png: new Blob(), overlays: [] };
+    // like the vendored viewer: a view fits the camera to the scene
+    handle.setView.mockImplementation(() =>
+      Object.assign(handle.camera, { zoom: 1, parallel: false }),
+    );
+    handle.camera.zoom = 3;
+    const before = structuredClone(handle.camera);
+    // the projection and the zoom of the camera when the picture is taken
+    const drawn: [boolean, number][] = [];
+    vi.mocked(snapshotParts).mockImplementation(async () => {
+      drawn.push([handle.camera.parallel, handle.camera.zoom]);
+      return { model: { width: 1760, height: 1035 } } as Picture;
     });
-    for (const view of ["xy", "xz", "yz", "iso"] as const)
-      await pictureFrom(viewer, view);
-    expect(drawn).toEqual([true, true, true, false]);
-    // afterwards with the perspective of the choice
-    expect(viewer.hasPerspective()).toBe(true);
-    await pictureFrom(viewer, "xz");
-    expect(handle.camera.parallel).toBe(false);
+    // the model takes the half of the width of a picture
+    vi.mocked(contentOf).mockReturnValue({
+      x: 480,
+      y: 400,
+      width: 800,
+      height: 100,
+    });
+    for (const view of ["xy", "xz", "yz", "iso"] as const) {
+      await viewer.pictureFrom(view);
+      // drawn twice: to find the model, and with the model as large as possible
+      const parallel = view !== "iso";
+      expect(drawn.splice(0)).toEqual([
+        [parallel, 1],
+        [parallel, 2],
+      ]);
+      // the view stays as it was
+      expect(handle.camera).toEqual(before);
+      expect(viewer.hasPerspective()).toBe(true);
+    }
 
     // with the perspective off, all are parallel and it stays off
     viewer.setPerspective(false);
-    drawn.length = 0;
-    for (const view of ["xy", "iso"] as const) await pictureFrom(viewer, view);
-    expect(drawn).toEqual([true, true]);
+    for (const view of ["xy", "iso"] as const) await viewer.pictureFrom(view);
+    expect(drawn.every(([parallel]) => parallel)).toBe(true);
     expect(viewer.hasPerspective()).toBe(false);
-    expect(handle.camera.parallel).toBe(true);
   });
 
   it("keeps the camera while the scenes change if it is not fitted (#495)", async () => {
