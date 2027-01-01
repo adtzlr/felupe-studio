@@ -24,8 +24,7 @@ import type { UpdateWatcher } from "../updates";
 import type { RuntimeClient } from "../worker/client";
 import type { Cut } from "../worker/protocol";
 import { hasAgent } from "../agent/connection";
-import type { MaterialScript } from "../core/commands";
-import { TEMPLATES } from "../core/templates";
+import { type ScriptCommand, scriptTemplate } from "../core/templates";
 import { ErrorBanner, ReportBanner, UpdateBanner } from "./Banners";
 import { Dialogs, useDialogs } from "./Dialogs";
 import { Footer, focusCommandLine } from "./Footer";
@@ -281,9 +280,10 @@ export function App({
     // the sheet of a phone covers the editor
     if (compact) selection.closeInspector();
   };
-  const createScript = ({ kind, file }: MaterialScript) => {
-    void project.writeFile(file, new TextEncoder().encode(TEMPLATES[kind]));
-    editScript(file);
+  const createScript = (command: ScriptCommand) => {
+    const text = scriptTemplate(command, store.commands);
+    void project.writeFile(command.file, new TextEncoder().encode(text));
+    editScript(command.file);
   };
   const [dragging, setDragging] = useState(false);
   // the nodes of the meshes in both workspaces

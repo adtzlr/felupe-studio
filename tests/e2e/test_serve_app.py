@@ -2207,6 +2207,31 @@ def test_a_material_of_a_script_solved(url, page, tmp_path):
     assert page.errors == []
 
 
+def test_a_mesh_of_a_new_script(url, page):
+    """A mesh script created with its template (#763), which follows a parameter and a
+    change in the script editor."""
+    page.goto(url)
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    line = command_line(page)
+    line.fill('parameter.add {"name": "cells", "value": 2, "integer": true}')
+    line.press("Enter")
+    page.get_by_text("Created cells.").first.wait_for(timeout=60_000)
+
+    page.get_by_role("tab", name="Mesh", exact=True).click()
+    page.get_by_role("button", name="Mesh script").click()
+    page.get_by_role("dialog").get_by_role("button", name="Create").click()
+    properties = page.get_by_role("region", name="Properties")
+    properties.get_by_text("27 points").wait_for(timeout=60_000)
+
+    editor = page.get_by_role("textbox", name="mesh_1.py")
+    text = editor.input_value()
+    assert "n=cells + 1)" in text
+    editor.fill(text.replace("n=cells + 1)", "n=cells + 2)", 1))
+    editor.press("Control+s")
+    properties.get_by_text("64 points").wait_for(timeout=60_000)
+    assert page.errors == []
+
+
 def test_a_script_edited_in_the_app_and_solved(url, page):
     """The script of a sample changed in the script editor (#756): a mesh with an
     error, and one with a layer less that is saved with the project and solved."""

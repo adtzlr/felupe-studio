@@ -1,4 +1,4 @@
-import type { Command, MaterialScript } from "../core/commands";
+import type { Command } from "../core/commands";
 import { initialDraft } from "../core/form";
 import {
   type MeshFiles,
@@ -7,7 +7,11 @@ import {
 } from "../core/meshfiles";
 import { dialogTitle, type RibbonItem } from "../core/ribbon";
 import type { ModelStore } from "../core/store";
-import { scriptName } from "../core/templates";
+import {
+  isScriptCommand,
+  type ScriptCommand,
+  scriptName,
+} from "../core/templates";
 import { CommandForm } from "./CommandForm";
 import { Dialog } from "./Dialog";
 
@@ -17,8 +21,8 @@ interface Props {
   onClose: () => void;
   /** Called with the name of the created object. */
   onCreated: (name: string) => void;
-  /** Create the missing script of a new material and show it in the editor. */
-  onCreateScript: (material: MaterialScript) => void;
+  /** Create the missing script of a new mesh or material and show it in the editor. */
+  onCreateScript: (command: ScriptCommand) => void;
   /** The files of the project, e.g. for the cell types of its meshes. */
   files: MeshFiles;
 }
@@ -36,7 +40,7 @@ export function CreateDialog({
     meshes: meshDimensions(store.commands, files),
   };
   const draft = initialDraft(item.type, context, item.preset);
-  if (item.type === "material.script")
+  if (item.type === "mesh.script" || item.type === "material.script")
     draft.file ??= scriptName(draft.name as string, [
       ...files.names,
       ...projectFileNames(store.commands),
@@ -48,7 +52,7 @@ export function CreateDialog({
   const create = (command: Command) => {
     store.apply({ type: "add", command });
     onCreated(command.name);
-    if (command.command === "material.script" && !files.get(command.file))
+    if (isScriptCommand(command) && !files.get(command.file))
       onCreateScript(command);
   };
   return (
