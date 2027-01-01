@@ -3378,6 +3378,36 @@ describe("project archives (#149, #150)", () => {
     expect(new Uint8Array(await saved.files[0].arrayBuffer())).toEqual(vtu);
   });
 
+  it("counts a replaced file as an unsaved change (#756)", async () => {
+    const store = new ModelStore();
+    const files = meshFiles();
+    const download = vi.fn();
+    render(<App store={store} files={files} download={download} />);
+    const project = async () =>
+      new File(
+        [await archive([{ name: "specimen.vtu", data: vtu }], projectText)],
+        "bar.felupe.zip",
+      );
+    open(await project());
+    await waitFor(() => expect(files.dataOf("specimen.vtu")).toEqual(vtu));
+    const replace = (data: Uint8Array) =>
+      act(async () => void (await files.add("specimen.vtu", data)));
+    // the same content is no change
+    await replace(vtu.slice());
+    expect(screen.queryByLabelText("modified")).toBeNull();
+    await replace(new Uint8Array([4]));
+    expect(screen.getByLabelText("modified")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save project" }));
+    await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByLabelText("modified")).toBeNull());
+    // another project replaces the files only after asking
+    await replace(vtu);
+    open(await project());
+    expect(
+      await screen.findByText(/bar\.felupe\.zip has unsaved changes/),
+    ).toBeTruthy();
+  });
+
   it("reports missing mesh files and opens mesh files to import", async () => {
     const store = new ModelStore();
     const files = meshFiles();
