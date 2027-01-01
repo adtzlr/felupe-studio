@@ -33,7 +33,8 @@ import {
   probeAt,
   projectPoint,
 } from "./probe";
-import { type Box, snapshotParts } from "./snapshot";
+import { contentOf, fitCamera, inReportSize } from "./reportView";
+import { type Picture, snapshot, snapshotParts } from "./snapshot";
 import { LabelLayer, type ViewLabel } from "./labels";
 import { VIEW_COLORS, type ViewColors } from "./palette";
 import { renderScalarBar } from "./scalarbar";
@@ -187,10 +188,7 @@ function outerTriangles(layer: MeshLayer): Uint32Array {
 /** A slot for a function that returns a PNG of a view (none without a view). */
 export interface Capture {
   current?: () => Promise<Blob | undefined>;
-  /**
-   * A PNG of the view from a preset direction of the camera, fitted: the
-   * camera stays there.
-   */
+  /** A picture for a report from a preset direction of the camera. */
   from?: (view: CameraView) => Promise<Picture | undefined>;
   /** What the view shows, and whether it is drawn, e.g. of a report. */
   shown?: () => Shown;
@@ -206,32 +204,13 @@ export interface Shown {
   method?: string;
 }
 
-/**
- * A picture of a viewer from a preset direction of the camera. The views onto the
- * planes are drawn without perspective, whatever the setting, which is restored.
- */
-export async function pictureFrom(
-  viewer: Viewer | null,
-  view: CameraView,
-): Promise<Picture | undefined> {
-  if (!viewer) return undefined;
-  const perspective = viewer.hasPerspective();
-  const parallel = view !== "iso";
-  if (parallel) viewer.setPerspective(false);
-  try {
-    viewer.setView(view);
-    return await viewer.snapshotParts();
-  } finally {
-    if (parallel) viewer.setPerspective(perspective);
-  }
-}
-
-/** A PNG of a view and the boxes of its overlays. */
-export interface Picture {
-  png: Blob;
-  /** The scalar bars, the legend and the axis triad, in the pixels of the PNG. */
-  overlays: Box[];
-}
+/** A copy of the camera to restore it, without its projection. */
+const copyOf = (camera: NonNullable<ViewerHandle["camera"]>) => ({
+  basis: camera.basis.map((axis) => [...axis]),
+  target: [...camera.target],
+  radius: camera.radius,
+  zoom: camera.zoom,
+});
 
 export class Viewer {
   private handle: ViewerHandle;
@@ -390,16 +369,37 @@ export class Viewer {
    * without WebGL2.
    */
   async snapshot(): Promise<Blob | undefined> {
-    return (await this.snapshotParts())?.png;
-  }
-
-  /** A PNG of the view and the boxes of its overlays in it. */
-  async snapshotParts(): Promise<Picture | undefined> {
     const redraw = this.handle.redraw;
     if (!this.available || !redraw) return undefined;
     // the picture and the view do not differ by a camera that moves on
     this.inertia.stop();
-    return snapshotParts(this.handle.root, () => redraw());
+    return snapshot(this.handle.root, redraw);
+  }
+
+  /**
+   * A picture for a report from a preset direction of the camera, in the size of a
+   * report and with the model as large as possible. The views onto the planes are drawn
+   * without perspective. The view stays as it is.
+   */
+  async pictureFrom(view: CameraView): Promise<Picture | undefined> {
+    const { camera, redraw, root } = this.handle;
+    if (!this.available || !camera || !redraw) return undefined;
+    this.flush();
+    const kept = { camera: copyOf(camera), perspective: this.perspective };
+    if (view !== "iso") this.perspective = false;
+    try {
+      return await inReportSize(root, async () => {
+        this.setView(view);
+        const { model } = await snapshotParts(root, redraw);
+        const content = contentOf(model);
+        if (content) fitCamera(camera, content, model);
+        return await snapshotParts(root, redraw);
+      });
+    } finally {
+      this.perspective = kept.perspective;
+      Object.assign(camera, kept.camera);
+      this.projection(false);
+    }
   }
 
   /**
@@ -922,14 +922,7 @@ export class Viewer {
     // every scene, so a deforming model is fitted again with every substep
     const camera = this.handle.camera;
     const frozen =
-      !this.fitFrames && !this.fitNext && camera
-        ? {
-            basis: camera.basis.map((axis) => [...axis]),
-            target: [...camera.target],
-            radius: camera.radius,
-            zoom: camera.zoom,
-          }
-        : undefined;
+      !this.fitFrames && !this.fitNext && camera ? copyOf(camera) : undefined;
     this.handle.update(scene, { keepView: !this.fitNext });
     if (frozen && this.handle.camera) Object.assign(this.handle.camera, frozen);
     this.projection(true);

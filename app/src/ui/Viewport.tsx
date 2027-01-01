@@ -25,12 +25,7 @@ import {
 } from "../viewer/layers";
 import { viewColors } from "../viewer/palette";
 import { centerOf, controlName, outerPoints } from "../viewer/pointsets";
-import {
-  type Capture,
-  type CreateViewer,
-  pictureFrom,
-  Viewer,
-} from "../viewer/viewer";
+import { type Capture, type CreateViewer, Viewer } from "../viewer/viewer";
 import type { Cut } from "../worker/protocol";
 import { boundsOf, cutPlane, shownCut } from "./CutControls";
 import { useMedia, useMeshFiles, useViewKeys } from "./hooks";
@@ -138,7 +133,7 @@ export function Viewport({
   const turn = useTurning(viewer, active);
   if (capture) {
     capture.current = async () => viewer.current?.snapshot();
-    capture.from = (view) => pictureFrom(viewer.current, view);
+    capture.from = async (view) => viewer.current?.pictureFrom(view);
     capture.shown = () => ({ ready: !!viewer.current });
   }
   const [available, setAvailable] = useState(true);

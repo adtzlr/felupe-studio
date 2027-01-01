@@ -18,13 +18,9 @@ export function backgroundOf(element: Element | null): string {
 const opacityOf = (element: HTMLElement) =>
   Number(getComputedStyle(element).opacity) || 1;
 
-/** Elements with text only (of the scalar bars, the legend and the labels). */
-function textElements(root: Element): HTMLElement[] {
-  return [
-    ...root.querySelectorAll<HTMLElement>(
-      ".fv-bars *, .fv-legend *, .fv-labels *",
-    ),
-  ].filter(
+/** The shown elements with text only in an element. */
+function textElements(element: Element): HTMLElement[] {
+  return [...element.querySelectorAll<HTMLElement>("*")].filter(
     (e) =>
       // not hidden, e.g. a label behind the camera, or the short title of the
       // scalar bar
@@ -49,25 +45,54 @@ export async function snapshot(
   root: HTMLElement,
   redraw: () => void,
 ): Promise<Blob> {
-  return (await snapshotParts(root, redraw)).png;
+  const out = await drawn(root, redraw, (gl) => {
+    const canvas = drawModel(root, gl);
+    for (const overlay of overlaysOf(root)) drawElement(canvas, overlay, gl);
+    return canvas;
+  });
+  return new Promise<Blob>((resolve, reject) =>
+    out.toBlob(
+      (blob) =>
+        blob ? resolve(blob) : reject(new Error("The PNG was not created.")),
+      "image/png",
+    ),
+  );
 }
 
-/** A box in the pixels of a picture. */
-export interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+/** A picture of the viewer in parts, to arrange them, e.g. for a report. */
+export interface Picture {
+  /** The model with its labels on the background, in the size of the view. */
+  model: HTMLCanvasElement;
+  background: string;
+  /** The axis triad, the scalar bars and the legend, each cut out. */
+  overlays: HTMLCanvasElement[];
 }
 
-/**
- * A PNG of the viewer and the boxes of its overlays in it: the scalar bars,
- * the legend and the axis triad, e.g. to set them apart from the model.
- */
-export async function snapshotParts(
+/** The parts of a picture of the viewer. */
+export const snapshotParts = (
   root: HTMLElement,
   redraw: () => void,
-): Promise<{ png: Blob; overlays: Box[] }> {
+): Promise<Picture> =>
+  drawn(root, redraw, (gl) => ({
+    model: drawModel(root, gl),
+    background: backgroundOf(root),
+    overlays: overlaysOf(root).map((overlay) => {
+      const canvas = document.createElement("canvas");
+      const ratio = ratioOf(gl);
+      const { width, height } = overlay.getBoundingClientRect();
+      canvas.width = Math.ceil(width * ratio);
+      canvas.height = Math.ceil(height * ratio);
+      drawElement(canvas, overlay, gl, overlay);
+      return canvas;
+    }),
+  }));
+
+/** Draw the scene, then take a picture of its canvas. */
+async function drawn<T>(
+  root: HTMLElement,
+  redraw: () => void,
+  take: (gl: HTMLCanvasElement) => T,
+): Promise<T> {
   const gl = root.querySelector<HTMLCanvasElement>("canvas.fv-gl");
   if (!gl) throw new Error("The viewer has no canvas.");
   redraw();
@@ -77,66 +102,57 @@ export async function snapshotParts(
   // the picture has the full title of the scalar bar, also of a narrow view
   // while it is drawn, at once, so the view does not show it
   root.classList.add(EXPORTING);
-  let out: HTMLCanvasElement;
-  let overlays: Box[];
   try {
-    out = draw(root, gl);
-    overlays = overlayBoxes(root, gl);
+    return take(gl);
   } finally {
     root.classList.remove(EXPORTING);
   }
-  const png = await new Promise<Blob>((resolve, reject) =>
-    out.toBlob(
-      (blob) =>
-        blob ? resolve(blob) : reject(new Error("The PNG was not created.")),
-      "image/png",
-    ),
-  );
-  return { png, overlays };
 }
 
-/** The boxes of the shown scalar bars, legend and axis triad, in canvas pixels. */
-function overlayBoxes(root: HTMLElement, gl: HTMLCanvasElement): Box[] {
-  const ratio = gl.width / Math.max(gl.clientWidth, 1);
-  const origin = gl.getBoundingClientRect();
-  const elements = [
-    ...root.querySelectorAll<HTMLElement>(".fv-bars, .fv-legend"),
-    // the axis triad: a canvas outside of the scalar bars
-    ...[
-      ...root.querySelectorAll<HTMLCanvasElement>("canvas:not(.fv-gl)"),
-    ].filter((canvas) => !canvas.closest(".fv-bars")),
-  ];
-  return elements.flatMap((element) => {
-    if (element.closest("[hidden]")) return [];
-    const r = element.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return [];
-    return [
-      {
-        x: Math.round((r.left - origin.left) * ratio),
-        y: Math.round((r.top - origin.top) * ratio),
-        width: Math.round(r.width * ratio),
-        height: Math.round(r.height * ratio),
-      },
-    ];
-  });
-}
+/** The pixels of the canvas of the viewer per CSS pixel. */
+const ratioOf = (gl: HTMLCanvasElement) =>
+  gl.width / Math.max(gl.clientWidth, 1);
+
+/** The shown axis triad, scalar bars and legend, in this order. */
+const overlaysOf = (root: HTMLElement): HTMLElement[] =>
+  [".fv-axes", ".fv-bars", ".fv-legend"]
+    .flatMap((name) => [...root.querySelectorAll<HTMLElement>(name)])
+    .filter((e) => !e.closest("[hidden]") && e.getClientRects().length > 0);
 
 /** The class of the root of the viewer while its picture is drawn. */
 export const EXPORTING = "fv-exporting";
 
-/** The canvas of the viewer with its overlays drawn onto it. */
-function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
-  const out = document.createElement("canvas");
-  out.width = gl.width;
-  out.height = gl.height;
-  const context = out.getContext("2d");
+/** The canvas of the viewer with its labels on the background. */
+function drawModel(
+  root: HTMLElement,
+  gl: HTMLCanvasElement,
+): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = gl.width;
+  canvas.height = gl.height;
+  const context = canvas.getContext("2d");
   if (!context) throw new Error("A 2D canvas is not available.");
-  const ratio = gl.width / Math.max(gl.clientWidth, 1);
   context.fillStyle = backgroundOf(root);
-  context.fillRect(0, 0, out.width, out.height);
+  context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(gl, 0, 0);
+  for (const labels of root.querySelectorAll<HTMLElement>(".fv-labels"))
+    drawElement(canvas, labels, gl);
+  return canvas;
+}
 
-  const origin = gl.getBoundingClientRect();
+/**
+ * Draw an overlay or the labels of the view onto a canvas, whose top left corner is
+ * that of the view or of another element.
+ */
+function drawElement(
+  canvas: HTMLCanvasElement,
+  element: HTMLElement,
+  gl: HTMLCanvasElement,
+  corner: HTMLElement = gl,
+): void {
+  const context = canvas.getContext("2d")!;
+  const ratio = ratioOf(gl);
+  const origin = corner.getBoundingClientRect();
   const box = (e: Element) => {
     const r = e.getBoundingClientRect();
     return [
@@ -148,20 +164,21 @@ function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
   };
 
   // the axis triad and the gradients of the scalar bars
-  for (const canvas of root.querySelectorAll<HTMLCanvasElement>(
-    "canvas:not(.fv-gl)",
-  )) {
-    const [x, y, w, h] = box(canvas);
-    if (w > 0 && h > 0) context.drawImage(canvas, x, y, w, h);
+  for (const image of element instanceof HTMLCanvasElement
+    ? [element]
+    : element.querySelectorAll("canvas")) {
+    const [x, y, w, h] = box(image);
+    if (w > 0 && h > 0) context.drawImage(image, x, y, w, h);
   }
   // the color swatches of the legend
-  for (const swatch of root.querySelectorAll<HTMLElement>(".fv-legend span")) {
-    context.fillStyle = getComputedStyle(swatch).backgroundColor;
-    context.fillRect(...box(swatch));
-  }
+  if (element.matches(".fv-legend"))
+    for (const swatch of element.querySelectorAll("span")) {
+      context.fillStyle = getComputedStyle(swatch).backgroundColor;
+      context.fillRect(...box(swatch));
+    }
   // the boxes of the labels at points of the view
-  for (const label of root.querySelectorAll<HTMLElement>(
-    ".fv-labels .fv-label:not([hidden])",
+  for (const label of element.querySelectorAll<HTMLElement>(
+    ".fv-label:not([hidden])",
   )) {
     const style = getComputedStyle(label);
     context.globalAlpha = opacityOf(label);
@@ -174,15 +191,15 @@ function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
   context.globalAlpha = 1;
   // the labels, at the positions of their elements
   context.textBaseline = "middle";
-  for (const element of textElements(root)) {
-    const style = getComputedStyle(element);
-    const label = element.closest<HTMLElement>(".fv-label");
+  for (const line of textElements(element)) {
+    const style = getComputedStyle(line);
+    const label = line.closest<HTMLElement>(".fv-label");
     context.globalAlpha = label ? opacityOf(label) : 1;
     const size = parseFloat(style.fontSize) * ratio;
     context.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
     context.fillStyle = style.color;
-    const [x, y, w, h] = box(element);
-    const text = (element.textContent ?? "").trim();
+    const [x, y, w, h] = box(line);
+    const text = (line.textContent ?? "").trim();
     const width = context.measureText(text).width;
     // centered or right-aligned texts keep their alignment
     const align = style.textAlign;
@@ -195,5 +212,4 @@ function draw(root: HTMLElement, gl: HTMLCanvasElement): HTMLCanvasElement {
     context.fillText(text, left, y + h / 2);
   }
   context.globalAlpha = 1;
-  return out;
 }
