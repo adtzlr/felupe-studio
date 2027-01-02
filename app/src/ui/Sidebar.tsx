@@ -2,6 +2,7 @@ import type { ModelStore } from "../core/store";
 import type { TreeNode } from "../core/tree";
 import { Browser } from "./Browser";
 import type { MenuItem } from "./Menu";
+import type { useDrawer } from "./useDrawer";
 
 interface Props {
   store: ModelStore;
@@ -18,6 +19,8 @@ interface Props {
   menuItems?: (id: string) => MenuItem[];
   /** Close the browser where it is a drawer (narrow windows). */
   onClose?: () => void;
+  /** The handlers of the swipe that closes the drawer. */
+  swipe?: ReturnType<typeof useDrawer>["closeSwipe"];
 }
 
 /** The tree with the notes added to the issues of their objects. */
@@ -47,10 +50,11 @@ export function Sidebar({
   onToggleVisible,
   menuItems,
   onClose,
+  swipe,
 }: Props) {
   const empty = store.commands.length === 0;
   return (
-    <aside class="sidebar" id="browser">
+    <aside class="sidebar" id="browser" {...swipe}>
       <nav class="panel browser" aria-label="Model browser">
         <div class="panel-head">
           <h2 class="panel-title">Browser</h2>
