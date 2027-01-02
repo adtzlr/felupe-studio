@@ -7,7 +7,7 @@ import { projectFileNames } from "./kinds";
 
 export interface Sample {
   id: string;
-  /** The folder of the sample in the folder of samples, e.g. `03_shear-mount`. */
+  /** The folder of the sample in the folder of samples, e.g. `08_engine-mount`. */
   folder: string;
   title: string;
   description: string;

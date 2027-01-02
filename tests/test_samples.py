@@ -22,7 +22,7 @@ IDS = [s.id for s in SAMPLES]
 
 
 def folder_of(sample_id):
-    """The folder of a sample by its id, e.g. app/samples/03_shear-mount (#350)."""
+    """The folder of a sample by its id, e.g. app/samples/08_engine-mount (#350)."""
     return APP / "samples" / samples.find(SAMPLES, sample_id).folder
 
 
@@ -35,7 +35,7 @@ def test_every_sample_describes_itself():
     "Every folder is a sample in the order of its prefix, with its sample.json."
     folders = sorted(p.name for p in (APP / "samples").iterdir() if p.is_dir())
     assert [s.folder for s in SAMPLES] == folders
-    assert IDS[0] == "two-materials" and IDS[-1] == "third-medium-contact"
+    assert IDS[0] == "material-test" and IDS[-1] == "third-medium-contact"
     for sample in SAMPLES:
         assert sample.title and sample.description and sample.topics
         assert sample.thumbnail
@@ -68,30 +68,6 @@ def test_sample_solves(sample, monkeypatch):
         assert result["substeps"] == num
         force = np.array(result["y"])
         assert np.all(np.isfinite(force)) and np.abs(force[-1]).max() > 0
-
-
-def test_shear_mount_has_nearly_square_cells():
-    """The layers of the mount in shear (#602) are made by the mesh tools: cells
-    along the length and round(cells * width / length) across the width (#599),
-    through the soft layer and through a sheet."""
-    folder = folder_of("shear-mount")
-    document = loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
-    values = {"width": 30, "cells": 8, "cells_height": 5, "cells_sheet": 2}
-    for c in document["commands"]:
-        if c["command"] == "parameter.add" and c["name"] in values:
-            c["value"] = values[c["name"]]
-    assert errors(document) == []
-    meshes = {
-        c["name"]: [int(n) for n in c["parameters"]["n"]]
-        for c in resolve(document)[0]["commands"]
-        if c["command"] == "mesh.generate"
-    }
-    # 30 / 40 * 8 = 6 cells across the width
-    assert meshes == {
-        "bottom_mesh": [9, 7, 3],
-        "soft_mesh": [9, 7, 6],
-        "top_mesh": [9, 7, 3],
-    }
 
 
 def test_material_test_is_analytical(monkeypatch):
@@ -723,5 +699,5 @@ def test_folder_of_samples(case, tmp_path):
 def test_a_folder_that_does_not_exist(tmp_path):
     with pytest.raises(samples.SamplesError, match="does not exist"):
         samples.read(tmp_path / "missing")
-    assert samples.folder_of(APP / "samples", "shear-mount").name == "03_shear-mount"
+    assert samples.folder_of(APP / "samples", "engine-mount").name == "08_engine-mount"
     assert samples.folder_of(APP / "samples", "unknown") is None

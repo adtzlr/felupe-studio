@@ -7,13 +7,13 @@ root::
     playwright install chromium
     python docs/make_screenshots.py
 
-The script serves ``app/dist``, opens the sample *Bar of two materials*, solves it
-with Python in the browser (the first start downloads Pyodide) and writes small PNGs
-to ``docs/images``: the model, the results and a pressure on a face
-set. Then it opens three samples of version 0.4: the parameters of the sandwich
-spring (the dialog when it is opened), the results of the plate with a hole (a 2D
-model) and of the spring with end stops (contact), two of version 0.5: the engine
-mount (its soft body in contact with itself) with the stresses at the
+The script serves ``app/dist``, opens the sample *Sandwich spring with parameters*,
+solves it with Python in the browser (the first start downloads Pyodide) and writes
+small PNGs to ``docs/images``: the dialog of its parameters, the model, the results
+and a pressure on a face set. Then it opens two samples of version 0.4: the results
+of the plate with a hole (a 2D model) and of the spring with end stops (contact), two
+of version 0.5: the engine mount (its soft body in contact with itself) with the
+stresses at the
 points and the elastic-plastic plate with a hole (the equivalent plastic strain), one
 of version 0.6: the expressions of the step of the sandwich spring, two of version
 0.7: the bushing made with the mesh tools, its revolved mesh with the tools in the
@@ -79,7 +79,7 @@ import threading
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-SAMPLE = "Bar of two materials"
+SAMPLE = "Sandwich spring with parameters"
 SIZE = {"width": 1280, "height": 800}
 PHONE = {"width": 390, "height": 844}
 READY = "text=/FElupe [0-9.]+ ready/"
@@ -130,20 +130,24 @@ def capture(context, url, out, theme="dark"):
 
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
+    # the parameters of the sandwich spring when it is opened, then its model
     open_welcome(page)
-    page.wait_for_selector("text=two-materials.felupe.zip")
+    page.locator("#parameter-layers").fill("4")
+    page.set_viewport_size({**SIZE, "height": 960})  # the whole dialog
+    shot("parameters")
+    page.set_viewport_size(SIZE)
+    accept_parameters(page)
+    page.wait_for_selector("text=sandwich-spring.felupe.zip")
 
-    # the model with the boundary that pulls the bar selected
+    # the model with the boundary that shears the spring selected
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("pull", exact=True).click()
+    browser.get_by_text("shear", exact=True).click()
     shot("model")
 
-    # the results: von Mises stress with its minimum and maximum, and the curve
+    # the results: the displacement with its minimum and maximum, and the curve
     page.keyboard.press("Escape")
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
-    page.wait_for_timeout(1500)
-    page.locator(".results-controls select").first.select_option("stress_mises")
     page.wait_for_timeout(1500)
     page.get_by_role("button", name="Min/Max").click()
     shot("results")
@@ -205,16 +209,6 @@ def capture(context, url, out, theme="dark"):
         if substep is not None:
             controls.locator(".substep input").fill(str(substep))
         page.wait_for_timeout(1500)
-
-    # the parameters of the sandwich spring when it is opened, then its model
-    open_sample("Sandwich spring with parameters", "sandwich-spring.felupe.zip")
-    dialog = page.get_by_role("dialog", name=re.compile("^Parameters"))
-    dialog.locator("#parameter-layers").fill("4")
-    page.set_viewport_size({**SIZE, "height": 960})  # the whole dialog
-    shot("parameters")
-    page.set_viewport_size(SIZE)
-    dialog.get_by_role("button", name="Open", exact=True).click()
-    page.wait_for_selector("text=sandwich-spring.felupe.zip")
 
     # a 2D model: the largest principal stress at the hole of the elastic-plastic
     # plate at the end of its loading (substep 0 is the start)
@@ -753,9 +747,7 @@ def capture_toolbar(context, url, out, theme="dark"):
     page.wait_for_selector(READY, timeout=300_000)
     # a model with constraints, whose toolbar has more buttons than fit
     open_welcome(page, "Bushing made with mesh tools")
-    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
-        "button", name="Open", exact=True
-    ).click()
+    accept_parameters(page)
     page.get_by_text("0 issues", exact=True).wait_for()
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
@@ -795,6 +787,14 @@ def open_welcome(page, title=SAMPLE):
     sample.get_by_role("button", name="Open").click()
 
 
+def accept_parameters(page):
+    """Open a sample with the values of its dialog of the parameters, until its
+    meshes are drawn."""
+    dialog = page.get_by_role("dialog", name=re.compile("^Parameters"))
+    dialog.get_by_role("button", name="Open", exact=True).click()
+    page.get_by_role("toolbar", name="View").wait_for(timeout=60_000)
+
+
 def capture_phone(context, url, out, theme="dark"):
     """The app on a phone in portrait (v0.9, #378): the model and the results with
     the curve below the view, side by side in one picture."""
@@ -812,15 +812,15 @@ def capture_phone(context, url, out, theme="dark"):
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
     open_welcome(page)
+    accept_parameters(page)
     page.get_by_text("0 issues", exact=True).wait_for()
     page.wait_for_timeout(800)
     shots = [page.screenshot()]
 
-    # the results: the von Mises stress, and the curve turned on in More controls
+    # the results: the displacement, and the curve turned on in More controls
     page.get_by_role("button", name="Solve").first.click()
     page.get_by_role("button", name="Show results").click(timeout=300_000)
     page.wait_for_timeout(1500)
-    page.locator(".results-controls select").first.select_option("stress_mises")
     more = page.get_by_role("button", name="More controls")
     more.click()
     show(page, "Curve", True)
@@ -866,11 +866,12 @@ def capture_sheets(context, url, out, theme="dark"):
     page.goto(url)
     page.wait_for_selector(READY, timeout=300_000)
     open_welcome(page)
+    accept_parameters(page)
     page.get_by_text("0 issues", exact=True).wait_for()
-    # the properties of the boundary pull, selected in the browser
+    # the properties of the boundary shear, selected in the browser
     page.get_by_role("button", name="Browser").click()
     browser = page.get_by_role("navigation", name="Model browser")
-    browser.get_by_text("pull", exact=True).click()
+    browser.get_by_text("shear", exact=True).click()
     page.wait_for_timeout(1000)
     shots = [page.screenshot()]
     # the history of the commands
@@ -964,7 +965,7 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         text=True,
     )
     script = (
-        '"""The bar of the sample, n cells along its length."""\n'
+        '"""A bar with n cells along its length."""\n'
         "import felupe as fem\n\n"
         "mesh = fem.Cube(b=(30, 10, 10), n=(n + 1, n // 3 + 1, n // 3 + 1))\n"
     )
@@ -974,7 +975,7 @@ def capture_agent(browser, dist, out, port, theme="dark"):
         async with httpx2.AsyncClient(headers=headers, timeout=300) as http:
             url = f"http://127.0.0.1:{port}/mcp"
             async with Client(streamable_http_client(url, http_client=http)) as c:
-                await c.call_tool("open_sample", {"sample": "two-materials"})
+                await c.call_tool("open_sample", {"sample": "mount-on-plate"})
                 parameter = {
                     "command": "parameter.add",
                     "name": "n",

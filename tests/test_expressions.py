@@ -195,7 +195,7 @@ def test_round_halves_up_in_the_script(tmp_path, monkeypatch):
     half (round() of Python would give 2 of 2.5)."""
     from test_codegen import run
 
-    folder = Path(__file__).parents[1] / "app" / "samples" / "02_material-test"
+    folder = Path(__file__).parents[1] / "app" / "samples" / "01_material-test"
     document = json.loads((folder / "model.felupe.json").read_text("utf-8"))
     document["commands"][:0] = [
         {"command": "parameter.add", "name": "length", "value": 2},

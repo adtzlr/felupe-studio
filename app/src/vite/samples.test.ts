@@ -58,10 +58,10 @@ describe("a folder of samples (#350)", () => {
   it("are the samples of the app (app/samples)", () => {
     const list = readSamples(join(__dirname, "../../samples"));
     expect(list[0]).toMatchObject({
-      id: "two-materials",
-      folder: "01_two-materials",
-      title: "Bar of two materials",
-      files: ["bar.msh"],
+      id: "material-test",
+      folder: "01_material-test",
+      title: "Material test: uniaxial tension",
+      files: ["biaxial.csv", "uniaxial.csv"],
       thumbnail: true,
     });
     expect(list.at(-1)?.id).toBe("third-medium-contact");
