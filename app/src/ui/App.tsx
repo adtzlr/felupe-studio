@@ -44,6 +44,7 @@ import { fileOf, hasFile } from "./FileStatus";
 import { ScriptPane } from "./ScriptPane";
 import { Sidebar } from "./Sidebar";
 import { useAppAgent } from "./useAgent";
+import { useDrawer } from "./useDrawer";
 import { useExports } from "./useExports";
 import { useScripts } from "./useScripts";
 import { useProject } from "./useProject";
@@ -264,12 +265,12 @@ export function App({
   const [tab, setTab] = useState("mesh");
   // narrow windows show the browser and the properties as drawers
   const narrow = useMedia(NARROW);
-  const [browserOpen, setBrowserOpen] = useState(false);
+  const drawer = useDrawer(narrow);
   // the browser of a wide window can be hidden, a setting of the browser;
   // the drawer of a narrow window starts closed whatever it is
   const [browserShown, toggleBrowserShown] = BROWSER.use();
   const toggleBrowser = () =>
-    narrow ? setBrowserOpen(!browserOpen) : toggleBrowserShown();
+    narrow ? drawer.setOpen(!drawer.open) : toggleBrowserShown();
   // dark or light, a setting of the browser
   // the script view replaces the viewport while its ribbon tab is open
   const scriptShown = workspace === "model" && tab === "script";
@@ -355,7 +356,7 @@ export function App({
     object,
     visible: object !== undefined && selection.visible(object),
     selected: selected !== undefined,
-    drawer: narrow && browserOpen,
+    drawer: drawer.open,
     results: workspace === "results",
     canSolve: !blocker && run.state !== "running",
     save: () => void project.save(),
@@ -370,7 +371,7 @@ export function App({
     rename: selection.rename,
     duplicate: selection.duplicate,
     toggleVisible: selection.toggleVisible,
-    closeDrawer: () => setBrowserOpen(false),
+    closeDrawer: () => drawer.setOpen(false),
     toggleBrowser,
     deselect: () => select(undefined),
     moveSubstep: results.moveSubstep,
@@ -422,7 +423,7 @@ export function App({
               }
             : undefined
         }
-        browserOpen={narrow ? browserOpen : browserShown}
+        browserOpen={narrow ? drawer.open : browserShown}
         onBrowser={toggleBrowser}
         exports={exports.exports}
         theme={{ choice: theme.choice, onChoose: theme.choose }}
@@ -514,11 +515,13 @@ export function App({
         class={[
           "body",
           selection.showInspector && "inspecting",
-          narrow && browserOpen && "browser-open",
+          drawer.open && "browser-open",
+          drawer.way !== undefined && "swiping",
           !narrow && !browserShown && "browser-hidden",
         ]
           .filter(Boolean)
           .join(" ")}
+        style={{ "--drawer-way": `${drawer.way ?? 0}px` }}
       >
         <Sidebar
           store={store}
@@ -530,9 +533,10 @@ export function App({
           onSelect={(id) => {
             selectInBrowser(id);
             // the properties replace the browser drawer
-            if (narrow) setBrowserOpen(false);
+            if (narrow) drawer.setOpen(false);
           }}
-          onClose={narrow ? () => setBrowserOpen(false) : undefined}
+          onClose={narrow ? () => drawer.setOpen(false) : undefined}
+          swipe={drawer.closeSwipe}
           onToggleVisible={selection.toggleVisible}
           menuItems={(name) =>
             name.startsWith("group:")
@@ -549,7 +553,7 @@ export function App({
                 })
           }
         />
-        <div class="views">
+        <div class="views" {...drawer.openSwipe}>
           <ScriptPane
             store={store}
             client={client}

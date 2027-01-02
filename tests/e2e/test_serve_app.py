@@ -916,9 +916,9 @@ def test_the_logo_hides_the_browser_of_the_desktop(url, page):
     page.wait_for_timeout(300)
     assert not browser.is_visible()
     logo.click()
-    assert browser.is_visible()
+    browser.wait_for(state="visible")
     logo.click()
-    assert not browser.is_visible()
+    browser.wait_for(state="hidden")
     assert page.errors == []
 
 

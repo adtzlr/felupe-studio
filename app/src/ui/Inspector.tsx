@@ -6,6 +6,7 @@ import type { MeshFiles } from "../core/meshfiles";
 import type { ModelStore } from "../core/store";
 import type { ScriptCommand } from "../core/templates";
 import { Properties } from "./Properties";
+import { useDrag, type Way } from "./useDrag";
 
 interface Props {
   store: ModelStore;
@@ -31,8 +32,6 @@ interface Props {
 const FULL = 0.75;
 /** The least height of a sheet while it is dragged, in px. */
 const LEAST = 120;
-/** A move of the handle of this many px is a drag, not a tap. */
-const SLOP = 4;
 
 /**
  * The height of a sheet from the bottom: half or full, toggled by a tap on
@@ -43,14 +42,32 @@ function useSheet() {
   // the height while the handle is dragged, in px
   const [drag, setDrag] = useState<number>();
   const sheet = useRef<HTMLElement>(null);
-  const start = useRef<{ y: number; height: number; window: number }>(
-    undefined,
-  );
+  const start = useRef({ height: 0, window: 0 });
   const moved = useRef(false);
-  const height = (y: number) => {
-    const s = start.current!;
-    return Math.min(s.window, Math.max(LEAST, s.height + s.y - y));
-  };
+  const height = ({ y }: Way) =>
+    Math.min(start.current.window, Math.max(LEAST, start.current.height - y));
+  const { down, move, up, cancel } = useDrag({
+    press: (event) => {
+      const element = sheet.current;
+      if (!element) return false;
+      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+      start.current = {
+        height: element.getBoundingClientRect().height,
+        window: element.parentElement?.clientHeight ?? window.innerHeight,
+      };
+      moved.current = false;
+      return true;
+    },
+    onMove: (way) => {
+      moved.current = true;
+      setDrag(height(way));
+    },
+    onEnd: (way) => {
+      if (way) setFull(height(way) > FULL * start.current.window);
+      else moved.current = false;
+      setDrag(undefined);
+    },
+  });
   const handle = {
     "aria-expanded": full,
     onClick: () => {
@@ -58,37 +75,10 @@ function useSheet() {
       if (moved.current) moved.current = false;
       else setFull(!full);
     },
-    onPointerDown: (event: PointerEvent) => {
-      const element = sheet.current;
-      if (!element) return;
-      (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
-      start.current = {
-        y: event.clientY,
-        height: element.getBoundingClientRect().height,
-        window: element.parentElement?.clientHeight ?? window.innerHeight,
-      };
-      moved.current = false;
-    },
-    onPointerMove: (event: PointerEvent) => {
-      if (!start.current) return;
-      if (Math.abs(event.clientY - start.current.y) > SLOP) {
-        moved.current = true;
-      }
-      if (moved.current) setDrag(height(event.clientY));
-    },
-    onPointerUp: (event: PointerEvent) => {
-      if (!start.current) return;
-      if (moved.current) {
-        setFull(height(event.clientY) > FULL * start.current.window);
-      }
-      start.current = undefined;
-      setDrag(undefined);
-    },
-    onPointerCancel: () => {
-      start.current = undefined;
-      moved.current = false;
-      setDrag(undefined);
-    },
+    onPointerDown: down,
+    onPointerMove: move,
+    onPointerUp: up,
+    onPointerCancel: cancel,
   };
   return { full, drag, sheet, handle };
 }

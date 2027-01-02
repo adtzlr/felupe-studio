@@ -20,6 +20,7 @@ With real Pyodide, on [`/latest/`](https://adtzlr.github.io/felupe-studio/latest
 
 - [ ] Desktop Chrome and Firefox, and one phone: the page loads, the status bar shows the versions of FElupe and the load time.
 - [ ] The phone in portrait and in landscape: the layout is compact and the page does not scroll; a tap on a tab opens its commands and a command closes them; the button of the command line opens it with the keyboard; nothing lies under the notch or the home indicator.
+- [ ] The browser on a phone, with the buttons and with the gestures of the system: a swipe from a little inside the left edge of the view opens it, a swipe to the left closes it, and the model does not turn.
 - [ ] The results on the phone, in portrait and in landscape: the contour, *Play* and the substep are one row (in landscape beside *Model* and *Results*), and *More controls* opens the others; the toolbar of the view scrolls to *Points*; the curve is off at first, and turned on it takes the bottom of the view in portrait and its right side in landscape, without covering the model or the scalar bar.
 - [ ] `bar_two_materials` (`u` and `u-p-J`): Solve shows progress, then Show results; the contours of displacement, strain and stress change with the substep; the curve matches `results.json` of the case.
 - [ ] `bar_mooney_rivlin`: Solve loads tensortrax first and runs.
