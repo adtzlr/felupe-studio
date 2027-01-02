@@ -45,7 +45,7 @@ SAMPLES = [
         "id": "material-test",
         "title": "Material test: uniaxial tension",
         "description": "A hyperelastic specimen is stretched to twice its length. "
-        "The measurements of Treloar (1944) in uniaxial and equi- "
+        "The measurements of Treloar (1944) in uniaxial and equi-"
         "biaxial tension are there to compare the material with and "
         "to fit it.",
         "topics": ["load case", "symmetry", "u-p-J", "mesh tools", "measurements"],
