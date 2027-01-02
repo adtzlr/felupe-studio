@@ -17,6 +17,10 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 - **Sharp pictures in the report** (#752): every picture is 1600 px wide with the model as large as possible, for every size of the window. The file of a report is 2 to 3 times larger.
 - **Sample *Material test: uniaxial tension*** (#754): the published measurements of Treloar (1944) in uniaxial and equi-biaxial tension instead of invented ones.
 
+### Removed
+
+- **Samples *Bar of two materials* and *Mount in shear*** (#767): *Sandwich spring with parameters* and the other samples show the same features. The list has nine samples.
+
 ### Fixed
 
 - **Replaced files are unsaved changes** (#756): the app asks before a new or another project replaces them. A project file (`.felupe.json`) becomes an archive when one of its files is edited in the app or written by an agent.

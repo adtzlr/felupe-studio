@@ -140,6 +140,27 @@ def choose_job(page, name):
     page.locator(".viewport-status").wait_for(state="detached", timeout=60_000)
 
 
+def open_bar(page):
+    """Open the project of a bar of two materials (``two-materials``), ready to
+    solve: small, without parameters, independent of the samples."""
+    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
+    folder = Path(__file__).parent / "two-materials"
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as file:
+        file.write(folder / "model.felupe.json", "two-materials.felupe.json")
+        file.write(folder / "bar.msh", "bar.msh")
+    page.get_by_test_id("open-file").set_input_files(
+        {
+            "name": "two-materials.felupe.zip",
+            "mimeType": "application/zip",
+            "buffer": archive.getvalue(),
+        }
+    )
+    # the project, not the empty model before it
+    page.locator(".welcome").wait_for(state="hidden", timeout=60_000)
+    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+
+
 def test_a_sample_solved_with_the_local_python(url, page):
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
@@ -183,12 +204,7 @@ def test_pardiso_of_the_local_python(url, page):
     else:
         installed = True
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(has_text="Bar of two materials")
-    card.get_by_role("button", name="Open").click()
-    # the sample, not the empty model before it
-    page.get_by_text("15 commands", exact=True).wait_for(timeout=60_000)
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     line = command_line(page)
     line.fill(
         'job.add {"name": "job_pardiso", "steps": ["tension"], '
@@ -227,11 +243,7 @@ def test_faer_of_the_local_python(url, page):
     else:
         installed = True
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(has_text="Bar of two materials")
-    card.get_by_role("button", name="Open").click()
-    page.get_by_text("15 commands", exact=True).wait_for(timeout=60_000)
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     line = command_line(page)
     line.fill(
         'job.add {"name": "job_faer", "steps": ["tension"], "solver": {"type": "faer"}}'
@@ -259,18 +271,25 @@ def test_faer_of_the_local_python(url, page):
 
 
 def test_a_hidden_mesh_is_dimmed_after_another_project(url, page):
-    # the row of the section top of the mount in shear is reused for the mesh top of
-    # the bushing made with mesh tools, an input of top_plane and hidden: Chromium
+    # the row of the shown mesh top is reused for the mesh top of the bushing made
+    # with mesh tools, an input of top_plane and hidden: Chromium
     # kept the old style of the row with a rule of its label, its opacity is now
     # inherited from the row (#315)
     page.goto(url)
     page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    card = page.locator(".sample-card").filter(has_text="Mount in shear")
-    card.get_by_role("button", name="Open").click()
-    page.get_by_role("dialog", name=re.compile("^Parameters")).get_by_role(
-        "button", name="Open", exact=True
-    ).click()
-    page.get_by_text("22 commands", exact=True).wait_for(timeout=60_000)
+    commands = [
+        {"command": "mesh.generate", "name": name, "tool": "Cube"}
+        | {"parameters": {"a": [0, 0, z], "b": [1, 1, z + 1], "n": [2, 2, 2]}}
+        for z, name in enumerate(["bottom", "top"])
+    ]
+    page.get_by_test_id("open-file").set_input_files(
+        {
+            "name": "sheets.felupe.json",
+            "mimeType": "application/json",
+            "buffer": json.dumps({"schema_version": 5, "commands": commands}).encode(),
+        }
+    )
+    page.get_by_text("2 commands", exact=True).wait_for(timeout=60_000)
 
     page.get_by_role("button", name="File", exact=True).click()
     page.get_by_role("menuitem", name="Samples…").click()
@@ -601,13 +620,7 @@ def test_a_light_picture_of_the_view(url, page):
     page.context.add_init_script("localStorage.setItem('felupe-studio.theme', 'light')")
     page.context.add_init_script(RECORD_SAVES)
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    samples = page.get_by_role("dialog")
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    samples.locator("li").filter(has=title).get_by_role("button", name="Open").click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
 
     def picture():
         _, data = saved(page, lambda: export(page, "Picture of the view"))
@@ -669,21 +682,6 @@ def test_the_turntable_of_the_views(url, page):
     page.locator(".app-scalar-bar .fv-bar-title:visible").wait_for(timeout=60_000)
     turns(page.get_by_role("main", name="Results"))
     assert page.errors == []
-
-
-# the rows of the app and the viewport in the window, and whether the page scrolls
-def open_bar(page):
-    """Open the sample *Bar of two materials*, ready to solve."""
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
-    # the shortcuts work once the dialog of the samples has closed
-    page.wait_for_function("!document.querySelector('[role=dialog][aria-modal=true]')")
 
 
 def test_saving_with_the_save_dialog(url, page):
@@ -929,14 +927,7 @@ def test_the_compact_layout_of_a_phone(url, page):
     scroll, the footer is below the viewport, which has at least 70 % of the height
     in portrait, and every control is in the window."""
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     # the desktop keeps its layout
     assert not page.evaluate(LAYOUT)["compact"]
     assert page.get_by_role("button", name="Undo").is_visible()
@@ -1132,14 +1123,7 @@ def test_the_properties_of_a_phone_as_a_sheet(url, page):
     landscape keeps the drawer from the right."""
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     page.get_by_role("button", name="Browser").click()
     page.get_by_role("navigation", name="Model browser").get_by_text(
         "fixed", exact=True
@@ -2535,14 +2519,7 @@ def test_the_force_stretch_curves_of_a_material(url, page):
     """The properties of a hyperelastic material show its force-stretch curves,
     evaluated by Python, and follow its parameters (#644)."""
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     browser = page.get_by_role("navigation", name="Model browser")
     browser.get_by_text("hyperelastic", exact=True).click()
     curves = page.get_by_role("region", name="Force-stretch curves")
@@ -2608,14 +2585,7 @@ def test_a_measurement_of_a_csv_file(url, page, tmp_path):
     """A measurement reads the CSV file of a test of a load case with its detected
     format and shows its points, also in the chart of a material (ADR 0029)."""
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     # an export of a test machine: a header, semicolons and decimal commas
     rows = [f"{0.1 * i:.1f};{1.5 * i:.1f};{0.04 * i:.3f}" for i in range(11)]
     text = "Zeit;Weg;Kraft\ns;mm;kN\n" + "\n".join(rows).replace(".", ",")
@@ -2668,14 +2638,7 @@ def test_a_step_ramped_by_a_table(url, page, tmp_path):
     properties choose the file and chart its columns, a wrong column blocks Solve,
     and its job reads the file when it runs (#684, ADR 0031)."""
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     # a load history: the time and the pull of the bar in a cycle
     csv = tmp_path / "history.csv"
     csv.write_text("Zeit;Weg\ns;mm\n0;0\n1;2\n2;4\n3;2\n4;0\n")
@@ -2730,14 +2693,7 @@ def test_a_material_fitted_on_a_measurement(url, page, tmp_path):
     """The parameters of a material are fitted on the measurements of the project,
     shown as dashed curves, and applied as one undo step (#646)."""
     page.goto(url)
-    page.wait_for_selector("text=/ready, local Python/", timeout=60_000)
-    page.get_by_role("button", name="File", exact=True).click()
-    page.get_by_role("menuitem", name="Samples…").click()
-    title = page.get_by_role("heading", name="Bar of two materials", exact=True)
-    page.get_by_role("dialog").locator("li").filter(has=title).get_by_role(
-        "button", name="Open"
-    ).click()
-    page.get_by_text("0 issues", exact=True).wait_for(timeout=60_000)
+    open_bar(page)
     # the uniaxial tension of an incompressible Neo-Hooke material with mu = 0.5
     stretches = [1 + 0.1 * i for i in range(21)]
     rows = [f"{s:.3f},{0.5 * (s - 1 / s**2):.6f}" for s in stretches]

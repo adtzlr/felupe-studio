@@ -3200,18 +3200,18 @@ describe("samples", () => {
       samples.map((item) => item.querySelector("h3")?.textContent),
     ).toEqual(SAMPLES.map((sample) => sample.title));
     // a sample with a mesh file and without parameters
-    const bar = samples.find((item) =>
-      item.textContent?.includes("Bar of two materials"),
+    const spring = samples.find((item) =>
+      item.textContent?.includes("Hyperelastic spring with end stops"),
     )!;
-    expect(bar.textContent).toContain("two cell types");
-    fireEvent.click(within(bar).getByRole("button", { name: /Open/ }));
+    expect(spring.textContent).toContain("self contact");
+    fireEvent.click(within(spring).getByRole("button", { name: /Open/ }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Samples" })).toBeNull(),
     );
     const text = readFileSync(
       resolve(
         "samples",
-        SAMPLES.find((s) => s.id === "two-materials")!.folder,
+        SAMPLES.find((s) => s.id === "hyperelastic-spring")!.folder,
         "model.felupe.json",
       ),
       "utf8",
@@ -3219,7 +3219,7 @@ describe("samples", () => {
     expect(store.commands).toEqual(JSON.parse(text).commands);
     // a sample is an archive
     expect(screen.getByRole("banner").textContent).toContain(
-      "two-materials.felupe.zip",
+      "hyperelastic-spring.felupe.zip",
     );
   });
 
@@ -3239,7 +3239,7 @@ describe("samples", () => {
         client={client(Promise.resolve(readyValue), { script })}
       />,
     );
-    const sample = SAMPLES.find((s) => s.id === "two-materials")!;
+    const sample = SAMPLES.find((s) => s.id === "hyperelastic-spring")!;
     await openSamples();
     const dialog = screen.getByRole("dialog", { name: "Samples" });
     const card = within(dialog)
@@ -3261,7 +3261,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "s", ctrlKey: true });
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const first = await saved(0);
-    expect(first.name).toBe("two-materials.felupe.zip");
+    expect(first.name).toBe("hyperelastic-spring.felupe.zip");
     expect(JSON.parse(await first.archive.project!.text()).commands).toEqual(
       store.commands,
     );
@@ -3277,7 +3277,7 @@ describe("samples", () => {
     fireEvent.keyDown(window, { key: "S", ctrlKey: true, shiftKey: true });
     let saveAs = screen.getByRole("dialog", { name: "Save project as" });
     const name = within(saveAs).getByLabelText("Name") as HTMLInputElement;
-    expect(name.value).toBe("two-materials");
+    expect(name.value).toBe("hyperelastic-spring");
     expect(
       (within(saveAs).getByLabelText(/Project archive/) as HTMLInputElement)
         .checked,
@@ -3344,19 +3344,21 @@ describe("samples", () => {
       );
       expect(existsSync(resolve(new URL(src).pathname.slice(1)))).toBe(true);
     }
-    const bar = cards.find((card) =>
-      card.textContent?.includes("Bar of two materials"),
+    const spring = cards.find((card) =>
+      card.textContent?.includes("Hyperelastic spring with end stops"),
     )!;
     // the whole card is the button
     fireEvent.click(
-      within(bar).getByRole("button", { name: "Open Bar of two materials" }),
+      within(spring).getByRole("button", {
+        name: "Open Hyperelastic spring with end stops",
+      }),
     );
     await waitFor(() => expect(store.commands.length).toBeGreaterThan(0));
     expect(
       screen.queryByRole("region", { name: "Welcome to FElupe Studio" }),
     ).toBeNull();
     expect(screen.getByRole("banner").textContent).toContain(
-      "two-materials.felupe.zip",
+      "hyperelastic-spring.felupe.zip",
     );
   });
 

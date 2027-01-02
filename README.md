@@ -19,7 +19,7 @@ Every node in the GUI is a FElupe object. Every action is a command: the list of
 - **Exports:** the FElupe script, the results (XDMF, VTU, CSV), the meshes and pictures of the view; a project is a text file or an archive with its mesh files.
 - **On the desktop and on a phone:** a dark and a light theme, and a compact layout for a phone.
 
-<p align="center"><img src="docs/images/phone.png" width="420" alt="The app on a phone in portrait: the model, and the results with the von Mises stress and the force-displacement curve below the view"></p>
+<p align="center"><img src="docs/images/phone.png" width="420" alt="The app on a phone in portrait: the model, and the results with the displacement and the force-displacement curve below the view"></p>
 
 ## New in 0.20
 

@@ -30,18 +30,6 @@ PALETTE = Path(__file__).parents[1] / "src" / "viewer" / "palette.ts"
 # the samples of the app, in the order of the list
 SAMPLES = [
     {
-        "id": "two-materials",
-        "title": "Bar of two materials",
-        "description": "A bar with a stiff half of hexahedrons and a soft, nearly "
-        "incompressible half of tetrahedrons, pulled at its end.",
-        "topics": [
-            "Gmsh",
-            "two cell types",
-            "u and u-p-J",
-            "force-displacement curve",
-        ],
-    },
-    {
         "id": "material-test",
         "title": "Material test: uniaxial tension",
         "description": "A hyperelastic specimen is stretched to twice its length. "
@@ -49,19 +37,6 @@ SAMPLES = [
         "biaxial tension are there to compare the material with and "
         "to fit it.",
         "topics": ["load case", "symmetry", "u-p-J", "mesh tools", "measurements"],
-    },
-    {
-        "id": "shear-mount",
-        "title": "Mount in shear",
-        "description": "A hyperelastic layer between two steel sheets, sheared by "
-        "its own height.",
-        "topics": [
-            "Mooney-Rivlin",
-            "three sections",
-            "shear load case",
-            "mesh tools",
-            "parameters",
-        ],
     },
     {
         "id": "sandwich-spring",
@@ -301,139 +276,6 @@ def thumbnail(folder, width=160, height=100, margin=6):
 def loads_project(folder):
     """The command list of a sample."""
     return json.loads((folder / "model.felupe.json").read_text(encoding="utf-8"))
-
-
-def shear_mount():
-    """A hyperelastic block bonded between two steel sheets, sheared by the top sheet
-    by the height of the block (#602). The mesh tool Cube makes the three layers from
-    the parameters, the same points across the width and the length: ``cells`` along
-    the length and ``round(cells * width / length)`` across the width, so that the
-    cells are nearly square in the plane, ``cells_height`` through the soft layer and
-    ``cells_sheet`` through a sheet. The meshes share the points of the faces
-    between them. The defaults are those of the mesh file before."""
-    across = [
-        "cells + 1",
-        "round(cells * width / length) + 1",
-    ]
-    commands = [
-        {
-            "command": "model.settings",
-            "name": "settings",
-            "units": {"length": "mm", "force": "N"},
-        },
-        parameter("length", 40, "Length", quantity="length", min=10, max=200, step=5),
-        parameter("width", 40, "Width", quantity="length", min=10, max=200, step=5),
-        parameter(
-            "height",
-            20,
-            "Height of the soft layer",
-            quantity="length",
-            min=2,
-            max=50,
-            step=1,
-        ),
-        parameter(
-            "sheet",
-            5,
-            "Thickness of a steel sheet",
-            quantity="length",
-            min=1,
-            max=10,
-            step=0.5,
-        ),
-        parameter(
-            "cells", 8, "Number of cells along the length", integer=True, min=1, max=30
-        ),
-        parameter(
-            "cells_height",
-            4,
-            "Number of cells through the soft layer",
-            integer=True,
-            min=1,
-            max=20,
-        ),
-        parameter(
-            "cells_sheet",
-            1,
-            "Number of cells through a sheet",
-            integer=True,
-            min=1,
-            max=4,
-        ),
-        made(
-            "bottom_mesh",
-            "Cube",
-            a=[0, 0, 0],
-            b=["length", "width", "sheet"],
-            n=[*across, "cells_sheet + 1"],
-        ),
-        made(
-            "soft_mesh",
-            "Cube",
-            a=[0, 0, "sheet"],
-            b=["length", "width", "sheet + height"],
-            n=[*across, "cells_height + 1"],
-        ),
-        made(
-            "top_mesh",
-            "Cube",
-            a=[0, 0, "sheet + height"],
-            b=["length", "width", "2 * sheet + height"],
-            n=[*across, "cells_sheet + 1"],
-        ),
-        {"command": "cellset.from_file", "name": "bottom_sheet", "mesh": "bottom_mesh"},
-        {"command": "cellset.from_file", "name": "soft_layer", "mesh": "soft_mesh"},
-        {"command": "cellset.from_file", "name": "top_sheet", "mesh": "top_mesh"},
-        {
-            "command": "material.add",
-            "name": "steel",
-            "model": "LinearElasticLargeStrain",
-            "parameters": {"E": 210000, "nu": 0.3},
-        },
-        {
-            "command": "material.add",
-            "name": "hyperelastic",
-            "model": "MooneyRivlin",
-            "parameters": {"C10": 0.4, "C01": 0.1},
-        },
-        {
-            "command": "section.add",
-            "name": "bottom",
-            "cellset": "bottom_sheet",
-            "material": "steel",
-            "formulation": "u",
-        },
-        {
-            "command": "section.add",
-            "name": "block",
-            "cellset": "soft_layer",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 2000,
-        },
-        {
-            "command": "section.add",
-            "name": "top",
-            "cellset": "top_sheet",
-            "material": "steel",
-            "formulation": "u",
-        },
-        {
-            "command": "loadcase.add",
-            "name": "shear",
-            "type": "shear",
-            "axis": "x",
-            "normal": "z",
-            "symmetry": False,
-        },
-        {
-            "command": "step.add",
-            "name": "shearing",
-            "ramp": {"num": 10, "items": [{"target": "shear", "end": "height"}]},
-        },
-        {"command": "job.add", "name": "job", "steps": ["shearing"], "curve": "shear"},
-    ]
-    write("shear-mount", commands, {})
 
 
 SANDWICH_SPRING = '''"""A sandwich spring: hyperelastic discs between steel sheets.
@@ -1586,109 +1428,6 @@ def mount_on_plate():
     write("mount-on-plate", commands, {})
 
 
-def two_materials():
-    """A bar of a Gmsh file (#560): a stiff half of hexahedrons (x < 15) and a soft,
-    nearly incompressible half of tetrahedrons (x > 15), one mesh per type of
-    cells, pulled at its clamped end."""
-    mesh = fem.Cube(b=(30, 10, 10), n=(13, 5, 5))
-    centers = mesh.points[mesh.cells].mean(axis=1)
-    left = mesh.cells[centers[:, 0] < 15]
-    right = fem.Mesh(
-        mesh.points, mesh.cells[centers[:, 0] > 15], "hexahedron"
-    ).triangulate()
-    blocks = [("hexahedron", left), ("tetra", right.cells)]
-    cells = meshio.Mesh(
-        mesh.points,
-        blocks,
-        cell_data={
-            "gmsh:physical": [
-                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
-            ],
-            "gmsh:geometrical": [
-                np.full(len(c), i + 1) for i, (_, c) in enumerate(blocks)
-            ],
-        },
-    )
-    commands = [
-        {
-            "command": "mesh.import",
-            "name": "bar_hexahedron",
-            "file": "bar.msh",
-            "cell_type": "hexahedron",
-        },
-        {
-            "command": "mesh.import",
-            "name": "bar_tetra",
-            "file": "bar.msh",
-            "cell_type": "tetra",
-        },
-        {"command": "cellset.from_file", "name": "stiff", "mesh": "bar_hexahedron"},
-        {"command": "cellset.from_file", "name": "soft", "mesh": "bar_tetra"},
-        {
-            "command": "material.add",
-            "name": "elastic",
-            "model": "LinearElasticLargeStrain",
-            "parameters": {"E": 100, "nu": 0.3},
-        },
-        {
-            "command": "material.add",
-            "name": "hyperelastic",
-            "model": "NeoHooke",
-            "parameters": {"mu": 1},
-        },
-        {
-            "command": "section.add",
-            "name": "stiff_half",
-            "cellset": "stiff",
-            "material": "elastic",
-            "formulation": "u",
-        },
-        {
-            "command": "section.add",
-            "name": "soft_half",
-            "cellset": "soft",
-            "material": "hyperelastic",
-            "formulation": "u-p-J",
-            "bulk": 5000,
-        },
-        {
-            "command": "pointset.add",
-            "name": "left",
-            "select": {"axis": "x", "value": 0},
-        },
-        {
-            "command": "pointset.add",
-            "name": "right",
-            "select": {"axis": "x", "value": 30},
-        },
-        {
-            "command": "boundary.add",
-            "name": "fixed",
-            "pointset": "left",
-            "constrained": ["x", "y", "z"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "clamp",
-            "pointset": "right",
-            "constrained": ["y", "z"],
-        },
-        {
-            "command": "boundary.add",
-            "name": "pull",
-            "pointset": "right",
-            "constrained": ["x"],
-        },
-        {
-            "command": "step.add",
-            "name": "tension",
-            "ramp": {"num": 10, "items": [{"target": "pull", "end": 15}]},
-        },
-        {"command": "job.add", "name": "job", "steps": ["tension"], "curve": "pull"},
-    ]
-    write("two-materials", commands, {"bar.msh": cells})
-
-
 # the nominal stress in kg/cm² over the stretch of vulcanised rubber in uniaxial and
 # equi-biaxial tension: the measurements of Treloar (1944) as in the example ex14 of
 # FElupe (#754)
@@ -2063,8 +1802,6 @@ def third_medium_contact():
 
 
 def main():
-    shear_mount()
-    two_materials()
     material_test()
     sandwich_spring()
     sandwich_spring_axisymmetric()
