@@ -1,6 +1,6 @@
 {
   "title": "Bar of two materials",
-  "description": "A bar of a Gmsh file, a stiff half of hexahedrons and a soft, nearly incompressible half of tetrahedrons, pulled at its clamped end.",
+  "description": "A bar with a stiff half of hexahedrons and a soft, nearly incompressible half of tetrahedrons, pulled at its end.",
   "topics": [
     "Gmsh",
     "two cell types",

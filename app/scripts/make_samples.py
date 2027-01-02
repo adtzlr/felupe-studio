@@ -32,8 +32,8 @@ SAMPLES = [
     {
         "id": "two-materials",
         "title": "Bar of two materials",
-        "description": "A bar of a Gmsh file, a stiff half of hexahedrons and a soft, "
-        "nearly incompressible half of tetrahedrons, pulled at its clamped end.",
+        "description": "A bar with a stiff half of hexahedrons and a soft, nearly "
+        "incompressible half of tetrahedrons, pulled at its end.",
         "topics": [
             "Gmsh",
             "two cell types",
@@ -44,20 +44,17 @@ SAMPLES = [
     {
         "id": "material-test",
         "title": "Material test: uniaxial tension",
-        "description": "An eighth of a cube with symmetry planes, made by the mesh "
-        "tool Cube with one cell per axis by default, stretched to twice its length; "
-        "the curve is the analytical one of the incompressible Neo-Hooke model. The "
-        "measurements of Treloar (1944) on vulcanised rubber in uniaxial and "
-        "equi-biaxial tension, to compare with the material and to fit it.",
+        "description": "A hyperelastic specimen is stretched to twice its length. "
+        "The measurements of Treloar (1944) in uniaxial and equi- "
+        "biaxial tension are there to compare the material with and "
+        "to fit it.",
         "topics": ["load case", "symmetry", "u-p-J", "mesh tools", "measurements"],
     },
     {
         "id": "shear-mount",
         "title": "Mount in shear",
-        "description": "A hyperelastic layer bonded between two steel sheets, sheared "
-        "by the top sheet by its height. The mesh tools make the layers from the "
-        "length, the width, the height and the thickness of the sheets, with nearly "
-        "square cells in the plane.",
+        "description": "A hyperelastic layer between two steel sheets, sheared by "
+        "its own height.",
         "topics": [
             "Mooney-Rivlin",
             "three sections",
@@ -70,9 +67,8 @@ SAMPLES = [
         "id": "sandwich-spring",
         "title": "Sandwich spring with parameters",
         "description": "Hyperelastic discs between steel sheets, sheared by the top "
-        "sheet. A Python script makes the mesh from the radius, the number and the "
-        "height of the layers, the thickness of the sheets and the fineness; the "
-        "shear and the increments are expressions of the parameters.",
+        "sheet. A Python script makes the mesh from the radius, the "
+        "layers and the sheets.",
         "topics": [
             "parameters",
             "mesh script",
@@ -84,33 +80,25 @@ SAMPLES = [
     {
         "id": "sandwich-spring-axisymmetric",
         "title": "Axisymmetric sandwich spring",
-        "description": "The hyperelastic discs between steel sheets as an axisymmetric "
-        "model: the section in the xy-plane, x is the axis. The first sheet is "
-        "pressed along the axis against the fixed last one; the force is the total "
-        "over the circumference.",
+        "description": "The sandwich spring as an axisymmetric model, compressed "
+        "along its axis.",
         "topics": ["axisymmetric", "2D mesh script", "parameters", "compression"],
     },
     {
         "id": "plastic-plate",
         "title": "Elastic-plastic plate with a hole",
-        "description": "A quarter of a steel plate with a hole and two symmetry "
-        "planes, pulled beyond its yield stress and back to the start. A script makes "
-        "the mesh from the radius of the hole, the width and the fineness. The stress "
-        "at the hole yields first; the curve unloads elastically, crosses zero force "
-        "at the remaining elongation and yields again in compression. The contour of "
-        "the equivalent plastic strain shows the plastic zone.",
+        "description": "A quarter of a steel plate is pulled beyond its yield stress "
+        "and pushed back to the start. The equivalent plastic strain "
+        "shows the plastic zone at the hole.",
         "topics": ["plasticity", "unloading", "plane strain", "2D mesh script"],
     },
     {
         "id": "bushing-tools",
         "title": "Bushing made with mesh tools",
-        "description": "A bushing of a hyperelastic material with the Mullins effect "
-        "between two steel sleeves, its meshes made in the app with the mesh tools of "
-        "FElupe: two lines filled between, with runouts, revolved about the axis, and "
-        "the sleeves as revolved rectangles. Change a parameter and the meshes "
-        "follow. The job cycle moves the inner sleeve by 6 mm and back, by 6 mm "
-        "again, which needs less force (the Mullins effect), on to 9 mm and back; the "
-        "job twist then moves it radially, twists and tilts it by a rigid connection.",
+        "description": "A hyperelastic bushing between two steel sleeves, loaded "
+        "repeatedly: the second cycle needs less force (the Mullins "
+        "effect). A second job moves, twists and tilts the inner "
+        "sleeve.",
         "topics": [
             "mesh tools",
             "parameters",
@@ -122,11 +110,9 @@ SAMPLES = [
     {
         "id": "hyperelastic-spring",
         "title": "Hyperelastic spring with end stops",
-        "description": "A half of a nearly incompressible hyperelastic spring bonded "
-        "to two plates, compressed and then sheared by the lower plate. The plates "
-        "are end stops, rigid planes in contact with the points on the outer surface "
-        "with friction: the bulging spring touches the upper one and gets stiffer. "
-        "In the shear, its inner cavity touches itself.",
+        "description": "A hyperelastic spring between two plates, compressed and "
+        "then sheared. It bulges against the upper plate, and its "
+        "inner cavity touches itself.",
         "topics": [
             "contacts",
             "rigid surfaces",
@@ -139,10 +125,9 @@ SAMPLES = [
     {
         "id": "mount-on-plate",
         "title": "Hyperelastic mount on a plate",
-        "description": "A hyperelastic mount pressed onto a thin steel plate that is "
-        "clamped at its edges, a quarter with two symmetry planes. The mount touches "
-        "the plate by a contact between bodies with friction: the plate bends under "
-        "it, and the bulging side of the mount comes down on the plate.",
+        "description": "A hyperelastic mount is pressed onto a thin steel plate. The "
+        "plate bends under it, and the bulging side of the mount "
+        "comes down on the plate.",
         "topics": [
             "contact between bodies",
             "friction",
@@ -153,11 +138,8 @@ SAMPLES = [
     {
         "id": "engine-mount",
         "title": "Engine mount",
-        "description": "An engine mount in plane strain: a soft body between an "
-        "inner and an outer metal part, with cavities. The inner metal part is moved "
-        "vertically and then horizontally, there and back, and the soft body touches "
-        "itself across the cavities, with friction. The metal parts are rigid, all of "
-        "their points move with boundaries.",
+        "description": "The inner metal part of an engine mount is moved vertically "
+        "and horizontally, until the cavities of the soft body close.",
         "topics": [
             "plane strain",
             "contact between bodies",
@@ -169,12 +151,10 @@ SAMPLES = [
     {
         "id": "third-medium-contact",
         "title": "Third medium contact",
-        "description": "A frame of a soft hyperelastic material around a third "
-        "medium, like Fig. 13 of Vorwerk, Schröder and Wriggers (2027). The middle of "
-        "the upper beam is pressed down until it touches the lower beam. The third "
-        "medium fills the cavity: a mixed field θ of the displacement "
-        "gradient stabilizes it (fem.ThirdMediumContactMixed), and it transfers the "
-        "contact forces without a contact search.",
+        "description": "The upper beam of a soft frame is pressed down onto the "
+        "lower one. A very soft third medium in the cavity transfers "
+        "the contact forces, without a search for contact. After "
+        "Vorwerk, Schröder and Wriggers (2027).",
         "topics": [
             "third medium",
             "mixed field θ",
