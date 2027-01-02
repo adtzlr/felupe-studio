@@ -2,10 +2,10 @@
 // time, the license and the links of the project.
 import {
   APP_NAME,
-  formatVersion,
   IS_UPSTREAM,
   LINKS,
   REPOSITORY,
+  SHOWN_VERSION,
 } from "../app";
 import { UPSTREAM } from "../brand";
 import type { Capabilities } from "../core/capabilities";
@@ -85,7 +85,7 @@ export function AboutDialog({ runtime, onClose }: Props) {
   return (
     <Dialog
       title={APP_NAME}
-      subtitle={`Version ${formatVersion(__APP_VERSION__)}`}
+      subtitle={`Version ${SHOWN_VERSION}`}
       onClose={onClose}
     >
       <div class="about">
@@ -113,8 +113,7 @@ export function AboutDialog({ runtime, onClose }: Props) {
         {other && (
           <p class="warning" role="note">
             The runtime package felupe-studio {other} differs from this app (
-            {formatVersion(__APP_VERSION__)}). Rebuild the app or update the
-            package.
+            {SHOWN_VERSION}). Rebuild the app or update the package.
           </p>
         )}
         <dl class="summary" aria-label="Versions">
@@ -142,7 +141,7 @@ export function AboutDialog({ runtime, onClose }: Props) {
             <a href={REPOSITORY} target="_blank" rel="noopener">
               {UPSTREAM}
             </a>{" "}
-            {formatVersion(__APP_VERSION__)}.
+            {SHOWN_VERSION}.
           </p>
         )}
         <p class="muted">

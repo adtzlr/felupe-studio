@@ -92,6 +92,7 @@ jobs:
         working-directory: app
         env:
           BRAND_DIR: brand-latest
+          APP_COMMIT: ${{ github.sha }}
       - name: Put both versions together
         run: |
           gh release download "$TAG" --pattern "$RELEASE_APP"

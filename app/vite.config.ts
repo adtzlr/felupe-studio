@@ -42,6 +42,8 @@ export default defineConfig({
   base: "./",
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    // shown with the version, set for the page of main only (pages.yml)
+    __APP_COMMIT__: JSON.stringify(process.env.APP_COMMIT ?? ""),
     __PYODIDE_VERSION__: JSON.stringify(PYODIDE_VERSION),
     __FELUPE_VERSION__: JSON.stringify(FELUPE_VERSION),
     __WHEELS__: JSON.stringify(WHEELS),

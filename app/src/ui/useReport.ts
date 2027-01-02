@@ -1,6 +1,7 @@
 // The report of the project: the model, the jobs with their curves and the pictures of
 // the views, as an HTML file that the browser prints as a PDF.
 import { useRef, useState } from "preact/hooks";
+import { SHOWN_VERSION } from "../app";
 import { analysisOf, is2d } from "../core/analysis";
 import { exportName, stemOf } from "../core/files";
 import { type Finished, resultModel, viewOf } from "../core/results";
@@ -62,7 +63,7 @@ export function useReport({
       const html = reportHtml({
         title: stemOf(fileName) || "untitled",
         date: new Date().toISOString().slice(0, 10),
-        version: __APP_VERSION__,
+        version: SHOWN_VERSION,
         commands: store.commands,
         ...(solved
           ? { run: { commands: solved.commands, results: solved.results } }
