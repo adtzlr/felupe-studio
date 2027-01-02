@@ -521,7 +521,11 @@ export function App({
         ]
           .filter(Boolean)
           .join(" ")}
-        style={{ "--drawer-way": `${drawer.way ?? 0}px` }}
+        style={
+          drawer.way === undefined
+            ? undefined
+            : { "--drawer-way": `${drawer.way}px` }
+        }
       >
         <Sidebar
           store={store}

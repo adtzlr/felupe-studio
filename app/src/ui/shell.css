@@ -95,6 +95,9 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 
+  /* how far a finger has moved the browser, set by the app */
+  --drawer-way: 0px;
+
   /* shapes and depth */
   --radius-sm: 4px;
   --radius-md: 6px;
