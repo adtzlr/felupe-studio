@@ -32,7 +32,10 @@ export const LINKS = {
   felupe: "https://felupe.readthedocs.io",
 };
 
-/** Return the version string shown in the UI. */
+/** A version, with the commit of its build if it is known. */
 export function formatVersion(version: string, commit?: string): string {
   return commit ? `${version} (${commit.slice(0, 7)})` : version;
 }
+
+/** The version of the app as it is shown. */
+export const SHOWN_VERSION = formatVersion(__APP_VERSION__, __APP_COMMIT__);
