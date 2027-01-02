@@ -20,6 +20,7 @@ All notable changes of FElupe Studio (the web app and the Python package `felupe
 ### Fixed
 
 - **Replaced files are unsaved changes** (#756): the app asks before a new or another project replaces them. A project file (`.felupe.json`) becomes an archive when one of its files is edited in the app or written by an agent.
+- **Samples on a phone** (#768): the cards fit into the dialog, with the picture above the text. The descriptions are shorter, without technical details.
 
 ## [0.20.0] - 2026-12-30
 

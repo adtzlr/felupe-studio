@@ -1,6 +1,6 @@
 {
   "title": "Material test: uniaxial tension",
-  "description": "An eighth of a cube with symmetry planes, made by the mesh tool Cube with one cell per axis by default, stretched to twice its length; the curve is the analytical one of the incompressible Neo-Hooke model. The measurements of Treloar (1944) on vulcanised rubber in uniaxial and equi-biaxial tension, to compare with the material and to fit it.",
+  "description": "A hyperelastic specimen is stretched to twice its length. The measurements of Treloar (1944) in uniaxial and equi-biaxial tension are there to compare the material with and to fit it.",
   "topics": [
     "load case",
     "symmetry",

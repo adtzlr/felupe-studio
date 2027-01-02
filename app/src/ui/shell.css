@@ -4128,6 +4128,7 @@ kbd {
 
 .samples {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
 }
 
@@ -4152,11 +4153,10 @@ kbd {
   /* set apart by their surface, without a frame */
   border-radius: var(--radius-lg);
   background: var(--color-bg);
+  overflow-wrap: anywhere;
 }
 
 .sample-card.detailed {
-  flex-direction: row;
-  align-items: flex-start;
   gap: var(--space-12);
   padding: var(--space-10) var(--space-12);
 }
@@ -4208,9 +4208,17 @@ kbd {
   background: var(--color-view);
 }
 
-.sample-card.detailed .sample-thumbnail {
-  flex: 0 0 128px;
-  width: 128px;
+/* the picture beside the text, where there is room for both */
+@media (min-width: 601px) {
+  .sample-card.detailed {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .sample-card.detailed .sample-thumbnail {
+    flex: 0 0 128px;
+    width: 128px;
+  }
 }
 
 .sample-text {

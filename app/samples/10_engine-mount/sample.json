@@ -1,6 +1,6 @@
 {
   "title": "Engine mount",
-  "description": "An engine mount in plane strain: a soft body between an inner and an outer metal part, with cavities. The inner metal part is moved vertically and then horizontally, there and back, and the soft body touches itself across the cavities, with friction. The metal parts are rigid, all of their points move with boundaries.",
+  "description": "The inner metal part of an engine mount is moved vertically and horizontally, until the cavities of the soft body close.",
   "topics": [
     "plane strain",
     "contact between bodies",

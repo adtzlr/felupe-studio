@@ -1,6 +1,6 @@
 {
   "title": "Mount in shear",
-  "description": "A hyperelastic layer bonded between two steel sheets, sheared by the top sheet by its height. The mesh tools make the layers from the length, the width, the height and the thickness of the sheets, with nearly square cells in the plane.",
+  "description": "A hyperelastic layer between two steel sheets, sheared by its own height.",
   "topics": [
     "Mooney-Rivlin",
     "three sections",
